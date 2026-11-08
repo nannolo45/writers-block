@@ -1,0 +1,9 @@
+[package]
+name = "wb-vault"
+description = "The vault: files, atomic writes, watching, trash, names Windows cannot store."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

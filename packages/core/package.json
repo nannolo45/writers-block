@@ -1,0 +1,20 @@
+{
+  "name": "@wb/core",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The TypeScript core of Writer's Block: no DOM, no Tauri; everything the device does goes through Platform.",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "check": "tsc --noEmit -p .",
+    "test": "node ../../scripts/test-core.mjs"
+  },
+  "dependencies": {
+    "docx": "9.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,12 @@
+# The app's Rust layer. The Tauri app (app/src-tauri) is its own package and uses these crates by path,
+# so the core crates build and test on any machine, with or without Tauri.
+[workspace]
+resolver = "2"
+members = ["crates/vault", "crates/history", "crates/sync", "crates/index", "crates/spell", "crates/typeset", "crates/sim"]
+exclude = ["app/src-tauri"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+license = "UNLICENSED"
+publish = false

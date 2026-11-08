@@ -1,0 +1,9 @@
+[package]
+name = "wb-history"
+description = "Local rolling history and the recovery journal (Phase 1)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

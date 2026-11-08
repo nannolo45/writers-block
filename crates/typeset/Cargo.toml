@@ -1,0 +1,9 @@
+[package]
+name = "wb-typeset"
+description = "PDF and EPUB with Typst, and compile (Phase 6; Phase 0 spike 4)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

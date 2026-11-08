@@ -1,0 +1,9 @@
+[package]
+name = "wb-spell"
+description = "Spelling with Hunspell dictionaries, suggestions and the personal dictionary (Phase 3)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

@@ -1,0 +1,409 @@
+# The writing app: development plan (Rust + Tauri)
+
+Nov 9, 2026 · @Tom
+
+The plan for building the author's own writing app with **a Tauri shell, a thin Rust layer and a TypeScript core carried over from his plugins, no Electron**, on **Windows, Linux and Android** from one code base. It sits on top of `APP_BRIEF.md` (what the app is, every module, the data to keep) and `DESIGN.md` (features, UI rules, data formats, sync design). Where this plan and `DESIGN.md` disagree about platform, stack or phases, this plan wins: `DESIGN.md` still recommends Electron + Capacitor, which the author has now ruled out.
+
+**Revised 8 Nov (same day):** the first draft moved almost all logic to Rust. At the author's request it now keeps Rust to what really benefits from it (files, sync, search, spelling, PDF) and carries the plugins' tested TypeScript over as it is. Less work, less risk, more of his tested code kept, and a way out on Android if Tauri disappoints there (section 3).
+
+**Phase 0 started 9 Nov:** decisions in section 14; the repository skeleton is described in "Phase 0 status" under Phase 0 (section 12).
+
+**Revised 9 Nov:** Story Planner 2.0.0 (Plan ⇄ Map ⇄ Edit, blocks cut from the manuscript, revision steps, versions of the whole story; spec in `specs/STORY_PLANNER_2.md`) is now the module "Story planning and editing". It adds hidden marks inside notes, a second kind of version, and plan files both devices edit, so the editor, the sync and the phases change: see "Story planning and editing in the app" (end of section 6), section 8 points 9–11, and Phase 7.
+
+## 1. Decisions in one page
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Shell | **Tauri 2** on all three platforms (pin the 2.x line; 3.0 is in alpha) | One shell for laptop and phone, small downloads, fast start, little memory; the author asked for it |
+| Electron | **Not used** | The author's requirement |
+| Rust (thin layer) | **Files and safety** (atomic writes, trash, names Windows cannot store, local history, recovery), **sync** (planner, word merge, GitHub), **index and search**, **spelling engine**, **PDF and EPUB** (Typst) | Sync must keep running on Android after the screen is gone; it is where a mistake costs writing, and Rust's compiler catches more errors; search, spelling and PDF are measurably faster in Rust |
+| TypeScript core | **Everything else**, carried over from the plugins with their tests: data files, order and sorting, tags and looks, views and rules, versions, comments, tiling, board, Submissions, Story Planner 2 (plan, manuscript marks, revision, story versions), grammar, typography, Word and Markdown export, Scrivener import, housekeeping | The code exists, is tested and was shaped by his corrections; at 2,900 files it is fast enough; one less rewrite |
+| What readers see | **One rule, used everywhere**: Story Planner's marks (`%% sp:… %%`), hidden `%%` bodies and `<!-- -->` bodies are never shown to readers, counted, exported or spell-checked | Today each plugin strips hidden text its own way (spelling skips only one-line `%%` comments), so crossed-out text could leak into counts or checks |
+| Screen | **The system webview** (WebView2 on Windows, WebKitGTK on Linux, Android System WebView): TypeScript, Svelte 5, CodeMirror 6 | CodeMirror 6 is the editor Obsidian uses, with live preview, IME and Android keyboards already solved |
+| If Tauri fails on Android | **Capacitor for the Android shell only**, with the same TypeScript and the same Rust as a native library | Capacitor is not Electron; the way out costs a small plugin, not a rewrite |
+| Data | **The vault exactly as it is**: Markdown notes and the `_organizer`, `_versions`, `_comments`, `_submissions`, `_planner`… files | He moves gradually; Obsidian must still open the same vault |
+| Sync | **GitHub**, rebuilt in Rust from Simple GitHub Sync's planner, with a real three-way merge **by words**, not by lines | Prose paragraphs are one long line each: a line merge would conflict whenever both devices touched the same paragraph |
+| Device-only data | SQLite in the app's own data folder: search index, local history, recovery journal | Never synced, so no conflicts; rebuilt from the vault if lost |
+| Builds | **GitHub Actions** builds Windows, Linux and Android on every release and attaches the installers to a GitHub release | The assistant's workspace cannot reach crates.io or npm, and Windows builds belong on Windows |
+| Deliveries | Installers instead of `main.js`/`styles.css`/`manifest.json`: `.exe` (Windows), `.AppImage` and `.deb` (Linux), `.apk` (Android) | One app, one version number |
+
+## 2. Requirements added on 8 Nov
+
+These are now part of the brief (`APP_BRIEF.md`, "Platforms and stack").
+
+- **No Electron.** The app is built with Rust and Tauri.
+- **Fast.** Starts quickly, never stutters while typing, opens a 2,900-file vault without waiting (targets in section 9).
+- **Cross-platform: Windows, Linux and Android**, from one code base, with one installer per platform. Windows and Android are used daily; Linux is new. macOS and iOS are not required (Tauri could add them later).
+- **Same app everywhere.** Desktop, Linux and phone get the same change with the same wording, as for the plugins.
+
+## 3. Why this stack, and what was ruled out
+
+What makes the app feel fast is how quickly it starts, how little memory it uses, and how quickly a letter appears after a key. The shell (Tauri instead of Electron) gives the first two; the editor (CodeMirror) gives the third. Whether the file-list sorting runs in Rust or TypeScript makes no difference he could notice at 2,900 files. So Rust goes where it changes something: work that must run without the screen, work where an error loses text, and work over the whole vault.
+
+| Option | Verdict |
+| --- | --- |
+| **Tauri 2 + thin Rust layer + TypeScript core + CodeMirror 6** | **Chosen.** Rust for files, sync, search, spelling and PDF; the plugins' tested TypeScript for the rest; the proven web editor |
+| Tauri 2 with almost all logic in Rust (this plan's first draft) | Rejected: rewrites thousands of tested lines for speed he would not feel, adds new bugs to finished code, and ties Android to Tauri |
+| Electron + Capacitor (DESIGN's earlier recommendation) | Ruled out by the author |
+| Pure Rust native UI (Slint, iced, egui) | Fast, but text editing is their weak point, and on Android keyboard input (IME, suggestions, dictation) needs extra work in each toolkit. Live preview, comments in the margin and diffs inside the text would be written from scratch |
+| Dioxus | Also a webview on desktop and mobile; Tauri is more mature for the platform glue (Android plugins, updater, file access) |
+| Flutter | The editor would again be written from scratch, and none of the TypeScript carries over |
+| Tauri with a bundled engine (CEF, Servo/Verso) | Would remove WebKitGTK's quirks on Linux, but Verso has stalled and CEF adds about 100 MB; keep the system webview and test against WebKit (section 10) |
+
+**The way out on Android.** Tauri's Android support is newer than the Capacitor setup Obsidian uses. The TypeScript core and the screens talk to the device only through one `Platform` interface (section 4), and the Rust layer is plain crates. If the Phase 0 spikes on his phone fail with Tauri, Android gets a Capacitor shell: the same screens, the same TypeScript, and the Rust crates built as an Android library with generated Kotlin bindings (`uniffi`) behind a small Capacitor plugin. Windows and Linux stay on Tauri. This is a few sessions of work, not a rewrite, and it only happens if the spikes say so.
+
+**Known costs of the choice**
+
+- **Three webviews.** WebView2 and Android's WebView are Chromium; Linux's WebKitGTK is WebKit and is slower, with known graphics problems on some GPUs (NVIDIA). Every screen is tested in both Chromium and WebKit.
+- **Android file access is strict.** See section 7.
+- **Two languages.** Rust for the thin layer, TypeScript for the rest. The boundary is small, typed and generated (section 4). Where both sides touch the same file format, shared fixture files test that they agree.
+
+## 4. Architecture
+
+```
+┌──────────────────────────── Screen (webview: Svelte + CodeMirror 6) ───────────────────────────┐
+│ Editor: live preview, typography, spelling marks, comment anchors, version diffs               │
+│ File list · sidebar tabs · note header · tiling · board · versions · comments · links          │
+│ Submissions · Story Planner · settings · rule builder · sync panel                             │
+├──────────────────────────── TypeScript core (no DOM, no Tauri) ────────────────────────────────┤
+│ formats   the JSON-block data files: _organizer, _versions, _comments, _note-board,            │
+│           _submissions, _planner, dictionary                                                   │
+│ organizer order, sorting, recency, tags and looks, views, filters, Recent, archive, toolbars   │
+│ rules     last-notes and modified rules, which checks to run (matching)                        │
+│ versions  store, names, diff, automatic versions after a break                                 │
+│ comments  store, anchors, categories                                                           │
+│ writing   grammar rules, typography, word counts and goals, paste cleaning                     │
+│ story     Story Planner 2: plan, frameworks, manuscript marks, reconcile, revision, versions   │
+│ readers   what readers see: marks and hidden text removed (counts, export, spelling, search)   │
+│ export    Markdown → model → Word and Markdown (PDF and EPUB handed to Rust)                   │
+│ import    Scrivener, Word                                                                      │
+│ tools     Submissions, Tidy Archive, Tag Sorter, Note Board, tiling layouts                    │
+│           heavy work runs in a Web Worker, never on the screen's thread                        │
+├──────────────────────────── Platform interface (one typed boundary) ───────────────────────────┤
+│ read, write, rename, delete, list, watch · search · spell · sync status and commands · export  │
+└──────────────▲──────────────────────────────────────────────────────────────────▲──────────────┘
+               │ commands (typed, async)                         events (file changed,│
+               │                                                 sync status, index)  │
+┌──────────────┴──────────────────────────── Rust (thin layer) ───────────────────┴──────────────┐
+│ app       Tauri commands and events · Android Kotlin plugin (storage, lifecycle, share sheet)  │
+│ vault     files, atomic writes, watching, names Windows cannot store, trash                    │
+│ history   local rolling history, recovery journal (SQLite)                                     │
+│ sync      three-way planner, word merge, GitHub transport, ask rules, backup, simulator        │
+│ index     links, backlinks, tags, properties, word counts, full-text search (SQLite FTS5)      │
+│ spell     Hunspell dictionaries, suggestions, personal dictionary                              │
+│ typeset   PDF and EPUB with Typst (real fonts, hyphenation), compile                           │
+└────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Rules for the code**
+
+1. **Typing never crosses to Rust.** The editor owns the text of the open note. It saves after a short pause (about 1 s), when the note closes, and when the app goes to the background; every few hundred milliseconds it also sends the text to the recovery journal, so a killed app loses at most a moment.
+2. **Every write goes through Rust's `vault`**: write to a temporary file, flush, rename over the old one. The old content goes to the local history first. The TypeScript core never writes a file any other way, so events, the index and sync stay correct.
+3. **The TypeScript core has no DOM and no Tauri.** It talks to the device only through the `Platform` interface: the Tauri implementation in the app, an in-memory one in tests, and a Capacitor one if the Android way out is ever needed. Its tests run in plain Node.
+4. **The Rust crates have no Tauri** except `app`, and are tested with `cargo test` on any machine.
+5. **Nothing freezes the screen.** Heavy TypeScript work (a vault-wide tidy preview, grammar on a long chapter, a Scrivener import) runs in a Web Worker and reports progress; heavy Rust work runs on its own threads.
+6. **One typed boundary.** The `Platform` commands and events are declared once in Rust; TypeScript types are generated from them (`tauri-specta`), so a renamed field fails the build instead of failing silently, the problem the plugins had with `app.plugins.plugins[...]`.
+7. **One owner per file format.** TypeScript owns every data file. Rust touches them only where sync must: it reads each file's tags (for tag rules), writes conflict versions in Note Versions' format, and, to merge stories, splits notes by their `sp:` marks and merges plan files by their items (section 8, points 9–10). Shared fixture files in `tests/fixtures/formats/` are read and written by both sides in CI, so the two can never drift.
+8. **What readers see is one function.** `core/readers` turns a note into the text a reader sees (no `sp:` marks, no hidden `%%` or `<!-- -->` bodies). Word counts, goals, export, spelling, grammar, Submissions' word counts and the Links panel all use it; Rust's search index applies the same rule, checked against the same fixture files. Hidden text is still searchable on request ("include crossed-out text"), never by default.
+9. **No private APIs, no matching by labels.** The app owns its whole interface, so header buttons, sidebar tabs and menus are data, not DOM found by English labels.
+10. **Never name things like the host.** Lesson from Story Planner's `open()`: in Svelte components, the core and Tauri commands, use specific names.
+
+## 5. Repository structure
+
+A new private GitHub repository for the app's code, separate from the vault's repository.
+
+```
+writing-app/
+├─ Cargo.toml                 Rust workspace
+├─ crates/
+│  ├─ vault/  history/  sync/  index/  spell/  typeset/
+│  └─ sim/                    sync simulator (virtual devices and a virtual GitHub)
+├─ packages/
+│  └─ core/                   TypeScript core: formats, organizer, rules, versions, comments, story,
+│                             readers, writing, export, import, tools; the Platform interface and
+│                             its in-memory version
+├─ app/
+│  ├─ src-tauri/              Tauri app: commands, events, capabilities, icons
+│  │  └─ android-plugin/      small Kotlin plugin: storage, share sheet, lifecycle, keyboard height
+│  └─ ui/                     Svelte 5 + CodeMirror 6
+│     ├─ editor/              live preview, typography, decorations
+│     ├─ views/               files, sidebar, header, tiling, board, versions, comments, links,
+│     │                       submissions, story (plan, map, edit, revision, time line,
+│     │                       story versions), sync, settings
+│     └─ kit/                 the shared look: section, chevron, pill, button, rule builder, picker tree
+├─ tests/
+│  ├─ fixtures/vault/         a small vault with the same structure and data files as his
+│  ├─ fixtures/formats/       data files both Rust and TypeScript must read and write the same way
+│  ├─ ui/                     Playwright: Chromium and WebKit, 390 px phone and laptop widths
+│  └─ e2e/                    WebDriver tests of the real app (tauri-driver) on Windows and Linux
+├─ .github/workflows/         ci.yml (every push), release.yml (installers)
+└─ docs/                      HANDOVER, APP_BRIEF, DESIGN, PLAN
+```
+
+## 6. Every module: from plugin to app
+
+**Carry over** means move the plugin's TypeScript into `packages/core` with its tests, replacing Obsidian calls with the `Platform` interface; behaviour and tests stay as they are. **Port** means rewrite in Rust, with the plugin's test cases ported first, so the Rust code passes the same cases before it replaces anything. **Rebuild** means a new Svelte screen following the behaviour already described. **New** has no plugin behind it.
+
+| Module | Plugin source (version) | Where | How | Libraries | Phase |
+| --- | --- | --- | --- | --- | --- |
+| Vault, trash, names Windows cannot store | simple-github-sync `names.ts` (8 tests); file-organizer `trash.ts` | Rust `vault` | Port | `notify` (file watching on desktop) | 1 |
+| Local history, recovery | DESIGN, "Safety" | Rust `history` | New; restore screen rebuilt | `rusqlite` | 1 |
+| Data-file formats | each plugin's `format.ts`/`store.ts` | TS `core/formats` | Carry over | – | 1 |
+| Editor | Obsidian + decorations from spell-dict, note-comments, note-versions `editor.ts` | Screen `editor/` | Rebuild on CodeMirror 6; decorations carry over; `%%` comments hidden as in Obsidian; Story Planner's marks drawn as block heads (Phase 7) | CodeMirror 6 | 1, 3, 7 |
+| What readers see | note-export `parse.ts`, `md.ts`; spell-dict `words.ts`; story-planner `manuscript.ts` | TS `core/readers`; the same rule in Rust `index` | New, from the three existing strippers | – | 1 |
+| Sync | simple-github-sync 1.13.0: `plan.ts` (26 tests), `tracker.ts`, `ask.ts`, `backup.ts`, `github.ts`; `test/sim/` (8) | Rust `sync`, `sim` | Port; sync panel and header button rebuilt | `reqwest` (rustls), `sha1`/`sha2`, a diff crate (`imara-diff` or `diffy`), `proptest` | 2 |
+| Rule builder | file-organizer `modifiedRules.ts`; simple-github-sync `ask.ts` | One screen component; matching in TS `core/rules`, sync's in Rust | Carry over (TS), port (sync's) | – | 2, 4 |
+| Spelling | spell-dict 1.1.0: `hunspell.ts`, `dicts.ts`, its tests | Rust `spell` | Port, or `spellbook`, whichever passes his test cases (decided in Phase 3) | `spellbook` | 3 |
+| Grammar, typography, Check my note | spell-dict `grammar.ts`, `checker.ts` | TS `core/writing` | Carry over | – | 3 |
+| File list, tags and looks, views, Recent, Archive, toolbars, multi-select | file-organizer 2.30.1: `store.ts`, `format.ts`, `explorerOrder.ts`, `tagTree.ts`, `filter.ts`, `folderView.ts`, `recent.ts`, `modifiedRules.ts`, `archive.ts`, `toolbar*.ts`, `select.ts`, `dnd.ts` | TS `core/organizer`; screen `views/files`, `kit/` | Carry over the logic; list rebuilt | – | 4 |
+| Sidebar tabs, note header | file-organizer `sidebar.ts`, `viewsEditor.ts`, `headerActions.ts`, `headerEditor.ts` | TS `core/organizer` (layout); screen | Rules carry over; screens rebuilt (no more DOM matching) | – | 4 |
+| Index, links, search, quick switcher | note-links `links.ts` | Rust `index`; Links panel on screen | Port the link parsing; FTS new | `rusqlite` with FTS5 (accent-insensitive) | 5 |
+| Versions | note-versions 1.8.0: `store.ts`, `format.ts`, `diff.ts` (43 tests) | TS `core/versions` | Carry over; panel, pill and diff in the text rebuilt | – | 2 (format), 6 |
+| Comments | note-comments 1.2.0: `anchor.ts`, `format.ts`, `store.ts`, `export.ts` (28 tests) | TS `core/comments` | Carry over; margin view rebuilt | – | 6 |
+| Notes tiling, Note Board, Tiles | split-notes 1.20.4, note-board 1.3.11 | TS `core/tools` (layouts, board); screen | Rebuild, keep the behaviour | – | 6 |
+| Export and compile | note-export 1.1.0: `parse.ts`, `model.ts`, `docx.ts`, `md.ts`, `comments.ts` | TS `core/export` for the model, Word and Markdown; Rust `typeset` for PDF and EPUB | Carry over (Word, Markdown); new (PDF, EPUB, compile) | `docx` (JS, loaded only when exporting); Typst | 6 |
+| Import | scrivener-importer 1.0.0: `scrivener.ts`, `rtf.ts`, `xml.ts`, `zip.ts` (27 tests) | TS `core/import` | Carry over; dialog rebuilt | `jszip` | 6 |
+| Submissions | submissions 1.2.0: `logic.ts`, `store.ts` (19 tests) | TS `core/tools` | Carry over; tabs rebuilt (mockups in `mockups/`) | – | 7 |
+| Story planning and editing | story-planner 2.0.0: `frameworks.ts`, `plan.ts`, `manuscript.ts`, `story.ts`, `revision.ts`, `versions.ts`, `store.ts` (29 tests: 14 logic, 5 store, 10 story); spec in `specs/STORY_PLANNER_2.md` | TS `core/story` | Carry over the logic; Plan, Map, Edit, Revision, time lines, versions drawer and strip rebuilt (about 2,000 lines of view code in the plugin) | – | 7 |
+| Poem tools (if he chooses them) | APP_BRIEF proposals | TS `core/writing` | New | – | 7 |
+| Housekeeping | tidy-archive 1.5.0, tag-sorter 1.0.0 `sort.ts` | TS `core/tools` | Carry over; previews rebuilt | – | 9 |
+| MEGA sync (optional) | mega-sync 0.1.0 `plan.ts` (13 tests) | Rust `sync` (second transport) | Port | a MEGA client, if one is good enough | 9 |
+
+### Story planning and editing in the app
+
+Story Planner 2 is the largest single module after sync and the file list: one story in three views of the same blocks (Plan ⇄ Map ⇄ Edit), the manuscript with blocks cut from it, the board, his revision steps with three time lines, and versions of the whole story. Its logic is pure and tested, so it is carried over as it is. What changes in the app:
+
+- **The manuscript is the real editor.** In the plugin it is a separate reading pane and editing happens in Obsidian's editor; in the app the Edit view's manuscript is CodeMirror itself (the spec's open question 5). The `%% sp:id · Title %%` marks are drawn as block heads coloured by plotline, crossed-out bodies as struck or folded text, blocks not written yet as dashed placeholders with "Write it". The marks stay plain text in the file, so Obsidian can still open it.
+- **Make block belongs to the app.** Ctrl/Cmd+Shift+B is the app's own shortcut, so the clash feared in Obsidian disappears; on the phone it is a button in the toolbar above the keyboard, working on a long-press selection.
+- **One block panel, one look.** The panel (floating on the laptop, a bottom sheet on the phone), the header with Novel / Short story / Poem and Plan ⇄ Map ⇄ Edit, and the 38 px phone buttons are rebuilt from the spec and the screenshots in `mockups/story-planner-2-screens/`.
+- **The Map and the board are drawn in SVG** with pointer events (mouse and touch, `touch-action: none`, pointer capture), so drags, links, branches and pen strokes work the same on all three platforms. They are checked for speed in WebKit as well as Chromium (section 9).
+- **Two kinds of version, kept apart on disk.** Note Versions owns `_versions/` (one note); story versions live in `_planner/versions/` (text, map, plan and revision together). The app reads and writes both formats as they are. Whether the app shows them in one Versions place is a question for him (section 14).
+- **Long novels.** Today every story version copies every chapter. While Obsidian still opens the vault, the app keeps writing that format. Once he has moved, the app can store only the chapters that changed, pointing to the previous version for the rest (the spec's open question 3); readers of old versions keep working.
+- **What readers see.** Exports, word counts, goals, spelling and Submissions' word counts all go through `core/readers`, so marks and crossed-out text never reach a reader or a count (section 4, rule 8).
+- **Undecided parts stay behind switches** until he chooses: the three time lines (Line of time, Tracks, Told vs happened) and the two version displays (List, Strip). Nothing he has not decided is removed.
+
+## 7. Platform details
+
+### Windows (the laptop)
+
+- WebView2 (Chromium) is built into Windows 10 and 11; the installer adds it only if missing.
+- Installer: NSIS `.exe`, per-user, no admin rights needed. Updates through Tauri's updater from GitHub releases, signed with the app's own key, so he gets "A new version is ready, restart" instead of downloading by hand.
+- Settings can be a second window, as in Obsidian: drag code uses the element's own document (lesson already paid for).
+- Names Windows cannot store: `vault` renames with look-alike characters, exactly as Simple GitHub Sync 1.13.0 does.
+
+### Linux (new)
+
+- WebKitGTK renders the screen. It is slower than Chromium and some GPU drivers (NVIDIA above all) show blank or broken windows; the app sets the known workaround (`WEBKIT_DISABLE_DMABUF_RENDERER=1`) when it detects one.
+- Packages: `.AppImage` (runs on most distributions; his machine is Fedora, Arch or similar, so this is the one tested first), `.rpm` and `.deb`; Flatpak later if wanted.
+- Every screen is tested in Playwright's WebKit as well as Chromium, which catches most WebKit differences before he sees them.
+
+### Android (the phone)
+
+- **Where the vault lives is the biggest Android decision** (open question 2). Recommended: the app is installed from its own APK (not the Play Store), asks once for "All files access", and keeps the vault in a normal folder such as `Documents/Vault`. Rust then reads it with plain file calls, which is fast for 2,900 files, and Obsidian on the phone can open the same folder during the move. The alternatives are slower or more limited: a folder picked through Android's picker (every file goes through Android's content system, slow for thousands of files) or the app's private folder (fast, but other apps, including Obsidian, cannot see it).
+- **The keyboard.** The editor is CodeMirror 6 in Android's System WebView, the same combination Obsidian uses. A spike in Phase 0 checks Gboard with Italian and English, suggestions, voice dictation and the toolbar above the keyboard before anything else is built on it.
+- **Safe areas.** The header keeps the status bar and camera cut-out (`env(safe-area-inset-*)`), a rule from Note Board.
+- **Backgrounding.** Android may kill the app at any time once it is in the background. When the app is paused, the editor saves at once, and a short background job (Android WorkManager, through the Kotlin plugin) runs the Rust sync to finish sending the last changes. This is why sync is in Rust: it runs without the screen. No permanent background service and no notification icon: sync runs when the app opens, after a pause in typing, on leaving the app, on a timer while it is open, and on demand.
+- **Share sheet and quick capture.** "Share to the app" from other apps and a home-screen shortcut for a new note, through the Kotlin plugin (Phase 8).
+- **Signing.** The APK is signed with a key that must never be lost: Android only installs an update signed with the same key. The key lives as a GitHub secret plus one copy he keeps. Losing it means uninstalling and reinstalling the app; the vault folder is not affected.
+- **The way out.** If spikes 1 or 2 fail with Tauri, Android moves to a Capacitor shell as described in section 3; the decision is taken at the end of Phase 0, before Phase 1 builds on the shell.
+
+## 8. Sync, rebuilt in Rust
+
+The design is `DESIGN.md`, "Sync design"; what this plan adds is how it is built. Sync is the one large piece ported to Rust, because it must run without the screen on Android and because it is where a mistake loses text.
+
+1. **Port the planner first, with its tests.** `plan.ts` and its 26 tests (one per past bug), `names.ts` and its 8, and the simulation of phone, Windows laptop and GitHub (8) become Rust tests before any network code exists.
+2. **Three-way comparison** for every file: here now, GitHub now, both at the last sync (content hash and GitHub's id). No rule depends on a file's age.
+3. **Merge by words.** When a note changed on both devices, the text is split into paragraphs, then words and spaces, and merged against the last synced text. Edits in different places are joined; edits to the same words keep both, marked in the text, the author is told, and the other device's whole text is also saved as a version "Edit on \<device>, \<date>" so nothing is lost even if the marking is wrong. Data files (the JSON blocks) are merged by their fields, or kept as one file per device or per item as now.
+4. **Safety before every overwrite**: the old content goes to the local history (kept for weeks), and deleted files go to `_trash`, here and on GitHub.
+5. **Transport:** GitHub's REST API with commits made in chunks (about 40 files or 8 MB), as now; no Git on the phone.
+6. **Ask rules:** "Never ask" stays the default and means never; the rules are built in the shared rule builder on screen and matched in Rust. Tag rules read each file's tags from `_organizer` (read-only, tested against the shared format fixtures).
+7. **The simulator** runs two or three virtual devices through thousands of random edits, renames, deletions, offline periods and crashes in the middle of a sync, then checks that all devices end identical and no word was lost. It runs on every change to the sync code (property tests with `proptest`).
+8. **The two open sync bugs** (`_versions` not pushed from the phone, views not reaching the laptop) are reproduced in the simulator from his file lists before the new sync is declared ready.
+9. **Story notes are merged block by block.** Reordering on the board rewrites the whole note in the new order. A plain word merge would see that as everything deleted and written again, and an edit made on the other device inside a moved block would clash. So a note with `sp:` marks is split into its blocks by their ids: the order comes from the side that changed it, and each block's text is merged on its own by words. A block crossed out on one side and edited on the other keeps the edit, still crossed out. The simulator gets story notes with random reorders, crossings and edits on two devices.
+10. **Story plans are merged by their items.** A plan file (`_planner/…`) is one file per story that both devices write, which breaks the lesson "two devices never write the same small data file". Instead of splitting it, sync merges it field by field: blocks, characters, links, stickies and strokes by their ids, `order` by the same rule as the note, single values (premise, framework, revision step) by the side that changed them. The merge rules are shared with point 9 and tested with the plugin's own plan fixtures.
+11. **Version files never share a name by accident.** Story Planner numbers versions on each device (`<story> · v<n> · <name>.md`), so two devices saving before a sync can both make "v4". The app keeps reading those names, but new version files get a unique part (time and device) in their name, and the number shown ("v4") is worked out from the dates when the list is drawn. Note Versions' files are checked for the same problem in Phase 2.
+
+**During the move from Obsidian:** only one sync may run on a device. When the new app syncs a vault, Simple GitHub Sync is switched off on that device; Obsidian can still open and edit the same files, and the new app picks up its changes through file watching and its comparison.
+
+## 9. Speed targets
+
+Measured in CI on every release (desktop) and reported by him once per phase (phone).
+
+| What | Laptop | Phone |
+| --- | --- | --- |
+| From tapping the icon to the last note, ready to type | under 1 s | under 2 s |
+| Opening the vault (2,900 files) with the index already built | under 0.5 s | under 1.5 s |
+| Building the index from nothing | under 5 s, in the background | under 15 s, in the background |
+| Delay between a key and the letter on screen | not noticeable (under 16 ms) | not noticeable |
+| Full-text search across the vault | under 100 ms | under 300 ms |
+| Sorting or filtering the file list (TypeScript) | under 50 ms | under 150 ms |
+| Dragging a block on the Map or a card on the board, with 150 blocks | smooth (60 frames a second) | smooth, also in WebKitGTK on Linux |
+| Opening a story's Edit view (a novel of 60 chapter notes) | under 1 s | under 2 s |
+| Memory while writing | under 200 MB | under 250 MB |
+| Installer size (with the PDF fonts and the English dictionary) | under 30 MB | under 40 MB |
+
+If a TypeScript piece misses its target, it moves to a Web Worker first, and to Rust only if that is not enough, one piece at a time and with its tests.
+
+## 10. Testing
+
+What is tested, and by whom. Every delivery says which of these ran.
+
+| Layer | How | Where |
+| --- | --- | --- |
+| TypeScript core | the plugins' existing tests carried over (Note Versions, Note Comments, Scrivener Importer, Submissions, Story Planner 2's 29, Tag Sorter, spelling's grammar and checker), plus new ones for File Organizer's order, sorting and rules, run in plain Node against the in-memory `Platform` | CI on every push, and in the assistant's workspace |
+| Rust layer | `cargo test` in every crate; the sync tests ported first; property tests for the planner and the word merge | CI on every push, and in the assistant's workspace once crates can be downloaded |
+| Shared formats | the fixture files in `tests/fixtures/formats/`, read and written by both TypeScript and Rust | CI on every push |
+| Sync | the simulator (section 8) | CI on every push |
+| Screens | Playwright on the screens with the in-memory `Platform`: Chromium and WebKit, at 390 px with touch and at laptop width, with screenshots; the `tooling/headless/pretend/` idea grown into the real test harness. Story Planner 2's 14 headless checks (`sp3_test.py`: map drag, story bar reorder with the note rewritten, branch, link, Make block, set aside, panel inside the screen, cross out, Done saving v1, a step in progress saving v2, viewing v1, restoring, time line drag, the strip) become the acceptance tests of its rebuilt views | CI and the assistant's workspace |
+| The real app | WebDriver tests through `tauri-driver` on Windows and Linux: open the fixture vault, type, close, reopen, nothing changed except the edit | CI (Windows and Linux runners) |
+| Android | builds in CI; a smoke test in an Android emulator (opens, types, saves); real keyboard, storage and battery behaviour only on his phone | CI, then him |
+| His devices | he installs the release, uses it, reports with screenshots | him |
+
+As with the plugins: the assistant never says "works". It says "tested in CI on Windows and Linux", "tested in a simulated phone", or "built, not run".
+
+## 11. Build and delivery
+
+- **Code lives in a private GitHub repository** (open question 3). The assistant changes the code, CI builds and tests it, and `release.yml` makes a GitHub release with the Windows `.exe`, the Linux `.AppImage` and `.deb`, and the Android `.apk`.
+- **The assistant's workspace today** has Rust and Node but cannot reach crates.io or npm (checked 8 Nov), so it cannot download libraries. Either the network setting for package installs is turned on (then the TypeScript, Rust and screen tests also run in the workspace), or all builds happen in CI. Both is best.
+- **One version for the whole app** (0.1.0 at Phase 1, 1.0.0 when he moves fully). Every delivery: the version, the release link or the installers sent as files, one line per platform of what was tested.
+- **The working rules from the plugins stay**: his exact names, short final messages, phone and laptop changed together, ask first only for big or irreversible changes.
+
+## 12. Phases
+
+**Order of work (decided 9 Nov): 0, 1, 2, 3, 7, 4, 5, 6, 8, 9.** Literature tools (Phase 7) come right after the writing tools; the phase numbers stay as they are so references elsewhere still hold.
+
+Each phase ends with something he can install and an exit test. The order keeps the editor and data safety first. Each phase is roughly one or two working conversations; Phases 1, 2 and 8 also need time on his devices.
+
+**Phase 0. Decisions, skeleton, spikes (one or two sessions).**
+Answer open questions 1–12 (section 14). Create the repository, the Rust workspace, `packages/core` with the `Platform` interface and its in-memory version, the Tauri app with an empty Svelte screen, CI for all three platforms, Playwright and the fixture vault. Four spikes, each a yes or no before building on it:
+1. Android storage: open and list a 2,900-file folder from Rust on his phone, timed.
+2. Android keyboard: CodeMirror 6 in the app with Gboard in Italian and English, suggestions, dictation, the toolbar above the keyboard, and selecting paragraphs by long-press (what Make block will need).
+3. Linux: the empty app and the editor in WebKitGTK on his Linux machine.
+4. Export: one note with comments to Word (the carried-over `docx.ts`) and PDF (Typst).
+*Decision at the end:* if spike 1 or 2 fails with Tauri on Android, Android moves to Capacitor (section 3) before Phase 1.
+*Exit:* he installs the empty app on Windows, Linux and Android from one release.
+
+*Phase 0 status (9 Nov, first session).* Done in the assistant's workspace, without downloads:
+- the repository skeleton (`README.md` describes it): Rust workspace with the six crates, `packages/core`, the Tauri app, the Svelte screen with the spike pages, the fixture vault, `docs/`;
+- `wb-vault`: names Windows cannot store ported from Simple GitHub Sync, with its 8 tests, plus the folder walk for spike 1; checked against 3,000 cases made by the plugin's own TypeScript (`tests/fixtures/formats/names.jsonl`), all identical;
+- `packages/core`: the `Platform` interface and `MemoryPlatform`, 9 tests, type-checked;
+- spike 4, Word half: Note Export's Word exporter carried over unchanged (only the PDF path removed) and run outside Obsidian; the Word file opened in LibreOffice with both comments on the right words, the reply inside, the closed comment left out. Not opened in Word itself;
+- the CI workflow `.github/workflows/build.yml` (checks, Windows and Linux installers, Android APK, release on tags).
+
+Not done yet, because they need downloads or his devices: building the Tauri app and the Svelte screen (written, never compiled), the first CI run, spikes 1–3 on his devices, spike 4's PDF half (Typst), the package lock files. They continue in the next session, once downloads are allowed and the code is on GitHub. The Phase 0 APK is a debug build with a throwaway key; the app's real signing key comes in Phase 1.
+
+**Phase 1. Vault and editor on all three.**
+Rust `vault` (atomic writes, watching, trash, names Windows cannot store) and `history` (local rolling history, recovery journal); the data-file formats carried over into `core/formats`; a plain file tree, the writing view with live preview and a source switch (hidden `%%` comments folded away as in Obsidian), `core/readers` for word counts, autosave, tabs, light, dark and sepia themes, settings with collapsible sections, the shared look in `kit/`.
+*Exit:* open a copy of his real vault on all three, edit, close, kill the app while typing, reopen: nothing changed except the edit.
+
+**Phase 2. Sync (the main requirement).**
+Rust: the planner and its tests, the simulator, the word merge with block-by-block merging of story notes and item-by-item merging of story plans (section 8, points 9–11), the GitHub transport, trash, backup and restore, ask-rule matching, conflict versions in Note Versions' format. Screen: the rule builder, held review, the status button and the sync panel. Versions' format carried over (for the conflict versions).
+*Exit:* the simulator passes; then a week of real use on the laptop and the phone with Simple GitHub Sync off.
+
+**Phase 3. Writing tools.**
+Rust `spell` (dictionaries, suggestions, personal dictionary). Carried over: grammar, Check my note with its rule builder, Correct my spelling, Correct my grammar. New: smart typography for Italian, English and German, focus and typewriter modes, word counts, goals and session counter, paste cleaning from Word and web pages, find and replace in the note and the vault.
+*Exit:* his spelling and grammar test cases pass; he writes a chapter in the app.
+
+**Phase 4. The file list and the interface he arranges.**
+File Organizer's logic carried over in full: own order by drag (mouse and touch), per-folder sorting, recency as what really changed, tags with looks, stars, multi-select and Delete, Untitled naming, views, Recent, Trash and Archive views, toolbars with the live preview editor, undo and redo; the sidebar tabs in his order, large tabs, the same title under every tab; the note header with Shown and Hidden, capped at 4 on the phone and 8 on the laptop.
+*Exit:* his current `_organizer/` data loads and the list looks the same as in Obsidian.
+
+**Phase 5. Links and search.**
+Rust `index`: wikilinks, backlinks, tags, properties, accent-insensitive full-text search. Screen: wikilink autocomplete, renames that update links, the Links panel, quick switcher, attachments.
+
+**Phase 6. Long works.**
+Carried over: versions (panel, pill, diff in the text, automatic versions after a break), comments, Word and Markdown export with comments, Scrivener import. Rebuilt: Notes tiling and Tiles, Note Board, the comments margin. New: PDF and EPUB through Typst, compile of chapters in order, Word import, status labels and synopses.
+
+**Phase 7. Literature tools** (the largest screen work after Phase 4; two or three sessions).
+1. *Submissions:* carried over (Pieces, Magazines, waits, the version sent), with word targets per piece and per magazine.
+2. *Story Planner 2, logic and Plan:* `core/story` carried over with its 29 tests; the shared header (Novel / Short story / Poem, Plan ⇄ Map ⇄ Edit, Versions); Plan's Curve, guide, protagonist, places and Plotlines.
+3. *Map:* the free canvas with blocks, the order line, branches, links, pen, crossed-out traces, the story bar.
+4. *Edit:* the manuscript in the real editor with block heads and Make block, the board (story bar on top or at the side, the table, passes), the revision steps with their tools and the three time lines.
+5. *Story versions:* the drawer and the strip, viewing a version read-only, restoring with "Before restoring vN".
+6. *Poems and collections:* the poem tools he chooses, a collection planner on the Board.
+*Exit:* the 14 acceptance checks pass at laptop and phone size in Chromium and WebKit; on his devices, a short story taken from Plan through a revision step, with a version saved, synced and opened on the other device.
+(Moved earlier if he answers that these come in the first version. It needs the editor (Phase 1) and sync (Phase 2), not the file list, so it can follow Phase 3.)
+
+**Phase 8. Phone polish.**
+Toolbar above the keyboard, share sheet and quick capture, backgrounding and battery, a large-vault performance pass against section 9.
+*Exit:* a full day of real writing on the phone.
+
+**Phase 9. The long tail.**
+Corkboard and outliner, Tidy Archive, Tag Sorter, optional MEGA, definitions and thesaurus, templates, encryption and an app lock.
+
+## 13. Risks
+
+| Risk | Why it matters | Answer |
+| --- | --- | --- |
+| Android keyboard in the webview editor | The phone is half his writing | Spike in Phase 0; source mode always available as a fallback |
+| Tauri on Android | Its Android support is newer than Capacitor's | Spikes in Phase 0; the Capacitor way out (section 3) |
+| Android storage | Slow or blocked file access makes sync and search slow | Spike in Phase 0; "All files access" with his own APK |
+| WebKitGTK on Linux | Slower, GPU problems | WebKit in every screen test; driver workaround; AppImage |
+| Porting sync to Rust adds bugs | Sync bugs can lose text | Port the tests first; the simulator; local history and trash under everything |
+| Rust and TypeScript disagree on a file format | Sync could misread tags or write a version the app cannot open | One owner per format; shared fixture files tested on both sides |
+| TypeScript work freezes the screen | Long notes, many files | Web Workers; speed targets measured in CI; move a piece to Rust only if it still misses |
+| A story reordered on one device and edited on the other | A plain merge would duplicate or drop blocks | Block-by-block merge of story notes, item-by-item merge of plans, both in the simulator (section 8) |
+| Two story versions with the same number | A sync conflict, or one version hiding another | Unique file names in the app; numbers worked out for display |
+| Story versions of a long novel grow large | Slow sync from the phone, a heavy repository | Store only changed chapters once he has moved from Obsidian (his choice) |
+| Map and board in WebKitGTK | Slow drags on Linux | Speed targets for 150 blocks, measured in WebKit |
+| Tauri 3 is coming (alpha since autumn 2026) | A major update changes APIs | Pin 2.x; keep Tauri code thin behind `Platform`; move when 3 is stable and only in its own session |
+| Builds outside his reach | He is not a programmer | CI builds everything; he only installs releases |
+| Losing the Android signing key | No more updates over the installed app | Key in GitHub secrets plus his own copy, stated in HANDOVER |
+| Two sync engines on one vault | Duplicate commits, conflicts | Only one sync per device; checked in the app's first run |
+| Scope | Sixteen plugins plus an editor | Phases with exit tests; most logic carried over rather than rewritten; he can use the app from Phase 2 while Obsidian stays for the rest |
+
+## 14. Open questions
+
+**Answered on 9 Nov (Phase 0):**
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Name and Android id | Id **`com.writers.block`** (permanent). Name shown: **Writer's Block** for now; it can change at any time |
+| 2 | Vault on the phone | **A normal folder with "All files access"** (`Documents/Vault` by default), app installed from its own APK |
+| 3 | Code and builds | **Private GitHub repository `writers-block`**, and downloads allowed for the assistant (crates.io, npm, Google's Android tools) so it builds and tests in its workspace too |
+| 4 | Linux | **Fedora, Arch or other**: tested first as AppImage; `.rpm` and `.deb` are built as well |
+| 5 | Sync service | GitHub, the same vault repository (the recommendation; he did not ask for a change) |
+| 6 | Reading the vault while Obsidian uses it | Yes (the recommendation) |
+| 7 | Compile outputs | **Word, PDF and EPUB** |
+| 8 | Poem tools in the first version | **All four**: poem mode, line and stanza counts with line numbers, rhymes highlighted, syllables per line (Italian metric syllables with synalepha, and English) |
+| 9 | Submissions and Story Planner 2 | **Right after the writing tools**: the order of work is Phases 0, 1, 2, 3, 7, 4, 5, 6, 8, 9 |
+| 10 | Corkboard and outliner | After sync and the writing view (the recommendation; stays in Phase 9) |
+| 11 | Languages | **English, Italian, German** |
+| 12 | Updates on the laptop | Automatic with a restart prompt (the recommendation) |
+
+Questions 5, 6, 10 and 12 took the recommended answer without asking, because they are cheap to change; he can change them at any time.
+
+The original list, for reference:
+
+1. **Name of the app** and its Android id (for example `com.tommasobreschi.<name>`). The id can never change once installed.
+2. **Where the vault lives on the phone:** a normal folder with "All files access" (recommended), the app's private folder, or a folder chosen with Android's picker.
+3. **Where the code lives and builds:** a new private GitHub repository with CI (recommended), and whether to turn on the network setting so the assistant can also build and test in its workspace.
+4. **Linux:** which machine and distribution, so the right package is tested first.
+5. **Sync service:** GitHub as now, with the same vault repository (recommended), or a small server of his own later.
+6. **Reading the vault while Obsidian still uses it** (recommended: yes).
+7. **Compile outputs:** Word, PDF, EPUB, or all three.
+8. **Poem tools in the first version:** which of poem mode, line and stanza counts, line numbers, rhymes, syllables.
+9. **Submissions and Story Planner:** in the first version, or with long works (Phase 7).
+10. **Corkboard and outliner:** early, or after sync and the writing view are solid.
+11. **Languages for typography and dictionaries:** English, Italian and German only?
+12. **Updates on the laptop:** automatic with a restart prompt (recommended), or by hand.
+
+**For Story Planner 2** (from `specs/STORY_PLANNER_2.md`). He can answer these by using the plugin now; they are needed before Phase 7, not in Phase 0.
+
+13. **Time line:** keep all three (Line of time, Tracks, Told vs happened) behind a switch, or one of them.
+14. **Versions display:** the List, the Strip, or both.
+15. **Poem steps:** Form, Images, Line breaks, Stanzas and Title are a proposal, not his list; right, or his own?
+16. **"The first page"** for short stories (instead of "The first 5 pages", kept for novels): right?
+17. **Sections inside a chapter:** should a block of a novel be able to hold sections too (a chapter note cut into scenes with marks)?
+18. **Versions of long novels:** once he has moved from Obsidian, store only the chapters that changed (recommended)?
+19. **One Versions place:** in the app, show a note's versions and the versions of the story it belongs to in one place, or keep them apart as in the plugins?
+
+## Sources
+
+- Tauri crate releases (2.12.5 stable on 21 Oct 2026; 3.0.0-alpha.6 on 6 Nov 2026): https://docs.rs/crate/tauri/latest
+- Tauri on Linux renders through WebKitGTK; graphics problems and workarounds: https://v2.tauri.app/develop/debug/linux-graphics/
+- Verso (Servo webview for Tauri) has stalled; Tauri's default runtime is still the system webview: https://www.youngju.dev/transcribe/2026-07-17-servo-embedding-crates-io-verso-archived.zh
+- Android file access from Tauri (community plugin, pickers and private storage): https://docs.rs/crate/tauri-plugin-android-fs/13.0.0
+- Spellbook, a Hunspell-compatible spell checker in Rust (Nuspell rewrite, alpha): https://docs.rs/crate/spellbook/latest
+- diffy, diffs and three-way merge in Rust: https://docs.rs/diffy/
+- Text input with Android keyboards in Rust-native UI toolkits: https://frontpage-app.vercel.app/news/46350641
