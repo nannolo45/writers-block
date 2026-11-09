@@ -1,5 +1,6 @@
 //! The Tauri app: thin glue between the screen and the Rust crates (PLAN, section 4).
-//! Phase 0 holds only what the spikes need: app_info, default_vault and spike_scan.
+//! Phase 0 holds only what the spikes need: app_info, default_vault, spike_scan, and the folder chooser
+//! (folder_roots, list_folders).
 
 use serde::Serialize;
 use std::path::PathBuf;
@@ -21,6 +22,53 @@ struct ScanResult {
     list_ms: u64,
     read_ms: u64,
     errors: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct FolderItem {
+    name: String,
+    path: String,
+    is_vault: bool,
+}
+
+#[derive(Serialize)]
+struct FolderListing {
+    path: String,
+    parent: Option<String>,
+    folders: Vec<FolderItem>,
+    notes: u64,
+    is_vault: bool,
+}
+
+fn item(f: wb_vault::folders::Folder) -> FolderItem {
+    FolderItem {
+        name: f.name,
+        path: f.path,
+        is_vault: f.is_vault,
+    }
+}
+
+/// The places the folder chooser starts from: the phone's storage and SD cards, or home, Documents and drives.
+#[tauri::command]
+fn folder_roots() -> Vec<FolderItem> {
+    wb_vault::folders::roots().into_iter().map(item).collect()
+}
+
+/// The folders inside one folder, for the folder chooser. Errors are sentences to show as they are.
+#[tauri::command]
+async fn list_folders(path: String) -> Result<FolderListing, String> {
+    let l = tauri::async_runtime::spawn_blocking(move || {
+        wb_vault::folders::list(std::path::Path::new(&path))
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    Ok(FolderListing {
+        path: l.path,
+        parent: l.parent,
+        folders: l.folders.into_iter().map(item).collect(),
+        notes: l.notes,
+        is_vault: l.is_vault,
+    })
 }
 
 #[tauri::command]
@@ -81,8 +129,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_info,
             default_vault,
-            spike_scan
+            spike_scan,
+            folder_roots,
+            list_folders
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Writer's Block");
+        .expect("error while running Writer’s Block");
 }

@@ -3,15 +3,34 @@
   // Plan target (section 9): opening the vault with the index built in under 1.5 s on the phone.
   import { onMount } from "svelte";
   import { defaultVault, inTauri, spikeScan, type ScanResult } from "../host";
+  import FolderPicker from "../kit/FolderPicker.svelte";
 
+  const KEY = "wb.spike1.folder";
   let path = $state("");
+  let choosing = $state(false);
   let busy = $state(false);
   let result = $state<ScanResult | null>(null);
   let error = $state("");
 
   onMount(async () => {
-    path = await defaultVault();
+    // The folder chosen last time on this device, or Documents/Vault.
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(KEY);
+    } catch {}
+    path = saved || (await defaultVault());
   });
+
+  function choose(p: string) {
+    choosing = false;
+    path = p;
+    try {
+      localStorage.setItem(KEY, p);
+    } catch {}
+    // A new folder: the old result no longer applies, so read the new one straight away.
+    result = null;
+    if (inTauri) run();
+  }
 
   async function run() {
     busy = true;
@@ -39,11 +58,13 @@
   <summary>Spike 1 · Storage</summary>
   <div class="body">
     <p class="muted">
-      Lists every folder and file of the vault and reads every note once. On the phone, first allow
-      <em>All files access</em> for Writer’s Block in Android's settings (see SPIKES.md).
+      Lists every folder and file of the vault and reads every note once. Tap the folder to choose another. On the
+      phone the app asks once for <em>All files access</em>: turn it on for Writer’s Block, then come back.
     </p>
     <div class="row">
-      <input type="text" bind:value={path} aria-label="Vault folder" style="flex: 1 1 260px" />
+      <button class="folder" onclick={() => (choosing = true)} aria-label="Vault folder: tap to choose">
+        <span class="mono">{path ? "\u200e" + path + "\u200e" : "Choose a folder"}</span><span class="muted">Change</span>
+      </button>
       <button class="primary" onclick={run} disabled={busy || !inTauri}>{busy ? "Reading…" : "Read the vault"}</button>
     </div>
     {#if !inTauri}<p class="muted">Runs only inside the app.</p>{/if}
@@ -66,7 +87,26 @@
   </div>
 </details>
 
+{#if choosing}
+  <FolderPicker title="Choose the vault folder" start={path} onchoose={choose} oncancel={() => (choosing = false)} />
+{/if}
+
 <style>
+  .folder {
+    flex: 1 1 260px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    text-align: left;
+  }
+  .folder .mono {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    direction: rtl;
+  }
   table {
     border-collapse: collapse;
     margin-top: 10px;

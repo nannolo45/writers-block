@@ -14,13 +14,15 @@ Download from the GitHub release (or the latest build's artifacts):
 
 ## Spike 1 · Storage (phone)
 
-1. Copy your vault (or a copy of it) to `Documents/Vault` on the phone, if it is not there already.
-2. Allow the app to see it: Android **Settings › Apps › Writer’s Block › Permissions** (on some phones **Settings ›
-   Apps › Special app access › All files access**) › **Allow access to manage all files**.
-3. Open Writer’s Block, tab **1 · Storage**, check the folder, tap **Read the vault**.
+1. Open Writer’s Block. The first time, Android opens the **All files access** page for it: turn the switch on, then
+   go back to the app. (If that page does not appear: Android **Settings › Apps › Special app access › All files
+   access › Writer’s Block**.)
+2. Tab **1 · Storage**: tap the folder address. A list of folders opens: **Phone** (and any SD card) at the top, the
+   folders inside, **Up**. A folder holding an Obsidian vault shows a **vault** badge.
+3. Go to your vault, tap **Use this folder**. The app reads it straight away. The folder is remembered.
 
 Send: the table, or the line under it. **Yes** if it finds about 2,900 files with no problems and lists them in
-well under 1.5 s.
+well under 1.5 s. If the list says the app is not allowed, send that screenshot.
 
 ## Spike 2 · Keyboard (phone)
 
