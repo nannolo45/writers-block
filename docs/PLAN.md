@@ -6,7 +6,7 @@ The plan for building the author's own writing app with **a Tauri shell, a thin 
 
 **Revised 8 Nov (same day):** the first draft moved almost all logic to Rust. At the author's request it now keeps Rust to what really benefits from it (files, sync, search, spelling, PDF) and carries the plugins' tested TypeScript over as it is. Less work, less risk, more of his tested code kept, and a way out on Android if Tauri disappoints there (section 3).
 
-**Phase 0 started 9 Nov:** decisions in section 14; the repository skeleton is described in "Phase 0 status" under Phase 0 (section 12).
+**Phase 0, 9 Nov:** decisions in section 14; the repository is on GitHub with CI passing on all three platforms; what remains is trying the spikes on his devices ("Phase 0 status", section 12).
 
 **Revised 9 Nov:** Story Planner 2.0.0 (Plan ⇄ Map ⇄ Edit, blocks cut from the manuscript, revision steps, versions of the whole story; spec in `specs/STORY_PLANNER_2.md`) is now the module "Story planning and editing". It adds hidden marks inside notes, a second kind of version, and plan files both devices edit, so the editor, the sync and the phases change: see "Story planning and editing in the app" (end of section 6), section 8 points 9–11, and Phase 7.
 
@@ -25,7 +25,7 @@ The plan for building the author's own writing app with **a Tauri shell, a thin 
 | Sync | **GitHub**, rebuilt in Rust from Simple GitHub Sync's planner, with a real three-way merge **by words**, not by lines | Prose paragraphs are one long line each: a line merge would conflict whenever both devices touched the same paragraph |
 | Device-only data | SQLite in the app's own data folder: search index, local history, recovery journal | Never synced, so no conflicts; rebuilt from the vault if lost |
 | Builds | **GitHub Actions** builds Windows, Linux and Android on every release and attaches the installers to a GitHub release | The assistant's workspace cannot reach crates.io or npm, and Windows builds belong on Windows |
-| Deliveries | Installers instead of `main.js`/`styles.css`/`manifest.json`: `.exe` (Windows), `.AppImage` and `.deb` (Linux), `.apk` (Android) | One app, one version number |
+| Deliveries | Installers instead of `main.js`/`styles.css`/`manifest.json`: `.exe` (Windows), `.AppImage`, `.rpm` and `.deb` (Linux), `.apk` (Android), published on the repository's Releases page by every push to `main` | One app, one version number |
 
 ## 2. Requirements added on 8 Nov
 
@@ -263,8 +263,8 @@ As with the plugins: the assistant never says "works". It says "tested in CI on 
 
 ## 11. Build and delivery
 
-- **Code lives in a private GitHub repository** (open question 3). The assistant changes the code, CI builds and tests it, and `release.yml` makes a GitHub release with the Windows `.exe`, the Linux `.AppImage` and `.deb`, and the Android `.apk`.
-- **The assistant's workspace today** has Rust and Node but cannot reach crates.io or npm (checked 8 Nov), so it cannot download libraries. Either the network setting for package installs is turned on (then the TypeScript, Rust and screen tests also run in the workspace), or all builds happen in CI. Both is best.
+- **Code lives in the private GitHub repository `nannolo45/writers-block`.** The assistant changes the code and pushes to `main`; `.github/workflows/build.yml` tests, builds and publishes the release of the version in `app/src-tauri/tauri.conf.json` (Windows `.exe`, Linux `.AppImage`, `.rpm`, `.deb`, Android `.apk`). Each delivery bumps that version.
+- **The assistant's workspace** can download libraries since 9 Nov (crates.io, npm, Ubuntu packages, Google's Android tools), builds the Linux app and runs it in WebKitGTK on a virtual screen. It can push branches to GitHub and read CI results (`gh`), but cannot push tags, create or edit releases, or download CI's files: the release is made by CI itself.
 - **One version for the whole app** (0.1.0 at Phase 1, 1.0.0 when he moves fully). Every delivery: the version, the release link or the installers sent as files, one line per platform of what was tested.
 - **The working rules from the plugins stay**: his exact names, short final messages, phone and laptop changed together, ask first only for big or irreversible changes.
 
@@ -283,14 +283,18 @@ Answer open questions 1–12 (section 14). Create the repository, the Rust works
 *Decision at the end:* if spike 1 or 2 fails with Tauri on Android, Android moves to Capacitor (section 3) before Phase 1.
 *Exit:* he installs the empty app on Windows, Linux and Android from one release.
 
-*Phase 0 status (9 Nov, first session).* Done in the assistant's workspace, without downloads:
-- the repository skeleton (`README.md` describes it): Rust workspace with the six crates, `packages/core`, the Tauri app, the Svelte screen with the spike pages, the fixture vault, `docs/`;
-- `wb-vault`: names Windows cannot store ported from Simple GitHub Sync, with its 8 tests, plus the folder walk for spike 1; checked against 3,000 cases made by the plugin's own TypeScript (`tests/fixtures/formats/names.jsonl`), all identical;
-- `packages/core`: the `Platform` interface and `MemoryPlatform`, 9 tests, type-checked;
-- spike 4, Word half: Note Export's Word exporter carried over unchanged (only the PDF path removed) and run outside Obsidian; the Word file opened in LibreOffice with both comments on the right words, the reply inside, the closed comment left out. Not opened in Word itself;
-- the CI workflow `.github/workflows/build.yml` (checks, Windows and Linux installers, Android APK, release on tags).
+*Phase 0 status (9 Nov).*
 
-Not done yet, because they need downloads or his devices: building the Tauri app and the Svelte screen (written, never compiled), the first CI run, spikes 1–3 on his devices, spike 4's PDF half (Typst), the package lock files. They continue in the next session, once downloads are allowed and the code is on GitHub. The Phase 0 APK is a debug build with a throwaway key; the app's real signing key comes in Phase 1.
+Done:
+- **Repository and CI.** The code is on GitHub (`nannolo45/writers-block`, private). CI passes on all three platforms: tests, Windows installer, Linux AppImage, `.rpm` and `.deb`, Android APK. Every push to `main` publishes the installers as the release of the app's current version on the repository's Releases page (GitHub creates the tag; this workspace may push branches but not tags, create releases, or download CI files).
+- **The name.** "Writer’s Block" is written with the typographic apostrophe (U+2019) everywhere: the Windows installer tool breaks on the ASCII `'`.
+- **`wb-vault`.** Names Windows cannot store, ported from Simple GitHub Sync with its 8 tests, and identical to the plugin on 3,000 shared cases; the folder walk for spike 1.
+- **`packages/core`.** The `Platform` interface and `MemoryPlatform`, 9 tests, type-checked; Note Export's Word and Markdown exporter carried over.
+- **The Linux app, run here.** Built in this workspace and run in WebKitGTK on a virtual screen. Spike 1 on a made-up vault of 2,888 notes: listed in 2 ms, all read in 17 ms, no problems (this cloud machine, not his devices). Spike 2: accented Italian (é, è, ì, « ») typed correctly and Make block inserted its mark line. The editor's font was monospace; found there and fixed (CodeMirror sets its font on `.cm-scroller`).
+- **Spike 4, both halves.** Word: comments on the right words, the reply inside, the closed comment left out (checked in LibreOffice). PDF: Typst 0.15.1 inside `wb-typeset`, the story in 11 ms with Libertinus Serif embedded and the comments numbered in the text and listed at the end. Hyphenation is on but no word in the sample needed it, so it is not proven yet.
+- **APK size.** 0.0.1's APK was 445 MB (four processor types and debug data). 0.0.2 builds for 64-bit ARM only, without debug data. The 445 MB file stays on release 0.0.1, because this session may not delete release files; he can delete that release.
+
+Not done (needs his devices): spike 1 and spike 2 on his phone, spike 3 on his own Linux machine (Fedora, Arch or similar), the Word file opened in Word. Then the end-of-Phase-0 decision: Tauri or Capacitor on Android. The Phase 0 APK is a debug build with a throwaway key; the app's real signing key comes in Phase 1.
 
 **Phase 1. Vault and editor on all three.**
 Rust `vault` (atomic writes, watching, trash, names Windows cannot store) and `history` (local rolling history, recovery journal); the data-file formats carried over into `core/formats`; a plain file tree, the writing view with live preview and a source switch (hidden `%%` comments folded away as in Obsidian), `core/readers` for word counts, autosave, tabs, light, dark and sepia themes, settings with collapsible sections, the shared look in `kit/`.
