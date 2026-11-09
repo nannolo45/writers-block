@@ -1,0 +1,223 @@
+// Phase 4, the file list with File Organizer's logic, at laptop and phone size: his own order and looks from the
+// plugin's files, dragging (mouse on the laptop; hold, then drag with a finger on the phone), each folder's sorting,
+// Appearance and starred items, filters and a saved view, several items at once, Archive, Trash and Recent, and Undo.
+// What the vault holds afterwards is checked in the plugin's own files (`_organizer/`).
+import { expect, test, type Page } from "@playwright/test";
+
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
+const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
+const data = async (page: Page, path: string) => {
+  const t: string | null = await disk(page, path);
+  const m = t && /```json\n([\s\S]*?)\n```/.exec(t);
+  return m ? JSON.parse(m[1]) : null;
+};
+const row = (page: Page, name: string) =>
+  page.locator(".files .item:not(.pinned)").filter({ has: page.locator(".name", { hasText: new RegExp(`^${name}$`) }) }).first();
+const names = (page: Page) => page.locator(".files .item:not(.pinned) .name").allTextContents();
+
+async function start(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("/");
+  await expect(page.locator(".files .item").first()).toBeVisible();
+  return errors;
+}
+
+/** Opens a folder in the list (a tap or a click on its row). */
+async function openFolder(page: Page, name: string) {
+  const r = row(page, name);
+  if ((await r.getAttribute("aria-expanded")) !== "true") await r.click();
+  await expect(r).toHaveAttribute("aria-expanded", "true");
+}
+
+/** The row's menu: right-click on the laptop, a long press on the phone. */
+async function menuOf(page: Page, name: string) {
+  const r = row(page, name);
+  if (isPhone(page)) {
+    const b = (await r.boundingBox())!;
+    await r.dispatchEvent("pointerdown", { pointerType: "touch", pointerId: 3, button: 0, clientX: b.x + 60, clientY: b.y + b.height / 2, isPrimary: true });
+    await page.waitForTimeout(600);
+    await r.dispatchEvent("pointerup", { pointerType: "touch", pointerId: 3 });
+  } else await r.click({ button: "right" });
+  await expect(page.getByRole("menu")).toBeVisible();
+}
+
+/**
+ * Drags the row `name` to `where` on the row `onto`: the mouse on the laptop; on the phone a real finger (Chromium's
+ * own touch handling, as Android's WebView), held a moment so the row lifts, then moved.
+ */
+async function drag(page: Page, name: string, onto: string, where: "before" | "after" | "into") {
+  const a = (await row(page, name).boundingBox())!;
+  const b = (await row(page, onto).boundingBox())!;
+  const x0 = a.x + 60;
+  const y0 = a.y + a.height / 2;
+  const x1 = b.x + 60;
+  const y1 = b.y + (where === "before" ? b.height * 0.15 : where === "after" ? b.height * 0.85 : b.height / 2);
+  if (!isPhone(page)) {
+    await page.mouse.move(x0, y0);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(x0 + ((x1 - x0) * i) / 10, y0 + ((y1 - y0) * i) / 10);
+    await expect(page.locator(".ghostlabel")).toBeVisible();
+    await page.mouse.up();
+    return;
+  }
+  if (test.info().project.name.includes("chromium")) {
+    const cdp = await page.context().newCDPSession(page);
+    const at = (x: number, y: number) => [{ x: Math.round(x), y: Math.round(y), id: 1 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(x0, y0) });
+    await page.waitForTimeout(330); // it lifts
+    for (let i = 1; i <= 12; i++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(x0 + ((x1 - x0) * i) / 12, y0 + ((y1 - y0) * i) / 12) });
+      await page.waitForTimeout(16);
+    }
+    await expect(page.locator(".ghostlabel")).toBeVisible();
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await cdp.detach();
+  } else {
+    const send = (type: string, x: number, y: number) =>
+      page.evaluate(
+        ([type, x, y]) => {
+          const el = document.elementFromPoint(x as number, y as number) ?? document.body;
+          el.dispatchEvent(new PointerEvent(type as string, { pointerType: "touch", pointerId: 9, isPrimary: true, button: 0, clientX: x as number, clientY: y as number, bubbles: true, composed: true }));
+        },
+        [type, x, y] as const,
+      );
+    await send("pointerdown", x0, y0);
+    await page.waitForTimeout(330);
+    for (let i = 1; i <= 12; i++) await send("pointermove", x0 + ((x1 - x0) * i) / 12, y0 + ((y1 - y0) * i) / 12);
+    await send("pointerup", x1, y1);
+  }
+}
+
+test("his order and looks from the plugin's files: Racconti in his order, the tag's colour, the icon", async ({ page }) => {
+  const errors = await start(page);
+  await openFolder(page, "Racconti");
+  const n = await names(page);
+  expect(n.indexOf("La barca")).toBeLessThan(n.indexOf("Il faro"));
+  // the folder "Il faro" has the tag "In progress": its name in the tag's colour, with the bar
+  await expect(row(page, "Il faro").locator(".name")).toHaveCSS("color", "rgb(224, 160, 48)");
+  await expect(row(page, "Il faro").locator(".bar")).toHaveCount(1);
+  await expect(row(page, "La barca").locator(".emo")).toHaveText("⛵");
+  // the tabs: Files, then Recent, Trash and Archive
+  await expect(page.locator(".vtab .vn")).toHaveText(["Files", "Recent", "Trash", "Archive"]);
+  await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-organizer.png` });
+  expect(errors).toEqual([]);
+});
+
+test("dragging: his own order in a folder, and into another folder; the label says what will happen; Undo", async ({ page }) => {
+  const errors = await start(page);
+  await openFolder(page, "Romanzo");
+  await drag(page, "Capitolo 2", "Capitolo 1", "before");
+  await expect.poll(async () => (await names(page)).filter((x) => x.startsWith("Capitolo"))).toEqual(["Capitolo 2", "Capitolo 1"]);
+  await expect.poll(async () => (await data(page, "_organizer/dirs/Romanzo.md"))?.order).toEqual(["Capitolo 2.md", "Capitolo 1.md"]);
+  // into a folder (the middle of its row)
+  await drag(page, "Idee", "Corso", "into");
+  await expect.poll(() => disk(page, "Corso/Idee.md")).toBe("Un'idea al giorno.");
+  await expect.poll(() => disk(page, "Idee.md")).toBe(null);
+  // Undo puts it back where it was
+  await page.getByRole("button", { name: "Undo the last change" }).click();
+  await expect.poll(() => disk(page, "Idee.md")).toBe("Un'idea al giorno.");
+  expect(errors).toEqual([]);
+});
+
+test("sorting a folder from its menu: the badge, the data file, back to Custom keeps the order shown", async ({ page }) => {
+  await start(page);
+  await openFolder(page, "Corso");
+  await menuOf(page, "Corso");
+  await page.getByRole("menuitem", { name: "Sort this folder…" }).click();
+  await page.getByRole("menuitem", { name: /Name, Z to A/ }).click();
+  await expect(row(page, "Corso").locator(".badge")).toHaveText("Z–A");
+  const corso = (await names(page)).filter((x) => /^(Lezione|Esercizio)/.test(x));
+  expect(corso).toEqual(["Lezione 10", "Lezione 2", "Esercizio 0 - Why do I write？"]);
+  await expect.poll(async () => (await data(page, "_organizer/dirs/Corso.md"))?.sort).toEqual({ key: "name", desc: true });
+  await menuOf(page, "Corso");
+  await page.getByRole("menuitem", { name: "Sort this folder…" }).click();
+  await page.getByRole("menuitem", { name: /Custom/ }).click();
+  await expect(row(page, "Corso").locator(".badge")).toHaveCount(0);
+  await expect.poll(async () => (await data(page, "_organizer/dirs/Corso.md"))?.order).toEqual(["Lezione 10.md", "Lezione 2.md", "Esercizio 0 - Why do I write？.md"]);
+});
+
+test("Appearance: a tag, a colour, bold; starred items pinned on top", async ({ page }) => {
+  const errors = await start(page);
+  await menuOf(page, "Idee");
+  await page.getByRole("menuitem", { name: "Appearance…" }).click();
+  const dlg = page.getByRole("dialog", { name: "Appearance" });
+  await dlg.getByLabel("Draft").check();
+  await dlg.getByLabel("★ Starred").check();
+  await dlg.getByLabel("Bold").check();
+  await dlg.getByRole("button", { name: "#7c6fe0" }).first().click();
+  await dlg.getByRole("button", { name: "Done" }).click();
+  await expect(row(page, "Idee").locator(".name")).toHaveCSS("color", "rgb(124, 111, 224)");
+  await expect(row(page, "Idee").locator(".name")).toHaveCSS("font-weight", "650");
+  await expect(page.locator(".files .item.pinned .name")).toHaveText(["Idee"]);
+  await expect.poll(async () => (await data(page, "_organizer/dirs/~root.md"))?.items?.["Idee.md"]).toEqual({ color: "#7c6fe0", tags: ["draft"], cat: "draft", star: true, bold: true });
+  expect(errors).toEqual([]);
+});
+
+test("filters: by tag (a parent finds its children) and by name; saved as a view, with its own tab", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Filter by tags" }).click();
+  await page.locator(".tagpick label", { hasText: "In progress" }).locator("input").check();
+  await expect.poll(() => names(page)).toEqual(["Racconti", "Il faro", "Appunti", "Il faro"]);
+  await page.locator(".tagpick label", { hasText: "In progress" }).locator("input").uncheck();
+  await page.getByRole("button", { name: "Filter by name" }).click();
+  await page.getByPlaceholder("Filter by name").fill("lezione");
+  await expect.poll(() => names(page)).toEqual(["Corso", "Lezione 2", "Lezione 10"]);
+  await page.getByRole("button", { name: "Save the filter as a view" }).click();
+  await page.getByRole("menuitem", { name: "Save as a new view…" }).click();
+  await page.getByRole("dialog", { name: "A new view" }).locator("input").fill("Lezioni");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".vtab.on .vn")).toHaveText("Lezioni");
+  await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.views?.[0]).toMatchObject({ name: "Lezioni", filter: { text: "lezione" } });
+  // Files keeps its own filter while the app is open, as in the plugin, until it is saved or taken back
+  await page.locator(".vtab", { hasText: "Files" }).click();
+  await expect(page.locator(".files .chips")).toContainText("“lezione”");
+});
+
+test("several items at once: chosen, then moved together; archived and restored; the trash restores", async ({ page }) => {
+  const errors = await start(page);
+  await openFolder(page, "Corso");
+  await page.getByRole("button", { name: "Select several items" }).click();
+  await row(page, "Lezione 2").click();
+  await row(page, "Lezione 10").click();
+  await expect(page.locator(".selbar")).toContainText("2 chosen");
+  await page.locator(".selbar").getByRole("button", { name: "Actions" }).click();
+  await page.getByRole("menuitem", { name: "Move to…" }).click();
+  await page.getByRole("dialog", { name: "Move to…" }).getByRole("button", { name: "Romanzo" }).click();
+  await expect.poll(() => disk(page, "Romanzo/Lezione 2.md")).toBe("# Lezione 2\n\nNotes for the second lesson.");
+  await expect.poll(() => disk(page, "Romanzo/Lezione 10.md")).not.toBe(null);
+  // archive keeps the path, and puts it back
+  await menuOf(page, "Idee");
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect.poll(() => disk(page, "_archive/Idee.md")).toBe("Un'idea al giorno.");
+  await page.locator(".vtab", { hasText: "Archive" }).click();
+  await menuOf(page, "Idee");
+  await page.getByRole("menuitem", { name: "Restore" }).click();
+  await expect.poll(() => disk(page, "Idee.md")).toBe("Un'idea al giorno.");
+  // the trash: a note there goes back where it was
+  await page.locator(".vtab", { hasText: "Trash" }).click();
+  await menuOf(page, "Vecchia nota");
+  await page.getByRole("menuitem", { name: "Restore" }).click();
+  await expect.poll(() => disk(page, "Vecchia nota.md")).toBe("in the trash");
+  expect(errors).toEqual([]);
+});
+
+test("Recent: the notes worked on, from every device's log, newest first", async ({ page }) => {
+  await start(page);
+  await openFolder(page, "Corso");
+  await row(page, "Lezione 2").click();
+  await page.locator(".cm-content").click();
+  await page.keyboard.type(" Ancora.");
+  await expect.poll(() => disk(page, "Corso/Lezione 2.md"), { timeout: 8000 }).toContain("Ancora.");
+  if (isPhone(page)) await page.getByRole("button", { name: "Files" }).click();
+  await page.locator(".vtab", { hasText: "Recent" }).click();
+  await expect(page.locator(".files .item .name")).toHaveText(["Lezione 2", "Capitolo 1"]);
+  await expect(page.locator(".files .item .sub").first()).toContainText("just now · Corso");
+});
+
+test("nothing sticks out of the list at phone width", async ({ page }) => {
+  test.skip(!isPhone(page));
+  await start(page);
+  const over = await page.evaluate(() => [...document.querySelectorAll(".files *")].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => e.className));
+  expect(over).toEqual([]);
+});

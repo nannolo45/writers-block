@@ -461,7 +461,7 @@
     </header>
     <div class="main">
       {#if settings.sidebar && !ui.focus}
-        <aside data-col="files" tabindex="-1"><Files onopen={toNote} /></aside>
+        <aside data-col="files" tabindex="-1"><Files onopen={toNote} onsettings={openSettings} /></aside>
       {/if}
       <section data-col="note" class:story={screen === "story"} class:with-editor={storyEditor}>
         {#if screen === "settings"}
@@ -531,7 +531,7 @@
       <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => openPanel("sync")} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
       <button class="ghost" onclick={openSettings} aria-label="Settings">⚙</button>
     </header>
-    <Files onopen={() => show(noteScreen)} />
+    <Files onopen={() => show(noteScreen)} onsettings={openSettings} />
   {:else if id === "plan" || id === "map" || id === "board" || id === "revision" || id === "versions"}
     <StoryPane part={id} />
   {:else if id === "note" || id === "manuscript"}

@@ -8,6 +8,11 @@ const LONG = Array.from({ length: 40 }, (_, i) =>
     : `Il guardiano conta i gradini, ${i * 3 + 1} e poi ancora, e a ogni pianerottolo si ferma a guardare il mare che cambia colore con la sera. Paragrafo ${i}.`,
 ).join("\n\n");
 
+/** A File Organizer data file, as the plugin writes it. */
+function organizerFile(title: string, intro: string, data: unknown) {
+  return `# ${title}\n\n${intro} Managed by the File Organizer plugin: change it from Obsidian, not by hand.\n\n\`\`\`json\n${JSON.stringify(data, null, 1)}\n\`\`\`\n`;
+}
+
 export const DEMO_VAULT: Record<string, string> = {
   "Racconti/Il faro/Il faro.md": `---
 lingua: it
@@ -34,7 +39,31 @@ Il mare è **calmo**, troppo calmo. «Chi va per mare di notte» diceva suo padr
   "Romanzo/Capitolo 2.md": "# Capitolo 2\n\n",
   "Idee.md": "Un'idea al giorno.",
   "_versions/Racconti/Il faro/v1.md": "hidden data",
-  "_organizer/_categories.md": "hidden data",
+  // File Organizer's data, as the plugin writes it: his tags (one inside another), his order of "Racconti" with a tag
+  // and a colour, and the Recent log of another device (the phone in Obsidian).
+  "_organizer/_categories.md": organizerFile("Categories", "The categories you can give to files and folders.", {
+    format: 1,
+    categories: [
+      { id: "important", name: "Important", color: "#e5534b" },
+      { id: "active", name: "In progress", color: "#e0a030" },
+      { id: "done", name: "Done", color: "#3fb27f" },
+      { id: "status", name: "Status", color: "" },
+      { id: "draft", name: "Draft", color: "#5b8def", parent: "status" },
+    ],
+    colors: [],
+    globalSort: "custom",
+    views: [],
+    toolbars: {},
+    layout: { order: [], hideMain: false },
+  }),
+  "_organizer/dirs/Racconti.md": organizerFile("Order and looks", 'The order and appearance of the items in "Racconti".', {
+    format: 1,
+    path: "Racconti",
+    order: ["La barca.md", "Il faro"],
+    items: { "Il faro": { tags: ["active"], cat: "active" }, "La barca.md": { icon: "⛵" } },
+    v: 2,
+  }),
+  "_organizer/recent/k3x9a1.md": organizerFile("Recent notes", "The notes you last worked on, on one device.", { format: 1, device: "k3x9a1", files: { "Romanzo/Capitolo 1.md": { e: Date.parse("2026-11-08T21:00:00Z") } } }),
   "_trash/Vecchia nota.md": "in the trash",
   // Submissions, as the plugin writes them: one waiting long past the usual wait, one accepted while another
   // magazine still waits (the banner), one declined with a note.

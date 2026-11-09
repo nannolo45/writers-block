@@ -9,3 +9,4 @@ declare class TextDecoder {
 }
 declare function setTimeout(fn: () => void, ms?: number): number;
 declare function clearTimeout(handle?: number): void;
+declare function structuredClone<T>(value: T): T;

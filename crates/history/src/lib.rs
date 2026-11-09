@@ -404,6 +404,8 @@ impl History {
                 },
                 size: r.get::<_, i64>(2)? as u64,
                 mtime: r.get(3)?,
+                // not kept in the saved list: the walk in the background brings the real one a moment later
+                ctime: r.get(3)?,
             })
         })
         .map(|rows| rows.flatten().collect())
@@ -621,6 +623,7 @@ mod tests {
             kind: k,
             size: 3,
             mtime: 7,
+            ctime: 7,
         };
         h.save_listing(
             Path::new("/a"),

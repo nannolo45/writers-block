@@ -213,7 +213,7 @@ test("find in the note, word goal, paste from Word", async ({ page }) => {
   // Word goal.
   await menu(page, "Word goal…");
   await page.getByRole("spinbutton", { name: "Words" }).fill("10");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   if (isPhone(page)) await expect(page.locator(".meta")).toContainText("6 of 10 words");
   else await expect(page.locator(".status .goal")).toContainText("60%");
   // Paste from Word: bold and italic kept as Markdown, Word's markup and no-break spaces gone.

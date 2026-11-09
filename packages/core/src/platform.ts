@@ -19,6 +19,8 @@ export interface Entry {
   size: number;
   /** Last change on this device, ms since 1970 (what the file system says; not "Last modified" in the app's sense). */
   mtime: number;
+  /** When it was made, ms since 1970, where the device knows it (otherwise its last change); for "Created" sorting. */
+  ctime?: number;
 }
 
 export type Change =

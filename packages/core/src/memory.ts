@@ -9,6 +9,7 @@ import { checkPath, parentOf, TRASH, type Change, type Entry, type Platform } fr
 interface Node {
   bytes: Uint8Array;
   mtime: number;
+  ctime: number;
 }
 
 const enc = new TextEncoder();
@@ -103,13 +104,13 @@ export class MemoryPlatform implements Platform {
     if (this.files.has(from)) {
       const n = this.files.get(from)!;
       this.files.delete(from);
-      this.put(to, n.bytes, n.mtime);
+      this.put(to, n.bytes, n.mtime, n.ctime);
     } else if (this.folders.has(from)) {
       if (to.startsWith(from + "/")) throw new Error(`Cannot move a folder into itself: ${from} → ${to}`);
       for (const [p, n] of [...this.files]) {
         if (p.startsWith(from + "/")) {
           this.files.delete(p);
-          this.put(to + p.slice(from.length), n.bytes, n.mtime);
+          this.put(to + p.slice(from.length), n.bytes, n.mtime, n.ctime);
         }
       }
       for (const f of [...this.folders]) {
@@ -143,14 +144,14 @@ export class MemoryPlatform implements Platform {
     const shallow = (p: string) => deep || parentOf(p) === folder;
     const out: Entry[] = [];
     for (const f of this.folders) if (inside(f) && shallow(f)) out.push({ path: f, kind: "folder", size: 0, mtime: 0 });
-    for (const [p, n] of this.files) if (inside(p) && shallow(p)) out.push({ path: p, kind: "file", size: n.bytes.length, mtime: n.mtime });
+    for (const [p, n] of this.files) if (inside(p) && shallow(p)) out.push({ path: p, kind: "file", size: n.bytes.length, mtime: n.mtime, ctime: n.ctime });
     return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   }
 
   async stat(path: string): Promise<Entry | null> {
     checkPath(path);
     const n = this.files.get(path);
-    if (n) return { path, kind: "file", size: n.bytes.length, mtime: n.mtime };
+    if (n) return { path, kind: "file", size: n.bytes.length, mtime: n.mtime, ctime: n.ctime };
     return this.folders.has(path) ? { path, kind: "folder", size: 0, mtime: 0 } : null;
   }
 
@@ -176,8 +177,8 @@ export class MemoryPlatform implements Platform {
     return this.files.has(p) || this.folders.has(p);
   }
 
-  private put(path: string, bytes: Uint8Array, mtime = this.clock()) {
-    this.files.set(path, { bytes, mtime });
+  private put(path: string, bytes: Uint8Array, mtime = this.clock(), ctime?: number) {
+    this.files.set(path, { bytes, mtime, ctime: ctime ?? this.files.get(path)?.ctime ?? mtime });
     this.addParents(path);
   }
 

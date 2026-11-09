@@ -59,6 +59,8 @@ pub struct Entry {
     pub size: u64,
     /// Last change on this device, ms since 1970.
     pub mtime: i64,
+    /// When the file was made, ms since 1970, where the file system knows it (otherwise its last change).
+    pub ctime: i64,
 }
 
 /// Receives a note's old content just before it is overwritten or replaced (the local history).
@@ -106,6 +108,15 @@ fn parent_of(path: &str) -> &str {
 
 fn hidden_name(name: &str) -> bool {
     name.starts_with('.')
+}
+
+/// When the file was made (birth time), or its last change where the file system does not keep one.
+fn created(m: &std::fs::Metadata) -> i64 {
+    m.created()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or_else(|| millis(m))
 }
 
 fn millis(m: &std::fs::Metadata) -> i64 {
@@ -214,6 +225,7 @@ impl Vault {
             kind: if m.is_dir() { Kind::Folder } else { Kind::File },
             size: if m.is_dir() { 0 } else { m.len() },
             mtime: millis(&m),
+            ctime: created(&m),
         }))
     }
 
@@ -386,6 +398,7 @@ impl Vault {
                     kind: Kind::Folder,
                     size: 0,
                     mtime: millis(&m),
+                    ctime: created(&m),
                 });
                 if deep {
                     self.walk(&e.path(), &path, deep, out);
@@ -396,6 +409,7 @@ impl Vault {
                     kind: Kind::File,
                     size: m.len(),
                     mtime: millis(&m),
+                    ctime: created(&m),
                 });
             }
         }

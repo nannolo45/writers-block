@@ -2,6 +2,7 @@
 // bottom. The screens read this; the editor component keeps each tab's CodeMirror state.
 import { writing } from "./writing.svelte";
 import { submissions } from "./submissions.svelte";
+import { organizer } from "./organizer.svelte";
 import { NoteSession, nameOf, parentOf, isHidden, type Change, type Entry, type Platform, type SaveState } from "@wb/core";
 import { host } from "../host";
 import { settings, saveSettings } from "./settings.svelte";
@@ -66,6 +67,10 @@ class Workspace {
   hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {}, nextChoice() {}, select() {}, apply() {}, text: () => null, find() {}, selection: () => null, scrollTo() {}, redraw() {} };
   /** Something in the vault was changed by the author (saved, made, renamed, trashed): the sync is told. */
   changed: () => void = () => {};
+  /** The author worked on a note: opened it, or a save of his typing (the Recent log and "Last modified" listen). */
+  worked: (path: string, kind: "open" | "edit") => void = () => {};
+  /** A path moved by the app or from outside (the file list's order and looks follow). */
+  followMove: (from: string, to: string) => void = () => {};
   private sessions = new Map<string, NoteSession>();
   private opening = new Map<string, Promise<NoteSession>>();
   private stopWatch: (() => void) | null = null;
@@ -106,6 +111,7 @@ class Workspace {
     this.stopWatch = platform.watch((c) => this.onChange(c));
     void writing.opened(platform).then(() => this.adoptSpelling());
     void submissions.opened(platform);
+    void organizer.opened(platform);
     if (settings.vault !== opened.root) {
       // Another vault: its notes, not the last one's.
       settings.vault = opened.root;
@@ -186,6 +192,7 @@ class Workspace {
   private onChange(c: Change) {
     writing.changed(c);
     submissions.changed(c);
+    organizer.changed(c);
     for (const fn of this.followers) fn(c);
     for (const s of [...this.sessions.values()]) void s.onChange(c);
     // The list follows at once where it can, and is checked against the vault a moment later.
@@ -220,7 +227,10 @@ class Workspace {
                 tab.state = e.state;
                 tab.error = e.error ?? "";
               }
-              if (e.state === "saved") this.changed();
+              if (e.state === "saved") {
+                this.changed();
+                this.worked(at, "edit");
+              }
               if (e.state === "failed") this.say(`“${titleOf(at)}” could not be saved: ${e.error}. Your text is kept; it will be tried again.`);
               break;
             case "reloaded":
@@ -271,6 +281,7 @@ class Workspace {
       }
     }
     this.active = path;
+    this.worked(path, "open");
     // Its folders open in the file list, so the note can be seen there.
     const folders: string[] = [];
     for (let p = parentOf(path); p; p = parentOf(p)) folders.push(p);
@@ -322,9 +333,32 @@ class Workspace {
     if (this.active) this.active = map(this.active);
     settings.expanded = settings.expanded.map(map);
     this.remember();
+    this.followMove(from, to);
+  }
+
+  /**
+   * Moves a note or folder to another path (the file list's drag and "Move to…"). Open notes are saved first and
+   * follow. Fails, saying why, if the path is taken. Returns the new path.
+   */
+  async moveTo(path: string, to: string): Promise<string> {
+    for (const s of this.sessions.values()) if (s.path === path || s.path.startsWith(path + "/")) await s.flush();
+    const done = await this.platform!.rename(path, to);
+    const made = parentOf(done);
+    this.entries = this.entries.map((e) =>
+      e.path === path ? { ...e, path: done } : e.path.startsWith(path + "/") ? { ...e, path: done + e.path.slice(path.length) } : e,
+    );
+    // folders made for it (the archive keeps the path) show at once
+    const have = new Set(this.entries.map((e) => e.path));
+    const add: Entry[] = [];
+    for (let p = made; p && !have.has(p); p = parentOf(p)) add.push({ path: p, kind: "folder", size: 0, mtime: Date.now() });
+    if (add.length) this.entries = [...this.entries, ...add];
+    this.moved(path, done);
+    this.changed();
+    return done;
   }
 
   async flushAll() {
+    await organizer.flush().catch(() => {});
     await Promise.all([...this.sessions.values()].map((s) => s.flush().catch(() => {})));
   }
 
@@ -374,10 +408,10 @@ class Workspace {
     for (const s of this.sessions.values()) if (s.path === path || s.path.startsWith(path + "/")) await s.flush();
     try {
       const done = await this.platform!.rename(path, to);
-      this.moved(path, done);
       this.entries = this.entries.map((e) =>
         e.path === path ? { ...e, path: done } : e.path.startsWith(path + "/") ? { ...e, path: done + e.path.slice(path.length) } : e,
       );
+      this.moved(path, done);
       this.changed();
       return done;
     } catch (e) {

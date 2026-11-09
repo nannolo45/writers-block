@@ -59,6 +59,7 @@ struct EntryOut {
     kind: &'static str,
     size: u64,
     mtime: i64,
+    ctime: i64,
 }
 
 fn out(e: Entry) -> EntryOut {
@@ -71,6 +72,7 @@ fn out(e: Entry) -> EntryOut {
         },
         size: e.size,
         mtime: e.mtime,
+        ctime: e.ctime,
     }
 }
 
