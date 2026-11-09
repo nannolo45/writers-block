@@ -24,7 +24,7 @@ The plan for building the author's own writing app with **a Tauri shell, a thin 
 | Data | **The vault exactly as it is**: Markdown notes and the `_organizer`, `_versions`, `_comments`, `_submissions`, `_planner`… files | He moves gradually; Obsidian must still open the same vault |
 | Sync | **GitHub**, rebuilt in Rust from Simple GitHub Sync's planner, with a real three-way merge **by words**, not by lines | Prose paragraphs are one long line each: a line merge would conflict whenever both devices touched the same paragraph |
 | Device-only data | SQLite in the app's own data folder: search index, local history, recovery journal | Never synced, so no conflicts; rebuilt from the vault if lost |
-| Builds | **GitHub Actions** builds Windows, Linux and Android on every release and attaches the installers to a GitHub release | The assistant's workspace cannot reach crates.io or npm, and Windows builds belong on Windows |
+| Builds | **GitHub Actions** (`.github/workflows/build.yml`) tests and builds Windows, Linux and Android on every push to `main` and publishes the installers as a GitHub release | Windows builds belong on Windows, Android needs its SDK, and the assistant's workspace may not push tags or make releases |
 | Deliveries | Installers instead of `main.js`/`styles.css`/`manifest.json`: `.exe` (Windows), `.AppImage`, `.rpm` and `.deb` (Linux), `.apk` (Android), published on the repository's Releases page by every push to `main` | One app, one version number |
 
 ## 2. Requirements added on 8 Nov
@@ -113,7 +113,7 @@ What makes the app feel fast is how quickly it starts, how little memory it uses
 A new private GitHub repository for the app's code, separate from the vault's repository.
 
 ```
-writing-app/
+writers-block/
 ├─ Cargo.toml                 Rust workspace
 ├─ crates/
 │  ├─ vault/  history/  sync/  index/  spell/  typeset/
@@ -136,7 +136,7 @@ writing-app/
 │  ├─ fixtures/formats/       data files both Rust and TypeScript must read and write the same way
 │  ├─ ui/                     Playwright: Chromium and WebKit, 390 px phone and laptop widths
 │  └─ e2e/                    WebDriver tests of the real app (tauri-driver) on Windows and Linux
-├─ .github/workflows/         ci.yml (every push), release.yml (installers)
+├─ .github/workflows/         build.yml: tests, installers for all three, the release
 └─ docs/                      HANDOVER, APP_BRIEF, DESIGN, PLAN
 ```
 
@@ -362,7 +362,7 @@ Corkboard and outliner, Tidy Archive, Tag Sorter, optional MEGA, definitions and
 
 | # | Question | Decision |
 | --- | --- | --- |
-| 1 | Name and Android id | Id **`com.writers.block`** (permanent). Name shown: **Writer's Block** for now; it can change at any time |
+| 1 | Name and Android id | Id **`com.writers.block`** (permanent). Name shown: **Writer’s Block** (typographic apostrophe) for now; it can change at any time |
 | 2 | Vault on the phone | **A normal folder with "All files access"** (`Documents/Vault` by default), app installed from its own APK |
 | 3 | Code and builds | **Private GitHub repository `writers-block`**, and downloads allowed for the assistant (crates.io, npm, Google's Android tools) so it builds and tests in its workspace too |
 | 4 | Linux | **Fedora, Arch or other**: tested first as AppImage; `.rpm` and `.deb` are built as well |
