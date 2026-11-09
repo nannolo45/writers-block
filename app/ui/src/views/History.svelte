@@ -17,7 +17,23 @@
     "before recovery": "Before unsaved text was put back",
     "unsaved text, recovered": "Unsaved text, kept when the app reopened",
     "before restoring": "Before an older text was put back",
+    "before sync received another version": "Before a sync brought the text from another device",
+    "before sync": "Before a sync",
+    "removed": "Before a sync removed it",
+    "before sync moved it": "Before a sync moved it",
   };
+  /** Reasons the sync writes with a device's name in them. */
+  function why(r: string): string {
+    if (REASONS[r]) return REASONS[r];
+    let m = /^before merging with (.+)$/.exec(r);
+    if (m) return `Before the edits from ${m[1]} were merged in`;
+    m = /^from (.+), before merging$/.exec(r);
+    if (m) return `The text from ${m[1]}, before merging`;
+    m = /^from (.+), replaced by a later edit here$/.exec(r);
+    if (m) return `The text from ${m[1]}, replaced by a later edit here`;
+    if (r.startsWith("before sync deleted it")) return "Before a sync deleted it (a copy is in the trash)";
+    return r.charAt(0).toUpperCase() + r.slice(1);
+  }
 
   onMount(async () => {
     const s = ws.sessionNow(path);
@@ -58,7 +74,7 @@
   </div>
 
   {#if picked}
-    <p class="muted note">{REASONS[picked.reason] ?? picked.reason} · {wordCount(text).toLocaleString()} words</p>
+    <p class="muted note">{why(picked.reason)} · {wordCount(text).toLocaleString()} words</p>
     <pre class="text">{text}</pre>
     <div class="actions row">
       <button class="primary" onclick={restore}>Put this text back</button>
@@ -73,7 +89,7 @@
       {#each list as k (k.id)}
         <button class="item" onclick={() => pick(k)}>
           <span>{when(k.at)}</span>
-          <span class="muted">{REASONS[k.reason] ?? k.reason} · {(k.size / 1024).toFixed(k.size < 10240 ? 1 : 0)} KB</span>
+          <span class="muted">{why(k.reason)} · {(k.size / 1024).toFixed(k.size < 10240 ? 1 : 0)} KB</span>
         </button>
       {/each}
     </div>

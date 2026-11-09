@@ -1,9 +1,24 @@
 [package]
 name = "wb-sync"
-description = "Sync with GitHub: three-way planner, word merge, story merge, transport, ask rules, backup (Phase 2)."
+description = "Sync with GitHub: three-way planner, word merge, story merge, transport, ask rules (Phase 2)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+default = ["github"]
+# The real GitHub transport. The planner, the merges, the engine and the simulator do not need it.
+github = ["dep:ureq", "dep:base64"]
+
 [dependencies]
+wb-vault = { path = "../vault" }
+sha1 = "0.10"
+similar = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+ureq = { version = "3", optional = true, default-features = false, features = ["rustls", "json"] }
+base64 = { version = "0.22", optional = true }
+
+[dev-dependencies]
+proptest = "1"

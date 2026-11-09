@@ -46,6 +46,8 @@ class Workspace {
   /** A note whose title should be selected as soon as it shows (a new note: typing names it). */
   wantTitle: string | null = $state(null);
   hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {} };
+  /** Something in the vault was changed by the author (saved, made, renamed, trashed): the sync is told. */
+  changed: () => void = () => {};
   private sessions = new Map<string, NoteSession>();
   private opening = new Map<string, Promise<NoteSession>>();
   private stopWatch: (() => void) | null = null;
@@ -165,6 +167,7 @@ class Workspace {
                 tab.state = e.state;
                 tab.error = e.error ?? "";
               }
+              if (e.state === "saved") this.changed();
               if (e.state === "failed") this.say(`“${titleOf(at)}” could not be saved: ${e.error}. Your text is kept; it will be tried again.`);
               break;
             case "reloaded":
@@ -278,6 +281,7 @@ class Workspace {
     // The title is selected so typing names the note.
     this.wantTitle = path;
     this.openNote(path);
+    this.changed();
     return path;
   }
 
@@ -306,6 +310,7 @@ class Workspace {
       this.entries = this.entries.map((e) =>
         e.path === path ? { ...e, path: done } : e.path.startsWith(path + "/") ? { ...e, path: done + e.path.slice(path.length) } : e,
       );
+      this.changed();
       return done;
     } catch (e) {
       this.say(String(e instanceof Error ? e.message : e).replace(/^Already exists: (.*)$/, "There is already a note or folder called “$1”."));
@@ -323,6 +328,7 @@ class Workspace {
     for (const t of [...this.tabs]) if (t.path === path || t.path.startsWith(path + "/")) this.dropTab(t.path);
     const where = await this.platform!.trash(path);
     this.entries = this.entries.filter((e) => e.path !== path && !e.path.startsWith(path + "/"));
+    this.changed();
     this.say(`“${titleOf(path)}” moved to the trash.`, {
       label: "Undo",
       run: async () => {
@@ -339,6 +345,7 @@ class Workspace {
     if (s) await s.flush();
     await host.writeBecause(path, text, "before restoring");
     if (s) await s.onChange({ type: "modified", path });
+    this.changed();
     this.say(`An older text of “${titleOf(path)}” was put back. The text before it is in History.`);
   }
 

@@ -4,8 +4,8 @@ A writing app for novels, short stories and poems, built from the author's Obsid
 sync between laptop and phone that never loses a word, and tools to plan, write and revise. Windows, Linux and
 Android, from one code base. Android id: `com.writers.block`.
 
-**Status: Phase 1** (vault, history and recovery, file list, writing view). What is done and what is not:
-`docs/PLAN.md`, "Phase 1 status".
+**Status: Phase 2** (sync with GitHub, with a real merge) on top of Phase 1 (vault, history and recovery, file list,
+writing view). What is done and what is not: `docs/PLAN.md`, "Phase 1 status" and "Phase 2 status".
 
 ## How it is built
 
@@ -14,7 +14,7 @@ A Tauri 2 shell, a thin Rust layer, and a TypeScript core carried over from the 
 
 | Folder | What it holds |
 | --- | --- |
-| `crates/` | Rust: `vault` (safe writes, the trash, watching, names Windows cannot store), `history` (local history, recovery journal, saved file list), `typeset` (PDF); `sync`, `index`, `spell`, `sim` come in later phases |
+| `crates/` | Rust: `vault` (safe writes, the trash, watching, names Windows cannot store), `history` (local history, recovery journal, saved file list), `sync` (planner, merges, engine, GitHub), `sim` (the sync simulator and its property tests), `typeset` (PDF); `index`, `spell` come in later phases |
 | `packages/core/` | The TypeScript core: no DOM, no Tauri. `platform.ts` is the one door to the device; `memory.ts` a vault in memory for tests; `session.ts` one open note (autosave, journal, outside changes); `readers.ts` what readers see and counts; `formats/` the plugins' data files; `export/` Note Export's Word and Markdown exporter |
 | `app/ui/` | The screen: Svelte 5, CodeMirror 6 (`editor/`: live preview), the views (`views/`), the app's state (`state/`), the shared look (`kit/`) |
 | `app/src-tauri/` | The Tauri app: Rust commands, config (`tauri.conf.json`), capabilities, the placeholder icon |
@@ -29,7 +29,8 @@ A Tauri 2 shell, a thin Rust layer, and a TypeScript core carried over from the 
 ```bash
 npm install                      # once (needs the npm registry)
 node scripts/test-core.mjs       # TypeScript core tests
-cargo test --workspace           # Rust tests, including the 3,000 shared name cases
+cargo test --workspace           # Rust tests, including the 3,000 shared name cases and 400 simulator runs
+PROPTEST_CASES=10000 cargo test -p wb-sim --release --test random   # the sync simulator, harder
 npx playwright test              # screens, laptop and phone, Chromium and WebKit
 npm run spike:word               # spike 4, Word half: writes spikes/out/Il faro (spike 4).docx
 cd app && npx tauri dev          # the app on this computer

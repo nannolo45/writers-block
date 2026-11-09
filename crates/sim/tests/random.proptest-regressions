@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 7b93005d23db19cb077edb723b54c8d3a1e36c29575351067f22a2507877186e # shrinks to ops = [Edit { dev: 1, note: 0, para: 0, new_para: false }, Sync { dev: 1 }, Edit { dev: 2, note: 0, para: 0, new_para: false }, Crash { dev: 2, after: 4 }, Story { dev: 0, seed: 0, cross: false }, Story { dev: 0, seed: 0, cross: false }]
+cc 44564c0b812bad356f99ffc708a208972c50a83992730fadab8a9aad9dfbfc1a # shrinks to ops = [Edit { dev: 0, note: 0, para: 0, new_para: false }, Edit { dev: 0, note: 0, para: 0, new_para: false }, Edit { dev: 0, note: 0, para: 0, new_para: false }, Edit { dev: 0, note: 0, para: 0, new_para: false }, Edit { dev: 0, note: 0, para: 0, new_para: false }, Rename { dev: 0, note: 0, name: 0 }, New { dev: 2, name: 4 }, New { dev: 0, name: 4 }, Edit { dev: 1, note: 0, para: 0, new_para: false }, Story { dev: 0, seed: 0, cross: false }, Rename { dev: 1, note: 0, name: 4 }, Story { dev: 0, seed: 0, cross: false }, Rename { dev: 2, note: 4510559182560406687, name: 0 }]
+cc c4fa0d2fa03cc628377077cc6bccd2dd11580db63cc08119483b931f2ba84f01 # shrinks to ops = [New { dev: 2, name: 0 }, Rename { dev: 1, note: 0, name: 0 }, Edit { dev: 0, note: 0, para: 0, new_para: false }, Edit { dev: 0, note: 0, para: 0, new_para: false }, Story { dev: 2, seed: 380103165679348705, cross: false }]

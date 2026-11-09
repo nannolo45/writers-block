@@ -5,6 +5,8 @@
   import { settings, saveSettings, type Theme, type LineWidth, type Font, type Mode } from "../state/settings.svelte";
   import { ws } from "../state/workspace.svelte";
   import FolderPicker from "../kit/FolderPicker.svelte";
+  import { sync } from "../state/sync.svelte";
+  import type { RepoInfo, SyncSettings } from "../host";
 
   let { info }: { info: AppInfo | null } = $props();
   let choosing = $state(false);
@@ -23,6 +25,72 @@
   const widths: [LineWidth, string][] = [["narrow", "Narrow"], ["medium", "Medium"], ["wide", "Wide"], ["full", "Full"]];
   const fonts: [Font, string][] = [["serif", "Serif"], ["sans", "Sans"], ["mono", "Mono"]];
   const modes: [Mode, string][] = [["live", "Live preview"], ["source", "Source"]];
+  // Sync: edited here, saved with Save (the token is never shown again once saved).
+  let draft = $state<SyncSettings | null>(null);
+  let token = $state("");
+  let checked = $state<RepoInfo | null>(null);
+  let syncMsg = $state("");
+  let syncBad = $state(false);
+  let busy = $state(false);
+  $effect(() => {
+    if (sync.info && !draft) draft = { ...sync.info.settings };
+  });
+  const repoOk = $derived(/^[\w.-]+\/[\w.-]+$/.test(draft?.repo.trim() ?? ""));
+
+  function tell(text: string, bad = false) {
+    syncMsg = text;
+    syncBad = bad;
+  }
+  const err = (e: unknown) => String(e instanceof Error ? e.message : e).replace(/^Error: /, "");
+  function clean(d: SyncSettings): SyncSettings {
+    const repo = d.repo.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/^\/+|\/+$/g, "");
+    return { ...d, repo, branch: d.branch.trim() || "main", device: d.device.trim() };
+  }
+  async function saveSync() {
+    if (!draft) return;
+    busy = true;
+    try {
+      draft = clean(draft);
+      await sync.save(draft, token.trim() || undefined);
+      token = "";
+      tell(sync.configured ? "Saved." : "Saved. Add the repository and a token to start syncing.");
+    } catch (e) {
+      tell(err(e), true);
+    } finally {
+      busy = false;
+    }
+  }
+  async function checkSync() {
+    if (!draft) return;
+    busy = true;
+    checked = null;
+    try {
+      checked = await host.syncCheck(clean(draft), token.trim() || undefined);
+      tell(checked.can_push ? `Found ${checked.full_name}${checked.private ? " (private)" : ""}. This token may send to it.` : `Found ${checked.full_name}, but this token may only read it: it needs “Contents: read and write”.`, !checked.can_push);
+    } catch (e) {
+      tell(err(e), true);
+    } finally {
+      busy = false;
+    }
+  }
+  async function fromObsidian() {
+    busy = true;
+    try {
+      await sync.fromObsidian();
+      draft = sync.info ? { ...sync.info.settings } : draft;
+      tell(`Taken from Obsidian: ${draft?.repo}${sync.info?.known ? `, and what ${sync.info.known.toLocaleString()} files were at the last sync there` : ""}. Turn Simple GitHub Sync off on this device: only one sync may run on a device.`);
+    } catch (e) {
+      tell(err(e), true);
+    } finally {
+      busy = false;
+    }
+  }
+  async function setPaused(paused: boolean) {
+    if (!draft) return;
+    draft.paused = paused;
+    await sync.save(clean(draft));
+  }
+
   const keeps: [number, string][] = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"]];
 </script>
 
@@ -36,6 +104,37 @@
       </button>
       <p class="muted">The list of notes opens from what this device saw last time, then checks the vault for changes.</p>
       <button onclick={() => ws.refresh()} disabled={ws.checking}>{ws.checking ? "Checking…" : "Check for changes now"}</button>
+    </div>
+  </details>
+
+  <details class="section" open>
+    <summary>Sync</summary>
+    <div class="body">
+      <p class="muted">Keeps this vault the same on your devices through a GitHub repository. Deleted files go to the trash, here and on GitHub; a note changed on two devices is merged, and nothing is ever lost.</p>
+      {#if sync.info?.obsidian && !sync.info.configured}
+        <p class="muted">Simple GitHub Sync is set up in this vault's Obsidian. Take its repository, token, device name and its record of the last sync, so this app goes on from where Obsidian was.</p>
+        <button class="primary" onclick={fromObsidian} disabled={busy}>Use the settings from Obsidian</button>
+      {/if}
+      {#if draft}
+        <p class="muted">Repository, as owner/name.</p>
+        <input type="text" class="wide" bind:value={draft.repo} placeholder="tom/notes" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Repository" />
+        <p class="muted">Branch.</p>
+        <input type="text" class="wide" bind:value={draft.branch} placeholder="main" autocapitalize="off" spellcheck="false" aria-label="Branch" />
+        <p class="muted">A GitHub token with “Contents: read and write” on that repository. It stays on this device.</p>
+        <input type="password" class="wide" bind:value={token} placeholder={sync.info?.has_token ? "Saved (type a new one to replace it)" : "github_pat_…"} autocomplete="off" aria-label="Token" />
+        <p class="muted">This device's name, shown on GitHub and on versions made when two devices changed the same note.</p>
+        <input type="text" class="wide" bind:value={draft.device} placeholder={host.inApp ? "Laptop" : "Phone"} aria-label="This device's name" />
+        <div class="row gap">
+          <button class="primary" onclick={saveSync} disabled={busy}>Save</button>
+          <button onclick={checkSync} disabled={busy || !repoOk}>Check</button>
+        </div>
+        {#if syncMsg}<p class:bad={syncBad}>{syncMsg}</p>{/if}
+        <p class="muted">Auto sync: when the app opens, a few seconds after you stop typing, when you leave the app, and every 5 minutes. Off: only Sync now.</p>
+        <div class="row">
+          <button class="pill" aria-pressed={!draft.paused} onclick={() => setPaused(false)}>On</button>
+          <button class="pill" aria-pressed={draft.paused} onclick={() => setPaused(true)}>Off</button>
+        </div>
+      {/if}
     </div>
   </details>
 
@@ -128,6 +227,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     direction: rtl;
+  }
+  .wide {
+    width: 100%;
+  }
+  .gap {
+    margin-top: 10px;
   }
   .size {
     min-width: 28px;

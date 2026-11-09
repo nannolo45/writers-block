@@ -5,6 +5,8 @@
 //! journal (`wb-history`), the saved file list, the folder chooser and the device's own settings. Changes made
 //! outside the app come back as `vault-change` events.
 
+mod sync;
+
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -23,6 +25,7 @@ struct AppState {
     open: Mutex<Option<Open>>,
     config_dir: PathBuf,
     closing: Mutex<bool>,
+    sync: sync::Shared,
 }
 
 impl AppState {
@@ -227,6 +230,18 @@ async fn vault_open(app: tauri::AppHandle, st: St<'_>, root: String) -> Result<O
         let _ = emitter.emit("vault-change", change_out(c));
     })
     .ok();
+    let sync_file = sync::file_for(&st.config_dir, vault.root());
+    let data = blocking({
+        let f = sync_file.clone();
+        move || Ok(sync::load(&f))
+    })
+    .await?;
+    *st.sync.lock().unwrap() = Some(sync::SyncBox {
+        file: sync_file,
+        data,
+        running: false,
+        pending_renames: vec![],
+    });
     let root = vault.root().to_string_lossy().into_owned();
     let name = vault
         .root()
@@ -313,9 +328,19 @@ async fn vault_mkdir(st: St<'_>, path: String) -> Result<String, String> {
 async fn vault_rename(st: St<'_>, from: String, to: String) -> Result<String, String> {
     let v = st.vault()?;
     let h = st.history.clone();
+    let shared = st.sync.clone();
     blocking(move || {
         let to = v.rename(&from, &to).map_err(|e| e.0)?;
         h.renamed(v.root(), &from, &to);
+        // The sync is told, so the old name goes away on GitHub quietly instead of into the trash.
+        if let Some(b) = shared.lock().unwrap().as_mut() {
+            if b.running {
+                b.pending_renames.push((from.clone(), to.clone()));
+            } else {
+                b.data.state.note_rename(&from, &to);
+                let _ = sync::store(&b.file, &b.data);
+            }
+        }
         Ok(to)
     })
     .await
@@ -384,6 +409,83 @@ fn history_keep_days(st: St<'_>, days: u32) {
     st.history.set_keep_days(days);
 }
 
+// ── sync with GitHub (PLAN, section 8) ────────────────────────────────────────────────────────────────────────
+
+#[tauri::command]
+fn sync_get(st: St<'_>) -> Result<sync::SyncInfo, String> {
+    let v = st.vault()?;
+    let g = st.sync.lock().unwrap();
+    let b = g.as_ref().ok_or("No vault is open.")?;
+    Ok(sync::info(b, &v))
+}
+
+/// Saves the sync settings; `token` only when a new one was typed (it is never sent back to the screen).
+#[tauri::command]
+async fn sync_set(
+    st: St<'_>,
+    settings: wb_sync::Settings,
+    token: Option<String>,
+) -> Result<sync::SyncInfo, String> {
+    let v = st.vault()?;
+    let shared = st.sync.clone();
+    blocking(move || {
+        let mut g = shared.lock().unwrap();
+        let b = g.as_mut().ok_or("No vault is open.")?;
+        b.data.settings = settings;
+        if let Some(t) = token {
+            b.data.token = t.trim().to_string();
+        }
+        sync::store(&b.file, &b.data)?;
+        Ok(sync::info(b, &v))
+    })
+    .await
+}
+
+/// Asks GitHub whether the repository is there and the token may write to it.
+#[tauri::command]
+async fn sync_check(
+    st: St<'_>,
+    settings: wb_sync::Settings,
+    token: Option<String>,
+) -> Result<wb_sync::github::RepoInfo, String> {
+    let stored = st
+        .sync
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|b| b.data.token.clone())
+        .unwrap_or_default();
+    let token = token.filter(|t| !t.trim().is_empty()).unwrap_or(stored);
+    blocking(move || sync::check(&settings, &token)).await
+}
+
+/// Takes over Simple GitHub Sync's settings, token and records from this vault's Obsidian folder.
+#[tauri::command]
+async fn sync_from_obsidian(st: St<'_>) -> Result<sync::SyncInfo, String> {
+    let v = st.vault()?;
+    let shared = st.sync.clone();
+    blocking(move || {
+        let mut g = shared.lock().unwrap();
+        let b = g.as_mut().ok_or("No vault is open.")?;
+        sync::take_from_obsidian(b, &v)?;
+        Ok(sync::info(b, &v))
+    })
+    .await
+}
+
+/// One sync pass, on its own thread; progress comes as "sync-progress" events.
+#[tauri::command]
+async fn sync_run(
+    app: tauri::AppHandle,
+    st: St<'_>,
+    input: sync::RunIn,
+) -> Result<wb_sync::Stats, String> {
+    let v = st.vault()?;
+    let shared = st.sync.clone();
+    let keeper: Arc<dyn wb_vault::Keeper> = st.history.clone();
+    blocking(move || sync::run(&shared, v, keeper, app, input)).await
+}
+
 // ── this device's settings (not synced: theme, text size, the vault's folder, open notes) ───────────────────
 
 #[tauri::command]
@@ -437,6 +539,7 @@ pub fn run() {
                 open: Mutex::new(None),
                 config_dir: config,
                 closing: Mutex::new(false),
+                sync: Arc::new(Mutex::new(None)),
             });
             Ok(())
         })
@@ -478,6 +581,11 @@ pub fn run() {
             history_keep_days,
             settings_read,
             settings_write,
+            sync_get,
+            sync_set,
+            sync_check,
+            sync_from_obsidian,
+            sync_run,
             app_quit
         ])
         .run(tauri::generate_context!())

@@ -96,7 +96,8 @@ button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
 button:disabled { opacity: 0.5; cursor: default; }
 
-input[type="text"] {
+input[type="text"],
+input[type="password"] {
   height: var(--btn);
   padding: 0 10px;
   border: 1px solid var(--line);

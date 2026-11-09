@@ -13,9 +13,11 @@
   import Editor from "./views/Editor.svelte";
   import Settings from "./views/Settings.svelte";
   import History from "./views/History.svelte";
+  import SyncPanel from "./views/SyncPanel.svelte";
+  import { sync } from "./state/sync.svelte";
 
   const phone = document.body.classList.contains("is-mobile");
-  type Screen = "files" | "note" | "settings" | "history";
+  type Screen = "files" | "note" | "settings" | "history" | "sync";
   let screen: Screen = $state(phone ? "files" : "note");
   let info: AppInfo | null = $state(null);
   let started = $state(false);
@@ -46,6 +48,9 @@
       await ws.open(path);
       welcome = false;
       if (phone && ws.active) screen = "files";
+      // The vault's sync: what GitHub has comes in first, before anything typed here goes out.
+      await sync.load();
+      sync.auto({ recheck: true });
     } catch (e) {
       welcomeError = String(e instanceof Error ? e.message : e).replace(/^Error: /, "");
       welcome = true;
@@ -61,6 +66,7 @@
     else welcome = true;
     started = true;
 
+    ws.changed = () => sync.soon();
     host.onCloseRequested(async () => {
       await ws.flushAll();
       await saveSettingsNow();
@@ -70,7 +76,8 @@
       if (document.visibilityState === "hidden") {
         void ws.flushAll();
         void saveSettingsNow();
-      } else void ws.checkAgain();
+        sync.auto(); // what was typed goes out before the phone puts the app to sleep
+      } else void ws.checkAgain().then(() => sync.auto({ recheck: true }));
     });
     window.addEventListener("pagehide", () => void ws.flushAll());
     window.addEventListener("popstate", () => {
@@ -174,6 +181,7 @@
       <header class="bar">
         <strong class="grow">Writer’s Block</strong>
         {#if ws.tabs.length}<button class="ghost" onclick={() => go("note")} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
+        <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => go("sync")} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
         <button class="ghost" onclick={() => go("settings")} aria-label="Settings">⚙</button>
       </header>
       <Files onopen={() => go("note")} />
@@ -190,6 +198,8 @@
       <div class="pane"><Settings {info} /></div>
     {:else if screen === "history" && ws.active}
       <History path={ws.active} onclose={back} />
+    {:else if screen === "sync"}
+      <div class="pane"><SyncPanel onclose={back} onsetup={() => { screen = "settings"; }} /></div>
     {/if}
   </div>
 {:else}
@@ -209,6 +219,7 @@
           </div>
         {/each}
       </div>
+      <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => (screen === "sync" ? back() : go("sync"))} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
       <button class="ghost" onclick={noteMenu} aria-label="More" title="More">⋯</button>
     </header>
     <div class="main">
@@ -223,6 +234,8 @@
           </div>
         {:else if screen === "history" && ws.active}
           <History path={ws.active} onclose={back} />
+        {:else if screen === "sync"}
+          <div class="pane"><SyncPanel onclose={back} onsetup={() => { screen = "settings"; }} /></div>
         {/if}
         <div class="editor-wrap" class:gone={screen !== "note"}><Editor /></div>
       </section>
@@ -230,6 +243,7 @@
     <footer class="status row">
       <span class:bad={activeTab?.state === "failed"}>{saveText}</span>
       <span class="grow"></span>
+      {#if sync.info}<button class="ghost small" class:bad={!!sync.error} onclick={() => go("sync")}>{sync.label}</button>{/if}
       {#if ws.active}
         <span>{ws.stats.selected ? `${ws.stats.selected.toLocaleString()} of ` : ""}{ws.stats.words.toLocaleString()} words · {ws.stats.characters.toLocaleString()} characters</span>
         <button class="ghost small" onclick={toggleMode} title="Ctrl+E">{settings.mode === "live" ? "Live preview" : "Source"}</button>
@@ -317,6 +331,20 @@
     min-width: 24px;
     padding: 0 6px;
     font-size: 12px;
+  }
+  .sync {
+    font-size: 17px;
+  }
+  .sync.busy {
+    animation: spin 1s linear infinite;
+  }
+  .sync.bad {
+    color: var(--bad);
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
   .small {
     height: 24px;

@@ -50,6 +50,86 @@ export interface Kept {
   size: number;
 }
 
+// ── sync (src-tauri/src/sync.rs; crates/sync) ──────────────────────────────────────────────────────────────
+
+export type AskMode = "always" | "rules" | "never";
+export interface SyncSettings {
+  repo: string;
+  branch: string;
+  /** This device's name in commit messages and conflict versions ("Laptop", "Phone"). */
+  device: string;
+  exclude: string;
+  include: string;
+  use_trash: boolean;
+  ask_mode: AskMode;
+  ask_match: "any" | "all";
+  ask_rules: unknown[];
+  /** Automatic syncing off (the button still works). */
+  paused: boolean;
+}
+export interface SyncInfo {
+  settings: SyncSettings;
+  has_token: boolean;
+  configured: boolean;
+  running: boolean;
+  last: { at: number; ok: boolean; text: string } | null;
+  /** Simple GitHub Sync's settings are in this vault, ready to take over. */
+  obsidian: boolean;
+  /** Files known from the last sync (0: never synced on this device). */
+  known: number;
+}
+export interface RepoInfo {
+  full_name: string;
+  default_branch: string;
+  private: boolean;
+  can_push: boolean;
+}
+export type SyncMode = "both" | "pull" | "push";
+export interface SyncRun {
+  mode?: SyncMode;
+  recheck?: boolean;
+  /** Make one side exactly like the other (pull: this device like GitHub; push: GitHub like this device). */
+  repair?: boolean;
+  /** Only say what would happen. */
+  preview?: boolean;
+  approved?: { paths: string[]; excluded: string[] };
+  offset_min?: number;
+}
+export interface PlanView {
+  send: [string, "new" | "changed" | "copy"][];
+  send_delete: string[];
+  receive: [string, "new" | "changed" | "copy"][];
+  receive_delete: string[];
+}
+export interface MergeReport {
+  path: string;
+  with: string;
+  how: "words" | "blocks" | "fields";
+  conflicts: number;
+  version: string | null;
+}
+export interface SyncStats {
+  pulled: number;
+  pushed: number;
+  deleted: number;
+  copies: number;
+  merged: MergeReport[];
+  failed: [string, string][];
+  files: { pulled: string[]; pushed: string[]; deleted: string[] };
+  warnings: string[];
+  renamed: string[];
+  held: PlanView;
+  view: PlanView;
+  head: string;
+  prev: string;
+}
+export interface SyncProgress {
+  stage: "checking" | "receiving" | "sending";
+  pull: number;
+  push: number;
+  text: string;
+}
+
 export interface Host {
   readonly inApp: boolean;
   info(): Promise<AppInfo>;
@@ -68,6 +148,13 @@ export interface Host {
   /** The window is closing: save, then call `quit`. */
   onCloseRequested(fn: () => void): void;
   quit(): Promise<void>;
+  syncGet(): Promise<SyncInfo>;
+  /** `token` only when a new one was typed: it is never sent back to the screen. */
+  syncSet(settings: SyncSettings, token?: string): Promise<SyncInfo>;
+  syncCheck(settings: SyncSettings, token?: string): Promise<RepoInfo>;
+  syncFromObsidian(): Promise<SyncInfo>;
+  syncRun(input: SyncRun): Promise<SyncStats>;
+  onSyncProgress(fn: (p: SyncProgress) => void): void;
 }
 
 // ── inside the app ──────────────────────────────────────────────────────────────────────────────────────────
@@ -147,6 +234,14 @@ const tauriHost: Host = {
     void listen("close-requested", () => fn());
   },
   quit: () => invoke<void>("app_quit"),
+  syncGet: () => invoke<SyncInfo>("sync_get"),
+  syncSet: (settings, token) => invoke<SyncInfo>("sync_set", { settings, token: token ?? null }),
+  syncCheck: (settings, token) => invoke<RepoInfo>("sync_check", { settings, token: token ?? null }),
+  syncFromObsidian: () => invoke<SyncInfo>("sync_from_obsidian"),
+  syncRun: (input) => invoke<SyncStats>("sync_run", { input }),
+  onSyncProgress(fn) {
+    void listen<SyncProgress>("sync-progress", (e) => fn(e.payload));
+  },
 };
 
 // ── in a plain browser ──────────────────────────────────────────────────────────────────────────────────────
@@ -223,8 +318,59 @@ function browserHost(): Host {
     },
     onCloseRequested() {},
     quit: async () => {},
+    // A pretend GitHub for the screen tests: settings kept in memory, a sync that receives one note the first time.
+    syncGet: async () => ({ ...pretendSync, settings: { ...pretendSync.settings } }),
+    async syncSet(settings, token) {
+      pretendSync.settings = { ...settings };
+      if (token) pretendSync.has_token = true;
+      pretendSync.configured = pretendSync.has_token && /^[\w.-]+\/[\w.-]+$/.test(settings.repo);
+      return this.syncGet();
+    },
+    async syncCheck(settings) {
+      if (!/^[\w.-]+\/[\w.-]+$/.test(settings.repo)) throw new Error("Write the repository as owner/name, for example tom/notes.");
+      return { full_name: settings.repo, default_branch: "main", private: true, can_push: true };
+    },
+    async syncFromObsidian() {
+      pretendSync.settings = { ...pretendSync.settings, repo: "tom/notes", branch: "main", device: pretendSync.settings.device || "phone" };
+      pretendSync.has_token = true;
+      pretendSync.configured = true;
+      pretendSync.known = 2894;
+      return this.syncGet();
+    },
+    async syncRun(input) {
+      if (!pretendSync.configured) throw new Error("Sync is not set up yet: add the repository and the token in Settings › Sync.");
+      for (const stage of ["checking", "receiving", "sending"] as const) {
+        progress?.({ stage, pull: stage === "checking" ? 0 : 1, push: stage === "sending" ? 1 : 0, text: "" });
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      const empty: PlanView = { send: [], send_delete: [], receive: [], receive_delete: [] };
+      const first = !pretendRuns++ && !input.preview;
+      if (first && mem) await mem.write("Received from GitHub.md", "A note written on another device.\n");
+      const stats: SyncStats = {
+        pulled: first ? 1 : 0, pushed: 0, deleted: 0, copies: 0, merged: first ? [{ path: "Racconti/Il faro.md", with: "Laptop", how: "words", conflicts: 1, version: "Edit on Laptop, 9 Nov" }] : [],
+        failed: [], files: { pulled: first ? ["Received from GitHub.md"] : [], pushed: [], deleted: [] }, warnings: [], renamed: [],
+        held: empty, view: input.preview ? { ...empty, receive: [["Racconti/Il faro.md", "changed"]], receive_delete: ["Old note.md"] } : empty, head: "c2", prev: "c1",
+      };
+      if (!input.preview) pretendSync.last = { at: Date.now(), ok: true, text: first ? "1 received, 1 merged" : "Up to date" };
+      return stats;
+    },
+    onSyncProgress(fn) {
+      progress = fn;
+    },
   };
 }
+
+let progress: ((p: SyncProgress) => void) | null = null;
+let pretendRuns = 0;
+const pretendSync: SyncInfo = {
+  settings: { repo: "", branch: "main", device: "", exclude: "", include: "", use_trash: true, ask_mode: "never", ask_match: "any", ask_rules: [], paused: false },
+  has_token: false,
+  configured: false,
+  running: false,
+  last: null,
+  obsidian: true,
+  known: 0,
+};
 export const host: Host = inTauri ? tauriHost : browserHost();
 
 // Kept for the folder chooser (kit/FolderPicker.svelte).

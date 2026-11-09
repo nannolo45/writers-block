@@ -1,17 +1,17 @@
-Phase 1 test build: the vault, the writing view, history and recovery. Try it on a **copy** of your vault first.
+Phase 2 test build: **sync with GitHub**, with a real merge. Everything from 0.1.0 is still there.
 
-- **Phone:** the `.apk`. Uninstall the 0.0.x test app once first (it was signed with a throwaway key); your notes are not touched. Later test builds will install over this one.
-- **Windows:** the `…x64-setup.exe`.
-- **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+- **Phone:** the `.apk` (installs over 0.1.0). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
-What to try, on the laptop and the phone:
+**Only one sync per device.** Where the app syncs, turn Simple GitHub Sync off in Obsidian on that device.
 
-1. Choose the vault folder (a copy). The list should appear at once from the second start on.
-2. Open a note, type, wait a second: "Saved". Check the file in Obsidian.
-3. Live preview: `**bold**` marks hide except where you are typing; a story with Story Planner marks shows small chips (tap one to see its text). Source (menu, or Ctrl+E) shows everything.
-4. Rename a note by its title; make a note and a folder; move one to the trash and press Undo.
-5. Type something and close the app at once (or swipe it away on the phone): reopen, the words are there.
-6. Menu › History of this note: open an older text, "Put this text back".
-7. Settings: Sepia, text size, line width.
+Try it first with a **new private test repository** and a copy of the vault, on two devices, before your real one:
+
+1. Settings › Sync: the repository, a token with “Contents: read and write” on it, this device's name (“Laptop”, “Phone”). Check, then Save. On your real vault later, “Use the settings from Obsidian” takes everything from Simple GitHub Sync, including what it last synced.
+2. The ⟳ button opens the sync panel: Sync now, and what each run did.
+3. Change the same note on both devices in **different** paragraphs, then sync both: both edits are in it.
+4. Change the **same words** on both: both are kept, marked `⟦Laptop: … ‖ Phone: …⟧`, and the other text is a version “Edit on …”. A message says so.
+5. On a story with Story Planner marks: move a block on one device, write inside another on the other: both stay.
+6. Delete a note on one device: it goes to `_trash`, here and on GitHub.
+7. Repair › “Make this device match GitHub”: a list first; Cancel changes nothing.
 
 A screenshot with a red circle on anything odd is perfect.

@@ -35,8 +35,10 @@ jobs:
         run: node scripts/test-core.mjs
       - name: Rust, format
         run: cargo fmt --all --check
-      - name: Rust, tests (with the 3,000 shared name cases)
+      - name: Rust, tests (with the 3,000 shared name cases and the sync simulator)
         run: cargo test --workspace
+      - name: Sync simulator, 5,000 random runs of three devices
+        run: PROPTEST_CASES=5000 cargo test -p wb-sim --release --test random
       - name: Screens, Chromium and WebKit, laptop and phone (Playwright)
         run: |
           npx playwright install --with-deps chromium webkit
@@ -49,6 +51,32 @@ jobs:
         with:
           name: spike4-export
           path: spikes/out/
+
+  # The GitHub transport against the real GitHub: a commit on the throwaway branch `sync-test` of this repository,
+  # read back, a stale commit refused, then removed again (crates/sync/src/github.rs, test `live`).
+  sync-live:
+    name: Sync against the real GitHub
+    if: github.event_name == 'push'
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: The throwaway branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/git/ref/heads/sync-test" > /dev/null 2>&1 ||
+            gh api "repos/${{ github.repository }}/git/refs" -f ref=refs/heads/sync-test -f sha=${{ github.sha }} > /dev/null
+      - name: Transport test
+        env:
+          WB_GH_TOKEN: ${{ github.token }}
+          WB_GH_REPO: ${{ github.repository }}
+          WB_GH_BRANCH: sync-test
+        run: cargo test -p wb-sync --release live -- --ignored --nocapture
 
   desktop:
     name: Desktop (${{ matrix.os }})
