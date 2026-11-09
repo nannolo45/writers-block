@@ -5,15 +5,26 @@ use std::collections::BTreeMap;
 use wb_sync::merge::story::{parse, serialize, ExtraKind};
 
 fn map(v: &serde_json::Value) -> BTreeMap<String, String> {
-    v.as_object().unwrap().iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect()
+    v.as_object()
+        .unwrap()
+        .iter()
+        .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
+        .collect()
 }
 fn list(v: &serde_json::Value) -> Vec<String> {
-    v.as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect()
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_str().unwrap().to_string())
+        .collect()
 }
 
 #[test]
 fn every_shared_story_note_reads_and_writes_back_as_the_core_does() {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/formats/story");
+    let dir = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/formats/story"
+    );
     let mut seen = 0;
     for e in std::fs::read_dir(dir).unwrap() {
         let path = e.unwrap().path();
@@ -21,7 +32,9 @@ fn every_shared_story_note_reads_and_writes_back_as_the_core_does() {
             continue;
         }
         let text = std::fs::read_to_string(&path).unwrap();
-        let want: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path.with_extension("json")).unwrap()).unwrap();
+        let want: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(path.with_extension("json")).unwrap())
+                .unwrap();
         let m = parse(&text);
         let name = path.display().to_string();
         assert_eq!(m.front, want["front"].as_str().unwrap(), "{name}: front");
@@ -32,7 +45,16 @@ fn every_shared_story_note_reads_and_writes_back_as_the_core_does() {
             .as_array()
             .unwrap()
             .iter()
-            .map(|x| (x["id"].as_str().unwrap().to_string(), if x["kind"] == "branch" { ExtraKind::Branch } else { ExtraKind::Aside }))
+            .map(|x| {
+                (
+                    x["id"].as_str().unwrap().to_string(),
+                    if x["kind"] == "branch" {
+                        ExtraKind::Branch
+                    } else {
+                        ExtraKind::Aside
+                    },
+                )
+            })
             .collect();
         assert_eq!(m.extra, extra, "{name}: extra");
         assert_eq!(m.body, map(&want["body"]), "{name}: body");
