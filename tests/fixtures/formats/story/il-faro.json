@@ -1,0 +1,39 @@
+{
+  "front": "---\nlingua: it\n---\n",
+  "lead": "Una riga prima dei blocchi.",
+  "order": [
+    "b1k",
+    "b2x",
+    "i4"
+  ],
+  "crossed": [
+    "b2x"
+  ],
+  "extra": [
+    {
+      "id": "x5",
+      "kind": "aside"
+    },
+    {
+      "id": "br7",
+      "kind": "branch"
+    }
+  ],
+  "body": {
+    "b1k": "Alle sei il guardiano sale le scale. Conta i gradini, *centoquaranta*.\n\nPoi si ferma a guardare il mare.",
+    "b2x": "La radio gracchia un bollettino che nessuno ascolta.",
+    "i4": "",
+    "x5": "Il cane abbaia alla barca.",
+    "br7": "Lei è già sulla barca."
+  },
+  "tail": {
+    "b2x": "Il mare è calmo, troppo calmo."
+  },
+  "titles": {
+    "b1k": "La luce",
+    "b2x": "Il bollettino",
+    "i4": "La boa",
+    "x5": "Il cane",
+    "br7": "E se fosse sulla barca?"
+  }
+}

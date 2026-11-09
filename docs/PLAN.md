@@ -16,6 +16,10 @@ The plan for building the author's own writing app with **a Tauri shell, a thin 
 
 **Revised 9 Nov (his request):** on the phone you swipe left or right to move between screens, as in Obsidian (Files ← note → panels). Some flows have more than three screens: a story has Plan, Map, Manuscript, Board, Revision and Versions in one row. This is the "screen strip" (section 7, Android). It is built at the start of Phase 3, before more screens are added, and Story Planner's row comes in Phase 7.
 
+**Revised 9 Nov (evening): Story Planner questions 13–20 answered** (section 14). All three time lines and both version displays stay, behind switches; the poem steps and "The first page" stay as proposed for now; a novel's chapter can hold blocks of its own; long novels' versions store only the chapters that changed once he has moved; a note's versions and its story's versions show in one Versions place; the story's row on the phone is as proposed, and **its order can be changed in Settings from Phase 7** (not Phase 4). Phase 7 changes accordingly.
+
+**Phase 7 started, 9 Nov (release 0.5.0):** Submissions in the app, and Story Planner 2's logic carried over into `core/story` with its tests ("Phase 7 status", section 12).
+
 ## 1. Decisions in one page
 
 | Question | Decision | Why |
@@ -171,7 +175,7 @@ writers-block/
 | Import | scrivener-importer 1.0.0: `scrivener.ts`, `rtf.ts`, `xml.ts`, `zip.ts` (27 tests) | TS `core/import` | Carry over; dialog rebuilt | `jszip` | 6 |
 | Submissions | submissions 1.2.0: `logic.ts`, `store.ts` (19 tests) | TS `core/tools` | Carry over; tabs rebuilt (mockups in `mockups/`) | – | 7 |
 | Story planning and editing | story-planner 2.0.0: `frameworks.ts`, `plan.ts`, `manuscript.ts`, `story.ts`, `revision.ts`, `versions.ts`, `store.ts` (29 tests: 14 logic, 5 store, 10 story); spec in `specs/STORY_PLANNER_2.md` | TS `core/story` | Carry over the logic; Plan, Map, Edit, Revision, time lines, versions drawer and strip rebuilt (about 2,000 lines of view code in the plugin) | – | 7 |
-| Poem tools (if he chooses them) | APP_BRIEF proposals | TS `core/writing` | New | – | 7 |
+| Poem tools (all four, his choice) | APP_BRIEF proposals | TS `core/writing` | New | – | 7 |
 | Housekeeping | tidy-archive 1.5.0, tag-sorter 1.0.0 `sort.ts` | TS `core/tools` | Carry over; previews rebuilt | – | 9 |
 | MEGA sync (optional) | mega-sync 0.1.0 `plan.ts` (13 tests) | Rust `sync` (second transport) | Port | a MEGA client, if one is good enough | 9 |
 
@@ -183,10 +187,12 @@ Story Planner 2 is the largest single module after sync and the file list: one s
 - **Make block belongs to the app.** Ctrl/Cmd+Shift+B is the app's own shortcut, so the clash feared in Obsidian disappears; on the phone it is a button in the toolbar above the keyboard, working on a long-press selection.
 - **One block panel, one look.** The panel (floating on the laptop, a bottom sheet on the phone), the header with Novel / Short story / Poem and Plan ⇄ Map ⇄ Edit, and the 38 px phone buttons are rebuilt from the spec and the screenshots in `mockups/story-planner-2-screens/`.
 - **The Map and the board are drawn in SVG** with pointer events (mouse and touch, `touch-action: none`, pointer capture), so drags, links, branches and pen strokes work the same on all three platforms. They are checked for speed in WebKit as well as Chromium (section 9).
-- **Two kinds of version, kept apart on disk.** Note Versions owns `_versions/` (one note); story versions live in `_planner/versions/` (text, map, plan and revision together). The app reads and writes both formats as they are. Whether the app shows them in one Versions place is a question for him (section 14).
-- **Long novels.** Today every story version copies every chapter. While Obsidian still opens the vault, the app keeps writing that format. Once he has moved, the app can store only the chapters that changed, pointing to the previous version for the rest (the spec's open question 3); readers of old versions keep working.
+- **Two kinds of version, kept apart on disk, shown in one place.** Note Versions owns `_versions/` (one note); story versions live in `_planner/versions/` (text, map, plan and revision together). The app reads and writes both formats as they are. **He chose one Versions place** (question 19): a note that belongs to a story shows its own versions and the story's versions together, newest first, each labelled (note or story), with the List / Strip switch and the filter chips; restoring a story version restores the whole story, restoring a note version only the note.
+- **Chapters cut into blocks (question 17, yes).** In a novel (a folder story), a chapter note can hold `sp:` marks of its own. Its sections then show as blocks inside the chapter's block: on the Map and the board as a chapter card that opens into its sections, in the manuscript as block heads within the chapter. Order between chapters stays the plan's `order`; order inside a chapter is the note's, as for a short story. The plan gains a `parent` on blocks (the chapter's block id); a plan without it reads as today. Sync's story merge already works per note, so a chapter note with marks merges block by block.
+- **Long novels (question 18, yes).** Today every story version copies every chapter. While Obsidian still opens the vault, the app keeps writing that format. Once he has moved, the app stores only the chapters that changed, pointing to the previous version for the rest; readers of old versions keep working.
 - **What readers see.** Exports, word counts, goals, spelling and Submissions' word counts all go through `core/readers`, so marks and crossed-out text never reach a reader or a count (section 4, rule 8).
-- **Undecided parts stay behind switches** until he chooses: the three time lines (Line of time, Tracks, Told vs happened) and the two version displays (List, Strip). Nothing he has not decided is removed.
+- **Both variants stay, behind switches** (questions 13–14, his answer): the three time lines (Line of time, Tracks, Told vs happened) and the two version displays (List, Strip). Each switch remembers his choice per device.
+- **The poem steps and "The first page"** stay as proposed, for now (questions 15–16); he can give his own lists later.
 
 ## 7. Platform details
 
@@ -208,7 +214,7 @@ Story Planner 2 is the largest single module after sync and the file list: one s
 - **Where the vault lives is the biggest Android decision** (open question 2). Recommended: the app is installed from its own APK (not the Play Store), asks once for "All files access", and keeps the vault in a normal folder such as `Documents/Vault`. Rust then reads it with plain file calls, which is fast for 2,900 files, and Obsidian on the phone can open the same folder during the move. The alternatives are slower or more limited: a folder picked through Android's picker (every file goes through Android's content system, slow for thousands of files) or the app's private folder (fast, but other apps, including Obsidian, cannot see it).
 - **The keyboard.** The editor is CodeMirror 6 in Android's System WebView, the same combination Obsidian uses. A spike in Phase 0 checks Gboard with Italian and English, suggestions, voice dictation and the toolbar above the keyboard before anything else is built on it.
 - **Swiping between screens (the screen strip, his request 9 Nov).** The phone shows one screen at a time. The screens of a flow sit in a row, and a swipe left or right moves one screen. The screen follows the finger and snaps into place.
-  - **The rows.** For a note, the row is **Files · Note · Panels**, as in Obsidian. Panels holds History, Sync, and later Versions, Comments and Links, as tabs. For a story (a note or folder with a plan), the row is **Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels**. Each flow remembers the screen you were on. The order is his to change in Settings, with a live preview at phone width (Phase 4). The default story order is open question 20.
+  - **The rows.** For a note, the row is **Files · Note · Panels**, as in Obsidian. Panels holds History, Sync, and later Versions, Comments and Links, as tabs. For a story (a note or folder with a plan), the row is **Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels** (his answer to question 20). Each flow remembers the screen you were on. **The order is his to change in Settings › Screens**, with a live preview at phone width: the story's row from Phase 7 (his wish, 9 Nov), the note's row with it.
   - **Where you are.** Under the header, the screens' names sit in a thin row, with the current one marked. Tap a name to jump there, or swipe along the row.
   - **Swipes that belong to the screen win.** A swipe does nothing on the Map, the board, the Curve, the time lines or a pen stroke, and nothing while dragging a selection or scrolling something wide (a table, a toolbar). Those already use `touch-action: none` and pointer capture. There, he swipes on the row of names instead.
   - **The edges stay Android's.** Android's back gesture uses the screen edges, so the strip never depends on a swipe from an edge. Back goes back along the screens visited, as now.
@@ -383,7 +389,7 @@ Built:
 
 Not done or not tested:
 - **Not on his phone yet**: how the swipe feels, and whether Android's WebView ever takes a sideways move for itself (it should not: the screens allow only up and down to the browser).
-- The order of the rows in Settings (Phase 4), the story's row (Phase 7, question 20).
+- The order of the rows in Settings and the story's row: both in Phase 7 (his answers of 9 Nov).
 
 *0.3.1 (9 Nov): his notes on 0.3.0.* He tried 0.3.0 on the laptop and passed all the sync tests in `RELEASE.md` on his devices (both edits kept, the same words marked with a version, a story block moved against an edit, deletion to `_trash`, Repair). His notes, all done: a click opens a note in the same tab (Ctrl/Cmd+click, a middle click or "Open in a new tab" for a new tab; new notes get their own tab); tabs shrink, then scroll with the wheel, the open one always in sight, ⌄ lists them all (the × had slipped to the middle of each tab); the keyboard works in the file list (↑ ↓ → ← Enter F2) and on the panel's tabs (← →); **focus mode** (Ctrl/Cmd+Shift+Enter, Esc or Back to leave: only the text, the paragraph or sentence being written bright) and **typewriter mode** (`editor/tools.ts`); and the places sync could not merge are drawn with each device's name in its own colour (Laptop blue, Phone orange; never two alike in one place) and **Keep** on each side, "n to choose" jumping to the next. The file still holds the plain `⟦…⟧`, so Obsidian shows it as before.
 
@@ -408,7 +414,7 @@ Not done or not tested:
 - **Phase 3's exit test** is his: his spelling and grammar cases pass, and he writes a chapter in the app.
 
 **Phase 4. The file list and the interface he arranges.**
-File Organizer's logic carried over in full: own order by drag (mouse and touch), per-folder sorting, recency as what really changed, tags with looks, stars, multi-select and Delete, Untitled naming, views, Recent, Trash and Archive views, toolbars with the live preview editor, undo and redo; the sidebar tabs in his order, large tabs, the same title under every tab; the note header with Shown and Hidden, capped at 4 on the phone and 8 on the laptop; the order of the screen strip's rows in Settings, with a live preview at phone width.
+File Organizer's logic carried over in full: own order by drag (mouse and touch), per-folder sorting, recency as what really changed, tags with looks, stars, multi-select and Delete, Untitled naming, views, Recent, Trash and Archive views, toolbars with the live preview editor, undo and redo; the sidebar tabs in his order, large tabs, the same title under every tab; the note header with Shown and Hidden, capped at 4 on the phone and 8 on the laptop. (The order of the screen strip's rows moved to Phase 7.)
 *Exit:* his current `_organizer/` data loads and the list looks the same as in Obsidian.
 
 **Phase 5. Links and search.**
@@ -417,16 +423,31 @@ Rust `index`: wikilinks, backlinks, tags, properties, accent-insensitive full-te
 **Phase 6. Long works.**
 Carried over: versions (panel, pill, diff in the text, automatic versions after a break), comments, Word and Markdown export with comments, Scrivener import. Rebuilt: Notes tiling and Tiles, Note Board, the comments margin. New: PDF and EPUB through Typst, compile of chapters in order, Word import, status labels and synopses.
 
-**Phase 7. Literature tools** (the largest screen work after Phase 4; two or three sessions).
+**Phase 7. Literature tools** (the largest screen work after Phase 4; two or three sessions). His answers to questions 13–20 are in (section 14).
 1. *Submissions:* carried over (Pieces, Magazines, waits, the version sent), with word targets per piece and per magazine.
-2. *Story Planner 2, logic and Plan:* `core/story` carried over with its 29 tests; the shared header (Novel / Short story / Poem, Plan ⇄ Map ⇄ Edit, Versions); Plan's Curve, guide, protagonist, places and Plotlines.
+2. *Story Planner 2, logic and Plan:* `core/story` carried over with its 29 tests, and shared fixture files read by both `core/story` and Rust's `story.rs` (rule 7); version files with a unique part in their name (section 8, point 11); the shared header (Novel / Short story / Poem, Plan ⇄ Map ⇄ Edit, Versions); Plan's Curve, guide, protagonist, places and Plotlines.
 3. *Map:* the free canvas with blocks, the order line, branches, links, pen, crossed-out traces, the story bar.
-4. *Edit:* the manuscript in the real editor with block heads and Make block, the board (story bar on top or at the side, the table, passes), the revision steps with their tools and the three time lines.
-5. *The story's row on the screen strip:* Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels on the phone (or the order he chooses, question 20), one swipe per screen; on the phone it replaces the spec's turns between the manuscript and the board/revision. Swipes on the Map, the board, the Curve and the time lines move blocks, not screens.
-6. *Story versions:* the drawer and the strip, viewing a version read-only, restoring with "Before restoring vN".
-7. *Poems and collections:* the poem tools he chooses, a collection planner on the Board.
-*Exit:* the 14 acceptance checks pass at laptop and phone size in Chromium and WebKit, plus swiping through the story's whole row at phone size; on his devices, a short story taken from Plan through a revision step, with a version saved, synced and opened on the other device.
-(Moved earlier if he answers that these come in the first version. It needs the editor (Phase 1) and sync (Phase 2), not the file list, so it can follow Phase 3.)
+4. *Edit:* the manuscript in the real editor with block heads and Make block, the board (story bar on top or at the side, the table, passes), the revision steps with their tools and **all three time lines behind a switch**. **Chapters cut into blocks** in novels (question 17): the plan's `parent`, chapter cards that open into their sections, Make block inside a chapter note.
+5. *The story's row on the screen strip:* Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels on the phone, one swipe per screen; on the phone it replaces the spec's turns between the manuscript and the board/revision. Swipes on the Map, the board, the Curve and the time lines move blocks, not screens. **Settings › Screens** changes the order of the story's row and the note's row, with a live preview at phone width (dragging with mouse and touch, arrows as well), same words on the laptop.
+6. *Versions:* **one Versions place** for a note and its story (question 19), with **both displays behind a switch** (the List drawer and the Strip), viewing a version read-only, restoring with "Before restoring vN". Story versions of a novel store only the changed chapters once he has moved from Obsidian (question 18; a switch in Settings, off while Obsidian still opens the vault).
+7. *Poems and collections:* all four poem tools (poem mode, line and stanza counts with line numbers, rhymes highlighted, syllables per line in Italian and English), the poem steps as proposed, and a collection planner on the Board.
+*Exit:* the 14 acceptance checks pass at laptop and phone size in Chromium and WebKit, plus swiping through the story's whole row at phone size and reordering it in Settings; on his devices, a short story taken from Plan through a revision step, with a version saved, synced and opened on the other device.
+
+*Phase 7 status (9 Nov, release 0.5.0: Submissions; the story logic).*
+
+Built:
+- **Submissions** (`core/tools/submissions`, `views/Submissions.svelte`): the plugin's `logic.ts` carried over as it is and its `store.ts` on the Platform (one file per submission in `_submissions/`, `_magazines.md`, files from a sync or Obsidian read again, files that are not submissions never overwritten, renamed notes followed). Its 19 tests, case for case (10 logic, the 9 store steps on `MemoryPlatform`). The screen as in the plugin: New submission, the tabs Submissions / Pieces / Magazines, status filters with counts, rows that open in place (Sent, Answer, Waited, Usual wait, Text sent, What they said, Notes; Record answer, Withdraw, Open note, Open the version sent, Edit…, Delete), the accepted-elsewhere banner (Withdraw it there / Not now), the days waited checked every minute. Its dialogs in one shared `kit/Dialog.svelte` (the middle of the window on the laptop, a sheet from the bottom on the phone). Where: a **Submissions** tab in Panels (beside the note on the laptop; ⋯ › Submissions), **Submit to a magazine…** in the note's ⋯ menu and the file list's menu.
+- **New: word limits.** A magazine can have a word limit (`words` in `_magazines.md`; the plugin ignores it and drops it if it rewrites that file). Magazines shows it; New submission and the open row show the piece's words as a reader counts them, its own goal (the note's `goal`), and the limit, in red when over.
+- **The text as sent** is kept as a Note Versions version "Sent to <magazine>, <date>" (`core/versions`: Note Versions' `format.ts` carried over as it is, and `addVersion` writing exactly what its `store.add` writes), after saving what is typed in the open note.
+- **`core/story`**: Story Planner 2.0.0's `frameworks.ts`, `plan.ts`, `manuscript.ts`, `revision.ts` as they are; `versions.ts`, `store.ts` and `story.ts` on the Platform (the plugin's Notice became a `say` the screen gives). Its 29 tests (14 logic, the 5 store steps, the 10 story steps), case for case.
+- **Story versions never share a file** (section 8, point 11): the app names a version file `<story> · <date and time> <device> · <name>.md`; the number shown (v1, v2…) is its place by date, worked out when the list is read. The plugin's own `v<n>` files are read and numbered with the rest; the plugin reads the app's.
+- **Shared story fixtures** (rule 7): `tests/fixtures/formats/story/` holds story notes with how `core/story` reads them (written by `make-story.ts`); `core/story` and Rust's story merge (`crates/sync/tests/shared_story.rs`) both read them the same way and write them back unchanged.
+- **Tests run here**: core 76 (Node; 31 new), Rust `shared_story` 1, screens 4 new at laptop and phone size in Chromium (`tests/ui/submissions.spec.ts`), and all 61 screen tests in Chromium again. WebKit runs in CI.
+
+Not done or not tested:
+- **Not on his devices.** Submissions reads the plugin's files as they are, but has not seen his real `_submissions/`.
+- **No story screens yet**: Plan, Map, Edit, Revision, the story's row, Versions, Settings › Screens, poem tools and chapters cut into blocks are next (steps 2–7 above).
+- Submissions lives in Panels until Phase 4 brings the left sidebar's tabs (in the plugin it was a sidebar tab).
 
 **Phase 8. Phone polish.**
 Toolbar above the keyboard, share sheet and quick capture, backgrounding and battery, a large-vault performance pass against section 9.
@@ -448,7 +469,8 @@ Corkboard and outliner, Tidy Archive, Tag Sorter, optional MEGA, definitions and
 | TypeScript work freezes the screen | Long notes, many files | Web Workers; speed targets measured in CI; move a piece to Rust only if it still misses |
 | A story reordered on one device and edited on the other | A plain merge would duplicate or drop blocks | Block-by-block merge of story notes, item-by-item merge of plans, both in the simulator (section 8) |
 | Two story versions with the same number | A sync conflict, or one version hiding another | Unique file names in the app; numbers worked out for display |
-| Story versions of a long novel grow large | Slow sync from the phone, a heavy repository | Store only changed chapters once he has moved from Obsidian (his choice) |
+| Story versions of a long novel grow large | Slow sync from the phone, a heavy repository | Store only changed chapters once he has moved from Obsidian (his choice, 9 Nov) |
+| Chapters cut into blocks | A new level in the plan that the plugin cannot read | `parent` is optional; the plugin ignores fields it does not know and keeps the chapter as one block; tested with the plugin's own reader |
 | Map and board in WebKitGTK | Slow drags on Linux | Speed targets for 150 blocks, measured in WebKit |
 | A swipe between screens taken for a drag, or the other way | A block moved by mistake, or a screen that will not change | The screen's own drags always win; the row of names is always there to swipe or tap; Android's edges are left alone; tested at 390 px with touch |
 | Tauri 3 is coming (alpha since autumn 2026) | A major update changes APIs | Pin 2.x; keep Tauri code thin behind `Platform`; move when 3 is stable and only in its own session |
@@ -477,6 +499,19 @@ Corkboard and outliner, Tidy Archive, Tag Sorter, optional MEGA, definitions and
 | 12 | Updates on the laptop | Automatic with a restart prompt (the recommendation) |
 
 Questions 5, 6, 10 and 12 took the recommended answer without asking, because they are cheap to change; he can change them at any time.
+
+**Answered on 9 Nov (Story Planner 2, before Phase 7):**
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 13 | Time line | **All three** (Line of time, Tracks, Told vs happened), behind a switch |
+| 14 | Versions display | **Both** (List and Strip), behind a switch |
+| 15 | Poem steps | **As proposed, for now** (Form, Images, Line breaks, Stanzas, Title among the 12) |
+| 16 | "The first page" for short stories | **Yes, for now**; "The first 5 pages" stays for novels |
+| 17 | Sections inside a chapter | **Yes**: a novel's chapter note can be cut into blocks with marks |
+| 18 | Versions of long novels | **Yes**: store only the chapters that changed, once he has moved from Obsidian |
+| 19 | One Versions place | **Yes**: a note's versions and its story's versions in one place |
+| 20 | The story's row on the phone | **Yes**: Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels, **and the order can be changed in Settings** (his wish; built in Phase 7) |
 
 The original list, for reference:
 

@@ -1,0 +1,21 @@
+{
+  "front": "",
+  "lead": "",
+  "order": [
+    "a1",
+    "a2"
+  ],
+  "crossed": [
+    "a2"
+  ],
+  "extra": [],
+  "body": {
+    "a1": "Il cento %.",
+    "a2": "Uno %% due, e %% tre."
+  },
+  "tail": {},
+  "titles": {
+    "a1": "Uno",
+    "a2": "Due"
+  }
+}
