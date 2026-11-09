@@ -1,4 +1,4 @@
-# Builds and tests Writer's Block on every push, and publishes the installers as a GitHub release for tags v*.
+# Builds and tests Writer’s Block on every push, and publishes the installers as a GitHub release (see release).
 # PLAN, sections 10 and 11. Written on 9 Nov 2026 without being able to run it (the assistant's workspace could not
 # reach crates.io or npm); its first real run is the first check of Phase 0.
 name: build
@@ -6,7 +6,6 @@ name: build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -135,19 +134,34 @@ jobs:
           path: app/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
+  # Every push to main publishes the installers as the release of the app's current version (tauri.conf.json),
+  # so the newest build is always on the Releases page. Each delivery bumps the version; pushes within one
+  # version replace that release's files. GitHub creates the tag itself.
   release:
     name: Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [desktop, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: version
+        run: echo "v=$(jq -r .version app/src-tauri/tauri.conf.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.version.outputs.v }}
+          target_commitish: ${{ github.sha }}
+          name: Writer’s Block ${{ steps.version.outputs.v }}
+          prerelease: true
+          make_latest: true
+          body_path: RELEASE.md
+          overwrite_files: true
           files: |
             dist/desktop-*/**/*
             dist/android/**/*.apk
+            dist/spike4-export/*
