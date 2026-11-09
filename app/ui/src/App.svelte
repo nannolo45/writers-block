@@ -1,6 +1,7 @@
 <script lang="ts">
-  // The app's frame. Laptop: tabs on top, the file list beside the note, a status line at the bottom. Phone: one
-  // screen at a time (Files ⇄ the note ⇄ Settings or History), Android's back button going back.
+  // The app's frame. Laptop: tabs on top, the file list, the note and a panel (History, Sync) side by side, a status
+  // line at the bottom. Phone: the screen strip (kit/ScreenStrip): Files · Note · Panels in a row, one swipe per
+  // screen, Settings over them; Android's back button goes back along the screens visited.
   // The frame never scrolls as a page: only the list or the note scrolls inside it, and a solid band sits under the
   // phone's status bar, so text never passes under the clock and the camera.
   import { onMount } from "svelte";
@@ -14,11 +15,27 @@
   import Settings from "./views/Settings.svelte";
   import History from "./views/History.svelte";
   import SyncPanel from "./views/SyncPanel.svelte";
+  import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
   import { sync } from "./state/sync.svelte";
 
   const phone = document.body.classList.contains("is-mobile");
-  type Screen = "files" | "note" | "settings" | "history" | "sync";
-  let screen: Screen = $state(phone ? "files" : "note");
+  // Laptop: what the middle shows (the note or Settings), and the panel beside it.
+  let screen: "note" | "settings" = $state("note");
+  type PanelTab = "history" | "sync";
+  let panelTab: PanelTab = $state("sync");
+  let panelOpen = $state(false);
+  // Phone: the screens visited, newest last; one browser history entry per screen above the first, so Android's
+  // back gesture walks back along them.
+  type Place = "files" | "note" | "panels" | "settings";
+  const ROW: StripScreen[] = [
+    { id: "files", name: "Files" },
+    { id: "note", name: "Note" },
+    { id: "panels", name: "Panels" },
+  ];
+  let visited: Place[] = $state(["files"]);
+  let skipPop = false;
+  const here = $derived(visited[visited.length - 1]);
+  const stripAt = $derived(visited.filter((p) => p !== "settings").pop() ?? "files");
   let info: AppInfo | null = $state(null);
   let started = $state(false);
   let welcome = $state(false);
@@ -47,7 +64,6 @@
     try {
       await ws.open(path);
       welcome = false;
-      if (phone && ws.active) screen = "files";
       // The vault's sync: what GitHub has comes in first, before anything typed here goes out.
       await sync.load();
       sync.auto({ recheck: true });
@@ -81,20 +97,78 @@
     });
     window.addEventListener("pagehide", () => void ws.flushAll());
     window.addEventListener("popstate", () => {
-      if (phone) screen = screen === "history" ? "note" : "files";
-      else screen = "note";
+      if (!phone) screen = "note";
+      else if (skipPop) skipPop = false;
+      else if (visited.length > 1) visited = visited.slice(0, -1);
     });
   });
 
   // ── moving between screens ──────────────────────────────────────────────────────────────────────────────────
-  function go(s: Screen) {
-    if (s === screen) return;
-    if (phone && s !== "files") history.pushState({ s }, "");
-    else if (!phone && s !== "note") history.pushState({ s }, "");
-    screen = s;
+  /** Phone: show a screen. Going to one already visited goes back to it, so Back never repeats a screen. */
+  function show(p: Place) {
+    if (p === here) return;
+    const i = visited.lastIndexOf(p);
+    if (i >= 0) {
+      const k = visited.length - 1 - i;
+      visited = visited.slice(0, i + 1);
+      skipPop = true;
+      history.go(-k);
+    } else {
+      visited = [...visited, p];
+      history.pushState({ p }, "");
+    }
   }
   function back() {
     history.back();
+  }
+  function toNote() {
+    if (phone) show("note");
+    else screen = "note";
+  }
+  function openSettings() {
+    if (phone) show("settings");
+    else if (screen !== "settings") {
+      history.pushState({ p: "settings" }, "");
+      screen = "settings";
+    }
+  }
+  function openPanel(tab: PanelTab) {
+    panelTab = tab;
+    if (phone) show("panels");
+    else panelOpen = true;
+  }
+  function closePanel() {
+    if (phone) back();
+    else panelOpen = false;
+  }
+  /** Laptop: the sync button opens and closes the panel at Sync. */
+  function syncButton() {
+    if (panelOpen && panelTab === "sync") panelOpen = false;
+    else openPanel("sync");
+  }
+
+  /** Ctrl/Cmd+Alt+← / →: the next screen of the row (phone), or the next column, opened if hidden (laptop). */
+  function step(d: 1 | -1) {
+    const ids = ROW.map((r) => r.id);
+    if (phone) {
+      const i = ids.indexOf(stripAt) + d;
+      if (i >= 0 && i < ids.length) show(ids[i] as Place);
+      return;
+    }
+    const at = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-col]")?.dataset.col ?? "note";
+    const to = ids[ids.indexOf(at) + d];
+    if (!to) return;
+    if (to === "files" && !settings.sidebar) {
+      settings.sidebar = true;
+      saveSettings();
+    }
+    if (to === "panels") panelOpen = true;
+    if (to === "note") screen = "note";
+    requestAnimationFrame(() => {
+      const col = document.querySelector<HTMLElement>(`[data-col="${to}"]`);
+      const target = to === "note" ? col?.querySelector<HTMLElement>(".cm-content") : col;
+      target?.focus();
+    });
   }
 
   function noteMenu(e: MouseEvent) {
@@ -103,13 +177,13 @@
       { label: settings.mode === "live" ? "Show Markdown (Source)" : "Live preview", run: toggleMode },
     ];
     if (path) {
-      items.push({ label: "History of this note", run: () => go("history") });
+      items.push({ label: "History of this note", run: () => openPanel("history") });
       items.push({ label: "Rename", run: () => ws.hooks.focusTitle() });
       items.push({ label: "New note", run: () => ws.newNote() });
       items.push({ label: "Close note", run: () => closeNote(path) });
       items.push({ label: "Move to the trash", run: () => ws.trash(path), danger: true });
     }
-    if (!phone) items.push({ label: "Settings", run: () => go("settings") });
+    if (!phone) items.push({ label: "Settings", run: openSettings });
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     menu = { items, x: r.right - 200, y: r.bottom + 4 };
   }
@@ -127,11 +201,16 @@
   function keys(e: KeyboardEvent) {
     const mod = e.ctrlKey || e.metaKey;
     if (!mod || !ws.ready) return;
+    if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      step(e.key === "ArrowLeft" ? -1 : 1);
+      return;
+    }
     const k = e.key.toLowerCase();
     if (k === "n" && !e.shiftKey) {
       e.preventDefault();
       void ws.newNote();
-      screen = "note";
+      toNote();
     } else if (k === "w" && ws.active) {
       e.preventDefault();
       void ws.closeTab(ws.active);
@@ -146,9 +225,9 @@
       const i = ws.tabs.findIndex((t) => t.path === ws.active);
       const n = (i + (e.shiftKey ? -1 : 1) + ws.tabs.length) % ws.tabs.length;
       ws.openNote(ws.tabs[n].path);
-    } else if (k === "," ) {
+    } else if (k === ",") {
       e.preventDefault();
-      go("settings");
+      openSettings();
     }
   }
 
@@ -177,29 +256,12 @@
   {/if}
 {:else if phone}
   <div class="frame">
-    {#if screen === "files"}
-      <header class="bar">
-        <strong class="grow">Writer’s Block</strong>
-        {#if ws.tabs.length}<button class="ghost" onclick={() => go("note")} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
-        <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => go("sync")} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
-        <button class="ghost" onclick={() => go("settings")} aria-label="Settings">⚙</button>
-      </header>
-      <Files onopen={() => go("note")} />
-    {:else if screen === "note"}
-      <header class="bar">
-        <button class="ghost" onclick={back} aria-label="Files">‹ Files</button>
-        <span class="grow"></span>
-        {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
-        <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
-      </header>
-      <Editor phone />
-    {:else if screen === "settings"}
-      <header class="bar"><button class="ghost" onclick={back}>‹ Back</button><strong class="grow">Settings</strong></header>
-      <div class="pane"><Settings {info} /></div>
-    {:else if screen === "history" && ws.active}
-      <History path={ws.active} onclose={back} />
-    {:else if screen === "sync"}
-      <div class="pane"><SyncPanel onclose={back} onsetup={() => { screen = "settings"; }} /></div>
+    <ScreenStrip screens={ROW} current={stripAt} onchange={(id) => show(id as Place)} screen={phoneScreen} />
+    {#if here === "settings"}
+      <div class="over">
+        <header class="bar"><button class="ghost" onclick={back}>‹ Back</button><strong class="grow">Settings</strong></header>
+        <div class="pane"><Settings {info} /></div>
+      </div>
     {/if}
   </div>
 {:else}
@@ -219,31 +281,30 @@
           </div>
         {/each}
       </div>
-      <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => (screen === "sync" ? back() : go("sync"))} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
+      <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={syncButton} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
       <button class="ghost" onclick={noteMenu} aria-label="More" title="More">⋯</button>
     </header>
     <div class="main">
       {#if settings.sidebar}
-        <aside><Files onopen={() => (screen = "note")} /></aside>
+        <aside data-col="files" tabindex="-1"><Files onopen={toNote} /></aside>
       {/if}
-      <section>
+      <section data-col="note">
         {#if screen === "settings"}
           <div class="pane">
             <div class="pane-head row"><strong class="grow">Settings</strong><button onclick={back}>Close</button></div>
             <Settings {info} />
           </div>
-        {:else if screen === "history" && ws.active}
-          <History path={ws.active} onclose={back} />
-        {:else if screen === "sync"}
-          <div class="pane"><SyncPanel onclose={back} onsetup={() => { screen = "settings"; }} /></div>
         {/if}
         <div class="editor-wrap" class:gone={screen !== "note"}><Editor /></div>
       </section>
+      {#if panelOpen}
+        <aside class="side" data-col="panels" tabindex="-1">{@render panelBody()}</aside>
+      {/if}
     </div>
     <footer class="status row">
       <span class:bad={activeTab?.state === "failed"}>{saveText}</span>
       <span class="grow"></span>
-      {#if sync.info}<button class="ghost small" class:bad={!!sync.error} onclick={() => go("sync")}>{sync.label}</button>{/if}
+      {#if sync.info}<button class="ghost small" class:bad={!!sync.error} onclick={() => openPanel("sync")}>{sync.label}</button>{/if}
       {#if ws.active}
         <span>{ws.stats.selected ? `${ws.stats.selected.toLocaleString()} of ` : ""}{ws.stats.words.toLocaleString()} words · {ws.stats.characters.toLocaleString()} characters</span>
         <button class="ghost small" onclick={toggleMode} title="Ctrl+E">{settings.mode === "live" ? "Live preview" : "Source"}</button>
@@ -251,6 +312,45 @@
     </footer>
   </div>
 {/if}
+
+
+{#snippet panelBody()}
+  <div class="ptabs" role="tablist" aria-label="Panels">
+    <button class="pill" class:on={panelTab === "history"} role="tab" aria-selected={panelTab === "history"} onclick={() => (panelTab = "history")}>History</button>
+    <button class="pill" class:on={panelTab === "sync"} role="tab" aria-selected={panelTab === "sync"} onclick={() => (panelTab = "sync")}>Sync</button>
+  </div>
+  {#if panelTab === "history"}
+    {#if ws.active}
+      {#key ws.active}<History path={ws.active} onclose={closePanel} />{/key}
+    {:else}
+      <p class="muted empty">No note open. The history of the open note shows here.</p>
+    {/if}
+  {:else}
+    <div class="pane"><SyncPanel onclose={closePanel} onsetup={openSettings} /></div>
+  {/if}
+{/snippet}
+
+{#snippet phoneScreen(id: string)}
+  {#if id === "files"}
+    <header class="bar">
+      <strong class="grow">Writer’s Block</strong>
+      {#if ws.tabs.length}<button class="ghost" onclick={() => show("note")} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
+      <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => openPanel("sync")} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
+      <button class="ghost" onclick={openSettings} aria-label="Settings">⚙</button>
+    </header>
+    <Files onopen={() => show("note")} />
+  {:else if id === "note"}
+    <header class="bar">
+      <button class="ghost" onclick={() => show("files")} aria-label="Files">‹ Files</button>
+      <span class="grow"></span>
+      {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
+      <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
+    </header>
+    <Editor phone />
+  {:else}
+    {@render panelBody()}
+  {/if}
+{/snippet}
 
 {#if menu}
   <Menu items={menu.items} x={menu.x} y={menu.y} onclose={() => (menu = null)} />
@@ -451,6 +551,44 @@
     color: var(--muted);
     border-top: 1px solid var(--line);
     background: var(--bg-2);
+  }
+  .over {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+  }
+  .side {
+    width: 360px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-left: 1px solid var(--line);
+    background: var(--bg);
+    outline: none;
+  }
+  aside {
+    outline: none;
+  }
+  .ptabs {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    min-height: calc(var(--btn) + 10px);
+    padding: 0 10px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .ptabs .pill.on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .empty {
+    padding: 16px;
   }
   .splash {
     display: grid;

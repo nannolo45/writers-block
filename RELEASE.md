@@ -1,6 +1,12 @@
-Phase 2 test build: **sync with GitHub**, with a real merge. Everything from 0.1.0 is still there.
+Test build 0.3.0: **swiping between screens on the phone**, as in Obsidian. Sync (0.2.x) and everything from 0.1.0 are still there.
 
-- **Phone:** the `.apk` (installs over 0.1.0). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+**On the phone:** Files · Note · Panels sit in a row; swipe left or right to move one screen, or tap the names along the top. Panels holds History and Sync. Back goes back along the screens you visited. Not a swipe: scrolling up and down, a long press, selected text, the title, and a swipe that starts at the very edge (that is Android's back gesture).
+
+**On the laptop:** History and Sync open in a panel beside the note instead of over it; Ctrl+Alt+← / → moves between the file list, the note and the panel.
+
+Sync, if you have not tried it yet:
+
+- **Phone:** the `.apk` (installs over 0.1.0 and 0.2.x). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
 **Only one sync per device.** Where the app syncs, turn Simple GitHub Sync off in Obsidian on that device.
 

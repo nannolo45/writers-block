@@ -4,6 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 
+/** Waits until no screen of the phone's strip is still sliding. */
+const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
+
 async function start(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -14,6 +17,11 @@ async function start(page: Page) {
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-${name}.png` });
 const syncButton = (page: Page) => page.getByRole("button", { name: /^Sync: / }).first();
+/** Opens the sync panel unless it is already showing (beside Settings on the laptop, under it on the phone). */
+async function openSync(page: Page) {
+  if (!(await page.locator(".panel").isVisible())) await syncButton(page).click();
+  await expect(page.locator(".panel")).toBeVisible();
+}
 
 test("sync: not set up, then set up from Obsidian's settings, then Sync now", async ({ page }) => {
   const errors = await start(page);
@@ -35,7 +43,7 @@ test("sync: not set up, then set up from Obsidian's settings, then Sync now", as
 
   // The panel: Sync now, then what it did.
   if (isPhone(page)) await page.goBack();
-  await syncButton(page).click();
+  await openSync(page);
   await page.getByRole("button", { name: "Sync now" }).click();
   await expect(page.getByText(/^1 received, 1 merged$/)).toBeVisible({ timeout: 5000 });
   // A merge that kept both texts somewhere is said in plain words.
@@ -44,8 +52,8 @@ test("sync: not set up, then set up from Obsidian's settings, then Sync now", as
   await expect(page.getByText(/Merged with Laptop: Racconti\/Il faro\.md \(1 place marked ⟦…⟧; their whole text is the version “Edit on Laptop, 9 Nov”\)/)).toBeVisible();
   await shot(page, "sync-panel");
   // The note that arrived is in the file list.
-  if (isPhone(page)) await page.goBack();
-  else await page.getByRole("button", { name: "Close" }).click();
+  if (isPhone(page)) await page.getByRole("tab", { name: "Files" }).click();
+  else await page.locator(".panel").getByRole("button", { name: "Close" }).click();
   await expect(page.locator(".files .item .name", { hasText: /^Received from GitHub$/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -56,7 +64,7 @@ test("sync: a repair shows its list first and can be cancelled", async ({ page }
   await page.getByRole("button", { name: "Set up sync" }).click();
   await page.getByRole("button", { name: "Use the settings from Obsidian" }).click();
   if (isPhone(page)) await page.goBack();
-  await syncButton(page).click();
+  await openSync(page);
   await page.locator("summary", { hasText: "Repair" }).click();
   await page.getByRole("button", { name: "Make this device match GitHub" }).click();
   await expect(page.getByText("Deleting here (kept in the trash)")).toBeVisible();
@@ -69,12 +77,13 @@ test("sync: a repair shows its list first and can be cancelled", async ({ page }
 test("sync: nothing sticks out of the panel", async ({ page }) => {
   await start(page);
   await syncButton(page).click();
+  await still(page);
   const wide = await page.evaluate(() => {
     const w = document.documentElement.clientWidth;
     return [...document.querySelectorAll(".panel *, header *")]
       .filter((el) => {
         const r = el.getBoundingClientRect();
-        return r.width > 0 && (r.right > w + 1 || r.left < -1);
+        return r.width > 0 && !el.closest("[inert]") && (r.right > w + 1 || r.left < -1);
       })
       .map((el) => el.className || el.tagName);
   });

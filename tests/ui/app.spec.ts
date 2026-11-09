@@ -5,6 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 
+/** Waits until no screen of the phone's strip is still sliding. */
+const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
+
 async function start(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -26,6 +29,7 @@ async function openNote(page: Page, ...names: string[]) {
   for (const n of names) await row(page, n, ".folder").click();
   await row(page, note, ":not(.folder)").click();
   await expect(page.locator(".cm-content")).toBeVisible();
+  await still(page);
 }
 
 async function shot(page: Page, name: string) {
@@ -214,7 +218,7 @@ test("phone: the page never scrolls under the status bar; Back goes to the list"
   await openNote(page, "Romanzo", "Capitolo 1");
   await shot(page, "note");
   // Scroll the note: the header stays where it is, and the page itself does not move.
-  const header = page.locator("header.bar");
+  const header = page.locator('[data-screen="note"] header.bar');
   const before = await header.boundingBox();
   await page.locator(".note .scroll").evaluate((el) => (el.scrollTop = 3000));
   expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
@@ -231,12 +235,13 @@ test("phone: the page never scrolls under the status bar; Back goes to the list"
 test("nothing sticks out of the screen", async ({ page }) => {
   await start(page);
   await openNote(page, "Racconti", "Il faro", "Il faro");
+  await still(page);
   const wide = await page.evaluate(() => {
     const w = document.documentElement.clientWidth;
     return [...document.querySelectorAll("header *, .status *, .bar *")]
       .filter((el) => {
         const r = el.getBoundingClientRect();
-        return r.width > 0 && (r.right > w + 1 || r.left < -1);
+        return r.width > 0 && !el.closest("[inert]") && (r.right > w + 1 || r.left < -1);
       })
       .map((el) => el.className || el.tagName);
   });
