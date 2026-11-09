@@ -1,52 +1,468 @@
 <script lang="ts">
-  // Phase 0: an almost empty app with the pages for the spikes (PLAN, section 12, Phase 0).
+  // The app's frame. Laptop: tabs on top, the file list beside the note, a status line at the bottom. Phone: one
+  // screen at a time (Files ⇄ the note ⇄ Settings or History), Android's back button going back.
+  // The frame never scrolls as a page: only the list or the note scrolls inside it, and a solid band sits under the
+  // phone's status bar, so text never passes under the clock and the camera.
   import { onMount } from "svelte";
-  import { appInfo, type AppInfo } from "./host";
-  import Storage from "./spikes/Storage.svelte";
-  import Keyboard from "./spikes/Keyboard.svelte";
+  import { host, type AppInfo } from "./host";
+  import { settings, loadSettings, saveSettings, saveSettingsNow } from "./state/settings.svelte";
+  import { ws, titleOf } from "./state/workspace.svelte";
+  import FolderPicker from "./kit/FolderPicker.svelte";
+  import Menu, { type MenuItem } from "./kit/Menu.svelte";
+  import Files from "./views/Files.svelte";
+  import Editor from "./views/Editor.svelte";
+  import Settings from "./views/Settings.svelte";
+  import History from "./views/History.svelte";
 
-  type Page = "storage" | "keyboard";
-  let page = $state<Page>("storage");
-  let info = $state<AppInfo | null>(null);
+  const phone = document.body.classList.contains("is-mobile");
+  type Screen = "files" | "note" | "settings" | "history";
+  let screen: Screen = $state(phone ? "files" : "note");
+  let info: AppInfo | null = $state(null);
+  let started = $state(false);
+  let welcome = $state(false);
+  let welcomeError = $state("");
+  let choosing = $state(false);
+  let start = $state("");
+  let menu: { items: MenuItem[]; x: number; y: number } | null = $state(null);
+  let tabsSheet = $state(false);
+
+  // ── look ────────────────────────────────────────────────────────────────────────────────────────────────────
+  // Line widths in the note's own text size, so the title (larger) lines up with the text.
+  const WIDTH = { narrow: 34, medium: 40, wide: 50, full: 0 };
+  const FONT = { serif: "var(--serif)", sans: "var(--font)", mono: "var(--mono)" };
+  $effect(() => {
+    const r = document.documentElement;
+    r.dataset.theme = settings.theme;
+    r.style.setProperty("--text-size", `${settings.textSize}px`);
+    const w = WIDTH[settings.lineWidth];
+    r.style.setProperty("--line-width", w ? `${w * settings.textSize}px` : "100%");
+    r.style.setProperty("--editor-font", FONT[settings.font]);
+  });
+
+  // ── start ───────────────────────────────────────────────────────────────────────────────────────────────────
+  async function openVault(path: string) {
+    welcomeError = "";
+    try {
+      await ws.open(path);
+      welcome = false;
+      if (phone && ws.active) screen = "files";
+    } catch (e) {
+      welcomeError = String(e instanceof Error ? e.message : e).replace(/^Error: /, "");
+      welcome = true;
+    }
+  }
 
   onMount(async () => {
-    info = await appInfo();
+    await loadSettings();
+    info = await host.info();
+    start = settings.vault ?? (await host.defaultVault());
+    if (settings.vault) await openVault(settings.vault);
+    else if (!host.inApp) await openVault(start); // the browser's pretend vault
+    else welcome = true;
+    started = true;
+
+    host.onCloseRequested(async () => {
+      await ws.flushAll();
+      await saveSettingsNow();
+      await host.quit();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        void ws.flushAll();
+        void saveSettingsNow();
+      } else void ws.checkAgain();
+    });
+    window.addEventListener("pagehide", () => void ws.flushAll());
+    window.addEventListener("popstate", () => {
+      if (phone) screen = screen === "history" ? "note" : "files";
+      else screen = "note";
+    });
   });
+
+  // ── moving between screens ──────────────────────────────────────────────────────────────────────────────────
+  function go(s: Screen) {
+    if (s === screen) return;
+    if (phone && s !== "files") history.pushState({ s }, "");
+    else if (!phone && s !== "note") history.pushState({ s }, "");
+    screen = s;
+  }
+  function back() {
+    history.back();
+  }
+
+  function noteMenu(e: MouseEvent) {
+    const path = ws.active;
+    const items: MenuItem[] = [
+      { label: settings.mode === "live" ? "Show Markdown (Source)" : "Live preview", run: toggleMode },
+    ];
+    if (path) {
+      items.push({ label: "History of this note", run: () => go("history") });
+      items.push({ label: "Rename", run: () => ws.hooks.focusTitle() });
+      items.push({ label: "New note", run: () => ws.newNote() });
+      items.push({ label: "Close note", run: () => closeNote(path) });
+      items.push({ label: "Move to the trash", run: () => ws.trash(path), danger: true });
+    }
+    if (!phone) items.push({ label: "Settings", run: () => go("settings") });
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { items, x: r.right - 200, y: r.bottom + 4 };
+  }
+
+  async function closeNote(path: string) {
+    await ws.closeTab(path);
+    if (phone && !ws.active) back();
+  }
+
+  function toggleMode() {
+    settings.mode = settings.mode === "live" ? "source" : "live";
+    saveSettings();
+  }
+
+  function keys(e: KeyboardEvent) {
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod || !ws.ready) return;
+    const k = e.key.toLowerCase();
+    if (k === "n" && !e.shiftKey) {
+      e.preventDefault();
+      void ws.newNote();
+      screen = "note";
+    } else if (k === "w" && ws.active) {
+      e.preventDefault();
+      void ws.closeTab(ws.active);
+    } else if (k === "s") {
+      e.preventDefault();
+      void ws.flushAll();
+    } else if (k === "e") {
+      e.preventDefault();
+      toggleMode();
+    } else if (e.key === "Tab" && ws.tabs.length > 1) {
+      e.preventDefault();
+      const i = ws.tabs.findIndex((t) => t.path === ws.active);
+      const n = (i + (e.shiftKey ? -1 : 1) + ws.tabs.length) % ws.tabs.length;
+      ws.openNote(ws.tabs[n].path);
+    } else if (k === "," ) {
+      e.preventDefault();
+      go("settings");
+    }
+  }
+
+  const activeTab = $derived(ws.tabs.find((t) => t.path === ws.active));
+  const saveText = $derived(
+    !activeTab ? "" : activeTab.state === "saved" ? "Saved" : activeTab.state === "saving" ? "Saving…" : activeTab.state === "failed" ? `Not saved yet: ${activeTab.error}` : "Unsaved",
+  );
 </script>
 
-<header>
-  <strong>Writer’s Block</strong>
-  <span class="muted">{info ? `${info.version} · ${info.os} ${info.arch}` : ""}</span>
-  <nav class="row">
-    <button class="pill" aria-pressed={page === "storage"} onclick={() => (page = "storage")}>1 · Storage</button>
-    <button class="pill" aria-pressed={page === "keyboard"} onclick={() => (page = "keyboard")}>2 · Keyboard</button>
-  </nav>
-</header>
+<svelte:window onkeydown={keys} />
 
-<main>
-  {#if page === "storage"}
-    <Storage />
-  {:else}
-    <Keyboard />
+<div class="safe-top"></div>
+
+{#if !started}
+  <div class="splash muted">Writer’s Block</div>
+{:else if welcome}
+  <div class="welcome">
+    <h1>Writer’s Block</h1>
+    <p>Choose the folder of your notes (your vault). The app works on the files as they are, so Obsidian can keep using them.</p>
+    {#if welcomeError}<p class="bad">{welcomeError}</p>{/if}
+    <button class="primary" onclick={() => (choosing = true)}>Choose the vault folder</button>
+    <p class="muted mono">{start}</p>
+  </div>
+  {#if choosing}
+    <FolderPicker title="Choose the vault folder" {start} onchoose={(p) => { choosing = false; void openVault(p); }} oncancel={() => (choosing = false)} />
   {/if}
-</main>
+{:else if phone}
+  <div class="frame">
+    {#if screen === "files"}
+      <header class="bar">
+        <strong class="grow">Writer’s Block</strong>
+        {#if ws.tabs.length}<button class="ghost" onclick={() => go("note")} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
+        <button class="ghost" onclick={() => go("settings")} aria-label="Settings">⚙</button>
+      </header>
+      <Files onopen={() => go("note")} />
+    {:else if screen === "note"}
+      <header class="bar">
+        <button class="ghost" onclick={back} aria-label="Files">‹ Files</button>
+        <span class="grow"></span>
+        {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
+        <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
+      </header>
+      <Editor phone />
+    {:else if screen === "settings"}
+      <header class="bar"><button class="ghost" onclick={back}>‹ Back</button><strong class="grow">Settings</strong></header>
+      <div class="pane"><Settings {info} /></div>
+    {:else if screen === "history" && ws.active}
+      <History path={ws.active} onclose={back} />
+    {/if}
+  </div>
+{:else}
+  <div class="frame">
+    <header class="bar tabs-bar">
+      <button class="ghost" onclick={() => { settings.sidebar = !settings.sidebar; saveSettings(); }} aria-label="Show or hide the file list" title="File list">☰</button>
+      <div class="tabs" role="tablist">
+        {#each ws.tabs as t (t.path)}
+          <div class="tab" class:on={t.path === ws.active && screen === "note"} role="tab" tabindex="0" aria-selected={t.path === ws.active}
+            onclick={() => { ws.openNote(t.path); screen = "note"; }}
+            onkeydown={(e) => e.key === "Enter" && ws.openNote(t.path)}
+            onauxclick={(e) => e.button === 1 && ws.closeTab(t.path)}
+            title={t.path}>
+            <span class="name">{titleOf(t.path)}</span>
+            {#if t.state !== "saved"}<span class="dot" class:bad={t.state === "failed"} title={t.state}>•</span>{/if}
+            <button class="x" onclick={(e) => { e.stopPropagation(); void ws.closeTab(t.path); }} aria-label="Close {titleOf(t.path)}">×</button>
+          </div>
+        {/each}
+      </div>
+      <button class="ghost" onclick={noteMenu} aria-label="More" title="More">⋯</button>
+    </header>
+    <div class="main">
+      {#if settings.sidebar}
+        <aside><Files onopen={() => (screen = "note")} /></aside>
+      {/if}
+      <section>
+        {#if screen === "settings"}
+          <div class="pane">
+            <div class="pane-head row"><strong class="grow">Settings</strong><button onclick={back}>Close</button></div>
+            <Settings {info} />
+          </div>
+        {:else if screen === "history" && ws.active}
+          <History path={ws.active} onclose={back} />
+        {/if}
+        <div class="editor-wrap" class:gone={screen !== "note"}><Editor /></div>
+      </section>
+    </div>
+    <footer class="status row">
+      <span class:bad={activeTab?.state === "failed"}>{saveText}</span>
+      <span class="grow"></span>
+      {#if ws.active}
+        <span>{ws.stats.selected ? `${ws.stats.selected.toLocaleString()} of ` : ""}{ws.stats.words.toLocaleString()} words · {ws.stats.characters.toLocaleString()} characters</span>
+        <button class="ghost small" onclick={toggleMode} title="Ctrl+E">{settings.mode === "live" ? "Live preview" : "Source"}</button>
+      {/if}
+    </footer>
+  </div>
+{/if}
+
+{#if menu}
+  <Menu items={menu.items} x={menu.x} y={menu.y} onclose={() => (menu = null)} />
+{/if}
+
+{#if tabsSheet}
+  <Menu
+    title="Open notes"
+    items={ws.tabs.map((t) => ({ label: (t.path === ws.active ? "● " : "") + titleOf(t.path), run: () => ws.openNote(t.path) }))}
+    onclose={() => (tabsSheet = false)}
+  />
+{/if}
+
+<div class="toasts" aria-live="polite">
+  {#each ws.toasts as t (t.id)}
+    <div class="toast row">
+      <span class="grow">{t.text}</span>
+      {#if t.action}<button class="ghost" onclick={() => { t.action!.run(); ws.dismiss(t.id); }}>{t.action.label}</button>{/if}
+      <button class="ghost" onclick={() => ws.dismiss(t.id)} aria-label="Dismiss">×</button>
+    </div>
+  {/each}
+</div>
 
 <style>
-  header {
+  .safe-top {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top);
+    background: var(--bg-2);
+    z-index: 100;
+  }
+  .frame {
+    position: fixed;
+    top: env(safe-area-inset-top);
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+    bottom: 0;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .bar {
+    flex: none;
+    display: flex;
     align-items: center;
-    gap: 8px 12px;
-    padding: 8px 12px;
+    gap: 4px;
+    min-height: calc(var(--btn) + 10px);
+    padding: 0 6px;
+    background: var(--bg-2);
     border-bottom: 1px solid var(--line);
+  }
+  .bar strong {
+    padding-left: 8px;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .ghost {
+    border: 0;
+    background: transparent;
+    padding: 0 10px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 55vw;
+  }
+  .ghost:hover {
+    background: var(--line);
+  }
+  .count {
+    border: 1px solid var(--muted);
+    border-radius: 6px;
+    height: 24px;
+    min-width: 24px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .small {
+    height: 24px;
+    font-size: 12px;
+  }
+  .main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+  aside {
+    width: 270px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--line);
+    background: var(--bg);
+  }
+  section {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .editor-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+  .editor-wrap.gone {
+    display: none;
+  }
+  .pane {
+    flex: 1;
+    overflow-y: auto;
+  }
+  .pane-head {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 10px 16px 0;
+  }
+  .tabs-bar {
+    gap: 2px;
+  }
+  .tabs {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    align-self: stretch;
+    align-items: flex-end;
+  }
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 200px;
+    height: 32px;
+    padding: 0 2px 0 12px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+    color: var(--muted);
+    cursor: pointer;
+    flex: none;
+  }
+  .tab.on {
+    background: var(--paper);
+    border-color: var(--line);
+    color: var(--text);
+    margin-bottom: -1px;
+    height: 33px;
+  }
+  .tab .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tab .dot {
+    color: var(--warn);
+  }
+  .tab .x {
+    border: 0;
+    background: transparent;
+    height: 22px;
+    min-width: 22px;
+    padding: 0;
+    color: var(--muted);
+    opacity: 0.6;
+  }
+  .tab .x:hover {
+    opacity: 1;
     background: var(--bg-2);
   }
-  nav {
-    margin-left: auto;
+  .status {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 2px 10px;
+    min-height: 26px;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    background: var(--bg-2);
   }
-  main {
-    padding: 12px 12px 80px; /* room for the toolbar above the keyboard */
-    max-width: 900px;
+  .splash {
+    display: grid;
+    place-items: center;
+    height: 100vh;
+  }
+  .welcome {
+    max-width: 520px;
     margin: 0 auto;
+    padding: calc(12vh + env(safe-area-inset-top)) 20px 20px;
+  }
+  .welcome h1 {
+    font: 600 28px var(--serif);
+  }
+  .toasts {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(36px + env(safe-area-inset-bottom));
+    width: min(560px, calc(100vw - 24px));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 60;
+    pointer-events: none;
+  }
+  .toast {
+    pointer-events: auto;
+    flex-wrap: nowrap;
+    padding: 6px 6px 6px 14px;
+    background: var(--text);
+    color: var(--bg);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+    font-size: 13px;
+  }
+  .toast .ghost {
+    color: var(--bg);
+  }
+  .toast .ghost:hover {
+    background: rgb(255 255 255 / 0.15);
   }
 </style>

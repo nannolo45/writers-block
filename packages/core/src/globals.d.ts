@@ -7,3 +7,5 @@ declare class TextDecoder {
   constructor(label?: string);
   decode(input?: Uint8Array): string;
 }
+declare function setTimeout(fn: () => void, ms?: number): number;
+declare function clearTimeout(handle?: number): void;

@@ -1,6 +1,6 @@
 # Builds and tests Writer’s Block on every push, and publishes the installers as a GitHub release (see release).
-# PLAN, sections 10 and 11. Written on 9 Nov 2026 without being able to run it (the assistant's workspace could not
-# reach crates.io or npm); its first real run is the first check of Phase 0.
+# PLAN, sections 10 and 11. Tests: the TypeScript core and the Rust crates; the screens in Chromium and WebKit at
+# laptop and phone size (Playwright); and on Linux the real app, through WebDriver (the Phase 1 exit test).
 name: build
 
 on:
@@ -37,6 +37,10 @@ jobs:
         run: cargo fmt --all --check
       - name: Rust, tests (with the 3,000 shared name cases)
         run: cargo test --workspace
+      - name: Screens, Chromium and WebKit, laptop and phone (Playwright)
+        run: |
+          npx playwright install --with-deps chromium webkit
+          npx playwright test
       - name: Spike 4, Word export
         run: npm run spike:word
       - name: Spike 4, PDF with Typst
@@ -79,6 +83,14 @@ jobs:
       - name: Build the installers
         working-directory: app
         run: npx tauri build --bundles ${{ matrix.bundles }}
+      # Phase 1 exit test on the real app (WebKitGTK): edit, kill while typing, reopen, close right after typing;
+      # nothing else in the vault may change.
+      - name: Real-app test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y webkit2gtk-driver xvfb python3-xlib
+          cargo install tauri-driver --locked
+          xvfb-run -a node tests/e2e/exit-test.mjs app/src-tauri/target/release/writers-block
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ runner.os }}
@@ -119,6 +131,11 @@ jobs:
         with:
           workspaces: app/src-tauri
       - run: npm install
+      # Test builds are signed with the repository's fixed test key (app/android/debug.keystore), so a new test build
+      # installs over the last one and keeps the app's history and settings. The real key comes with the first
+      # release meant to last (PLAN, section 7, "Signing").
+      - name: The fixed test key
+        run: mkdir -p ~/.android && cp app/android/debug.keystore ~/.android/debug.keystore
       - name: Generate the Android project
         working-directory: app
         run: |
@@ -126,8 +143,7 @@ jobs:
           npx tauri android init --ci
           node ../scripts/android-manifest.mjs src-tauri/gen/android/app/src/main/AndroidManifest.xml
           node ../scripts/android-activity.mjs src-tauri/gen/android
-      # Phase 0 builds a debug APK for 64-bit ARM phones only (every recent Android phone), signed with a throwaway key: fine for the spikes, but a later build signed with
-      # the app's real key (Phase 1) will need this one uninstalled first. The vault folder is not affected.
+      # A debug APK for 64-bit ARM phones only (every recent Android phone), signed with the fixed test key.
       - name: Build the APK
         working-directory: app
         run: npx tauri android build --debug --apk --target aarch64

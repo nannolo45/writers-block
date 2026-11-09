@@ -4,7 +4,7 @@
  * overwrite, deleting goes to the trash, every change is reported.
  */
 
-import { Change, checkPath, Entry, Platform, parentOf, TRASH } from "./platform";
+import { checkPath, parentOf, TRASH, type Change, type Entry, type Platform } from "./platform";
 
 interface Node {
   bytes: Uint8Array;
@@ -12,6 +12,13 @@ interface Node {
 }
 
 const enc = new TextEncoder();
+
+/** "a/b.md" with 2 → "a/b (2).md"; "a/folder" → "a/folder (2)" (as Rust's vault does). */
+export function numbered(path: string, n: number): string {
+  const slash = path.lastIndexOf("/") + 1;
+  const dot = path.lastIndexOf(".");
+  return dot > slash ? `${path.slice(0, dot)} (${n})${path.slice(dot)}` : `${path} (${n})`;
+}
 const dec = new TextDecoder();
 
 export class MemoryPlatform implements Platform {
@@ -20,6 +27,10 @@ export class MemoryPlatform implements Platform {
   private listeners = new Set<(c: Change) => void>();
   /** Every write, in order, so tests can check what was written and when (the real app keeps this as history). */
   readonly history: { path: string; before: string | null }[] = [];
+  /** The recovery journal: the latest unsaved text of each note (the real app keeps it in Rust's history). */
+  readonly journaled = new Map<string, string>();
+  private journalSeq = new Map<string, number>();
+  private savedSeq = new Map<string, number>();
   private clock: () => number;
 
   constructor(readonly device = "test", files: Record<string, string> = {}, clock: () => number = Date.now) {
@@ -45,15 +56,49 @@ export class MemoryPlatform implements Platform {
     checkPath(path);
     if (this.folders.has(path)) throw new Error(`A folder is already there: ${path}`);
     const old = this.files.get(path);
+    // The same content again: nothing is written, nothing reported (as Rust's vault does).
+    if (old && old.bytes.length === bytes.length && old.bytes.every((b, i) => b === bytes[i])) return;
     this.history.push({ path, before: old ? dec.decode(old.bytes) : null });
     this.put(path, bytes.slice());
     this.emit({ type: old ? "modified" : "created", path });
   }
 
-  async rename(from: string, to: string): Promise<void> {
+  async create(path: string, text: string): Promise<string> {
+    checkPath(path);
+    let p = path;
+    for (let n = 2; this.exists(p); n++) p = numbered(path, n);
+    await this.write(p, text);
+    return p;
+  }
+
+  async mkdir(path: string): Promise<string> {
+    checkPath(path);
+    if (this.files.has(path)) throw new Error(`A note is already there: ${path}`);
+    if (!this.folders.has(path)) {
+      this.folders.add(path);
+      this.addParents(path);
+      this.emit({ type: "created", path });
+    }
+    return path;
+  }
+
+  journal(path: string, text: string | null, seq: number): void {
+    if (text === null) {
+      this.savedSeq.set(path, Math.max(seq, this.savedSeq.get(path) ?? 0));
+      if ((this.journalSeq.get(path) ?? 0) <= seq) {
+        this.journaled.delete(path);
+        this.journalSeq.delete(path);
+      }
+    } else if (seq > (this.savedSeq.get(path) ?? 0) && seq >= (this.journalSeq.get(path) ?? 0)) {
+      this.journaled.set(path, text);
+      this.journalSeq.set(path, seq);
+    }
+  }
+
+  async rename(from: string, to: string): Promise<string> {
     checkPath(from);
     checkPath(to);
-    if (from === to) return;
+    if (from === to) return to;
     if (this.exists(to)) throw new Error(`Already exists: ${to}`);
     if (this.files.has(from)) {
       const n = this.files.get(from)!;
@@ -78,6 +123,7 @@ export class MemoryPlatform implements Platform {
       throw new Error(`No such file or folder: ${from}`);
     }
     this.emit({ type: "renamed", path: to, from });
+    return to;
   }
 
   async trash(path: string): Promise<string> {
@@ -85,10 +131,7 @@ export class MemoryPlatform implements Platform {
     if (!this.exists(path)) throw new Error(`No such file or folder: ${path}`);
     if (path === TRASH || path.startsWith(TRASH + "/")) throw new Error(`Already in the trash: ${path}`);
     let to = `${TRASH}/${path}`;
-    for (let i = 2; this.exists(to); i++) {
-      const dot = path.lastIndexOf(".");
-      to = dot > path.lastIndexOf("/") + 1 ? `${TRASH}/${path.slice(0, dot)} (${i})${path.slice(dot)}` : `${TRASH}/${path} (${i})`;
-    }
+    for (let i = 2; this.exists(to); i++) to = numbered(`${TRASH}/${path}`, i);
     await this.rename(path, to);
     this.emit({ type: "deleted", path });
     return to;

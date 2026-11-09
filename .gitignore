@@ -4,3 +4,6 @@ node_modules/
 .spike-build/
 spikes/out/
 .DS_Store
+tests/ui/shots/
+test-results/
+playwright-report/

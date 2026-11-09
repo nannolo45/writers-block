@@ -1,0 +1,219 @@
+// Live preview: the note reads as prose while it stays plain Markdown underneath.
+//
+// - Markdown marks (#, **, *, ~~, `, link brackets and addresses, >) are hidden on every line the cursor is not on,
+//   and come back on the line being edited. Headings are sized, quotes get a rule, bullets become dots.
+// - Hidden text (properties, %% comments, Story Planner's marks and crossed-out text, everything below
+//   "sp:extra") is folded into a small chip, using the core's one rule (core/readers, `hiddenRanges`), the same rule
+//   word counts and export use. Moving the cursor into a chip, or tapping it, opens it for editing.
+// - Source mode shows every character as it is.
+import { RangeSetBuilder, StateField, type EditorState, type Extension, type Range } from "@codemirror/state";
+import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
+import { syntaxTree } from "@codemirror/language";
+import { hiddenRanges } from "@wb/core";
+
+/** The lines touched by the selection (where marks are shown). */
+function activeLines(state: EditorState): Set<number> {
+  const out = new Set<number>();
+  for (const r of state.selection.ranges) {
+    const a = state.doc.lineAt(r.from).number;
+    const b = state.doc.lineAt(r.to).number;
+    for (let n = a; n <= b; n++) out.add(n);
+  }
+  return out;
+}
+
+// ── hidden text, folded into chips ─────────────────────────────────────────────────────────────────────────
+
+const MARK = /^%%\s*sp:(\/|[A-Za-z0-9_-]+)((?:\s+(?:crossed|aside|branch))*)\s*(?:·\s*([^%]*?))?\s*%%$/;
+
+class Chip extends WidgetType {
+  constructor(
+    readonly label: string,
+    readonly kind: string,
+    readonly at: number,
+  ) {
+    super();
+  }
+  eq(o: Chip) {
+    return o.label === this.label && o.kind === this.kind && o.at === this.at;
+  }
+  toDOM(view: EditorView) {
+    const s = document.createElement("span");
+    s.className = `cm-chip cm-chip-${this.kind}`;
+    s.textContent = this.label;
+    s.title = "Hidden from readers. Tap to show.";
+    s.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      view.dispatch({ selection: { anchor: this.at } });
+      view.focus();
+    });
+    return s;
+  }
+  ignoreEvent() {
+    return false;
+  }
+}
+
+function chipFor(text: string, kind: string): { label: string; kind: string } {
+  if (kind === "properties") return { label: "Properties", kind: "props" };
+  if (kind === "extra") return { label: "Set aside and branches · hidden", kind: "extra" };
+  const one = text.trim();
+  const m = MARK.exec(one);
+  if (m) {
+    if (m[1] === "/") return { label: "end of block", kind: "end" };
+    const flags = m[2].trim();
+    const title = (m[3] ?? "").trim() || "Block";
+    return { label: flags.includes("crossed") ? `${title} · crossed out` : flags.includes("aside") ? `${title} · set aside` : title, kind: flags.includes("crossed") ? "crossed" : "mark" };
+  }
+  return { label: one.includes("\n") ? "hidden text" : "comment", kind: "comment" };
+}
+
+function hiddenDecorations(state: EditorState, live: boolean): DecorationSet {
+  if (!live) return Decoration.none;
+  const text = state.doc.toString();
+  const sel = state.selection.ranges;
+  const b = new RangeSetBuilder<Decoration>();
+  let lastKind = "";
+  let lastEnd = -1;
+  for (const h of hiddenRanges(text)) {
+    // The hidden body right under a crossed-out or set-aside mark is that block's text.
+    const bodyOf = /^\s*$/.test(text.slice(lastEnd, h.from)) && (lastKind === "crossed" || lastKind === "aside") ? lastKind : "";
+    // Trailing line break stays, so the next line keeps its place.
+    let to = h.to;
+    if (text[to - 1] === "\n") to--;
+    if (to <= h.from) continue;
+    const c = chipFor(text.slice(h.from, to), h.kind);
+    if (bodyOf && c.kind === "comment") {
+      c.label = bodyOf === "crossed" ? "crossed-out text" : "set-aside text";
+      c.kind = "body";
+    }
+    lastKind = c.kind === "crossed" ? "crossed" : /set aside$/.test(c.label) ? "aside" : c.kind;
+    lastEnd = h.to;
+    if (sel.some((r) => r.from <= to && r.to >= h.from)) continue; // the cursor is in it: shown for editing
+    b.add(h.from, to, Decoration.replace({ widget: new Chip(c.label, c.kind, h.from) }));
+  }
+  return b.finish();
+}
+
+export const hiddenField = (live: boolean) =>
+  StateField.define<DecorationSet>({
+    create: (s) => hiddenDecorations(s, live),
+    update: (deco, tr) => (tr.docChanged || tr.selection ? hiddenDecorations(tr.state, live) : deco),
+    provide: (f) => EditorView.decorations.from(f),
+  });
+
+// ── Markdown marks and line styles ─────────────────────────────────────────────────────────────────────────
+
+class Bullet extends WidgetType {
+  eq() {
+    return true;
+  }
+  toDOM() {
+    const s = document.createElement("span");
+    s.className = "cm-bullet";
+    s.textContent = "•";
+    return s;
+  }
+}
+
+const hide = Decoration.replace({});
+const bullet = Decoration.replace({ widget: new Bullet() });
+const lineClass = (c: string) => Decoration.line({ class: c });
+const WIKILINK = /\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g;
+
+function markDecorations(view: EditorView, live: boolean): DecorationSet {
+  const { state } = view;
+  const active = live ? activeLines(state) : new Set<number>();
+  const decos: Range<Decoration>[] = [];
+  const doc = state.doc;
+  const onActive = (pos: number) => active.has(doc.lineAt(pos).number);
+  // Inline marks show only while the cursor is in (or touching) their own element, as in Obsidian.
+  const near = (a: number, b: number) => !live || state.selection.ranges.some((r) => r.from <= b && r.to >= a);
+  for (const { from, to } of view.visibleRanges) {
+    syntaxTree(state).iterate({
+      from,
+      to,
+      enter: (node) => {
+        const name = node.name;
+        const h = /^ATXHeading(\d)$/.exec(name) || /^SetextHeading(\d)$/.exec(name);
+        if (h) {
+          decos.push(lineClass(`cm-h cm-h${h[1]}`).range(doc.lineAt(node.from).from));
+          return;
+        }
+        if (name === "Blockquote") {
+          for (let l = doc.lineAt(node.from).number; l <= doc.lineAt(node.to).number; l++) decos.push(lineClass("cm-quote").range(doc.line(l).from));
+          return;
+        }
+        if (name === "FencedCode" || name === "CodeBlock") {
+          for (let l = doc.lineAt(node.from).number; l <= doc.lineAt(node.to).number; l++) decos.push(lineClass("cm-codeblock").range(doc.line(l).from));
+          return false;
+        }
+        if (!live) return;
+        const parent = node.node.parent;
+        if (name === "HeaderMark" || name === "QuoteMark") {
+          if (onActive(node.from)) return;
+          const end = doc.sliceString(node.to, node.to + 1) === " " ? node.to + 1 : node.to;
+          decos.push(hide.range(node.from, end));
+        } else if (name === "EmphasisMark" || name === "StrikethroughMark" || name === "LinkMark") {
+          if (!parent || !near(parent.from, parent.to)) decos.push(hide.range(node.from, node.to));
+        } else if (name === "CodeMark" && parent?.name === "InlineCode") {
+          if (!near(parent.from, parent.to)) decos.push(hide.range(node.from, node.to));
+        } else if (name === "URL" && parent?.name === "Link") {
+          if (!near(parent.from, parent.to)) decos.push(hide.range(node.from, node.to));
+        } else if (name === "ListMark") {
+          if (onActive(node.from)) return;
+          const t = doc.sliceString(node.from, node.to);
+          if (t === "-" || t === "*" || t === "+") decos.push(bullet.range(node.from, node.to));
+        }
+      },
+    });
+    // [[Wikilinks]]: the shown part is a link; the brackets and the target hide away from the cursor.
+    const text = doc.sliceString(from, to);
+    for (const m of text.matchAll(WIKILINK)) {
+      const a = from + m.index!;
+      const b = a + m[0].length;
+      const target = m[1].trim();
+      const shownFrom = m[2] ? a + 2 + m[1].length + 1 : a + 2;
+      const shownTo = b - 2;
+      const editing = near(a, b);
+      if (!editing) decos.push(hide.range(a, shownFrom));
+      decos.push(Decoration.mark({ class: "cm-wikilink", attributes: { "data-target": target } }).range(shownFrom, shownTo));
+      if (!editing) decos.push(hide.range(shownTo, b));
+    }
+  }
+  return Decoration.set(decos, true);
+}
+
+export const marksPlugin = (live: boolean) =>
+  ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
+      constructor(view: EditorView) {
+        this.decorations = markDecorations(view, live);
+      }
+      update(u: ViewUpdate) {
+        if (u.docChanged || u.viewportChanged || u.selectionSet || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = markDecorations(u.view, live);
+      }
+    },
+    { decorations: (v) => v.decorations },
+  );
+
+/** Live preview or source, as one extension (swapped through a compartment). */
+export function mode(live: boolean): Extension {
+  return [hiddenField(live), marksPlugin(live), EditorView.editorAttributes.of({ class: live ? "is-live" : "is-source" })];
+}
+
+/** Tapping a [[link]] that is not being edited opens its note. */
+export function linkClicks(open: (target: string) => void): Extension {
+  return EditorView.domEventHandlers({
+    mousedown(e, view) {
+      const el = (e.target as HTMLElement).closest?.(".cm-wikilink") as HTMLElement | null;
+      if (!el || !view.dom.classList.contains("is-live")) return false;
+      // While the line is being edited (brackets shown), a tap places the cursor as usual.
+      if (activeLines(view.state).has(view.state.doc.lineAt(view.posAtDOM(el)).number)) return false;
+      e.preventDefault();
+      open(el.dataset.target ?? "");
+      return true;
+    },
+  });
+}

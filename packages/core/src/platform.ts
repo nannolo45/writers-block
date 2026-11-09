@@ -41,8 +41,20 @@ export interface Platform {
   write(path: string, text: string): Promise<void>;
   writeBytes(path: string, bytes: Uint8Array): Promise<void>;
 
-  /** Renames or moves a file or folder. Fails if `to` exists, so nothing is ever overwritten by a rename. */
-  rename(from: string, to: string): Promise<void>;
+  /**
+   * Makes a new file and never touches another: if the name is taken a number is added ("Untitled (2).md"), and on
+   * Windows a name it cannot store gets look-alike characters. Returns the path written.
+   */
+  create(path: string, text: string): Promise<string>;
+
+  /** Makes a folder (and those above it). Returns its path (look-alike characters on Windows when needed). */
+  mkdir(path: string): Promise<string>;
+
+  /**
+   * Renames or moves a file or folder. Fails if `to` exists, so nothing is ever overwritten by a rename. Returns the
+   * new path (look-alike characters on Windows when needed).
+   */
+  rename(from: string, to: string): Promise<string>;
 
   /** Moves the file or folder to `_trash/` under its own path, never destroys it. Returns where it went. */
   trash(path: string): Promise<string>;
@@ -54,6 +66,13 @@ export interface Platform {
 
   /** Called for every change, from the app or from outside it (Obsidian, sync). Returns a function that stops it. */
   watch(onChange: (c: Change) => void): () => void;
+
+  /**
+   * The recovery journal: the editor's text of a note not saved yet, sent every few hundred milliseconds while
+   * typing, so a killed app loses at most a moment. `seq` numbers the edit and only grows; a message with a lower
+   * number than one already seen is ignored. `text: null` says the note is saved up to `seq`. Never awaited.
+   */
+  journal(path: string, text: string | null, seq: number): void;
 }
 
 /** Hidden data folders of the app and the plugins. Folders starting with `_` or `.` are hidden from the file list. */

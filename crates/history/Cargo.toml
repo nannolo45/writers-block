@@ -1,9 +1,12 @@
 [package]
 name = "wb-history"
-description = "Local rolling history and the recovery journal (Phase 1)."
+description = "Local rolling history, the recovery journal and the saved file list (SQLite, never synced)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [dependencies]
+wb-vault = { path = "../vault" }
+rusqlite = { version = "0.37", features = ["bundled"] }
+miniz_oxide = { version = "0.8", features = ["with-alloc"] }

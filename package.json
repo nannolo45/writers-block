@@ -3,10 +3,16 @@
   "version": "0.0.1",
   "private": true,
   "description": "Writer's Block: a writing app for novels, stories and poems (Tauri + Rust + TypeScript).",
-  "workspaces": ["packages/core", "app"],
+  "workspaces": [
+    "packages/core",
+    "app"
+  ],
   "scripts": {
     "test": "node scripts/test-core.mjs && cargo test --workspace",
     "check": "npm run check --workspace packages/core && npm run check --workspace app",
     "spike:word": "node scripts/run-spike.mjs spikes/spike4-word.ts spikes/out"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
   }
 }

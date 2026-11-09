@@ -4,7 +4,8 @@ A writing app for novels, short stories and poems, built from the author's Obsid
 sync between laptop and phone that never loses a word, and tools to plan, write and revise. Windows, Linux and
 Android, from one code base. Android id: `com.writers.block`.
 
-**Status: Phase 0** (decisions, skeleton, spikes). What is done and what is not: `docs/PLAN.md`, Phase 0 status.
+**Status: Phase 1** (vault, history and recovery, file list, writing view). What is done and what is not:
+`docs/PLAN.md`, "Phase 1 status".
 
 ## How it is built
 
@@ -13,9 +14,9 @@ A Tauri 2 shell, a thin Rust layer, and a TypeScript core carried over from the 
 
 | Folder | What it holds |
 | --- | --- |
-| `crates/` | Rust: `vault` (files, names Windows cannot store, the folder walk), `history`, `sync`, `index`, `spell`, `typeset`, `sim` (the sync simulator). Only `vault` has code in Phase 0 |
-| `packages/core/` | The TypeScript core: no DOM, no Tauri. `platform.ts` is the one door to the device; `memory.ts` is a vault in memory for tests; `export/` is Note Export's Word and Markdown exporter, carried over |
-| `app/ui/` | The screen: Svelte 5, CodeMirror 6, the shared look (`kit/look.css`). Phase 0 has the pages for spikes 1 and 2 |
+| `crates/` | Rust: `vault` (safe writes, the trash, watching, names Windows cannot store), `history` (local history, recovery journal, saved file list), `typeset` (PDF); `sync`, `index`, `spell`, `sim` come in later phases |
+| `packages/core/` | The TypeScript core: no DOM, no Tauri. `platform.ts` is the one door to the device; `memory.ts` a vault in memory for tests; `session.ts` one open note (autosave, journal, outside changes); `readers.ts` what readers see and counts; `formats/` the plugins' data files; `export/` Note Export's Word and Markdown exporter |
+| `app/ui/` | The screen: Svelte 5, CodeMirror 6 (`editor/`: live preview), the views (`views/`), the app's state (`state/`), the shared look (`kit/`) |
 | `app/src-tauri/` | The Tauri app: Rust commands, config (`tauri.conf.json`), capabilities, the placeholder icon |
 | `tests/` | Fixtures shared by Rust and TypeScript, the fixture vault, screen and real-app tests (from Phase 1) |
 | `spikes/` | Phase 0 experiments; `SPIKES.md` says what to try on the devices |
@@ -29,6 +30,7 @@ A Tauri 2 shell, a thin Rust layer, and a TypeScript core carried over from the 
 npm install                      # once (needs the npm registry)
 node scripts/test-core.mjs       # TypeScript core tests
 cargo test --workspace           # Rust tests, including the 3,000 shared name cases
+npx playwright test              # screens, laptop and phone, Chromium and WebKit
 npm run spike:word               # spike 4, Word half: writes spikes/out/Il faro (spike 4).docx
 cd app && npx tauri dev          # the app on this computer
 cd app && npx tauri android dev  # the app on a connected Android phone

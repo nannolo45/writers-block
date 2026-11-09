@@ -1,0 +1,350 @@
+// The open vault: its file list, the open notes (tabs) and their sessions, and the short messages shown at the
+// bottom. The screens read this; the editor component keeps each tab's CodeMirror state.
+import { NoteSession, nameOf, parentOf, isHidden, type Change, type Entry, type Platform, type SaveState } from "@wb/core";
+import { host } from "../host";
+import { settings, saveSettings } from "./settings.svelte";
+
+export interface TabInfo {
+  path: string;
+  state: SaveState;
+  error: string;
+}
+
+export interface Toast {
+  id: number;
+  text: string;
+  action?: { label: string; run: () => void };
+}
+
+/** "Racconti/Il faro.md" → "Il faro". */
+export const titleOf = (path: string) => nameOf(path).replace(/\.md$/i, "");
+export const isNote = (path: string) => /\.md$/i.test(path);
+
+/** Hooks the editor sets, so text that changed outside reaches the tab's CodeMirror state. */
+export interface EditorHooks {
+  reloaded(path: string, text: string): void;
+  moved(from: string, to: string): void;
+  focusTitle(): void;
+}
+
+let toastId = 0;
+
+class Workspace {
+  platform: Platform | null = null;
+  root = $state("");
+  name = $state("");
+  ready = $state(false);
+  /** The file list: from the saved list at first, then from the vault itself. */
+  entries: Entry[] = $state.raw([]);
+  /** True while the vault is being walked in the background. */
+  checking = $state(false);
+  tabs: TabInfo[] = $state([]);
+  active: string | null = $state(null);
+  toasts: Toast[] = $state([]);
+  /** The open note as a reader counts it (core/readers): words, characters, and words selected. */
+  stats = $state({ words: 0, characters: 0, selected: 0 });
+  /** A note whose title should be selected as soon as it shows (a new note: typing names it). */
+  wantTitle: string | null = $state(null);
+  hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {} };
+  private sessions = new Map<string, NoteSession>();
+  private opening = new Map<string, Promise<NoteSession>>();
+  private stopWatch: (() => void) | null = null;
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // ── messages ──────────────────────────────────────────────────────────────────────────────────────────────
+
+  say(text: string, action?: Toast["action"], ms = 5000) {
+    const id = ++toastId;
+    this.toasts = [...this.toasts, { id, text, action }];
+    setTimeout(() => this.dismiss(id), ms);
+  }
+
+  dismiss(id: number) {
+    this.toasts = this.toasts.filter((t) => t.id !== id);
+  }
+
+  // ── the vault ─────────────────────────────────────────────────────────────────────────────────────────────
+
+  async open(root: string) {
+    await this.closeAll();
+    this.stopWatch?.();
+    this.ready = false;
+    const { opened, platform } = await host.openVault(root);
+    this.platform = platform;
+    this.root = opened.root;
+    this.name = opened.name;
+    this.entries = opened.entries;
+    for (const r of opened.recovered) {
+      this.say(
+        r.how === "restored"
+          ? `Text typed in “${titleOf(r.path)}” before the app closed was put back.`
+          : `“${titleOf(r.path)}” changed while the app was closed; the text typed here before is in its History.`,
+        undefined,
+        9000,
+      );
+    }
+    this.stopWatch = platform.watch((c) => this.onChange(c));
+    if (settings.vault !== opened.root) {
+      // Another vault: its notes, not the last one's.
+      settings.vault = opened.root;
+      settings.tabs = [];
+      settings.active = null;
+      settings.expanded = [];
+    }
+    void host.keepDays(settings.keepDays);
+    this.tabs = settings.tabs.map((path) => ({ path, state: "saved", error: "" }));
+    this.active = settings.active && settings.tabs.includes(settings.active) ? settings.active : (settings.tabs[0] ?? null);
+    this.ready = true;
+    saveSettings();
+    // The screen is up from the saved list; now walk the vault itself.
+    void this.refresh();
+  }
+
+  /** Walks the vault again (in the background: about 2 s on a phone). */
+  async refresh() {
+    if (!this.platform) return;
+    this.checking = true;
+    try {
+      this.entries = await host.listAll();
+      // Notes left open last time but gone since: their tabs close.
+      const exists = new Set(this.entries.map((e) => e.path));
+      for (const t of [...this.tabs]) if (!exists.has(t.path) && !this.sessions.get(t.path)?.unsaved) this.dropTab(t.path);
+    } catch (e) {
+      this.say(`The vault could not be read: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      this.checking = false;
+    }
+  }
+
+  private refreshSoon(ms = 1200) {
+    if (this.refreshTimer) clearTimeout(this.refreshTimer);
+    this.refreshTimer = setTimeout(() => {
+      this.refreshTimer = null;
+      void this.refresh();
+    }, ms);
+  }
+
+  /** Back to the front (phone): changes may have been missed while away. */
+  async checkAgain() {
+    if (!this.platform) return;
+    for (const s of this.sessions.values()) await s.onChange({ type: "modified", path: s.path });
+    await this.refresh();
+  }
+
+  private onChange(c: Change) {
+    for (const s of [...this.sessions.values()]) void s.onChange(c);
+    // The list follows at once where it can, and is checked against the vault a moment later.
+    const list = this.entries;
+    if (c.type === "deleted") {
+      this.entries = list.filter((e) => e.path !== c.path && !e.path.startsWith(c.path + "/"));
+    } else if (c.type === "renamed") {
+      this.entries = list.map((e) =>
+        e.path === c.from ? { ...e, path: c.path } : e.path.startsWith(c.from + "/") ? { ...e, path: c.path + e.path.slice(c.from.length) } : e,
+      );
+    } else if (c.type === "created" && !list.some((e) => e.path === c.path)) {
+      this.entries = [...list, { path: c.path, kind: isNote(c.path) || c.path.includes(".") ? "file" : "folder", size: 0, mtime: Date.now() }];
+    }
+    if (c.type !== "modified") this.refreshSoon();
+  }
+
+  // ── notes and tabs ────────────────────────────────────────────────────────────────────────────────────────
+
+  /** The open note's session, opening it if needed. */
+  session(path: string): Promise<NoteSession> {
+    const s = this.sessions.get(path);
+    if (s) return Promise.resolve(s);
+    let p = this.opening.get(path);
+    if (!p) {
+      p = NoteSession.open(this.platform!, path).then((s) => {
+        s.listen((e) => {
+          const at = s.path;
+          const tab = this.tabs.find((t) => t.path === at);
+          switch (e.type) {
+            case "state":
+              if (tab) {
+                tab.state = e.state;
+                tab.error = e.error ?? "";
+              }
+              if (e.state === "failed") this.say(`“${titleOf(at)}” could not be saved: ${e.error}. Your text is kept; it will be tried again.`);
+              break;
+            case "reloaded":
+              this.hooks.reloaded(at, e.text);
+              break;
+            case "both-changed":
+              this.say(`“${titleOf(at)}” was also changed outside the app. Your typing was kept; the other text is in its History.`, undefined, 9000);
+              break;
+            case "renamed": {
+              const old = [...this.sessions].find(([, v]) => v === s)?.[0];
+              if (old && old !== e.path) this.moved(old, e.path);
+              break;
+            }
+            case "deleted":
+              this.say(`“${titleOf(at)}” was deleted or moved outside the app.`);
+              this.dropTab(at);
+              break;
+          }
+        });
+        this.sessions.set(path, s);
+        this.opening.delete(path);
+        return s;
+      });
+      this.opening.set(path, p);
+    }
+    return p;
+  }
+
+  sessionNow(path: string): NoteSession | undefined {
+    return this.sessions.get(path);
+  }
+
+  openNote(path: string) {
+    if (!this.tabs.some((t) => t.path === path)) this.tabs = [...this.tabs, { path, state: "saved", error: "" }];
+    this.active = path;
+    // Its folders open in the file list, so the note can be seen there.
+    const folders: string[] = [];
+    for (let p = parentOf(path); p; p = parentOf(p)) folders.push(p);
+    if (folders.some((f) => !settings.expanded.includes(f))) settings.expanded = [...new Set([...settings.expanded, ...folders])];
+    this.remember();
+  }
+
+  async closeTab(path: string) {
+    const s = this.sessions.get(path);
+    if (s) {
+      await s.close();
+      this.sessions.delete(path);
+    }
+    this.dropTab(path);
+  }
+
+  private dropTab(path: string) {
+    const s = this.sessions.get(path);
+    if (s) {
+      s.discard();
+      this.sessions.delete(path);
+    }
+    const i = this.tabs.findIndex((t) => t.path === path);
+    if (i < 0) return;
+    this.tabs = this.tabs.filter((t) => t.path !== path);
+    if (this.active === path) this.active = this.tabs[Math.min(i, this.tabs.length - 1)]?.path ?? null;
+    this.remember();
+  }
+
+  private remember() {
+    settings.tabs = this.tabs.map((t) => t.path);
+    settings.active = this.active;
+    saveSettings();
+  }
+
+  /** A path moved (renamed by the app or from outside): tabs, sessions and the editor follow. */
+  private moved(from: string, to: string) {
+    const map = (p: string) => (p === from ? to : p.startsWith(from + "/") ? to + p.slice(from.length) : p);
+    for (const [p, s] of [...this.sessions]) {
+      const q = map(p);
+      if (q !== p) {
+        this.sessions.delete(p);
+        this.sessions.set(q, s);
+        if (s.path !== q) s.path = q;
+        this.hooks.moved(p, q);
+      }
+    }
+    for (const t of this.tabs) t.path = map(t.path);
+    if (this.active) this.active = map(this.active);
+    settings.expanded = settings.expanded.map(map);
+    this.remember();
+  }
+
+  async flushAll() {
+    await Promise.all([...this.sessions.values()].map((s) => s.flush().catch(() => {})));
+  }
+
+  async closeAll() {
+    await Promise.all([...this.sessions.values()].map((s) => s.close().catch(() => {})));
+    this.sessions.clear();
+  }
+
+  // ── making, renaming, deleting ────────────────────────────────────────────────────────────────────────────
+
+  private freeName(folder: string, base: string, ext: string): string {
+    const taken = new Set(this.entries.map((e) => e.path.toLowerCase()));
+    const at = (n: number) => `${folder ? folder + "/" : ""}${base}${n > 1 ? ` (${n})` : ""}${ext}`;
+    let n = 1;
+    while (taken.has(at(n).toLowerCase())) n++;
+    return at(n);
+  }
+
+  async newNote(folder = ""): Promise<string> {
+    const path = await this.platform!.create(this.freeName(folder, "Untitled", ".md"), "");
+    if (!this.entries.some((e) => e.path === path)) this.entries = [...this.entries, { path, kind: "file", size: 0, mtime: Date.now() }];
+    // The title is selected so typing names the note.
+    this.wantTitle = path;
+    this.openNote(path);
+    return path;
+  }
+
+  async newFolder(folder = ""): Promise<string> {
+    const path = await this.platform!.mkdir(this.freeName(folder, "New folder", ""));
+    if (!this.entries.some((e) => e.path === path)) this.entries = [...this.entries, { path, kind: "folder", size: 0, mtime: Date.now() }];
+    if (folder && !settings.expanded.includes(folder)) settings.expanded = [...settings.expanded, folder];
+    saveSettings();
+    return path;
+  }
+
+  /** Renames a note or folder to `name` (a note keeps its .md). Returns the new path, or null if nothing changed. */
+  async rename(path: string, name: string): Promise<string | null> {
+    const entry = this.entries.find((e) => e.path === path);
+    const folder = entry?.kind === "folder";
+    let clean = name.replace(/[/\\]/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean) return null;
+    if (!folder && isNote(path) && !isNote(clean)) clean += ".md";
+    const parent = parentOf(path);
+    const to = parent ? `${parent}/${clean}` : clean;
+    if (to === path) return null;
+    for (const s of this.sessions.values()) if (s.path === path || s.path.startsWith(path + "/")) await s.flush();
+    try {
+      const done = await this.platform!.rename(path, to);
+      this.moved(path, done);
+      this.entries = this.entries.map((e) =>
+        e.path === path ? { ...e, path: done } : e.path.startsWith(path + "/") ? { ...e, path: done + e.path.slice(path.length) } : e,
+      );
+      return done;
+    } catch (e) {
+      this.say(String(e instanceof Error ? e.message : e).replace(/^Already exists: (.*)$/, "There is already a note or folder called “$1”."));
+      return null;
+    }
+  }
+
+  async trash(path: string) {
+    for (const s of [...this.sessions.values()]) {
+      if (s.path === path || s.path.startsWith(path + "/")) {
+        await s.flush();
+        this.dropTab(s.path);
+      }
+    }
+    for (const t of [...this.tabs]) if (t.path === path || t.path.startsWith(path + "/")) this.dropTab(t.path);
+    const where = await this.platform!.trash(path);
+    this.entries = this.entries.filter((e) => e.path !== path && !e.path.startsWith(path + "/"));
+    this.say(`“${titleOf(path)}” moved to the trash.`, {
+      label: "Undo",
+      run: async () => {
+        const back = await this.platform!.rename(where, path);
+        await this.refresh();
+        if (isNote(back)) this.openNote(back);
+      },
+    });
+  }
+
+  /** Puts an older text back. The current text is kept in the history first. */
+  async restore(path: string, text: string) {
+    const s = this.sessions.get(path);
+    if (s) await s.flush();
+    await host.writeBecause(path, text, "before restoring");
+    if (s) await s.onChange({ type: "modified", path });
+    this.say(`An older text of “${titleOf(path)}” was put back. The text before it is in History.`);
+  }
+
+  visibleEntries(): Entry[] {
+    return this.entries.filter((e) => !isHidden(e.path));
+  }
+}
+
+export const ws = new Workspace();

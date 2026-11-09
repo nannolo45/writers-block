@@ -1,27 +1,138 @@
 //! The Tauri app: thin glue between the screen and the Rust crates (PLAN, section 4).
-//! Phase 0 holds only what the spikes need: app_info, default_vault, spike_scan, and the folder chooser
-//! (folder_roots, list_folders).
+//!
+//! The screen talks to the device only through these commands (its `TauriPlatform` in `ui/src/host.ts`):
+//! the vault (`wb-vault`: every write is atomic and keeps the old text first), the local history and the recovery
+//! journal (`wb-history`), the saved file list, the folder chooser and the device's own settings. Changes made
+//! outside the app come back as `vault-change` events.
 
 use serde::Serialize;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use tauri::{Emitter, Manager};
+use wb_history::{now_ms, History, Recovery};
+use wb_vault::watch::{Change, Watcher};
+use wb_vault::{Entry, Kind, Vault};
+
+struct Open {
+    vault: Arc<Vault>,
+    _watcher: Option<Watcher>,
+}
+
+struct AppState {
+    history: Arc<History>,
+    open: Mutex<Option<Open>>,
+    config_dir: PathBuf,
+    closing: Mutex<bool>,
+}
+
+impl AppState {
+    fn vault(&self) -> Result<Arc<Vault>, String> {
+        self.open
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|o| o.vault.clone())
+            .ok_or_else(|| "No vault is open.".to_string())
+    }
+}
+
+type St<'a> = tauri::State<'a, AppState>;
+
+/// Runs blocking file work off the screen's thread.
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+// ── what crosses to the screen (ui/src/host.ts has the same shapes) ─────────────────────────────────────────
+
+#[derive(Serialize, Clone)]
+struct EntryOut {
+    path: String,
+    kind: &'static str,
+    size: u64,
+    mtime: i64,
+}
+
+fn out(e: Entry) -> EntryOut {
+    EntryOut {
+        path: e.path,
+        kind: if e.kind == Kind::Folder {
+            "folder"
+        } else {
+            "file"
+        },
+        size: e.size,
+        mtime: e.mtime,
+    }
+}
+
+#[derive(Serialize, Clone)]
+struct ChangeOut {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    from: Option<String>,
+}
+
+fn change_out(c: Change) -> ChangeOut {
+    match c {
+        Change::Created(p) => ChangeOut {
+            kind: "created",
+            path: p,
+            from: None,
+        },
+        Change::Modified(p) => ChangeOut {
+            kind: "modified",
+            path: p,
+            from: None,
+        },
+        Change::Deleted(p) => ChangeOut {
+            kind: "deleted",
+            path: p,
+            from: None,
+        },
+        Change::Renamed { from, to } => ChangeOut {
+            kind: "renamed",
+            path: to,
+            from: Some(from),
+        },
+    }
+}
+
+#[derive(Serialize)]
+struct RecoveredOut {
+    path: String,
+    /// "restored": put back into the note; "kept": the note had changed, the text is in its history.
+    how: &'static str,
+}
+
+#[derive(Serialize)]
+struct Opened {
+    root: String,
+    name: String,
+    /// The file list as last seen on this device (empty the first time): shown at once, checked in the background.
+    entries: Vec<EntryOut>,
+    recovered: Vec<RecoveredOut>,
+}
+
+#[derive(Serialize)]
+struct KeptOut {
+    id: i64,
+    at: i64,
+    reason: String,
+    size: i64,
+}
 
 #[derive(Serialize)]
 struct AppInfo {
     version: &'static str,
     os: &'static str,
     arch: &'static str,
-}
-
-#[derive(Serialize)]
-struct ScanResult {
-    path: String,
-    files: u64,
-    folders: u64,
-    markdown: u64,
-    bytes: u64,
-    list_ms: u64,
-    read_ms: u64,
-    errors: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -48,28 +159,7 @@ fn item(f: wb_vault::folders::Folder) -> FolderItem {
     }
 }
 
-/// The places the folder chooser starts from: the phone's storage and SD cards, or home, Documents and drives.
-#[tauri::command]
-fn folder_roots() -> Vec<FolderItem> {
-    wb_vault::folders::roots().into_iter().map(item).collect()
-}
-
-/// The folders inside one folder, for the folder chooser. Errors are sentences to show as they are.
-#[tauri::command]
-async fn list_folders(path: String) -> Result<FolderListing, String> {
-    let l = tauri::async_runtime::spawn_blocking(move || {
-        wb_vault::folders::list(std::path::Path::new(&path))
-    })
-    .await
-    .map_err(|e| e.to_string())??;
-    Ok(FolderListing {
-        path: l.path,
-        parent: l.parent,
-        folders: l.folders.into_iter().map(item).collect(),
-        notes: l.notes,
-        is_vault: l.is_vault,
-    })
-}
+// ── app and folder chooser ───────────────────────────────────────────────────────────────────────────────────
 
 #[tauri::command]
 fn app_info() -> AppInfo {
@@ -93,26 +183,231 @@ fn default_vault() -> String {
     base.join("Vault").to_string_lossy().into_owned()
 }
 
-/// Spike 1: list the vault and read every note once, timed. Runs off the screen's thread.
+/// The places the folder chooser starts from: the phone's storage and SD cards, or home, Documents and drives.
 #[tauri::command]
-async fn spike_scan(path: String, read: bool) -> Result<ScanResult, String> {
-    let p = PathBuf::from(&path);
-    if !p.is_dir() {
-        return Err(format!("Not a folder, or not allowed yet: {path}"));
-    }
-    let r = tauri::async_runtime::spawn_blocking(move || wb_vault::scan::scan(&p, read))
-        .await
-        .map_err(|e| e.to_string())?;
-    Ok(ScanResult {
-        path,
-        files: r.files,
-        folders: r.folders,
-        markdown: r.markdown,
-        bytes: r.bytes,
-        list_ms: r.list_ms,
-        read_ms: r.read_ms,
-        errors: r.errors,
+fn folder_roots() -> Vec<FolderItem> {
+    wb_vault::folders::roots().into_iter().map(item).collect()
+}
+
+/// The folders inside one folder, for the folder chooser. Errors are sentences to show as they are.
+#[tauri::command]
+async fn list_folders(path: String) -> Result<FolderListing, String> {
+    let l = blocking(move || wb_vault::folders::list(std::path::Path::new(&path))).await?;
+    Ok(FolderListing {
+        path: l.path,
+        parent: l.parent,
+        folders: l.folders.into_iter().map(item).collect(),
+        notes: l.notes,
+        is_vault: l.is_vault,
     })
+}
+
+// ── the vault ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/// Opens a vault: puts back text typed but not saved last time, starts watching, returns the saved file list.
+#[tauri::command]
+async fn vault_open(app: tauri::AppHandle, st: St<'_>, root: String) -> Result<Opened, String> {
+    let history = st.history.clone();
+    let (vault, recovered, entries) = blocking(move || {
+        let vault = Arc::new(
+            Vault::open(&root)
+                .map_err(|e| e.0)?
+                .with_keeper(history.clone()),
+        );
+        let recovered = history.recover(&vault, now_ms());
+        history.prune(now_ms());
+        let entries = history.load_listing(vault.root());
+        Ok((vault, recovered, entries))
+    })
+    .await?;
+    let emitter = app.clone();
+    // On Android shared storage the watcher may be refused or miss changes; the screen also checks again when the
+    // app comes back to the front, so a failure here is not fatal.
+    let watcher = wb_vault::watch::watch(vault.root(), move |c| {
+        let _ = emitter.emit("vault-change", change_out(c));
+    })
+    .ok();
+    let root = vault.root().to_string_lossy().into_owned();
+    let name = vault
+        .root()
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| root.clone());
+    *st.open.lock().unwrap() = Some(Open {
+        vault,
+        _watcher: watcher,
+    });
+    Ok(Opened {
+        root,
+        name,
+        entries: entries.into_iter().map(out).collect(),
+        recovered: recovered
+            .into_iter()
+            .map(|r| RecoveredOut {
+                path: r.path,
+                how: match r.how {
+                    Recovery::Restored => "restored",
+                    Recovery::KeptInHistory => "kept",
+                },
+            })
+            .collect(),
+    })
+}
+
+/// Lists the vault (or one folder). A full list is also saved, so the next start shows it at once.
+#[tauri::command]
+async fn vault_list(st: St<'_>, folder: String, deep: bool) -> Result<Vec<EntryOut>, String> {
+    let v = st.vault()?;
+    let h = st.history.clone();
+    blocking(move || {
+        let list = v.list(&folder, deep).map_err(|e| e.0)?;
+        if folder.is_empty() && deep {
+            h.save_listing(v.root(), &list);
+        }
+        Ok(list.into_iter().map(out).collect())
+    })
+    .await
+}
+
+#[tauri::command]
+async fn vault_read(st: St<'_>, path: String) -> Result<Option<String>, String> {
+    let v = st.vault()?;
+    blocking(move || v.read_text(&path).map_err(|e| e.0)).await
+}
+
+/// Writes a whole note safely; its old text goes to the local history first ("before saving", or `reason`).
+#[tauri::command]
+async fn vault_write(
+    st: St<'_>,
+    path: String,
+    text: String,
+    reason: Option<String>,
+) -> Result<(), String> {
+    let v = st.vault()?;
+    blocking(move || {
+        v.write_because(
+            &path,
+            text.as_bytes(),
+            reason.as_deref().unwrap_or("before saving"),
+        )
+        .map(|_| ())
+        .map_err(|e| e.0)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn vault_create(st: St<'_>, path: String, text: String) -> Result<String, String> {
+    let v = st.vault()?;
+    blocking(move || v.create(&path, text.as_bytes()).map_err(|e| e.0)).await
+}
+
+#[tauri::command]
+async fn vault_mkdir(st: St<'_>, path: String) -> Result<String, String> {
+    let v = st.vault()?;
+    blocking(move || v.mkdir(&path).map_err(|e| e.0)).await
+}
+
+/// Renames or moves; never overwrites. The history of the note (or of every note in the folder) follows it.
+#[tauri::command]
+async fn vault_rename(st: St<'_>, from: String, to: String) -> Result<String, String> {
+    let v = st.vault()?;
+    let h = st.history.clone();
+    blocking(move || {
+        let to = v.rename(&from, &to).map_err(|e| e.0)?;
+        h.renamed(v.root(), &from, &to);
+        Ok(to)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn vault_trash(st: St<'_>, path: String) -> Result<String, String> {
+    let v = st.vault()?;
+    blocking(move || v.trash(&path).map_err(|e| e.0)).await
+}
+
+#[tauri::command]
+async fn vault_stat(st: St<'_>, path: String) -> Result<Option<EntryOut>, String> {
+    let v = st.vault()?;
+    blocking(move || v.stat(&path).map(|e| e.map(out)).map_err(|e| e.0)).await
+}
+
+// ── the journal and the history ──────────────────────────────────────────────────────────────────────────────
+
+/// The editor's unsaved text (or, with no text, "saved up to edit `seq`"). Never fails: it is a safety net.
+#[tauri::command]
+async fn journal(st: St<'_>, path: String, text: Option<String>, seq: i64) -> Result<(), String> {
+    let Ok(v) = st.vault() else { return Ok(()) };
+    let h = st.history.clone();
+    blocking(move || {
+        match text {
+            Some(t) => h.journal_put(&v, &path, &t, seq, now_ms()),
+            None => h.journal_saved(&v, &path, seq),
+        }
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+async fn history_list(st: St<'_>, path: String) -> Result<Vec<KeptOut>, String> {
+    let v = st.vault()?;
+    let h = st.history.clone();
+    blocking(move || {
+        Ok(h.list(v.root(), &path)
+            .into_iter()
+            .map(|k| KeptOut {
+                id: k.id,
+                at: k.at,
+                reason: k.reason,
+                size: k.size,
+            })
+            .collect())
+    })
+    .await
+}
+
+#[tauri::command]
+async fn history_read(st: St<'_>, id: i64) -> Result<String, String> {
+    let h = st.history.clone();
+    blocking(move || {
+        h.get(id)
+            .map(|b| String::from_utf8_lossy(&b).into_owned())
+            .ok_or_else(|| "This text is no longer in the history.".to_string())
+    })
+    .await
+}
+
+#[tauri::command]
+fn history_keep_days(st: St<'_>, days: u32) {
+    st.history.set_keep_days(days);
+}
+
+// ── this device's settings (not synced: theme, text size, the vault's folder, open notes) ───────────────────
+
+#[tauri::command]
+async fn settings_read(st: St<'_>) -> Result<String, String> {
+    let f = st.config_dir.join("settings.json");
+    blocking(move || Ok(std::fs::read_to_string(f).unwrap_or_else(|_| "{}".into()))).await
+}
+
+#[tauri::command]
+async fn settings_write(st: St<'_>, text: String) -> Result<(), String> {
+    let dir = st.config_dir.clone();
+    blocking(move || {
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let tmp = dir.join("settings.json.tmp");
+        std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
+        std::fs::rename(&tmp, dir.join("settings.json")).map_err(|e| e.to_string())
+    })
+    .await
+}
+
+/// The screen has saved everything after "close-requested": close for real.
+#[tauri::command]
+fn app_quit(app: tauri::AppHandle) {
+    app.exit(0);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -126,12 +421,64 @@ pub fn run() {
     }
 
     tauri::Builder::default()
+        .setup(|app| {
+            let data = app.path().app_data_dir()?;
+            let config = app.path().app_config_dir()?;
+            // Tests can point the app at a throwaway data folder.
+            let data = std::env::var_os("WB_DATA_DIR")
+                .map(PathBuf::from)
+                .unwrap_or(data);
+            let config = std::env::var_os("WB_DATA_DIR")
+                .map(PathBuf::from)
+                .unwrap_or(config);
+            let history = History::open(&data.join("history.db"))?;
+            app.manage(AppState {
+                history: Arc::new(history),
+                open: Mutex::new(None),
+                config_dir: config,
+                closing: Mutex::new(false),
+            });
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Closing the window: let the screen save first, then it calls app_quit. If the screen does not answer
+            // within 3 seconds the window closes anyway; the journal still has the text.
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let st = window.state::<AppState>();
+                let mut closing = st.closing.lock().unwrap();
+                if !*closing {
+                    *closing = true;
+                    api.prevent_close();
+                    let _ = window.emit("close-requested", ());
+                    let app = window.app_handle().clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_secs(3));
+                        app.exit(0);
+                    });
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             app_info,
             default_vault,
-            spike_scan,
             folder_roots,
-            list_folders
+            list_folders,
+            vault_open,
+            vault_list,
+            vault_read,
+            vault_write,
+            vault_create,
+            vault_mkdir,
+            vault_rename,
+            vault_trash,
+            vault_stat,
+            journal,
+            history_list,
+            history_read,
+            history_keep_days,
+            settings_read,
+            settings_write,
+            app_quit
         ])
         .run(tauri::generate_context!())
         .expect("error while running Writer’s Block");

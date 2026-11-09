@@ -41,7 +41,7 @@ test("a rename never overwrites", async () => {
   const v = new MemoryPlatform("laptop", { "a.md": "A", "b.md": "B" });
   await assert.rejects(v.rename("a.md", "b.md"), /Already exists/);
   assert.equal(await v.read("b.md"), "B");
-  await v.rename("a.md", "c.md");
+  assert.equal(await v.rename("a.md", "c.md"), "c.md");
   assert.equal(await v.read("c.md"), "A");
   assert.equal(await v.read("a.md"), null);
 });
@@ -83,4 +83,18 @@ test("bytes survive unchanged (images, exports)", async () => {
   await v.writeBytes("img/x.png", png);
   png[0] = 0; // the caller changing its own copy must not change the vault
   assert.deepEqual([...(await v.readBytes("img/x.png"))!], [0x89, 0x50, 0x4e, 0x47, 0, 255, 128]);
+});
+
+test("create never overwrites; mkdir makes folders", async () => {
+  const v = new MemoryPlatform("laptop", { "Untitled.md": "a" });
+  assert.equal(await v.create("Untitled.md", "b"), "Untitled (2).md");
+  assert.equal(await v.read("Untitled.md"), "a");
+  assert.equal(await v.mkdir("Racconti/Nuovi"), "Racconti/Nuovi");
+  assert.deepEqual((await v.list()).map((e) => e.path), ["Racconti", "Racconti/Nuovi", "Untitled (2).md", "Untitled.md"]);
+});
+
+test("writing the same text again writes nothing", async () => {
+  const v = new MemoryPlatform("laptop", { "a.md": "x" });
+  await v.write("a.md", "x");
+  assert.deepEqual(v.history, []);
 });
