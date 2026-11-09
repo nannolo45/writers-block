@@ -16,6 +16,8 @@
   import History from "./views/History.svelte";
   import SyncPanel from "./views/SyncPanel.svelte";
   import Check from "./views/Check.svelte";
+  import Submissions from "./views/Submissions.svelte";
+  import { submissions } from "./state/submissions.svelte";
   import Find from "./views/Find.svelte";
   import { writing } from "./state/writing.svelte";
   import { withGoal } from "@wb/core";
@@ -26,8 +28,8 @@
   const phone = document.body.classList.contains("is-mobile");
   // Laptop: what the middle shows (the note or Settings), and the panel beside it.
   let screen: "note" | "settings" = $state("note");
-  type PanelTab = "history" | "sync" | "check" | "find";
-  const PANEL_TABS: [PanelTab, string][] = [["history", "History"], ["sync", "Sync"], ["check", "Check"], ["find", "Find"]];
+  type PanelTab = "history" | "sync" | "check" | "find" | "submissions";
+  const PANEL_TABS: [PanelTab, string][] = [["history", "History"], ["sync", "Sync"], ["check", "Check"], ["find", "Find"], ["submissions", "Submissions"]];
   let panelTab: PanelTab = $state("sync");
   let panelOpen = $state(false);
   // Phone: the screens visited, newest last; one browser history entry per screen above the first, so Android's
@@ -151,6 +153,18 @@
     if (phone) back();
     else panelOpen = false;
   }
+  /** "Submit to a magazine…" (the note's menu, the file list): the panel opens at Submissions, with its dialog. */
+  $effect(() => {
+    if (submissions.pending !== null) openPanel("submissions");
+  });
+
+  /** The open panel tab is always in sight (five tabs scroll sideways in a narrow panel). */
+  $effect(() => {
+    void panelTab;
+    void panelOpen;
+    requestAnimationFrame(() => document.querySelector(".ptabs .pill.on")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  });
+
   /** Laptop: the sync button opens and closes the panel at Sync. */
   function syncButton() {
     if (panelOpen && panelTab === "sync") panelOpen = false;
@@ -261,9 +275,11 @@
     if (path) {
       items.push({ label: "Find in this note", run: () => ws.hooks.find() });
       items.push({ label: "Check my note", run: () => openPanel("check") });
+      items.push({ label: "Submit to a magazine…", run: () => submissions.request(path) });
       items.push({ label: ws.stats.goal ? `Word goal: ${ws.stats.goal.toLocaleString()}…` : "Word goal…", run: () => (goalDraft = String(ws.stats.goal ?? "")) });
     }
     items.push({ label: "Find in all notes", run: () => openPanel("find") });
+    items.push({ label: "Submissions", run: () => openPanel("submissions") });
     items.push({ label: ui.focus ? "Leave focus mode" : "Focus mode", run: toggleFocus });
     items.push({ label: (settings.typewriter ? "✓ " : "") + "Typewriter mode", run: toggleTypewriter });
     if (ws.stats.choices) items.push({ label: `Next place to choose (${ws.stats.choices})`, run: () => ws.hooks.nextChoice() });
@@ -438,6 +454,8 @@
   </div>
   {#if panelTab === "check"}
     <Check />
+  {:else if panelTab === "submissions"}
+    <Submissions onopen={() => phone && show("note")} />
   {:else if panelTab === "find"}
     <Find onopen={() => phone && show("note")} />
   {:else if panelTab === "history"}
@@ -789,6 +807,12 @@
     padding: 0 10px;
     background: var(--bg-2);
     border-bottom: 1px solid var(--line);
+    /* Five tabs on a phone: they scroll sideways rather than wrap (the strip leaves sideways scrollers alone). */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ptabs .pill {
+    flex: none;
   }
   .ptabs .pill.on {
     background: var(--accent-soft);

@@ -36,4 +36,15 @@ Il mare è **calmo**, troppo calmo. «Chi va per mare di notte» diceva suo padr
   "_versions/Racconti/Il faro/v1.md": "hidden data",
   "_organizer/_categories.md": "hidden data",
   "_trash/Vecchia nota.md": "in the trash",
+  // Submissions, as the plugin writes them: one waiting long past the usual wait, one accepted while another
+  // magazine still waits (the banner), one declined with a note.
+  "_submissions/demo-0001.md": sub({ id: "demo-0001", piece: "Racconti/La barca.md", title: "La barca", magazine: "Granta", sent: "2026-05-04", status: "waiting" }),
+  "_submissions/demo-0002.md": sub({ id: "demo-0002", piece: "Racconti/Il faro/Il faro.md", title: "Il faro", magazine: "Narrative", sent: "2026-06-10", status: "accepted", answered: "2026-08-01", said: "We'd love to publish it in the winter issue." }),
+  "_submissions/demo-0003.md": sub({ id: "demo-0003", piece: "Racconti/Il faro/Il faro.md", title: "Il faro", magazine: "Nuovi Argomenti", sent: "2026-06-12", status: "waiting" }),
+  "_submissions/demo-0004.md": sub({ id: "demo-0004", piece: "Idee.md", title: "Idee", magazine: "Granta", sent: "2026-02-01", status: "declined", personal: true, answered: "2026-04-20", said: "Not for us, but send more." }),
+  "_submissions/_magazines.md": "What you set for each magazine. Kept by the Submissions plugin: change it there.\n\n```json\n" + JSON.stringify({ magazines: { Granta: { usual: 120, simultaneous: true, words: 6000 }, "Nuovi Argomenti": { usual: 90, words: 20 } } }, null, 2) + "\n```\n",
 };
+
+function sub(data: Record<string, unknown>): string {
+  return `Submission of “${data.title}” to ${data.magazine}. Kept by the Submissions plugin: change it there.\n\n\`\`\`json\n${JSON.stringify({ ...data, modified: "2026-08-01T10:00:00.000Z" }, null, 2)}\n\`\`\`\n`;
+}

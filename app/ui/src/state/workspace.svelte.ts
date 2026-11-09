@@ -1,6 +1,7 @@
 // The open vault: its file list, the open notes (tabs) and their sessions, and the short messages shown at the
 // bottom. The screens read this; the editor component keeps each tab's CodeMirror state.
 import { writing } from "./writing.svelte";
+import { submissions } from "./submissions.svelte";
 import { NoteSession, nameOf, parentOf, isHidden, type Change, type Entry, type Platform, type SaveState } from "@wb/core";
 import { host } from "../host";
 import { settings, saveSettings } from "./settings.svelte";
@@ -98,6 +99,7 @@ class Workspace {
     }
     this.stopWatch = platform.watch((c) => this.onChange(c));
     void writing.opened(platform).then(() => this.adoptSpelling());
+    void submissions.opened(platform);
     if (settings.vault !== opened.root) {
       // Another vault: its notes, not the last one's.
       settings.vault = opened.root;
@@ -170,6 +172,7 @@ class Workspace {
 
   private onChange(c: Change) {
     writing.changed(c);
+    submissions.changed(c);
     for (const s of [...this.sessions.values()]) void s.onChange(c);
     // The list follows at once where it can, and is checked against the vault a moment later.
     const list = this.entries;

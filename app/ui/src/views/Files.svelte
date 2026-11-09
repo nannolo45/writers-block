@@ -5,6 +5,7 @@
   import { tick } from "svelte";
   import { isHidden, parentOf, type Entry } from "@wb/core";
   import { ws, titleOf, isNote } from "../state/workspace.svelte";
+  import { submissions } from "../state/submissions.svelte";
   import { settings, saveSettings } from "../state/settings.svelte";
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
 
@@ -149,6 +150,7 @@
       { label: "New folder here", run: () => newFolder(folder) },
     ];
     if (r?.note) items.push({ label: "Open in a new tab", run: () => activate(r, true) });
+    if (r?.note) items.push({ label: "Submit to a magazine…", run: () => submissions.request(r.path) });
     if (r) {
       items.push({ label: "Rename", run: () => startRename(r) });
       items.push({ label: "Move to the trash", run: () => ws.trash(r.path), danger: true });

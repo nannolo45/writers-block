@@ -4,3 +4,5 @@ export * from "./readers";
 export * from "./session";
 export * from "./formats/datafile";
 export * from "./writing";
+export * from "./versions";
+export * as subs from "./tools/submissions";
