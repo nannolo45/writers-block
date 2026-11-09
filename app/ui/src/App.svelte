@@ -15,7 +15,7 @@
 </script>
 
 <header>
-  <strong>Writer's Block</strong>
+  <strong>Writer’s Block</strong>
   <span class="muted">{info ? `${info.version} · ${info.os} ${info.arch}` : ""}</span>
   <nav class="row">
     <button class="pill" aria-pressed={page === "storage"} onclick={() => (page = "storage")}>1 · Storage</button>

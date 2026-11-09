@@ -40,7 +40,7 @@
   <div class="body">
     <p class="muted">
       Lists every folder and file of the vault and reads every note once. On the phone, first allow
-      <em>All files access</em> for Writer's Block in Android's settings (see SPIKES.md).
+      <em>All files access</em> for Writer’s Block in Android's settings (see SPIKES.md).
     </p>
     <div class="row">
       <input type="text" bind:value={path} aria-label="Vault folder" style="flex: 1 1 260px" />

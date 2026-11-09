@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Writer's Block",
+  "productName": "Writer’s Block",
   "version": "0.0.1",
   "identifier": "com.writers.block",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Writer's Block",
+        "title": "Writer’s Block",
         "width": 1100,
         "height": 760,
         "minWidth": 360,

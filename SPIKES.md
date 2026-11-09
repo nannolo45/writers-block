@@ -15,9 +15,9 @@ Download from the GitHub release (or the latest build's artifacts):
 ## Spike 1 · Storage (phone)
 
 1. Copy your vault (or a copy of it) to `Documents/Vault` on the phone, if it is not there already.
-2. Allow the app to see it: Android **Settings › Apps › Writer's Block › Permissions** (on some phones **Settings ›
+2. Allow the app to see it: Android **Settings › Apps › Writer’s Block › Permissions** (on some phones **Settings ›
    Apps › Special app access › All files access**) › **Allow access to manage all files**.
-3. Open Writer's Block, tab **1 · Storage**, check the folder, tap **Read the vault**.
+3. Open Writer’s Block, tab **1 · Storage**, check the folder, tap **Read the vault**.
 
 Send: the table, or the line under it. **Yes** if it finds about 2,900 files with no problems and lists them in
 well under 1.5 s.

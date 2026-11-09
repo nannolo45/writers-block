@@ -103,7 +103,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # setup-android's default list asks for the old 'tools' package, which no longer exists.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Android platform, build tools and NDK
         run: |
           sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;${NDK_VERSION}"
