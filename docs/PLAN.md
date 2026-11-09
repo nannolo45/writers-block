@@ -294,7 +294,9 @@ Done:
 - **Spike 4, both halves.** Word: comments on the right words, the reply inside, the closed comment left out (checked in LibreOffice). PDF: Typst 0.15.1 inside `wb-typeset`, the story in 11 ms with Libertinus Serif embedded and the comments numbered in the text and listed at the end. Hyphenation is on but no word in the sample needed it, so it is not proven yet.
 - **APK size.** 0.0.1's APK was 445 MB (four processor types and debug data). 0.0.2 builds for 64-bit ARM only, without debug data. The 445 MB file stays on release 0.0.1, because this session may not delete release files; he can delete that release.
 
-Not done (needs his devices): spike 1 and spike 2 on his phone, spike 3 on his own Linux machine (Fedora, Arch or similar), the Word file opened in Word. Then the end-of-Phase-0 decision: Tauri or Capacitor on Android. The Phase 0 APK is a debug build with a throwaway key; the app's real signing key comes in Phase 1.
+- **On his Fedora machine (9 Nov, release 0.0.2).** Spike 3 passed: the app opens in WebKitGTK, follows his dark theme, and Make block works on a selection. Spike 1 on his real vault: 2,901 files, 486 folders, 2,894 notes, 44.4 MB; listed in 5 ms, every note read in 301 ms.
+
+Not done (needs his phone): spike 1 and spike 2 on the phone; the Word file opened in Word. **He asked to wait for his phone results before starting Phase 1.** Then the end-of-Phase-0 decision: Tauri or Capacitor on Android. The Phase 0 APK is a debug build with a throwaway key; the app's real signing key comes in Phase 1.
 
 **Phase 1. Vault and editor on all three.**
 Rust `vault` (atomic writes, watching, trash, names Windows cannot store) and `history` (local rolling history, recovery journal); the data-file formats carried over into `core/formats`; a plain file tree, the writing view with live preview and a source switch (hidden `%%` comments folded away as in Obsidian), `core/readers` for word counts, autosave, tabs, light, dark and sepia themes, settings with collapsible sections, the shared look in `kit/`.
