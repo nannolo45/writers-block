@@ -356,6 +356,8 @@ Not done or not tested:
 - **Android background sync** (WorkManager, after the app is closed): not yet; the app syncs when it goes to the background while it is still running (Phase 8).
 - **The two open sync bugs of the plugin** (`_versions` not pushed from the phone, views not reaching the laptop) were not reproduced: no file lists from his devices yet.
 - Version files of Story Planner (section 8, point 11) are written by the app only from Phase 7; Note Versions' files were checked: each has its own id, so two devices never write the same one.
+- **The typed boundary** is still written by hand (the five `sync_*` commands too), not generated with `tauri-specta` (rule 6).
+- The Rust story parser is a port, checked against the plugin's format by its own tests, not yet against shared fixture files read by both sides (rule 7): that comes when `core/story` is carried over (Phase 7).
 
 **Phase 3. Writing tools.**
 Rust `spell` (dictionaries, suggestions, personal dictionary). Carried over: grammar, Check my note with its rule builder, Correct my spelling, Correct my grammar. New: smart typography for Italian, English and German, focus and typewriter modes, word counts, goals and session counter, paste cleaning from Word and web pages, find and replace in the note and the vault.

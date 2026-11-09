@@ -222,6 +222,7 @@ Nothing below has been confirmed on his devices unless it says so. Ask him about
 | Two devices can give two story versions the same number | Story Planner | Version files are named `<story> · v<n> · <name>.md` with `n` counted on each device: saved on both devices before a sync, two different versions can both be "v4", and with the same step name they share one path and become a sync conflict. Found 9 Nov by reading `versions.ts`; not seen on his devices. The app numbers versions only for display (PLAN, "Sync") |
 | Versions of a long novel copy every chapter each time | Story Planner | Fine for short stories; for the app, store differences (see the spec, Open questions) |
 | Submissions on real devices | Submissions | Not confirmed |
+| A note renamed on one device while edited on the other loses the edit | Simple GitHub Sync 1.13.0 | Found 9 Nov by the app's sync simulator: the old name is deleted on GitHub quietly as a rename, so the other device's edit survives only in Git's history. Fixed in the app (0.2.0); the plugin is not fixed |
 | `_versions` was not pushed from the phone | Simple GitHub Sync | Open since before 24 Oct; never explained |
 | File Organizer views did not reach the laptop from the phone | Simple GitHub Sync, File Organizer | Open; may be the same cause as above |
 | Safe names for Windows (1.13.0) | Simple GitHub Sync | Delivered 8 Nov. "Esercizio 0 - Why do I write？" shows in his laptop's file list in a screenshot from 8 Nov, so it arrived; not confirmed by him in words |
