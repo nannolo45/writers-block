@@ -43,7 +43,7 @@ Send: a screenshot, and your distribution and graphics card if the window is bla
 
 ## Spike 4 · Export
 
-- **Word:** open `Il faro (spike 4).docx` (sent in the chat, and in the build's `spike4-word` artifact) in Word.
+- **Word:** open `Il faro (spike 4).docx` (sent in the chat, and in the build's `spike4-export` artifact) in Word.
   Two comments should sit on "Il mare è calmo, troppo calmo." and "un uomo in piedi a prua", the first with your
   reply inside. Done in LibreOffice already; Word itself not yet.
-- **PDF (Typst):** comes in the next session, once Rust libraries can be downloaded.
+- **PDF (Typst):** open `Il faro (spike 4).pdf` (sent in the chat, and in the build's `spike4-export` artifact). Real fonts, justified text, the two comments numbered in yellow and listed at the end.

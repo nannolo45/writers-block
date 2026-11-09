@@ -38,9 +38,11 @@ jobs:
         run: cargo test --workspace
       - name: Spike 4, Word export
         run: npm run spike:word
+      - name: Spike 4, PDF with Typst
+        run: cargo run --release -p wb-typeset --example spike4 -- "spikes/out/Il faro (spike 4).pdf"
       - uses: actions/upload-artifact@v4
         with:
-          name: spike4-word
+          name: spike4-export
           path: spikes/out/
 
   desktop:
