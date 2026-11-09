@@ -14,6 +14,8 @@ The plan for building the author's own writing app with **a Tauri shell, a thin 
 
 **Revised 9 Nov:** Story Planner 2.0.0 (Plan ⇄ Map ⇄ Edit, blocks cut from the manuscript, revision steps, versions of the whole story; spec in `specs/STORY_PLANNER_2.md`) is now the module "Story planning and editing". It adds hidden marks inside notes, a second kind of version, and plan files both devices edit, so the editor, the sync and the phases change: see "Story planning and editing in the app" (end of section 6), section 8 points 9–11, and Phase 7.
 
+**Revised 9 Nov (his request):** on the phone you swipe left or right to move between screens, as in Obsidian (Files ← note → panels). Some flows have more than three screens: a story has Plan, Map, Manuscript, Board, Revision and Versions in one row. This is the "screen strip" (section 7, Android). It is built at the start of Phase 3, before more screens are added, and Story Planner's row comes in Phase 7.
+
 ## 1. Decisions in one page
 
 | Question | Decision | Why |
@@ -205,6 +207,12 @@ Story Planner 2 is the largest single module after sync and the file list: one s
 
 - **Where the vault lives is the biggest Android decision** (open question 2). Recommended: the app is installed from its own APK (not the Play Store), asks once for "All files access", and keeps the vault in a normal folder such as `Documents/Vault`. Rust then reads it with plain file calls, which is fast for 2,900 files, and Obsidian on the phone can open the same folder during the move. The alternatives are slower or more limited: a folder picked through Android's picker (every file goes through Android's content system, slow for thousands of files) or the app's private folder (fast, but other apps, including Obsidian, cannot see it).
 - **The keyboard.** The editor is CodeMirror 6 in Android's System WebView, the same combination Obsidian uses. A spike in Phase 0 checks Gboard with Italian and English, suggestions, voice dictation and the toolbar above the keyboard before anything else is built on it.
+- **Swiping between screens (the screen strip, his request 9 Nov).** The phone shows one screen at a time. The screens of a flow sit in a row, and a swipe left or right moves one screen. The screen follows the finger and snaps into place.
+  - **The rows.** For a note, the row is **Files · Note · Panels**, as in Obsidian. Panels holds History, Sync, and later Versions, Comments and Links, as tabs. For a story (a note or folder with a plan), the row is **Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels**. Each flow remembers the screen you were on. The order is his to change in Settings, with a live preview at phone width (Phase 4). The default story order is open question 20.
+  - **Where you are.** Under the header, the screens' names sit in a thin row, with the current one marked. Tap a name to jump there, or swipe along the row.
+  - **Swipes that belong to the screen win.** A swipe does nothing on the Map, the board, the Curve, the time lines or a pen stroke, and nothing while dragging a selection or scrolling something wide (a table, a toolbar). Those already use `touch-action: none` and pointer capture. There, he swipes on the row of names instead.
+  - **The edges stay Android's.** Android's back gesture uses the screen edges, so the strip never depends on a swipe from an edge. Back goes back along the screens visited, as now.
+  - **The laptop gets the same rows.** Screens sit side by side where there is room (Files, the note and a panel), and Ctrl/Cmd+Alt+← / → and the same row of names move between them. The words are the same everywhere.
 - **Safe areas.** The header keeps the status bar and camera cut-out (`env(safe-area-inset-*)`), a rule from Note Board.
 - **Backgrounding.** Android may kill the app at any time once it is in the background. When the app is paused, the editor saves at once, and a short background job (Android WorkManager, through the Kotlin plugin) runs the Rust sync to finish sending the last changes. This is why sync is in Rust: it runs without the screen. No permanent background service and no notification icon: sync runs when the app opens, after a pause in typing, on leaving the app, on a timer while it is open, and on demand.
 - **Share sheet and quick capture.** "Share to the app" from other apps and a home-screen shortcut for a new note, through the Kotlin plugin (Phase 8).
@@ -258,7 +266,7 @@ What is tested, and by whom. Every delivery says which of these ran.
 | Rust layer | `cargo test` in every crate; the sync tests ported first; property tests for the planner and the word merge | CI on every push, and in the assistant's workspace once crates can be downloaded |
 | Shared formats | the fixture files in `tests/fixtures/formats/`, read and written by both TypeScript and Rust | CI on every push |
 | Sync | the simulator (section 8) | CI on every push |
-| Screens | Playwright on the screens with the in-memory `Platform`: Chromium and WebKit, at 390 px with touch and at laptop width, with screenshots; the `tooling/headless/pretend/` idea grown into the real test harness. Story Planner 2's 14 headless checks (`sp3_test.py`: map drag, story bar reorder with the note rewritten, branch, link, Make block, set aside, panel inside the screen, cross out, Done saving v1, a step in progress saving v2, viewing v1, restoring, time line drag, the strip) become the acceptance tests of its rebuilt views | CI and the assistant's workspace |
+| Screens | Playwright on the screens with the in-memory `Platform`: Chromium and WebKit, at 390 px with touch and at laptop width, with screenshots; the `tooling/headless/pretend/` idea grown into the real test harness. Story Planner 2's 14 headless checks (`sp3_test.py`: map drag, story bar reorder with the note rewritten, branch, link, Make block, set aside, panel inside the screen, cross out, Done saving v1, a step in progress saving v2, viewing v1, restoring, time line drag, the strip) become the acceptance tests of its rebuilt views. Swipes on the screen strip at 390 px with touch: a swipe moves one screen, a drag on the Map or board or a text selection never does, a swipe from an edge is left to Android | CI and the assistant's workspace |
 | The real app | WebDriver tests through `tauri-driver` on Windows and Linux: open the fixture vault, type, close, reopen, nothing changed except the edit | CI (Windows and Linux runners) |
 | Android | builds in CI; a smoke test in an Android emulator (opens, types, saves); real keyboard, storage and battery behaviour only on his phone | CI, then him |
 | His devices | he installs the release, uses it, reports with screenshots | him |
@@ -361,11 +369,12 @@ Not done or not tested:
 - The Rust story parser is a port, checked against the plugin's format by its own tests, not yet against shared fixture files read by both sides (rule 7): that comes when `core/story` is carried over (Phase 7).
 
 **Phase 3. Writing tools.**
-Rust `spell` (dictionaries, suggestions, personal dictionary). Carried over: grammar, Check my note with its rule builder, Correct my spelling, Correct my grammar. New: smart typography for Italian, English and German, focus and typewriter modes, word counts, goals and session counter, paste cleaning from Word and web pages, find and replace in the note and the vault.
-*Exit:* his spelling and grammar test cases pass; he writes a chapter in the app.
+First, **the screen strip** (section 7, Android, his request of 9 Nov): one `kit/` component that holds a row of screens. On the phone it handles swipes, snapping, the row of names and the back button, and it gives way to the screen's own drags. On the laptop it shows the same screens side by side. Files · Note · Panels is moved onto it, and every later screen plugs into it. It comes first because each new screen built without it would have to be moved later.
+Then Rust `spell` (dictionaries, suggestions, personal dictionary). Carried over: grammar, Check my note with its rule builder, Correct my spelling, Correct my grammar. New: smart typography for Italian, English and German, focus and typewriter modes, word counts, goals and session counter, paste cleaning from Word and web pages, find and replace in the note and the vault.
+*Exit:* swiping Files ⇄ Note ⇄ Panels works on his phone, typing and selecting in the note are never taken for a swipe, and Android's back gesture still works; his spelling and grammar test cases pass; he writes a chapter in the app.
 
 **Phase 4. The file list and the interface he arranges.**
-File Organizer's logic carried over in full: own order by drag (mouse and touch), per-folder sorting, recency as what really changed, tags with looks, stars, multi-select and Delete, Untitled naming, views, Recent, Trash and Archive views, toolbars with the live preview editor, undo and redo; the sidebar tabs in his order, large tabs, the same title under every tab; the note header with Shown and Hidden, capped at 4 on the phone and 8 on the laptop.
+File Organizer's logic carried over in full: own order by drag (mouse and touch), per-folder sorting, recency as what really changed, tags with looks, stars, multi-select and Delete, Untitled naming, views, Recent, Trash and Archive views, toolbars with the live preview editor, undo and redo; the sidebar tabs in his order, large tabs, the same title under every tab; the note header with Shown and Hidden, capped at 4 on the phone and 8 on the laptop; the order of the screen strip's rows in Settings, with a live preview at phone width.
 *Exit:* his current `_organizer/` data loads and the list looks the same as in Obsidian.
 
 **Phase 5. Links and search.**
@@ -379,9 +388,10 @@ Carried over: versions (panel, pill, diff in the text, automatic versions after 
 2. *Story Planner 2, logic and Plan:* `core/story` carried over with its 29 tests; the shared header (Novel / Short story / Poem, Plan ⇄ Map ⇄ Edit, Versions); Plan's Curve, guide, protagonist, places and Plotlines.
 3. *Map:* the free canvas with blocks, the order line, branches, links, pen, crossed-out traces, the story bar.
 4. *Edit:* the manuscript in the real editor with block heads and Make block, the board (story bar on top or at the side, the table, passes), the revision steps with their tools and the three time lines.
-5. *Story versions:* the drawer and the strip, viewing a version read-only, restoring with "Before restoring vN".
-6. *Poems and collections:* the poem tools he chooses, a collection planner on the Board.
-*Exit:* the 14 acceptance checks pass at laptop and phone size in Chromium and WebKit; on his devices, a short story taken from Plan through a revision step, with a version saved, synced and opened on the other device.
+5. *The story's row on the screen strip:* Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels on the phone (or the order he chooses, question 20), one swipe per screen; on the phone it replaces the spec's turns between the manuscript and the board/revision. Swipes on the Map, the board, the Curve and the time lines move blocks, not screens.
+6. *Story versions:* the drawer and the strip, viewing a version read-only, restoring with "Before restoring vN".
+7. *Poems and collections:* the poem tools he chooses, a collection planner on the Board.
+*Exit:* the 14 acceptance checks pass at laptop and phone size in Chromium and WebKit, plus swiping through the story's whole row at phone size; on his devices, a short story taken from Plan through a revision step, with a version saved, synced and opened on the other device.
 (Moved earlier if he answers that these come in the first version. It needs the editor (Phase 1) and sync (Phase 2), not the file list, so it can follow Phase 3.)
 
 **Phase 8. Phone polish.**
@@ -406,6 +416,7 @@ Corkboard and outliner, Tidy Archive, Tag Sorter, optional MEGA, definitions and
 | Two story versions with the same number | A sync conflict, or one version hiding another | Unique file names in the app; numbers worked out for display |
 | Story versions of a long novel grow large | Slow sync from the phone, a heavy repository | Store only changed chapters once he has moved from Obsidian (his choice) |
 | Map and board in WebKitGTK | Slow drags on Linux | Speed targets for 150 blocks, measured in WebKit |
+| A swipe between screens taken for a drag, or the other way | A block moved by mistake, or a screen that will not change | The screen's own drags always win; the row of names is always there to swipe or tap; Android's edges are left alone; tested at 390 px with touch |
 | Tauri 3 is coming (alpha since autumn 2026) | A major update changes APIs | Pin 2.x; keep Tauri code thin behind `Platform`; move when 3 is stable and only in its own session |
 | Builds outside his reach | He is not a programmer | CI builds everything; he only installs releases |
 | Losing the Android signing key | No more updates over the installed app | Key in GitHub secrets plus his own copy, stated in HANDOVER |
@@ -457,6 +468,7 @@ The original list, for reference:
 17. **Sections inside a chapter:** should a block of a novel be able to hold sections too (a chapter note cut into scenes with marks)?
 18. **Versions of long novels:** once he has moved from Obsidian, store only the chapters that changed (recommended)?
 19. **One Versions place:** in the app, show a note's versions and the versions of the story it belongs to in one place, or keep them apart as in the plugins?
+20. **The story's row on the phone** (his request, 9 Nov: "swipe once to go from planner to board, once more to go to the story framework, once more to go to version, sync"). Proposed: Files · Plan (Curve, guide) · Map · Manuscript · Board · Revision · Versions · Panels (Sync and the rest). Right, or another order? He can change it in Settings anyway.
 
 ## Sources
 
