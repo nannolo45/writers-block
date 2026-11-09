@@ -226,6 +226,8 @@ test("find in the note, word goal, paste from Word", async ({ page }) => {
     dt.setData("text/plain", "Il faro e la barca\r\nSeconda riga");
     el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
   });
+  // The settings (with the open note) are saved a moment after a change.
+  await expect.poll(() => notePath(page)).toMatch(/\.md$/);
   const path = await notePath(page);
   await expect.poll(() => vaultText(page, path), { timeout: 5000 }).toContain("**Il faro** e *la barca*\n\nSeconda riga");
   expect(await vaultText(page, path)).toMatch(/^---\ngoal: 10\n---\n/);
