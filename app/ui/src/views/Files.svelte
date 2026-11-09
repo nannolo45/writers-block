@@ -759,7 +759,7 @@
   {/if}
 
   <div class="head">
-    <div class="row title">
+    <div class="row vhead">
       <span class="vault" title={ws.root}>{viewId === "main" ? ws.name : (def?.name ?? "")}</span>
       {#if ws.checking}<span class="muted small" title="Looking for changes in the vault">checking…</span>{/if}
     </div>
@@ -977,7 +977,7 @@
     flex-direction: column;
     gap: 4px;
   }
-  .title {
+  .vhead {
     flex-wrap: nowrap;
     gap: 6px;
     padding-left: 4px;

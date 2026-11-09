@@ -135,9 +135,10 @@ try {
   check("closed right after typing: the last words are saved", readFileSync(NOTE, "utf8").includes("Ultima frase. Chiusa."));
   await wd("DELETE", `/session/${s}`).catch(() => {});
 
-  // 5. Nothing else changed: every other file is as it was, and no file was added.
+  // 5. Nothing else changed: every other file is as it was, and no file was added. (This device's Recent log,
+  // `_organizer/recent/<device>.md`, records that the note was opened and edited, as File Organizer does.)
   const after = snapshot(vault);
-  const changed = Object.keys({ ...before, ...after }).filter((p) => before[p] !== after[p]);
+  const changed = Object.keys({ ...before, ...after }).filter((p) => before[p] !== after[p] && !/^_organizer\/recent\/[^/]+\.md$/.test(p));
   check("only the edited note changed in the vault", changed.length === 1 && changed[0] === relative(vault, NOTE), changed.join(", "));
   const edited = after[relative(vault, NOTE)] ?? "";
   check("the edited note is the old text plus the edits", [original + "Il vento cambia. Ultima frase. Chiusa.", original + "\nIl vento cambia. Ultima frase. Chiusa."].includes(edited), JSON.stringify(edited.slice(-60)));
