@@ -153,7 +153,8 @@ Type here in Italian and in English, try voice dictation, then select two paragr
     min-height: 50vh;
     margin-bottom: 8px;
   }
-  .editor :global(.cm-editor) {
+  /* CodeMirror sets its own monospace font on .cm-scroller, so the serif goes there. */
+  .editor :global(.cm-scroller) {
     font: 17px/1.6 var(--serif);
   }
   .editor :global(.cm-content) {
