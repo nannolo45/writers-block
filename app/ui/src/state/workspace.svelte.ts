@@ -1,5 +1,6 @@
 // The open vault: its file list, the open notes (tabs) and their sessions, and the short messages shown at the
 // bottom. The screens read this; the editor component keeps each tab's CodeMirror state.
+import { writing } from "./writing.svelte";
 import { NoteSession, nameOf, parentOf, isHidden, type Change, type Entry, type Platform, type SaveState } from "@wb/core";
 import { host } from "../host";
 import { settings, saveSettings } from "./settings.svelte";
@@ -27,6 +28,14 @@ export interface EditorHooks {
   focusTitle(): void;
   /** Jump to the next place where sync kept both texts. */
   nextChoice(): void;
+  /** Select a stretch of the open note and show it. */
+  select(from: number, to: number): void;
+  /** Make changes in the open note, as one undo step. */
+  apply(changes: { from: number; to: number; insert: string }[], label: string): void;
+  /** The open note's text in the editor. */
+  text(): string | null;
+  /** Find and replace in the open note. */
+  find(): void;
 }
 
 let toastId = 0;
@@ -44,10 +53,10 @@ class Workspace {
   active: string | null = $state(null);
   toasts: Toast[] = $state([]);
   /** The open note as a reader counts it (core/readers): words, characters, and words selected. */
-  stats = $state({ words: 0, characters: 0, selected: 0, choices: 0 });
+  stats = $state({ words: 0, characters: 0, selected: 0, choices: 0, goal: null as number | null });
   /** A note whose title should be selected as soon as it shows (a new note: typing names it). */
   wantTitle: string | null = $state(null);
-  hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {}, nextChoice() {} };
+  hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {}, nextChoice() {}, select() {}, apply() {}, text: () => null, find() {} };
   /** Something in the vault was changed by the author (saved, made, renamed, trashed): the sync is told. */
   changed: () => void = () => {};
   private sessions = new Map<string, NoteSession>();
@@ -88,6 +97,7 @@ class Workspace {
       );
     }
     this.stopWatch = platform.watch((c) => this.onChange(c));
+    void writing.opened(platform).then(() => this.adoptSpelling());
     if (settings.vault !== opened.root) {
       // Another vault: its notes, not the last one's.
       settings.vault = opened.root;
@@ -135,7 +145,31 @@ class Workspace {
     await this.refresh();
   }
 
+  /** The first time: the languages and checks chosen in Obsidian's Spelling and Dictionary, if it is there. */
+  private async adoptSpelling() {
+    if (settings.spellAdopted || !this.platform) return;
+    settings.spellAdopted = true;
+    try {
+      const raw = await this.platform.read(".obsidian/plugins/spell-dict/data.json");
+      if (raw) {
+        const d = JSON.parse(raw) as { enabled?: boolean; languages?: string[]; minLength?: number; skipCaps?: boolean; skipMixed?: boolean; checks?: string[] };
+        const langs = (d.languages ?? []).map((l) => l.split("-")[0]).filter((l) => ["en", "it", "de"].includes(l));
+        if (langs.length) settings.languages = [...new Set(langs)];
+        if (typeof d.enabled === "boolean") settings.spelling = d.enabled;
+        if (typeof d.minLength === "number") settings.minLength = d.minLength;
+        if (typeof d.skipCaps === "boolean") settings.skipCaps = d.skipCaps;
+        if (typeof d.skipMixed === "boolean") settings.skipMixed = d.skipMixed;
+        if (Array.isArray(d.checks)) settings.checks = d.checks.filter((k) => ["spelling", "repeat", "forms", "tense", "spacing"].includes(k)) as typeof settings.checks;
+        writing.languagesChanged();
+      }
+    } catch {
+      // No plugin settings, or unreadable: the defaults stay.
+    }
+    saveSettings();
+  }
+
   private onChange(c: Change) {
+    writing.changed(c);
     for (const s of [...this.sessions.values()]) void s.onChange(c);
     // The list follows at once where it can, and is checked against the vault a moment later.
     const list = this.entries;
@@ -364,6 +398,17 @@ class Workspace {
     if (s) await s.onChange({ type: "modified", path });
     this.changed();
     this.say(`An older text of “${titleOf(path)}” was put back. The text before it is in History.`);
+  }
+
+  /** Every open note saved now. */
+  saveAll() {
+    return this.flushAll();
+  }
+
+  /** A note written outside the editor (Find › Replace all): an open note reads it again. */
+  async reloadIfOpen(path: string) {
+    const s = this.sessions.get(path);
+    if (s) await s.onChange({ type: "modified", path });
   }
 
   visibleEntries(): Entry[] {

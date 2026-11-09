@@ -7,6 +7,8 @@
   import FolderPicker from "../kit/FolderPicker.svelte";
   import { sync } from "../state/sync.svelte";
   import type { RepoInfo, SyncSettings } from "../host";
+  import { writing } from "../state/writing.svelte";
+  import { LANGUAGES } from "@wb/core";
 
   let { info }: { info: AppInfo | null } = $props();
   let choosing = $state(false);
@@ -91,6 +93,19 @@
     await sync.save(clean(draft));
   }
 
+  function toggleLang(code: string) {
+    const on = settings.languages.includes(code);
+    if (on && settings.languages.length === 1) return; // at least one
+    settings.languages = on ? settings.languages.filter((l) => l !== code) : [...settings.languages, code];
+    saveSettings();
+    writing.languagesChanged();
+  }
+  function setSpelling(on: boolean) {
+    set("spelling", on);
+    writing.languagesChanged();
+  }
+  const dims: ["off" | "paragraph" | "sentence", string][] = [["off", "Nothing"], ["paragraph", "The paragraph"], ["sentence", "The sentence"]];
+
   const keeps: [number, string][] = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"]];
 </script>
 
@@ -135,6 +150,46 @@
           <button class="pill" aria-pressed={draft.paused} onclick={() => setPaused(true)}>Off</button>
         </div>
       {/if}
+    </div>
+  </details>
+
+  <details class="section" open>
+    <summary>Writing</summary>
+    <div class="body">
+      <p class="muted">Check spelling as you write: words not in the dictionary get a wavy line. Right-click one (on the phone, tap it) for suggestions or to add it to your dictionary, which is a note in the vault (_dictionary/personal.md) shared with Obsidian.</p>
+      <div class="row">
+        <button class="pill" aria-pressed={settings.spelling} onclick={() => setSpelling(true)}>On</button>
+        <button class="pill" aria-pressed={!settings.spelling} onclick={() => setSpelling(false)}>Off</button>
+      </div>
+      <p class="muted">The languages checked. A word right in any of them is right. A note can choose its own with a property: language: it</p>
+      <div class="row">
+        {#each LANGUAGES as l}
+          <button class="pill" aria-pressed={settings.languages.includes(l.code)} onclick={() => toggleLang(l.code)}>{l.name}</button>
+        {/each}
+      </div>
+      <p class="muted">Typography while typing: the language's own quotes, apostrophes (l’albero), two hyphens make a dash —, three dots an ellipsis …, &lt;&lt; and &gt;&gt; make « ». Backspace straight after puts back what you typed.</p>
+      <div class="row">
+        <button class="pill" aria-pressed={settings.typography} onclick={() => set("typography", true)}>On</button>
+        <button class="pill" aria-pressed={!settings.typography} onclick={() => set("typography", false)}>Off</button>
+      </div>
+      <p class="muted">Quotes in Italian.</p>
+      <div class="row">
+        <button class="pill" aria-pressed={settings.quotesIt === "guillemets"} onclick={() => set("quotesIt", "guillemets")}>« »</button>
+        <button class="pill" aria-pressed={settings.quotesIt === "curly"} onclick={() => set("quotesIt", "curly")}>“ ”</button>
+      </div>
+      <p class="muted">In focus mode (Ctrl+Shift+Enter), what stays bright while everything else is dimmed.</p>
+      <div class="row">
+        {#each dims as [v, label]}
+          <button class="pill" aria-pressed={settings.focusDim === v} onclick={() => set("focusDim", v)}>{label}</button>
+        {/each}
+      </div>
+      <p class="muted">Typewriter mode: the line you write stays in the middle of the screen.</p>
+      <div class="row">
+        <button class="pill" aria-pressed={settings.typewriter} onclick={() => set("typewriter", true)}>On</button>
+        <button class="pill" aria-pressed={!settings.typewriter} onclick={() => set("typewriter", false)}>Off</button>
+      </div>
+      <p class="muted">Words to write each day, all notes together (0: no daily goal). A note's own goal is in its menu: Word goal.</p>
+      <input type="number" min="0" step="100" value={settings.dailyGoal} onchange={(e) => set("dailyGoal", Math.max(0, Number((e.currentTarget as HTMLInputElement).value) || 0))} aria-label="Daily word goal" />
     </div>
   </details>
 

@@ -26,6 +26,7 @@ struct AppState {
     config_dir: PathBuf,
     closing: Mutex<bool>,
     sync: sync::Shared,
+    spell: Arc<wb_spell::Speller>,
 }
 
 impl AppState {
@@ -409,6 +410,48 @@ fn history_keep_days(st: St<'_>, days: u32) {
     st.history.set_keep_days(days);
 }
 
+// ── spelling (wb-spell) and find in the vault ─────────────────────────────────────────────────────────────────
+
+/// Reads the languages' dictionaries in the background, so the first check does not wait.
+#[tauri::command]
+fn spell_warm(st: St<'_>, langs: Vec<String>) {
+    let sp = st.spell.clone();
+    std::thread::spawn(move || {
+        for l in langs {
+            sp.warm(&l);
+        }
+    });
+}
+
+#[tauri::command]
+async fn spell_check(
+    st: St<'_>,
+    words: Vec<String>,
+    langs: Vec<String>,
+) -> Result<Vec<bool>, String> {
+    let sp = st.spell.clone();
+    blocking(move || Ok(sp.check_all(&words, &langs))).await
+}
+
+#[tauri::command]
+async fn spell_suggest(
+    st: St<'_>,
+    word: String,
+    langs: Vec<String>,
+) -> Result<Vec<String>, String> {
+    let sp = st.spell.clone();
+    blocking(move || Ok(sp.suggest(&word, &langs, 7))).await
+}
+
+#[tauri::command]
+async fn vault_find(
+    st: St<'_>,
+    query: wb_vault::find::Query,
+) -> Result<wb_vault::find::Found, String> {
+    let v = st.vault()?;
+    blocking(move || Ok(v.find(&query))).await
+}
+
 // ── sync with GitHub (PLAN, section 8) ────────────────────────────────────────────────────────────────────────
 
 #[tauri::command]
@@ -540,6 +583,7 @@ pub fn run() {
                 config_dir: config,
                 closing: Mutex::new(false),
                 sync: Arc::new(Mutex::new(None)),
+                spell: Arc::new(wb_spell::Speller::new()),
             });
             Ok(())
         })
@@ -581,6 +625,10 @@ pub fn run() {
             history_keep_days,
             settings_read,
             settings_write,
+            spell_warm,
+            spell_check,
+            spell_suggest,
+            vault_find,
             sync_get,
             sync_set,
             sync_check,

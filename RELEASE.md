@@ -1,31 +1,25 @@
-Test build 0.3.1: your notes from 0.3.0.
+Test build 0.4.0: **the writing tools** (Phase 3), and your notes from 0.3.0.
 
-- **Opening a note** puts it in the current tab. Ctrl+click (or a middle click) opens it in a new tab; also "Open in a new tab" in the file list's menu. New notes get a tab of their own.
-- **Many tabs** shrink, then scroll (mouse wheel over them); the open one is always in sight, and ⌄ lists them all. The × now sits at the right end of each tab.
-- **Keyboard:** in the file list ↑ ↓ move, → opens a folder, ← closes it or steps out, Enter opens (Ctrl+Enter in a new tab), F2 renames. On the panel's tabs ← → switch History and Sync.
-- **Focus mode** (Ctrl+Shift+Enter, or ⋯ › Focus mode): only the text; everything but the paragraph you are writing is dimmed. Esc, the same keys, or Back on the phone leave it. ⋯ › Typewriter mode keeps the line you write in the middle of the screen.
-- **Where sync kept both texts**, each device has its own colour and name, with **Keep** on each side; "2 to choose" in the status line (laptop) or the note's bar (phone) jumps to the next one. The file still holds the plain `⟦Laptop: … ‖ Phone: …⟧`, so Obsidian shows it as before.
+- **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
-From 0.3.0:
+**Spelling** (Settings › Writing): English, Italian and German come with the app, also on the phone, no download. Words not in the dictionary get a wavy line. On the laptop, right-click one for suggestions, "Add to my dictionary" or "Ignore"; on the phone, tap it and the suggestions appear above the keyboard. Your dictionary is the same note Obsidian's Spelling and Dictionary keeps (`_dictionary/personal.md`), and the first time the app takes that plugin's languages and choices. A note can pick its own languages with a property: `language: it`.
 
-**On the phone:** Files · Note · Panels sit in a row; swipe left or right to move one screen, or tap the names along the top. Panels holds History and Sync. Back goes back along the screens you visited. Not a swipe: scrolling up and down, a long press, selected text, the title, and a swipe that starts at the very edge (that is Android's back gesture).
+**Check my note** (⋯ › Check my note, or the Check tab in Panels): spelling, repeated words, wrong word forms, tense and spacing, as in the plugin. Tap a finding to see it in the text; "Correct my spelling" makes only the corrections with one clear answer; "Correct my grammar" the rest. One undo takes a correction back.
 
-**On the laptop:** History and Sync open in a panel beside the note instead of over it; Ctrl+Alt+← / → moves between the file list, the note and the panel.
+**Typography while typing:** quotes become « » in Italian (or “ ” if you prefer, in Settings), “ ” in English, „ “ in German; ' becomes ’; -- a dash —; ... an ellipsis …; << and >> make « ». Backspace straight after puts back what you typed. Nothing changes inside code.
 
-Sync, if you have not tried it yet:
+**Find:** Ctrl+F finds and replaces in the note; Ctrl+Shift+F (or the Find tab in Panels) in all notes, with Match case, Whole word and Replace all (each note's old text kept in its History).
 
-- **Phone:** the `.apk` (installs over 0.1.0 and 0.2.x). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+**Word goals:** ⋯ › Word goal sets a goal for the note (kept in its properties as `goal`, so Obsidian sees it); the status line shows how far you are. Settings › Writing has a daily goal for all notes together.
 
-**Only one sync per device.** Where the app syncs, turn Simple GitHub Sync off in Obsidian on that device.
+**Paste** from Word or a web page keeps paragraphs, headings, lists, bold, italic and links, and drops the rest. Ctrl+Shift+V pastes plain text.
 
-Try it first with a **new private test repository** and a copy of the vault, on two devices, before your real one:
+From 0.3.1 (your notes on 0.3.0):
 
-1. Settings › Sync: the repository, a token with “Contents: read and write” on it, this device's name (“Laptop”, “Phone”). Check, then Save. On your real vault later, “Use the settings from Obsidian” takes everything from Simple GitHub Sync, including what it last synced.
-2. The ⟳ button opens the sync panel: Sync now, and what each run did.
-3. Change the same note on both devices in **different** paragraphs, then sync both: both edits are in it.
-4. Change the **same words** on both: both are kept, marked `⟦Laptop: … ‖ Phone: …⟧`, and the other text is a version “Edit on …”. A message says so.
-5. On a story with Story Planner marks: move a block on one device, write inside another on the other: both stay.
-6. Delete a note on one device: it goes to `_trash`, here and on GitHub.
-7. Repair › “Make this device match GitHub”: a list first; Cancel changes nothing.
+- **Opening a note** puts it in the current tab; Ctrl+click or a middle click opens a new tab ("Open in a new tab" in the file list's menu too).
+- **Many tabs** shrink, then scroll with the wheel; the open one stays in sight; ⌄ lists them all. The × sits at the right end of each tab.
+- **Keyboard:** file list ↑ ↓ → ← Enter F2; panel tabs ← →; Ctrl+Alt+← / → between file list, note and panel.
+- **Focus mode:** Ctrl+Shift+Enter (or ⋯ › Focus mode): only the text, the paragraph you write bright. Esc leaves. Typewriter mode in ⋯.
+- **Where sync kept both texts:** each device in its own colour, with Keep on each side; "2 to choose" jumps to the next.
 
 A screenshot with a red circle on anything odd is perfect.

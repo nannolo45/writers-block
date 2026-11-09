@@ -15,6 +15,10 @@
   import Settings from "./views/Settings.svelte";
   import History from "./views/History.svelte";
   import SyncPanel from "./views/SyncPanel.svelte";
+  import Check from "./views/Check.svelte";
+  import Find from "./views/Find.svelte";
+  import { writing } from "./state/writing.svelte";
+  import { withGoal } from "@wb/core";
   import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
   import { ui } from "./state/ui.svelte";
   import { sync } from "./state/sync.svelte";
@@ -22,7 +26,8 @@
   const phone = document.body.classList.contains("is-mobile");
   // Laptop: what the middle shows (the note or Settings), and the panel beside it.
   let screen: "note" | "settings" = $state("note");
-  type PanelTab = "history" | "sync";
+  type PanelTab = "history" | "sync" | "check" | "find";
+  const PANEL_TABS: [PanelTab, string][] = [["history", "History"], ["sync", "Sync"], ["check", "Check"], ["find", "Find"]];
   let panelTab: PanelTab = $state("sync");
   let panelOpen = $state(false);
   // Phone: the screens visited, newest last; one browser history entry per screen above the first, so Android's
@@ -185,7 +190,8 @@
   function ptabKey(e: KeyboardEvent) {
     if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
-    panelTab = panelTab === "history" ? "sync" : "history";
+    const i = PANEL_TABS.findIndex(([t]) => t === panelTab);
+    panelTab = PANEL_TABS[(i + (e.key === "ArrowLeft" ? -1 : 1) + PANEL_TABS.length) % PANEL_TABS.length][0];
     requestAnimationFrame(() => document.querySelector<HTMLElement>(".ptabs .pill.on")?.focus());
   }
 
@@ -202,6 +208,21 @@
     else ui.focus = false;
   }
   const FOCUS_ROW: StripScreen[] = [{ id: "note", name: "Note" }];
+
+  // ── word goal: the note's property "goal" ───────────────────────────────────────────────────────────────────
+  let goalDraft: string | null = $state(null);
+  function setGoal(n: number | null) {
+    goalDraft = null;
+    const old = ws.hooks.text();
+    if (old === null) return;
+    const next = withGoal(old, n && n > 0 ? Math.round(n) : null);
+    // Only the part that differs, so the cursor stays where it is.
+    let a = 0;
+    while (a < old.length && a < next.length && old[a] === next[a]) a++;
+    let b = 0;
+    while (b < old.length - a && b < next.length - a && old[old.length - 1 - b] === next[next.length - 1 - b]) b++;
+    ws.hooks.apply([{ from: a, to: old.length - b, insert: next.slice(a, next.length - b) }], "input.goal");
+  }
 
   function toggleTypewriter() {
     settings.typewriter = !settings.typewriter;
@@ -237,6 +258,12 @@
     const items: MenuItem[] = [
       { label: settings.mode === "live" ? "Show Markdown (Source)" : "Live preview", run: toggleMode },
     ];
+    if (path) {
+      items.push({ label: "Find in this note", run: () => ws.hooks.find() });
+      items.push({ label: "Check my note", run: () => openPanel("check") });
+      items.push({ label: ws.stats.goal ? `Word goal: ${ws.stats.goal.toLocaleString()}…` : "Word goal…", run: () => (goalDraft = String(ws.stats.goal ?? "")) });
+    }
+    items.push({ label: "Find in all notes", run: () => openPanel("find") });
     items.push({ label: ui.focus ? "Leave focus mode" : "Focus mode", run: toggleFocus });
     items.push({ label: (settings.typewriter ? "✓ " : "") + "Typewriter mode", run: toggleTypewriter });
     if (ws.stats.choices) items.push({ label: `Next place to choose (${ws.stats.choices})`, run: () => ws.hooks.nextChoice() });
@@ -281,6 +308,12 @@
       return;
     }
     const k = e.key.toLowerCase();
+    if (k === "f" && e.shiftKey) {
+      e.preventDefault();
+      openPanel("find");
+      requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".find input")?.focus());
+      return;
+    }
     if (k === "n" && !e.shiftKey) {
       e.preventDefault();
       void ws.newNote();
@@ -384,7 +417,11 @@
       {#if sync.info}<button class="ghost small" class:bad={!!sync.error} onclick={() => openPanel("sync")}>{sync.label}</button>{/if}
       {#if ws.stats.choices && ws.active}<button class="ghost small choose" onclick={() => ws.hooks.nextChoice()} title="Both devices changed the same words here">{ws.stats.choices} to choose</button>{/if}
       {#if ws.active}
-        <span>{ws.stats.selected ? `${ws.stats.selected.toLocaleString()} of ` : ""}{ws.stats.words.toLocaleString()} words · {ws.stats.characters.toLocaleString()} characters</span>
+        {#if settings.dailyGoal}<span class="today" title="Words written today, all notes">{writing.today.toLocaleString()} of {settings.dailyGoal.toLocaleString()} today</span>{/if}
+        {#if ws.stats.goal}
+          <span class="goal" title="This note's word goal (its property “goal”)"><span class="gauge"><span style="width: {Math.min(100, (ws.stats.words / ws.stats.goal) * 100)}%"></span></span>{Math.round((ws.stats.words / ws.stats.goal) * 100)}%</span>
+        {/if}
+        <span>{ws.stats.selected ? `${ws.stats.selected.toLocaleString()} of ` : ""}{ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words · {ws.stats.characters.toLocaleString()} characters</span>
         <button class="ghost small" onclick={toggleMode} title="Ctrl+E">{settings.mode === "live" ? "Live preview" : "Source"}</button>
       {/if}
     </footer>
@@ -395,10 +432,15 @@
 {#snippet panelBody()}
   <!-- svelte-ignore a11y_interactive_supports_focus -->
   <div class="ptabs" role="tablist" aria-label="Panels" onkeydown={ptabKey}>
-    <button class="pill" class:on={panelTab === "history"} role="tab" aria-selected={panelTab === "history"} tabindex={panelTab === "history" ? 0 : -1} onclick={() => (panelTab = "history")}>History</button>
-    <button class="pill" class:on={panelTab === "sync"} role="tab" aria-selected={panelTab === "sync"} tabindex={panelTab === "sync" ? 0 : -1} onclick={() => (panelTab = "sync")}>Sync</button>
+    {#each PANEL_TABS as [t, label] (t)}
+      <button class="pill" class:on={panelTab === t} role="tab" aria-selected={panelTab === t} tabindex={panelTab === t ? 0 : -1} onclick={() => (panelTab = t)}>{label}</button>
+    {/each}
   </div>
-  {#if panelTab === "history"}
+  {#if panelTab === "check"}
+    <Check />
+  {:else if panelTab === "find"}
+    <Find onopen={() => phone && show("note")} />
+  {:else if panelTab === "history"}
     {#if ws.active}
       {#key ws.active}<History path={ws.active} onclose={closePanel} />{/key}
     {:else}
@@ -438,6 +480,23 @@
 
 {#if menu}
   <Menu items={menu.items} x={menu.x} y={menu.y} onclose={() => (menu = null)} />
+{/if}
+
+{#if goalDraft !== null}
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="dialog-veil" onclick={() => (goalDraft = null)}>
+    <div class="dialog" role="dialog" aria-label="Word goal" tabindex="-1" onclick={(e) => e.stopPropagation()}>
+      <strong>Word goal for this note</strong>
+      <p class="muted">Kept in the note's properties as “goal”, so Obsidian and your other devices see it too.</p>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input type="number" min="1" step="100" bind:value={goalDraft} autofocus onkeydown={(e) => e.key === "Enter" && setGoal(Number(goalDraft))} aria-label="Words" />
+      <div class="row gap">
+        <button class="primary" onclick={() => setGoal(Number(goalDraft))}>Save</button>
+        {#if ws.stats.goal}<button onclick={() => setGoal(null)}>Remove</button>{/if}
+        <button class="ghost" onclick={() => (goalDraft = null)}>Cancel</button>
+      </div>
+    </div>
+  </div>
 {/if}
 
 {#if tabsSheet}
@@ -656,6 +715,45 @@
   .leave-focus:hover,
   .leave-focus:focus-visible {
     opacity: 1;
+  }
+  .goal {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .gauge {
+    width: 54px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .gauge span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  .dialog-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(0 0 0 / 0.25);
+  }
+  .dialog {
+    width: min(360px, 92vw);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .gap {
+    gap: 8px;
   }
   .choose {
     color: var(--accent);

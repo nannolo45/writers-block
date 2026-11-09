@@ -2,6 +2,7 @@
 // so the laptop and the phone can each have their own text size and theme.
 import { host } from "../host";
 import { isPhone } from "../device";
+import type { Kind, QuoteStyle, Today } from "@wb/core";
 
 export type Theme = "system" | "light" | "dark" | "sepia";
 export type LineWidth = "narrow" | "medium" | "wide" | "full";
@@ -29,6 +30,25 @@ export interface Settings {
   focusDim: "off" | "paragraph" | "sentence";
   /** Keep the line being written in the middle of the screen. */
   typewriter: boolean;
+  /** The app's own spelling check (Rust, wb-spell), and the languages it checks. */
+  spelling: boolean;
+  languages: string[];
+  /** Words shorter than this are not checked; words in capitals or mixed case (iPhone) are left alone. */
+  minLength: number;
+  skipCaps: boolean;
+  skipMixed: boolean;
+  /** What "Check my note" looks for. */
+  checks: Kind[];
+  /** Quotes, dashes and ellipses while typing. */
+  typography: boolean;
+  /** Italian quotes: « » or “ ”. */
+  quotesIt: QuoteStyle;
+  /** Words to write each day (0: no goal). */
+  dailyGoal: number;
+  /** Words written today, per note (Today in core/writing/goals). */
+  today: Today;
+  /** Spelling settings taken over from Obsidian's Spelling and Dictionary, once. */
+  spellAdopted: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -45,6 +65,17 @@ export const DEFAULTS: Settings = {
   sidebar: true,
   focusDim: "paragraph",
   typewriter: false,
+  spelling: true,
+  languages: ["en", "it"],
+  minLength: 2,
+  skipCaps: true,
+  skipMixed: true,
+  checks: ["spelling", "repeat", "forms", "tense", "spacing"],
+  typography: true,
+  quotesIt: "guillemets",
+  dailyGoal: 0,
+  today: { day: "", start: {}, now: {} },
+  spellAdopted: false,
 };
 
 export const settings: Settings = $state({ ...DEFAULTS });

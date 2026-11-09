@@ -5,6 +5,7 @@
 //! - `names`: names Windows cannot store (ported from Simple GitHub Sync);
 //! - `folders`: the folder chooser; `scan`: the timed walk from spike 1.
 
+pub mod find;
 pub mod folders;
 pub mod names;
 pub mod scan;

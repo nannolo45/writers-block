@@ -6,12 +6,17 @@
   import { EditorSelection, type EditorState } from "@codemirror/state";
   import { EditorView } from "@codemirror/view";
   import { undo, redo } from "@codemirror/commands";
+  import { openSearchPanel } from "@codemirror/search";
   import { counts, countsOfReaderText, readerText } from "@wb/core";
   import { ws, titleOf, isNote } from "../state/workspace.svelte";
   import { settings } from "../state/settings.svelte";
   import { modeSlot, noteState, setToolOptions, tools, toolsSlot, type EditorHandlers, type ToolOptions } from "../editor/setup";
   import { choicesIn, nextChoice } from "../editor/tools";
+  import { missAt, recheck, type Miss } from "../editor/spell";
   import { ui } from "../state/ui.svelte";
+  import { writing } from "../state/writing.svelte";
+  import { goalOf } from "@wb/core";
+  import Menu, { type MenuItem } from "../kit/Menu.svelte";
   import { mode } from "../editor/live";
 
   let { phone = false }: { phone?: boolean } = $props();
@@ -37,11 +42,67 @@
     },
     onSelection() {
       recount(150);
+      lookAtCursor();
     },
     openLink(target, newTab) {
       openTarget(target, newTab);
     },
+    spell: {
+      speller: writing.speller,
+      langs: (text) => writing.langsFor(text),
+      rules: () => ({ minLength: settings.minLength, skipCaps: settings.skipCaps, skipMixed: settings.skipMixed }),
+      menu: (word, from, to, x, y) => void spellMenu(word, from, to, x, y),
+    },
+    typing: {
+      on: () => settings.typography,
+      langs: (text) => writing.langsFor(text).length ? writing.langsFor(text) : settings.languages,
+      quotes: (lang) => writing.quotesFor(lang),
+    },
+    ownSpelling: () => settings.spelling,
   };
+
+  // ── spelling: suggestions (right-click on the laptop; the bar above the keyboard on the phone) ─────────────
+  let menu: { items: MenuItem[]; x: number; y: number; title: string } | null = $state(null);
+  let phoneMiss: (Miss & { suggestions: string[] }) | null = $state(null);
+
+  function replaceWord(from: number, to: number, word: string, by: string) {
+    if (!view || view.state.sliceDoc(from, to) !== word) return;
+    view.dispatch({ changes: { from, to, insert: by }, selection: { anchor: from + by.length }, userEvent: "input.spell" });
+    view.focus();
+  }
+
+  async function spellMenu(word: string, from: number, to: number, x: number, y: number) {
+    const langs = writing.langsFor(view?.state.doc.toString() ?? "");
+    const sugg = await writing.suggest(word, langs);
+    const items: MenuItem[] = sugg.map((s) => ({ label: s, run: () => replaceWord(from, to, word, s) }));
+    if (!sugg.length) items.push({ label: "No suggestions", run: () => {} });
+    items.push({ label: `Add “${word}” to my dictionary`, run: () => void writing.addWord(word) });
+    items.push({ label: `Ignore “${word}” for now`, run: () => writing.ignore(word) });
+    menu = { items, x, y, title: "" };
+  }
+
+  let missTimer: ReturnType<typeof setTimeout> | null = null;
+  function lookAtCursor() {
+    if (!phone || !view) return;
+    if (missTimer) clearTimeout(missTimer);
+    missTimer = setTimeout(async () => {
+      if (!view) return;
+      const sel = view.state.selection.main;
+      const m = sel.empty ? missAt(view, sel.head) : null;
+      if (!m) {
+        phoneMiss = null;
+        return;
+      }
+      if (phoneMiss && phoneMiss.from === m.from && phoneMiss.word === m.word) return;
+      const sugg = await writing.suggest(m.word, writing.langsFor(view.state.doc.toString()));
+      phoneMiss = { ...m, suggestions: sugg.slice(0, 4) };
+    }, 250);
+  }
+
+  $effect(() => {
+    void writing.version;
+    untrack(() => view && recheck(view));
+  });
 
   function recount(ms: number) {
     if (countTimer) clearTimeout(countTimer);
@@ -51,7 +112,9 @@
       const s = view.state;
       const c = counts(s.doc.toString());
       const sel = s.selection.ranges.reduce((n, r) => (r.empty ? n : n + countsOfReaderText(readerText(s.sliceDoc(r.from, r.to))).words), 0);
-      ws.stats = { words: c.words, characters: c.characters, selected: sel, choices: choicesIn(s.doc.toString()).length };
+      const text = s.doc.toString();
+      ws.stats = { words: c.words, characters: c.characters, selected: sel, choices: choicesIn(text).length, goal: goalOf(text) };
+      if (shown) writing.count(shown, c.words);
     }, ms);
   }
 
@@ -191,6 +254,20 @@
         }
         if (shown === from) shown = to;
       },
+      select(from, to) {
+        if (!view) return;
+        const n = view.state.doc.length;
+        view.dispatch({ selection: { anchor: Math.min(from, n), head: Math.min(to, n) }, effects: EditorView.scrollIntoView(Math.min(from, n), { y: "center" }) });
+        view.focus();
+      },
+      apply(changes, label) {
+        if (!view || !changes.length) return;
+        view.dispatch({ changes, userEvent: label });
+      },
+      text: () => view?.state.doc.toString() ?? null,
+      find() {
+        if (view) openSearchPanel(view);
+      },
       nextChoice() {
         if (view) nextChoice(view);
         view?.focus();
@@ -233,7 +310,7 @@
       />
       {#if phone}
         <div class="meta muted">
-          {ws.stats.words.toLocaleString()} words · <span class:bad={tab?.state === "failed"}>{saveText}</span>
+          {ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words{settings.dailyGoal ? ` · ${writing.today.toLocaleString()} of ${settings.dailyGoal.toLocaleString()} today` : ""} · <span class:bad={tab?.state === "failed"}>{saveText}</span>
         </div>
       {/if}
     {/if}
@@ -246,6 +323,18 @@
     {/if}
   </div>
   {#if phone && focused && shown}
+    {#if phoneMiss}
+      {@const m = phoneMiss}
+      <div class="bar spellbar row" style="bottom: {barBottom + 52}px" aria-label="Spelling of “{m.word}”">
+        {#each m.suggestions as s}
+          <button class="pill" onpointerdown={keepFocus} onclick={() => { replaceWord(m.from, m.to, m.word, s); phoneMiss = null; }}>{s}</button>
+        {:else}
+          <span class="muted small">No suggestions</span>
+        {/each}
+        <span class="grow"></span>
+        <button class="pill" onpointerdown={keepFocus} onclick={() => { void writing.addWord(m.word); phoneMiss = null; }} aria-label="Add “{m.word}” to my dictionary">+ Dictionary</button>
+      </div>
+    {/if}
     <div class="bar row" style="bottom: {barBottom}px">
       <button onpointerdown={keepFocus} onclick={() => wrap("**")} aria-label="Bold"><b>B</b></button>
       <button onpointerdown={keepFocus} onclick={() => wrap("*")} aria-label="Italic"><i>I</i></button>
@@ -256,6 +345,10 @@
     </div>
   {/if}
 </div>
+
+{#if menu}
+  <Menu items={menu.items} x={menu.x} y={menu.y} onclose={() => (menu = null)} />
+{/if}
 
 <style>
   .note {
@@ -318,5 +411,20 @@
   }
   .bar .done {
     margin-left: auto;
+  }
+  .spellbar {
+    border-top: 1px solid var(--line);
+    padding-bottom: 6px;
+    overflow-x: auto;
+    gap: 6px;
+  }
+  .spellbar .pill {
+    flex: none;
+  }
+  .small {
+    font-size: 12px;
+  }
+  .grow {
+    flex: 1;
   }
 </style>

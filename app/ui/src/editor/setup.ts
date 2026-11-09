@@ -7,6 +7,9 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { linkClicks, mode } from "./live";
 import { choiceMarks, dimming, typewriter, type Dim } from "./tools";
+import { spelling, type SpellHost } from "./spell";
+import { typing, type TypingHost } from "./typing";
+import { search, searchKeymap, openSearchPanel } from "@codemirror/search";
 import { hiddenRanges } from "@wb/core";
 
 const prose = HighlightStyle.define([
@@ -30,6 +33,36 @@ const look = EditorView.theme({
   ".cm-cursor": { borderLeftColor: "var(--accent)", borderLeftWidth: "2px" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "var(--select) !important" },
   ".cm-placeholder": { color: "var(--muted)", fontStyle: "italic" },
+  // Find and replace in the note (Ctrl/Cmd+F, Ctrl/Cmd+H): a bar along the top, in the app's look.
+  ".cm-panels": { backgroundColor: "var(--bg-2)", color: "var(--text)", fontFamily: "var(--ui-font, system-ui)", fontSize: "13px" },
+  ".cm-panels-top": { borderBottom: "1px solid var(--line)" },
+  ".cm-search": { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", padding: "8px 36px 8px 10px", position: "relative" },
+  ".cm-search br": { flexBasis: "100%", height: "0" },
+  ".cm-search input.cm-textfield": { height: "30px", fontSize: "14px", minWidth: "150px", flex: "1 1 160px", maxWidth: "320px" },
+  ".cm-search label": { display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "12px", color: "var(--muted)" },
+  ".cm-search .cm-button": { height: "30px", padding: "0 10px", borderRadius: "999px", border: "1px solid var(--line)", background: "var(--bg)", color: "var(--text)", backgroundImage: "none", textTransform: "none" },
+  ".cm-search button[name=close]": { position: "absolute", top: "6px", right: "8px", border: "0", background: "transparent", fontSize: "20px", color: "var(--muted)", cursor: "pointer" },
+  "body.is-mobile & .cm-search input.cm-textfield": { height: "38px", flexBasis: "100%", maxWidth: "none" },
+  "body.is-mobile & .cm-search .cm-button": { height: "38px" },
+  ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--accent) 22%, transparent)", borderRadius: "2px" },
+  ".cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--accent) 45%, transparent)" },
+});
+
+/** The search bar's words, as the app says them. */
+const words = EditorState.phrases.of({
+  Find: "Find",
+  Replace: "Replace with",
+  next: "Next",
+  previous: "Previous",
+  all: "All",
+  "match case": "Match case",
+  "by word": "Whole word",
+  regexp: "Pattern",
+  replace: "Replace",
+  "replace all": "Replace all",
+  close: "Close",
+  "current match": "this one",
+  "on line": "on line",
 });
 
 export const modeSlot = new Compartment();
@@ -52,6 +85,10 @@ export interface EditorHandlers {
   onText(text: string): void;
   onSelection(): void;
   openLink(target: string, newTab: boolean): void;
+  spell: SpellHost;
+  typing: TypingHost;
+  /** The app's own spelling is on: the webview's is switched off so words are not underlined twice. */
+  ownSpelling(): boolean;
 }
 
 /** Where a reader's text starts: past the properties and any hidden marks at the top, so they stay folded. */
@@ -79,11 +116,15 @@ function extensions(live: boolean, h: EditorHandlers): Extension {
     history(),
     // Phones keep their own selection handles: CodeMirror draws the selection only on the laptop.
     document.body.classList.contains("is-mobile") ? [] : drawSelection(),
-    keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+    words,
+    typing(h.typing),
+    search({ top: true }),
+    keymap.of([...markdownKeymap, ...searchKeymap, { key: "Mod-h", run: openSearchPanel }, ...defaultKeymap, ...historyKeymap, indentWithTab]),
     markdown({ base: markdownLanguage, addKeymap: false }),
     syntaxHighlighting(prose),
     EditorView.lineWrapping,
-    EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "on", autocapitalize: "sentences" }),
+    EditorView.contentAttributes.of({ spellcheck: h.ownSpelling() ? "false" : "true", autocorrect: "on", autocapitalize: "sentences" }),
+    spelling(h.spell),
     placeholder("Write here…"),
     look,
     modeSlot.of(mode(live)),

@@ -57,7 +57,7 @@ test("typing is saved a moment after it stops", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(" E poi un'altra.");
   expect(await disk(page, "Idee.md")).toBe("Un'idea al giorno.");
-  await expect.poll(() => disk(page, "Idee.md"), { timeout: 4000 }).toBe("Un'idea al giorno. E poi un'altra.");
+  await expect.poll(() => disk(page, "Idee.md"), { timeout: 4000 }).toBe("Un'idea al giorno. E poi un’altra."); // the typed ' becomes the apostrophe ’
   if (!isPhone(page)) await expect(page.locator(".status")).toContainText("Saved");
   expect(errors).toEqual([]);
 });

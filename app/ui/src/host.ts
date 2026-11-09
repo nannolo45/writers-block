@@ -50,6 +50,38 @@ export interface Kept {
   size: number;
 }
 
+// ── find in the vault (crates/vault/src/find.rs) ─────────────────────────────────────────────────────────────
+
+export interface FindQuery {
+  text: string;
+  match_case: boolean;
+  whole_word: boolean;
+}
+export interface Found {
+  files: { path: string; hits: { line: number; from: number; to: number }[]; lines: [number, string, number][] }[];
+  total: number;
+  more: boolean;
+}
+
+/** The same search as Rust's, for the browser and for checking a note's own hits. */
+export function hitsIn(line: string, q: FindQuery): [number, number][] {
+  if (!q.text) return [];
+  const fold = (x: string) => (q.match_case ? x : x.toLowerCase());
+  const hay = fold(line);
+  const needle = fold(q.text);
+  const word = /[\p{L}\p{N}_']/u;
+  const out: [number, number][] = [];
+  let i = hay.indexOf(needle);
+  while (i >= 0) {
+    const j = i + needle.length;
+    if (!q.whole_word || ((i === 0 || !word.test(line[i - 1])) && (j === line.length || !word.test(line[j])))) {
+      out.push([i, j]);
+      i = hay.indexOf(needle, j);
+    } else i = hay.indexOf(needle, i + 1);
+  }
+  return out;
+}
+
 // ── sync (src-tauri/src/sync.rs; crates/sync) ──────────────────────────────────────────────────────────────
 
 export type AskMode = "always" | "rules" | "never";
@@ -153,6 +185,12 @@ export interface Host {
   syncSet(settings: SyncSettings, token?: string): Promise<SyncInfo>;
   syncCheck(settings: SyncSettings, token?: string): Promise<RepoInfo>;
   syncFromObsidian(): Promise<SyncInfo>;
+  /** Spelling (crates/spell): read dictionaries ahead, check words, suggest. */
+  spellWarm(langs: string[]): Promise<void>;
+  spellCheck(words: string[], langs: string[]): Promise<boolean[]>;
+  spellSuggest(word: string, langs: string[]): Promise<string[]>;
+  /** Find in every note of the vault (crates/vault, find.rs). */
+  vaultFind(query: FindQuery): Promise<Found>;
   syncRun(input: SyncRun): Promise<SyncStats>;
   onSyncProgress(fn: (p: SyncProgress) => void): void;
 }
@@ -238,6 +276,10 @@ const tauriHost: Host = {
   syncSet: (settings, token) => invoke<SyncInfo>("sync_set", { settings, token: token ?? null }),
   syncCheck: (settings, token) => invoke<RepoInfo>("sync_check", { settings, token: token ?? null }),
   syncFromObsidian: () => invoke<SyncInfo>("sync_from_obsidian"),
+  spellWarm: (langs) => invoke<void>("spell_warm", { langs }),
+  spellCheck: (words, langs) => invoke<boolean[]>("spell_check", { words, langs }),
+  spellSuggest: (word, langs) => invoke<string[]>("spell_suggest", { word, langs }),
+  vaultFind: (query) => invoke<Found>("vault_find", { query }),
   syncRun: (input) => invoke<SyncStats>("sync_run", { input }),
   onSyncProgress(fn) {
     void listen<SyncProgress>("sync-progress", (e) => fn(e.payload));
@@ -357,8 +399,40 @@ function browserHost(): Host {
     onSyncProgress(fn) {
       progress = fn;
     },
+    // A pretend speller: a few known slips, for the screen tests.
+    async spellWarm() {},
+    async spellCheck(words) {
+      return words.map((w) => !(w.toLowerCase() in PRETEND_WRONG) && !/xq/i.test(w));
+    },
+    async spellSuggest(word) {
+      return PRETEND_WRONG[word.toLowerCase()] ?? [];
+    },
+    async vaultFind(q) {
+      const files: Found["files"] = [];
+      let total = 0;
+      for (const e of mem ? await mem.list() : []) {
+        if (e.kind !== "file" || !e.path.endsWith(".md") || e.path.split("/").some((s) => s.startsWith("_"))) continue;
+        const text = (await mem!.read(e.path)) ?? "";
+        const hits: Found["files"][number]["hits"] = [];
+        const lines: [number, string, number][] = [];
+        text.split("\n").forEach((line, n) => {
+          const h = hitsIn(line, q);
+          if (!h.length) return;
+          const a = Math.max(0, h[0][0] - 60);
+          lines.push([n, line.slice(a, h[0][0] + 100), a]);
+          for (const [from, to] of h) hits.push({ line: n, from, to });
+        });
+        if (hits.length) {
+          files.push({ path: e.path, hits, lines });
+          total += hits.length;
+        }
+      }
+      return { files, total, more: false };
+    },
   };
 }
+
+const PRETEND_WRONG: Record<string, string[]> = { teh: ["the", "tea", "ten"], recieve: ["receive"], "perchè": ["perché"], notet: ["notte", "note"] };
 
 let progress: ((p: SyncProgress) => void) | null = null;
 let pretendRuns = 0;

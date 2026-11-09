@@ -107,3 +107,126 @@ test("laptop: many tabs scroll, the open one stays in sight, ⌄ lists them all"
   await expect.poll(() => tabs.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before);
   await shot(page, "tabs");
 });
+
+// ── Phase 3: the writing tools ───────────────────────────────────────────────────────────────────────────────
+// The browser's pretend speller knows a few slips (host.ts: teh, recieve, perchè, notet); Rust's real one is tested
+// in crates/spell.
+
+const vaultText = (page: Page, path: string) => page.evaluate((p) => (window as unknown as { wbVault: { read(p: string): Promise<string | null> } }).wbVault.read(p), path);
+const notePath = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("wb.settings") ?? "{}").active as string);
+
+test("spelling: wrong words get a wavy line; a suggestion replaces; my dictionary keeps a word", async ({ page }) => {
+  const errors = await start(page);
+  await newNote(page, "I recieve the mail teh other day.\n\nAnd more.");
+  await expect(page.locator(".cm-misspelled")).toHaveText(["recieve", "teh"]);
+  if (isPhone(page)) {
+    await page.locator(".cm-misspelled", { hasText: "teh" }).click();
+    await expect(page.locator(".spellbar")).toBeVisible();
+    await shot(page, "spellbar");
+    await page.locator(".spellbar").getByRole("button", { name: "the", exact: true }).click();
+    await page.locator(".cm-misspelled", { hasText: "recieve" }).click();
+    await page.locator(".spellbar").getByRole("button", { name: "Add “recieve” to my dictionary" }).click();
+  } else {
+    await page.locator(".cm-misspelled", { hasText: "teh" }).click({ button: "right" });
+    await shot(page, "spellmenu");
+    await page.getByRole("menuitem", { name: "the", exact: true }).click();
+    await page.locator(".cm-misspelled", { hasText: "recieve" }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Add “recieve” to my dictionary" }).click();
+  }
+  await expect(page.locator(".cm-content")).toContainText("I recieve the mail the other day.");
+  await expect(page.locator(".cm-misspelled")).toHaveCount(0);
+  await expect.poll(() => vaultText(page, "_dictionary/personal.md")).toContain("\nrecieve\n");
+  expect(errors).toEqual([]);
+});
+
+test("typography: the language's quotes, apostrophes, dashes, ellipsis; Backspace puts back what was typed", async ({ page }) => {
+  await start(page);
+  await newNote(page, "");
+  await page.keyboard.type('Il guardiano disse che "la notte" era l\'ultima... e poi --');
+  await expect(page.locator(".cm-content")).toHaveText("Il guardiano disse che «la notte» era l’ultima… e poi —");
+  await page.keyboard.press("Backspace");
+  await expect(page.locator(".cm-content")).toHaveText("Il guardiano disse che «la notte» era l’ultima… e poi --");
+  await page.keyboard.insertText("\n\n");
+  await page.keyboard.type('She said "it\'s the light" and left.');
+  await expect(page.locator(".cm-line").last()).toHaveText("She said “it’s the light” and left.");
+  // Inside code nothing changes.
+  await page.keyboard.insertText("\n\n");
+  await page.keyboard.type('Code: `a = "b"` ok');
+  await page.keyboard.press("ArrowUp"); // leave the line so live preview hides the backticks
+  await expect(page.locator(".cm-line").last()).toContainText('a = "b"');
+});
+
+test("check my note: repeated words and wrong forms found; Correct my grammar fixes them in one undo step", async ({ page }) => {
+  await start(page);
+  await newNote(page, "I could of gone to the the market. She don't know.");
+  await menu(page, "Check my note");
+  await page.getByRole("button", { name: "Check my note" }).click();
+  await expect(page.locator(".check .group")).toHaveText([/Wrong word forms · 2/, /Repeated words · 1/]);
+  await shot(page, "check");
+  await page.getByRole("button", { name: "Correct my grammar (3)" }).click();
+  if (isPhone(page)) await page.getByRole("tab", { name: "Note" }).click();
+  await expect(page.locator(".cm-content")).toHaveText("I could have gone to the market. She doesn't know.");
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.locator(".cm-content")).toHaveText("I could of gone to the the market. She don't know.");
+});
+
+test("find in all notes: hits in every note; a hit opens its note; Replace all keeps the old text in History", async ({ page }) => {
+  const errors = await start(page);
+  if (isPhone(page)) {
+    await page.getByRole("tab", { name: "Panels" }).click();
+    await page.getByRole("tab", { name: "Find" }).click();
+  } else await page.keyboard.press("ControlOrMeta+Shift+f");
+  const input = page.getByRole("searchbox", { name: "Find in all notes" });
+  await input.fill("notte");
+  await expect(page.locator(".find .count")).toContainText(/^\d+ in \d+ note/);
+  const files = await page.locator(".find .file .name").count();
+  expect(files).toBeGreaterThan(0);
+  await shot(page, "find");
+  await page.getByRole("button", { name: "Match case" }).click();
+  await page.getByRole("button", { name: "Whole word" }).click();
+  await page.getByRole("button", { name: "Replace", exact: true }).click();
+  await page.getByRole("textbox", { name: "Replace with" }).fill("NOTTE");
+  const first = await page.locator(".find .file .name").first().getAttribute("title");
+  await page.getByRole("button", { name: /^Replace all/ }).click();
+  await expect(page.locator(".find .msg")).toContainText("Replaced");
+  expect(await vaultText(page, first!)).toContain("NOTTE");
+  expect(await vaultText(page, first!)).not.toMatch(/\bnotte\b/);
+  // A hit opens its note.
+  await input.fill("NOTTE");
+  await page.locator(".find .hit").first().click();
+  if (!isPhone(page)) await expect(page.locator(".tab.on")).toBeVisible();
+  await expect(page.locator(".cm-content")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("find in the note, word goal, paste from Word", async ({ page }) => {
+  await start(page);
+  await newNote(page, "La notte. La notte era lunga.");
+  // Find in this note.
+  if (isPhone(page)) await menu(page, "Find in this note");
+  else await page.keyboard.press("ControlOrMeta+f");
+  await expect(page.locator(".cm-search")).toBeVisible();
+  await page.keyboard.type("notte");
+  await expect(page.locator(".cm-searchMatch")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  // Word goal.
+  await menu(page, "Word goal…");
+  await page.getByRole("spinbutton", { name: "Words" }).fill("10");
+  await page.getByRole("button", { name: "Save" }).click();
+  if (isPhone(page)) await expect(page.locator(".meta")).toContainText("6 of 10 words");
+  else await expect(page.locator(".status .goal")).toContainText("60%");
+  // Paste from Word: bold and italic kept as Markdown, Word's markup and no-break spaces gone.
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("Enter");
+  await page.locator(".cm-content").evaluate((el) => {
+    const dt = new DataTransfer();
+    dt.setData("text/html", '<html><head><style>p.MsoNormal{}</style></head><body><p class=MsoNormal><b>Il faro</b> e <i>la barca</i><o:p></o:p></p><p class=MsoNormal>Seconda&nbsp;riga</p></body></html>');
+    dt.setData("text/plain", "Il faro e la barca\r\nSeconda riga");
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  const path = await notePath(page);
+  await expect.poll(() => vaultText(page, path), { timeout: 5000 }).toContain("**Il faro** e *la barca*\n\nSeconda riga");
+  expect(await vaultText(page, path)).toMatch(/^---\ngoal: 10\n---\n/);
+});
