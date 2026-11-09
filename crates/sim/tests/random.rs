@@ -5,6 +5,7 @@
 //! note, in a merged note (marked, if both devices changed the same words), in a version, or in the trash.
 
 use proptest::prelude::*;
+use serde_json::{json, Value};
 use std::cell::Cell;
 use wb_sim::{Clock, Device, FakeGitHub};
 use wb_sync::merge::story;
@@ -59,6 +60,13 @@ enum Op {
     CrashSending {
         dev: usize,
     },
+    /// In a novel's chapter cut into sections: reorder its sections (0), cross one out or restore it (1), or cut a
+    /// new section out of one with Make block (2). The novel's plan changes with it, as the app writes it.
+    Chapter {
+        dev: usize,
+        seed: u64,
+        what: u8,
+    },
 }
 
 fn op() -> impl Strategy<Value = Op> {
@@ -74,6 +82,20 @@ fn op() -> impl Strategy<Value = Op> {
         1 => d.prop_map(|dev| Op::CrashSending { dev }),
     ]
 }
+
+/// The same, with sections of a novel's chapters moved, crossed out and cut on every device.
+fn op_novel() -> impl Strategy<Value = Op> {
+    prop_oneof![
+        5 => op(),
+        2 => (0usize..3, any::<u64>(), 0u8..3).prop_map(|(dev, seed, what)| Op::Chapter { dev, seed, what }),
+    ]
+}
+
+const CHAPTERS: [&str; 2] = [
+    "Romanzi/Il faro/01 L'arrivo.md",
+    "Romanzi/Il faro/02 La tempesta.md",
+];
+const PLAN: &str = "_planner/Romanzi__Il faro.md";
 
 struct World {
     gh: FakeGitHub,
@@ -103,6 +125,38 @@ impl World {
             "Una riga prima.\n\n%% sp:a · La luce %%\nIl guardiano sale.\n\n%% sp:b · La radio %%\nLa radio gracchia.\n\n%% sp:c · Il cane %%\nIl cane abbaia.\n",
         );
         for d in &w.devs {
+            d.sync(&w.gh).unwrap();
+        }
+        w
+    }
+
+    /// Also a novel of two chapters, each cut into sections, and its plan (blocks with `parent`).
+    fn with_novel() -> World {
+        let w = World::new();
+        let d = &w.devs[1];
+        d.type_text(
+            CHAPTERS[0],
+            "%% sp:s1 · La barca %%\nIl guardiano arriva.\n\nSul molo non c'è nessuno.\n\n%% sp:s2 · La casa %%\nLa casa è fredda.\n",
+        );
+        d.type_text(
+            CHAPTERS[1],
+            "%% sp:s3 · Il vento %%\nIl vento gira.\n\nIl mare si alza.\n\n%% sp:s4 · La radio %%\nLa radio gracchia.\n\nIl cane si nasconde.\n",
+        );
+        let sec =
+            |id: &str, ch: &str| json!({"id": id, "title": id, "parent": ch, "crossed": false});
+        let plan = json!({
+            "folder": "Romanzi/Il faro",
+            "kind": "novel",
+            "blocks": [
+                {"id": "ch1", "title": "L'arrivo", "note": CHAPTERS[0], "crossed": false},
+                sec("s1", "ch1"), sec("s2", "ch1"),
+                {"id": "ch2", "title": "La tempesta", "note": CHAPTERS[1], "crossed": false},
+                sec("s3", "ch2"), sec("s4", "ch2"),
+            ],
+            "order": ["ch1", "ch2"],
+        });
+        d.type_text(PLAN, &plan_file(&plan));
+        for d in [&w.devs[1], &w.devs[0], &w.devs[2], &w.devs[1]] {
             d.sync(&w.gh).unwrap();
         }
         w
@@ -215,6 +269,85 @@ impl World {
                 }
                 d.type_text(STORY, &story::serialize(&m));
             }
+            Op::Chapter { dev, seed, what } => {
+                let d = &self.devs[dev];
+                let ch = CHAPTERS[(seed % 2) as usize];
+                let Some(text) = d.text(ch) else { return };
+                let mut m = story::parse(&text);
+                let n = m.order.len();
+                if n == 0 {
+                    return;
+                }
+                let parent = if seed % 2 == 0 { "ch1" } else { "ch2" };
+                let mut plan = d.text(PLAN).and_then(|t| read_plan(&t));
+                match what {
+                    0 => {
+                        m.order.rotate_left((seed as usize / 2) % n);
+                        if let Some(p) = plan.as_mut() {
+                            // The plan lists a chapter's sections in the note's order.
+                            if let Some(bs) = p["blocks"].as_array_mut() {
+                                let mut mine: Vec<Value> = m
+                                    .order
+                                    .iter()
+                                    .filter_map(|id| {
+                                        bs.iter().find(|b| b["id"] == id.as_str()).cloned()
+                                    })
+                                    .collect();
+                                let at = bs.iter().position(|b| b["parent"] == parent);
+                                bs.retain(|b| !mine.iter().any(|x| x["id"] == b["id"]));
+                                let at = at.unwrap_or(bs.len()).min(bs.len());
+                                for (k, b) in mine.drain(..).enumerate() {
+                                    bs.insert(at + k, b);
+                                }
+                            }
+                        }
+                    }
+                    1 => {
+                        let id = m.order[(seed as usize / 2) % n].clone();
+                        let crossed = if let Some(i) = m.crossed.iter().position(|x| *x == id) {
+                            m.crossed.remove(i);
+                            false
+                        } else {
+                            m.crossed.push(id.clone());
+                            true
+                        };
+                        if let Some(b) = plan.as_mut().and_then(|p| block_mut(p, &id)) {
+                            b["crossed"] = json!(crossed);
+                        }
+                    }
+                    _ => {
+                        // Make block on the paragraphs after the first of a section that has more than one.
+                        let id = m.order[(seed as usize / 2) % n].clone();
+                        if m.crossed.contains(&id) {
+                            return;
+                        }
+                        let body = m.body.get(&id).cloned().unwrap_or_default();
+                        let Some((keep, cut)) = body.trim().split_once("\n\n") else {
+                            return;
+                        };
+                        self.n.set(self.n.get() + 1);
+                        let new = format!("n{}", self.n.get());
+                        m.body.insert(id.clone(), keep.to_string());
+                        m.body.insert(new.clone(), cut.to_string());
+                        m.titles.insert(new.clone(), new.clone());
+                        let k = m.order.iter().position(|x| *x == id).unwrap();
+                        m.order.insert(k + 1, new.clone());
+                        if let Some(p) = plan.as_mut() {
+                            if let Some(bs) = p["blocks"].as_array_mut() {
+                                let at = bs
+                                    .iter()
+                                    .position(|b| b["id"] == id.as_str())
+                                    .map_or(bs.len(), |i| i + 1);
+                                bs.insert(at, json!({"id": new, "title": new, "parent": parent, "crossed": false}));
+                            }
+                        }
+                    }
+                }
+                d.type_text(ch, &story::serialize(&m));
+                if let Some(p) = plan {
+                    d.type_text(PLAN, &plan_file(&p));
+                }
+            }
             Op::Sync { dev } => {
                 self.devs[dev]
                     .sync(&self.gh)
@@ -270,6 +403,38 @@ impl World {
                 panic!("{w} is lost (in a device's history: {in_history}).\nGitHub: {:#?}\nops: {ops:?}", gh.iter().map(|(k, v)| (k.clone(), String::from_utf8_lossy(v).into_owned())).collect::<Vec<_>>());
             }
         }
+        // A novel's chapters still read as sections, and its plan still reads, with every section under a chapter.
+        for ch in CHAPTERS {
+            if let Some(t) = self.gh.text(ch) {
+                let m = story::parse(&t);
+                assert!(
+                    !m.order.is_empty() || !m.extra.is_empty(),
+                    "{ch} lost its sections: {t}\nops: {ops:?}"
+                );
+            }
+        }
+        if let Some(t) = self.gh.text(PLAN) {
+            let p = read_plan(&t)
+                .unwrap_or_else(|| panic!("the plan no longer reads: {t}\nops: {ops:?}"));
+            for b in p["blocks"].as_array().unwrap() {
+                assert!(
+                    b["parent"].is_null() || b["parent"] == "ch1" || b["parent"] == "ch2",
+                    "{b}\nops: {ops:?}"
+                );
+            }
+            let ids: Vec<String> = p["blocks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|b| b["id"].to_string())
+                .collect();
+            let unique: std::collections::BTreeSet<&String> = ids.iter().collect();
+            assert_eq!(
+                ids.len(),
+                unique.len(),
+                "a block twice in the plan: {t}\nops: {ops:?}"
+            );
+        }
         // Story marks still read as a story everywhere it is.
         if let Some(t) = self.gh.text(STORY) {
             let m = story::parse(&t);
@@ -293,6 +458,42 @@ proptest! {
         w.settle();
         w.check(&ops);
     }
+
+    /// The same with a novel whose two chapters are cut into sections (PLAN, section 6, question 17).
+    #[test]
+    fn a_novel_cut_into_sections_ends_identical_and_no_word_is_lost(ops in proptest::collection::vec(op_novel(), 1..60)) {
+        let mut w = World::with_novel();
+        for o in &ops {
+            w.apply(o);
+        }
+        w.settle();
+        w.check(&ops);
+    }
+}
+
+/// The plan's file as Story Planner writes it: one line, then the JSON with an indent of one space.
+fn plan_file(p: &Value) -> String {
+    let mut out = Vec::new();
+    let fmt = serde_json::ser::PrettyFormatter::with_indent(b" ");
+    let mut ser = serde_json::Serializer::with_formatter(&mut out, fmt);
+    serde::Serialize::serialize(p, &mut ser).unwrap();
+    format!(
+        "The plan of “Il faro”. Kept by the Story Planner plugin: change it there.\n\n```json\n{}\n```\n",
+        String::from_utf8(out).unwrap()
+    )
+}
+
+fn read_plan(text: &str) -> Option<Value> {
+    let a = text.find("```json\n")? + 8;
+    let b = text.rfind("\n```")?;
+    serde_json::from_str(text.get(a..b)?).ok()
+}
+
+fn block_mut<'a>(p: &'a mut Value, id: &str) -> Option<&'a mut Value> {
+    p["blocks"]
+        .as_array_mut()?
+        .iter_mut()
+        .find(|b| b["id"] == id)
 }
 
 /// Cases the property test found, kept as plain tests.

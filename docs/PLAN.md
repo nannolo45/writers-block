@@ -20,7 +20,7 @@ The plan for building the author's own writing app with **a Tauri shell, a thin 
 
 **Phase 7 started, 9 Nov (release 0.5.0):** Submissions in the app, and Story Planner 2's logic carried over into `core/story` with its tests ("Phase 7 status", section 12).
 
-**Phase 7 built, 9 Nov (releases 0.6.0 and 0.7.0):** the story screens (Plan, Map, Edit with the real editor as the manuscript, Board, Revision with the three time lines), one Versions place, the story's row on the phone and Settings › Screens (0.6.0); chapters cut into sections, the poem tools and a novel's versions keeping only changed chapters (0.7.0). Not yet on his devices ("Phase 7 status", section 12).
+**Phase 7 built, 9 Nov (releases 0.6.0 and 0.7.0):** the story screens (Plan, Map, Edit with the real editor as the manuscript, Board, Revision with the three time lines), one Versions place, the story's row on the phone and Settings › Screens (0.6.0); chapters cut into sections, the poem tools and a novel's versions keeping only changed chapters (0.7.0). **He has tried it on his devices (9 Nov) and reports almost everything tested**; the one thing he has not tried, two chapters of a novel syncing, now has simulator cases ("Phase 7 status", section 12).
 
 ## 1. Decisions in one page
 
@@ -469,7 +469,7 @@ Not done or not tested:
 
 Not done or not tested:
 - **Nothing of the story screens has run on his devices.** Above all: Make block with a long-press selection on Android (the phone's own handles), the map and board drags with a finger on his phone, and WebKitGTK's speed with many blocks (section 9 targets not measured).
-- **Sync of sections**: a chapter note with marks merges block by block (section 8, point 9) and the plan's `parent` merges as a field, but no simulator case has a chapter with sections yet.
+- **Sync of sections**: tested in the simulator since 9 Nov (after 0.7.0, no app change). `crates/sim/tests/novel.rs`: a novel of two chapters cut into sections, changed on both devices before they meet, in both orders of syncing: sections reordered in one chapter against an edit inside one of them, edits to different words of the same section, a new section made with Make block on the other device (note and plan), a section crossed out on one side and edited on the other (stays crossed out with the edit), the chapters reordered in the plan, and both devices making a new section in the same chapter. In `random.rs`, a second property test runs the novel through random section moves, crossings and Make block on three devices, with edits, renames, deletions and crashes; afterwards every device matches GitHub, no word is lost, both chapters still read as sections, and the plan still reads with no block twice. 10,000 runs passed here; CI runs 5,000. Not yet tried by him on two devices.
 - The time line's pins can overlap at phone width (as in the plugin).
 - The poem counts are heuristics (above); his own poems will show where they miss.
 
