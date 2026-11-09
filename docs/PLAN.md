@@ -6,7 +6,7 @@ The plan for building the author's own writing app with **a Tauri shell, a thin 
 
 **Revised 8 Nov (same day):** the first draft moved almost all logic to Rust. At the author's request it now keeps Rust to what really benefits from it (files, sync, search, spelling, PDF) and carries the plugins' tested TypeScript over as it is. Less work, less risk, more of his tested code kept, and a way out on Android if Tauri disappoints there (section 3).
 
-**Phase 0, 9 Nov:** decisions in section 14; the repository is on GitHub with CI passing on all three platforms; what remains is trying the spikes on his devices ("Phase 0 status", section 12).
+**Phase 0 done, 9 Nov:** decisions in section 14; the repository is on GitHub with CI passing on all three platforms; all four spikes passed, on his phone and Fedora machine too; Android stays on Tauri ("Phase 0 status", section 12). Phase 1 starts when he says go.
 
 **Revised 9 Nov:** Story Planner 2.0.0 (Plan ⇄ Map ⇄ Edit, blocks cut from the manuscript, revision steps, versions of the whole story; spec in `specs/STORY_PLANNER_2.md`) is now the module "Story planning and editing". It adds hidden marks inside notes, a second kind of version, and plan files both devices edit, so the editor, the sync and the phases change: see "Story planning and editing in the app" (end of section 6), section 8 points 9–11, and Phase 7.
 
@@ -301,7 +301,7 @@ Done:
 - **On his phone (9 Nov, release 0.0.3).** Spike 1 passed: with All files access on, his vault copy (3,362 files, 493 folders, 3,039 notes, 45.1 MB) listed in 1,927 ms and every note read in 2,879 ms, no problems. Android's shared storage is slow to walk, so **the app must never walk the whole vault before showing the screen**: it opens from its saved index and checks for changes in the background (Phase 1, `history`/`index` design). Spike 2 passed: typing reaches the editor (13 keys, 9 inputs, 0 compositions: his keyboard, IT·DE, sends plain keys), native selection handles, Make block, toolbar right above the keyboard. Bug for Phase 1: when the page scrolls, text passes under the transparent status bar; needs a solid band behind it. Not yet tried: voice dictation, accepting a suggestion.
 - **Decision (end of Phase 0): Android stays on Tauri.** The Capacitor way out is not needed.
 
-Not done: the Word file opened in Word; dictation on the phone. Phase 1 starts when he says go. Then the end-of-Phase-0 decision: Tauri or Capacitor on Android. The Phase 0 APK is a debug build with a throwaway key; the app's real signing key comes in Phase 1.
+Not done: the Word file opened in Word; dictation on the phone. Phase 1 starts when he says go. The Phase 0 APK is a debug build with a throwaway key; the app's real signing key comes in Phase 1.
 
 **Phase 1. Vault and editor on all three.**
 Rust `vault` (atomic writes, watching, trash, names Windows cannot store) and `history` (local rolling history, recovery journal); the data-file formats carried over into `core/formats`; a plain file tree, the writing view with live preview and a source switch (hidden `%%` comments folded away as in Obsidian), `core/readers` for word counts, autosave, tabs, light, dark and sepia themes, settings with collapsible sections, the shared look in `kit/`.
