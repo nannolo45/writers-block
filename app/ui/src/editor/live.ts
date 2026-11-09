@@ -204,7 +204,7 @@ export function mode(live: boolean): Extension {
 }
 
 /** Tapping a [[link]] that is not being edited opens its note. */
-export function linkClicks(open: (target: string) => void): Extension {
+export function linkClicks(open: (target: string, newTab: boolean) => void): Extension {
   return EditorView.domEventHandlers({
     mousedown(e, view) {
       const el = (e.target as HTMLElement).closest?.(".cm-wikilink") as HTMLElement | null;
@@ -212,7 +212,7 @@ export function linkClicks(open: (target: string) => void): Extension {
       // While the line is being edited (brackets shown), a tap places the cursor as usual.
       if (activeLines(view.state).has(view.state.doc.lineAt(view.posAtDOM(el)).number)) return false;
       e.preventDefault();
-      open(el.dataset.target ?? "");
+      open(el.dataset.target ?? "", e.ctrlKey || e.metaKey || e.button === 1);
       return true;
     },
   });

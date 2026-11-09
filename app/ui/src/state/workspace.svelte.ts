@@ -25,6 +25,8 @@ export interface EditorHooks {
   reloaded(path: string, text: string): void;
   moved(from: string, to: string): void;
   focusTitle(): void;
+  /** Jump to the next place where sync kept both texts. */
+  nextChoice(): void;
 }
 
 let toastId = 0;
@@ -42,10 +44,10 @@ class Workspace {
   active: string | null = $state(null);
   toasts: Toast[] = $state([]);
   /** The open note as a reader counts it (core/readers): words, characters, and words selected. */
-  stats = $state({ words: 0, characters: 0, selected: 0 });
+  stats = $state({ words: 0, characters: 0, selected: 0, choices: 0 });
   /** A note whose title should be selected as soon as it shows (a new note: typing names it). */
   wantTitle: string | null = $state(null);
-  hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {} };
+  hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {}, nextChoice() {} };
   /** Something in the vault was changed by the author (saved, made, renamed, trashed): the sync is told. */
   changed: () => void = () => {};
   private sessions = new Map<string, NoteSession>();
@@ -200,8 +202,23 @@ class Workspace {
     return this.sessions.get(path);
   }
 
-  openNote(path: string) {
-    if (!this.tabs.some((t) => t.path === path)) this.tabs = [...this.tabs, { path, state: "saved", error: "" }];
+  /**
+   * Opens a note. A note already open is shown in its tab. Otherwise it takes the place of the note in the current
+   * tab (that one is saved and closed), or gets a tab of its own with `newTab` (Ctrl/Cmd+click, middle click, a new
+   * note) or when nothing is open.
+   */
+  openNote(path: string, newTab = false) {
+    if (!this.tabs.some((t) => t.path === path)) {
+      const i = this.tabs.findIndex((t) => t.path === this.active);
+      const tab: TabInfo = { path, state: "saved", error: "" };
+      if (newTab || i < 0) this.tabs = [...this.tabs, tab];
+      else {
+        const old = this.active!;
+        this.tabs = [...this.tabs.slice(0, i + 1), tab, ...this.tabs.slice(i + 1)];
+        this.active = path;
+        void this.closeTab(old);
+      }
+    }
     this.active = path;
     // Its folders open in the file list, so the note can be seen there.
     const folders: string[] = [];
@@ -280,7 +297,7 @@ class Workspace {
     if (!this.entries.some((e) => e.path === path)) this.entries = [...this.entries, { path, kind: "file", size: 0, mtime: Date.now() }];
     // The title is selected so typing names the note.
     this.wantTitle = path;
-    this.openNote(path);
+    this.openNote(path, true);
     this.changed();
     return path;
   }

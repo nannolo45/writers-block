@@ -16,6 +16,7 @@
   import History from "./views/History.svelte";
   import SyncPanel from "./views/SyncPanel.svelte";
   import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
+  import { ui } from "./state/ui.svelte";
   import { sync } from "./state/sync.svelte";
 
   const phone = document.body.classList.contains("is-mobile");
@@ -97,6 +98,10 @@
     });
     window.addEventListener("pagehide", () => void ws.flushAll());
     window.addEventListener("popstate", () => {
+      if (phone && ui.focus) {
+        ui.focus = false;
+        return;
+      }
       if (!phone) screen = "note";
       else if (skipPop) skipPop = false;
       else if (visited.length > 1) visited = visited.slice(0, -1);
@@ -166,9 +171,65 @@
     if (to === "note") screen = "note";
     requestAnimationFrame(() => {
       const col = document.querySelector<HTMLElement>(`[data-col="${to}"]`);
-      const target = to === "note" ? col?.querySelector<HTMLElement>(".cm-content") : col;
-      target?.focus();
+      const target =
+        to === "note"
+          ? col?.querySelector<HTMLElement>(".cm-content")
+          : to === "files"
+            ? (col?.querySelector<HTMLElement>(".item.active") ?? col?.querySelector<HTMLElement>(".item"))
+            : col?.querySelector<HTMLElement>(".ptabs .pill.on");
+      (target ?? col)?.focus();
     });
+  }
+
+  /** ← / → on the panel's tabs: History ⇄ Sync. */
+  function ptabKey(e: KeyboardEvent) {
+    if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    panelTab = panelTab === "history" ? "sync" : "history";
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".ptabs .pill.on")?.focus());
+  }
+
+  // ── focus mode: only the text ───────────────────────────────────────────────────────────────────────────────
+  function toggleFocus() {
+    if (!ui.focus) {
+      if (phone) {
+        show("note");
+        history.pushState({ p: "focus" }, "");
+      }
+      ui.focus = true;
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(".cm-content")?.focus());
+    } else if (phone) back();
+    else ui.focus = false;
+  }
+  const FOCUS_ROW: StripScreen[] = [{ id: "note", name: "Note" }];
+
+  function toggleTypewriter() {
+    settings.typewriter = !settings.typewriter;
+    saveSettings();
+  }
+
+  // ── the laptop's tab bar: tabs shrink, then scroll; the open one is always in sight ─────────────────────────
+  let tabsEl: HTMLDivElement | undefined = $state();
+  let tabsOverflow = $state(false);
+  function tabsWheel(e: WheelEvent) {
+    if (!tabsEl || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    tabsEl.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }
+  function measureTabs() {
+    if (tabsEl) tabsOverflow = tabsEl.scrollWidth > tabsEl.clientWidth + 1;
+  }
+  $effect(() => {
+    void ws.active;
+    void ws.tabs.length;
+    requestAnimationFrame(() => {
+      measureTabs();
+      tabsEl?.querySelector(".tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+  });
+  function tabsList(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { items: ws.tabs.map((t) => ({ label: (t.path === ws.active ? "● " : "") + titleOf(t.path), run: () => ws.openNote(t.path) })), x: r.right - 240, y: r.bottom + 4 };
   }
 
   function noteMenu(e: MouseEvent) {
@@ -176,6 +237,9 @@
     const items: MenuItem[] = [
       { label: settings.mode === "live" ? "Show Markdown (Source)" : "Live preview", run: toggleMode },
     ];
+    items.push({ label: ui.focus ? "Leave focus mode" : "Focus mode", run: toggleFocus });
+    items.push({ label: (settings.typewriter ? "✓ " : "") + "Typewriter mode", run: toggleTypewriter });
+    if (ws.stats.choices) items.push({ label: `Next place to choose (${ws.stats.choices})`, run: () => ws.hooks.nextChoice() });
     if (path) {
       items.push({ label: "History of this note", run: () => openPanel("history") });
       items.push({ label: "Rename", run: () => ws.hooks.focusTitle() });
@@ -200,6 +264,16 @@
 
   function keys(e: KeyboardEvent) {
     const mod = e.ctrlKey || e.metaKey;
+    if (ui.focus && e.key === "Escape" && !document.querySelector(".cm-panels, .veil")) {
+      e.preventDefault();
+      toggleFocus();
+      return;
+    }
+    if (mod && e.shiftKey && e.key === "Enter" && ws.ready) {
+      e.preventDefault();
+      toggleFocus();
+      return;
+    }
     if (!mod || !ws.ready) return;
     if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
       e.preventDefault();
@@ -256,7 +330,7 @@
   {/if}
 {:else if phone}
   <div class="frame">
-    <ScreenStrip screens={ROW} current={stripAt} onchange={(id) => show(id as Place)} screen={phoneScreen} />
+    <ScreenStrip screens={ui.focus ? FOCUS_ROW : ROW} current={ui.focus ? "note" : stripAt} onchange={(id) => show(id as Place)} screen={phoneScreen} />
     {#if here === "settings"}
       <div class="over">
         <header class="bar"><button class="ghost" onclick={back}>‹ Back</button><strong class="grow">Settings</strong></header>
@@ -265,15 +339,17 @@
     {/if}
   </div>
 {:else}
-  <div class="frame">
+  <div class="frame" class:focus={ui.focus}>
+    {#if ui.focus}<button class="ghost leave-focus" onclick={toggleFocus} title="Ctrl+Shift+Enter or Esc">Leave focus mode</button>{/if}
     <header class="bar tabs-bar">
       <button class="ghost" onclick={() => { settings.sidebar = !settings.sidebar; saveSettings(); }} aria-label="Show or hide the file list" title="File list">☰</button>
-      <div class="tabs" role="tablist">
+      <div class="tabs" role="tablist" bind:this={tabsEl} onwheel={tabsWheel} onscroll={measureTabs}>
         {#each ws.tabs as t (t.path)}
           <div class="tab" class:on={t.path === ws.active && screen === "note"} role="tab" tabindex="0" aria-selected={t.path === ws.active}
             onclick={() => { ws.openNote(t.path); screen = "note"; }}
             onkeydown={(e) => e.key === "Enter" && ws.openNote(t.path)}
             onauxclick={(e) => e.button === 1 && ws.closeTab(t.path)}
+            onmousedown={(e) => e.button === 1 && e.preventDefault()}
             title={t.path}>
             <span class="name">{titleOf(t.path)}</span>
             {#if t.state !== "saved"}<span class="dot" class:bad={t.state === "failed"} title={t.state}>•</span>{/if}
@@ -281,11 +357,12 @@
           </div>
         {/each}
       </div>
+      {#if tabsOverflow}<button class="ghost" onclick={tabsList} aria-label="All open notes" title="All open notes">⌄</button>{/if}
       <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={syncButton} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
       <button class="ghost" onclick={noteMenu} aria-label="More" title="More">⋯</button>
     </header>
     <div class="main">
-      {#if settings.sidebar}
+      {#if settings.sidebar && !ui.focus}
         <aside data-col="files" tabindex="-1"><Files onopen={toNote} /></aside>
       {/if}
       <section data-col="note">
@@ -297,7 +374,7 @@
         {/if}
         <div class="editor-wrap" class:gone={screen !== "note"}><Editor /></div>
       </section>
-      {#if panelOpen}
+      {#if panelOpen && !ui.focus}
         <aside class="side" data-col="panels" tabindex="-1">{@render panelBody()}</aside>
       {/if}
     </div>
@@ -305,6 +382,7 @@
       <span class:bad={activeTab?.state === "failed"}>{saveText}</span>
       <span class="grow"></span>
       {#if sync.info}<button class="ghost small" class:bad={!!sync.error} onclick={() => openPanel("sync")}>{sync.label}</button>{/if}
+      {#if ws.stats.choices && ws.active}<button class="ghost small choose" onclick={() => ws.hooks.nextChoice()} title="Both devices changed the same words here">{ws.stats.choices} to choose</button>{/if}
       {#if ws.active}
         <span>{ws.stats.selected ? `${ws.stats.selected.toLocaleString()} of ` : ""}{ws.stats.words.toLocaleString()} words · {ws.stats.characters.toLocaleString()} characters</span>
         <button class="ghost small" onclick={toggleMode} title="Ctrl+E">{settings.mode === "live" ? "Live preview" : "Source"}</button>
@@ -315,9 +393,10 @@
 
 
 {#snippet panelBody()}
-  <div class="ptabs" role="tablist" aria-label="Panels">
-    <button class="pill" class:on={panelTab === "history"} role="tab" aria-selected={panelTab === "history"} onclick={() => (panelTab = "history")}>History</button>
-    <button class="pill" class:on={panelTab === "sync"} role="tab" aria-selected={panelTab === "sync"} onclick={() => (panelTab = "sync")}>Sync</button>
+  <!-- svelte-ignore a11y_interactive_supports_focus -->
+  <div class="ptabs" role="tablist" aria-label="Panels" onkeydown={ptabKey}>
+    <button class="pill" class:on={panelTab === "history"} role="tab" aria-selected={panelTab === "history"} tabindex={panelTab === "history" ? 0 : -1} onclick={() => (panelTab = "history")}>History</button>
+    <button class="pill" class:on={panelTab === "sync"} role="tab" aria-selected={panelTab === "sync"} tabindex={panelTab === "sync" ? 0 : -1} onclick={() => (panelTab = "sync")}>Sync</button>
   </div>
   {#if panelTab === "history"}
     {#if ws.active}
@@ -340,12 +419,17 @@
     </header>
     <Files onopen={() => show("note")} />
   {:else if id === "note"}
-    <header class="bar">
-      <button class="ghost" onclick={() => show("files")} aria-label="Files">‹ Files</button>
-      <span class="grow"></span>
-      {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
-      <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
-    </header>
+    {#if ui.focus}
+      <button class="ghost leave-focus" onclick={toggleFocus}>Leave focus mode</button>
+    {:else}
+      <header class="bar">
+        <button class="ghost" onclick={() => show("files")} aria-label="Files">‹ Files</button>
+        <span class="grow"></span>
+        {#if ws.stats.choices}<button class="ghost choose" onclick={() => ws.hooks.nextChoice()} aria-label="Places to choose">{ws.stats.choices} to choose</button>{/if}
+        {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
+        <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
+      </header>
+    {/if}
     <Editor phone />
   {:else}
     {@render panelBody()}
@@ -503,6 +587,8 @@
     display: flex;
     align-items: center;
     gap: 2px;
+    flex: 0 1 200px !important;
+    min-width: 96px;
     max-width: 200px;
     height: 32px;
     padding: 0 2px 0 12px;
@@ -521,6 +607,8 @@
     height: 33px;
   }
   .tab .name {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -551,6 +639,27 @@
     color: var(--muted);
     border-top: 1px solid var(--line);
     background: var(--bg-2);
+  }
+  .frame.focus .tabs-bar,
+  .frame.focus .status {
+    display: none;
+  }
+  .leave-focus {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 6px);
+    right: 10px;
+    z-index: 20;
+    font-size: 12px;
+    opacity: 0.25;
+    transition: opacity 0.2s;
+  }
+  .leave-focus:hover,
+  .leave-focus:focus-visible {
+    opacity: 1;
+  }
+  .choose {
+    color: var(--accent);
+    font-weight: 600;
   }
   .over {
     position: absolute;

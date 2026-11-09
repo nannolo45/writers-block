@@ -9,7 +9,9 @@
   import { counts, countsOfReaderText, readerText } from "@wb/core";
   import { ws, titleOf, isNote } from "../state/workspace.svelte";
   import { settings } from "../state/settings.svelte";
-  import { modeSlot, noteState, type EditorHandlers } from "../editor/setup";
+  import { modeSlot, noteState, setToolOptions, tools, toolsSlot, type EditorHandlers, type ToolOptions } from "../editor/setup";
+  import { choicesIn, nextChoice } from "../editor/tools";
+  import { ui } from "../state/ui.svelte";
   import { mode } from "../editor/live";
 
   let { phone = false }: { phone?: boolean } = $props();
@@ -36,8 +38,8 @@
     onSelection() {
       recount(150);
     },
-    openLink(target) {
-      openTarget(target);
+    openLink(target, newTab) {
+      openTarget(target, newTab);
     },
   };
 
@@ -49,18 +51,18 @@
       const s = view.state;
       const c = counts(s.doc.toString());
       const sel = s.selection.ranges.reduce((n, r) => (r.empty ? n : n + countsOfReaderText(readerText(s.sliceDoc(r.from, r.to))).words), 0);
-      ws.stats = { words: c.words, characters: c.characters, selected: sel };
+      ws.stats = { words: c.words, characters: c.characters, selected: sel, choices: choicesIn(s.doc.toString()).length };
     }, ms);
   }
 
   /** [[Target]] → the note with that name (or path), nearest to the open note first. */
-  function openTarget(target: string) {
+  function openTarget(target: string, newTab = false) {
     const name = target.split("#")[0].trim().toLowerCase();
     const notes = ws.entries.filter((e) => e.kind === "file" && isNote(e.path));
     const hit =
       notes.find((e) => e.path.toLowerCase() === name + ".md" || e.path.toLowerCase() === name) ??
       notes.find((e) => titleOf(e.path).toLowerCase() === name.split("/").pop());
-    if (hit) ws.openNote(hit.path);
+    if (hit) ws.openNote(hit.path, newTab);
     else ws.say(`No note called “${target}” yet.`);
   }
 
@@ -77,7 +79,7 @@
     if (ws.active !== path || !view) return;
     let st = states.get(path) ?? noteState(s.text, live(), handlers);
     if (st.doc.toString() !== s.text) st = st.update({ changes: { from: 0, to: st.doc.length, insert: s.text } }).state;
-    st = st.update({ effects: modeSlot.reconfigure(mode(live())) }).state;
+    st = st.update({ effects: [modeSlot.reconfigure(mode(live())), toolsSlot.reconfigure(tools(toolOpts()))] }).state;
     view.setState(st);
     shown = path;
     title = titleOf(path);
@@ -88,6 +90,13 @@
   $effect(() => {
     const path = ws.active;
     untrack(() => void show(path));
+  });
+
+  const toolOpts = (): ToolOptions => ({ dim: ui.focus ? settings.focusDim : "off", typewriter: settings.typewriter });
+  $effect(() => {
+    const o = toolOpts();
+    setToolOptions(o);
+    untrack(() => view?.dispatch({ effects: toolsSlot.reconfigure(tools(o)) }));
   });
 
   $effect(() => {
@@ -181,6 +190,10 @@
           }
         }
         if (shown === from) shown = to;
+      },
+      nextChoice() {
+        if (view) nextChoice(view);
+        view?.focus();
       },
       focusTitle() {
         titleInput?.focus();

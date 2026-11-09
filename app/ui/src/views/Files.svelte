@@ -62,7 +62,7 @@
     saveSettings();
   }
 
-  function activate(r: Row) {
+  function activate(r: Row, newTab = false) {
     if (pressed) {
       pressed = false;
       return;
@@ -70,9 +70,45 @@
     if (renaming === r.path) return;
     if (r.folder) toggle(r.path);
     else if (r.note) {
-      ws.openNote(r.path);
+      ws.openNote(r.path, newTab);
       onopen(r.path);
     } else ws.say("Only notes open in the app for now; pictures and other files come later.");
+  }
+
+  // ── the keyboard: ↑ ↓ move, → opens a folder (or steps in), ← closes it (or steps out), Enter opens ──────────
+  function rowKey(e: KeyboardEvent, r: Row, i: number) {
+    if (renaming || e.altKey || ((e.ctrlKey || e.metaKey) && e.key !== "Enter")) return;
+    const go = (j: number) => {
+      const el = document.querySelectorAll<HTMLElement>(".files .item")[j];
+      el?.focus();
+      el?.scrollIntoView({ block: "nearest" });
+    };
+    if (e.key === "Enter") activate(r, e.ctrlKey || e.metaKey);
+    else if (e.key === "ArrowDown") go(Math.min(rows.length - 1, i + 1));
+    else if (e.key === "ArrowUp") go(Math.max(0, i - 1));
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(rows.length - 1);
+    else if (e.key === "ArrowRight" && r.folder) {
+      if (!open.has(r.path)) toggle(r.path);
+      else go(i + 1);
+    } else if (e.key === "ArrowLeft") {
+      if (r.folder && open.has(r.path)) toggle(r.path);
+      else {
+        const up = rows.findIndex((x) => x.path === parentOf(r.path));
+        if (up >= 0) go(up);
+      }
+    } else if (e.key === "F2") startRename(r);
+    else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+      const b = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      menuFor(r, b.left + 24, b.bottom);
+    } else return;
+    e.preventDefault();
+  }
+
+  /** Focus the open note's row, or the first one: for Ctrl/Cmd+Alt+← from the note. */
+  export function focusList() {
+    const items = [...document.querySelectorAll<HTMLElement>(".files .item")];
+    (items.find((el) => el.classList.contains("active")) ?? items[0])?.focus();
   }
 
   async function startRename(r: Row) {
@@ -112,6 +148,7 @@
       { label: "New note here", run: () => newNote(folder) },
       { label: "New folder here", run: () => newFolder(folder) },
     ];
+    if (r?.note) items.push({ label: "Open in a new tab", run: () => activate(r, true) });
     if (r) {
       items.push({ label: "Rename", run: () => startRename(r) });
       items.push({ label: "Move to the trash", run: () => ws.trash(r.path), danger: true });
@@ -155,7 +192,7 @@
     <button class="icon" onclick={() => newFolder("")} title="New folder" aria-label="New folder">⊞</button>
   </div>
   <div class="list" role="tree">
-    {#each rows as r (r.path)}
+    {#each rows as r, i (r.path)}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div
         class="item"
@@ -166,8 +203,10 @@
         aria-selected={ws.active === r.path}
         aria-expanded={r.folder ? open.has(r.path) : undefined}
         style="padding-left: {10 + r.depth * 16}px"
-        onclick={() => activate(r)}
-        onkeydown={(e) => e.key === "Enter" && activate(r)}
+        onclick={(e) => activate(r, e.ctrlKey || e.metaKey)}
+        onauxclick={(e) => e.button === 1 && (e.preventDefault(), activate(r, true))}
+        onmousedown={(e) => e.button === 1 && e.preventDefault()}
+        onkeydown={(e) => rowKey(e, r, i)}
         oncontextmenu={(e) => contextmenu(e, r)}
         onpointerdown={(e) => down(e, r)}
         onpointermove={move}
@@ -253,6 +292,10 @@
   }
   .item:hover {
     background: var(--bg-2);
+  }
+  .item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
   .item.active {
     background: var(--accent-soft);

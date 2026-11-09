@@ -6,6 +6,7 @@ import { markdown, markdownLanguage, markdownKeymap } from "@codemirror/lang-mar
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { linkClicks, mode } from "./live";
+import { choiceMarks, dimming, typewriter, type Dim } from "./tools";
 import { hiddenRanges } from "@wb/core";
 
 const prose = HighlightStyle.define([
@@ -32,11 +33,25 @@ const look = EditorView.theme({
 });
 
 export const modeSlot = new Compartment();
+/** Focus mode's dimming and typewriter scrolling, changed while writing. */
+export const toolsSlot = new Compartment();
+
+export interface ToolOptions {
+  dim: Dim;
+  typewriter: boolean;
+}
+export function tools(o: ToolOptions): Extension {
+  return [dimming(o.dim), o.typewriter ? typewriter : []];
+}
+let toolOptions: ToolOptions = { dim: "off", typewriter: false };
+export function setToolOptions(o: ToolOptions) {
+  toolOptions = o;
+}
 
 export interface EditorHandlers {
   onText(text: string): void;
   onSelection(): void;
-  openLink(target: string): void;
+  openLink(target: string, newTab: boolean): void;
 }
 
 /** Where a reader's text starts: past the properties and any hidden marks at the top, so they stay folded. */
@@ -72,6 +87,8 @@ function extensions(live: boolean, h: EditorHandlers): Extension {
     placeholder("Write here…"),
     look,
     modeSlot.of(mode(live)),
+    choiceMarks,
+    toolsSlot.of(tools(toolOptions)),
     linkClicks(h.openLink),
     EditorView.updateListener.of((u) => {
       if (u.docChanged) h.onText(u.state.doc.toString());

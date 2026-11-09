@@ -177,7 +177,12 @@ test("laptop: Files, the note and the panel side by side; Ctrl+Alt+arrows move b
   await page.locator(".cm-content").click();
   await page.keyboard.press("Control+Alt+ArrowRight");
   await expect(page.locator('[data-col="panels"]')).toBeVisible();
-  await expect(page.locator('[data-col="panels"]')).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Sync" })).toBeFocused();
+  // ← / → on the panel's tabs switch them.
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("tab", { name: "History" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Sync" })).toBeFocused();
   await expect(page.locator(".cm-content")).toBeVisible(); // the note stays beside it
   await page.getByRole("tab", { name: "History" }).click();
   await expect(page.locator(".history")).toContainText("History of “Idee”");
@@ -185,7 +190,12 @@ test("laptop: Files, the note and the panel side by side; Ctrl+Alt+arrows move b
   await page.keyboard.press("Control+Alt+ArrowLeft");
   await expect(page.locator(".cm-content")).toBeFocused();
   await page.keyboard.press("Control+Alt+ArrowLeft");
-  await expect(page.locator('[data-col="files"]')).toBeFocused();
+  await expect(page.locator(".files .item.active")).toBeFocused();
+  // The file list by keyboard: ↑ ↓ move, ← steps out to the folder, → opens it again, Enter opens a note.
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator(".files .item:focus .name")).not.toHaveText("Idee");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(".files .item:focus .name")).toHaveText("Idee");
   // The sync button opens and closes the panel at Sync.
   await page.getByRole("button", { name: /^Sync: / }).first().click();
   await expect(page.locator(".panel")).toBeVisible();

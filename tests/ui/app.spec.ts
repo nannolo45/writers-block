@@ -185,7 +185,17 @@ test("tabs keep their own text; the open notes come back after a restart", async
   test.skip(isPhone(page), "laptop tabs");
   await start(page);
   await openNote(page, "Idee");
-  await openNote(page, "Romanzo", "Capitolo 1");
+  // A click opens in the same tab; Ctrl+click in a new one.
+  await row(page, "Romanzo", ".folder").click();
+  await row(page, "Capitolo 1", ":not(.folder)").click();
+  await expect(page.locator(".tab")).toHaveCount(1);
+  await expect(page.locator(".tab.on")).toContainText("Capitolo 1");
+  await row(page, "Idee", ":not(.folder)").click({ modifiers: ["ControlOrMeta"] });
+  await expect(page.locator(".tab")).toHaveCount(2);
+  await page.locator(".tab", { hasText: "Capitolo 1" }).click();
+  await row(page, "Capitolo 2", ":not(.folder)").click({ button: "middle" });
+  await expect(page.locator(".tab")).toHaveCount(3);
+  await page.locator(".tab", { hasText: "Capitolo 2" }).locator(".x").click();
   await expect(page.locator(".tab")).toHaveCount(2);
   await page.locator(".tab", { hasText: "Idee" }).click();
   await expect(page.locator(".cm-content")).toHaveText("Un'idea al giorno.");

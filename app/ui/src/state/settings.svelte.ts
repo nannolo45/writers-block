@@ -25,6 +25,10 @@ export interface Settings {
   expanded: string[];
   /** Laptop: the file list beside the note. */
   sidebar: boolean;
+  /** Focus mode: dim all but the paragraph or sentence being written. */
+  focusDim: "off" | "paragraph" | "sentence";
+  /** Keep the line being written in the middle of the screen. */
+  typewriter: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -39,6 +43,8 @@ export const DEFAULTS: Settings = {
   active: null,
   expanded: [],
   sidebar: true,
+  focusDim: "paragraph",
+  typewriter: false,
 };
 
 export const settings: Settings = $state({ ...DEFAULTS });
