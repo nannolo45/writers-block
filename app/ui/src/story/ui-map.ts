@@ -2,7 +2,7 @@
 // (directions the story could take), links, crossed-out blocks kept as traces, a pen; the story bar underneath.
 import { notice } from "./ask";
 import { INKS, blockById, branchBlocks, moveInOrder, orderIndexFor, storyBlocks } from "@wb/core/src/story/index";
-import { type Rect, arrowPath, btn, el, follow, localPoint, mark, paper, seg, svg } from "./ui";
+import { type Rect, arrowPath, btn, el, follow, localPoint, mark, paper, sectionsBadge, seg, svg } from "./ui";
 import type { Data, PlannerView } from "./controller.svelte";
 
 const NW = 170,
@@ -35,7 +35,10 @@ export function drawMap(v: PlannerView, body: HTMLElement, d: Data) {
   if (ui.mtool === "pen" || ui.mtool === "link") inks(v, sub);
 
   const scroll = body.createDiv({ cls: "sp-mapscroll", attr: { "data-keep": "map" } });
-  const ids = p.blocks.filter((b) => (p.order.includes(b.id) || b.aside || b.branchOf) && (ui.showCrossed || !b.crossed)).map((b) => b.id);
+  // Sections show when their chapter is open (§ on the chapter), joined to it by a thin line.
+  const ids = p.blocks
+    .filter((b) => (b.parent ? ui.openCh.includes(b.parent) : p.order.includes(b.id) || b.aside || b.branchOf) && (ui.showCrossed || !b.crossed))
+    .map((b) => b.id);
   const maxX = Math.max(0, ...ids.map((id) => blockById(p, id)!.mx));
   const maxY = Math.max(0, ...ids.map((id) => blockById(p, id)!.my));
   const W = Math.max(scroll.clientWidth || 900, maxX + NW + 200, 1200);
@@ -53,6 +56,13 @@ export function drawMap(v: PlannerView, body: HTMLElement, d: Data) {
     const ordered = storyBlocks(p).filter((b) => ids.includes(b.id));
     const dd = ordered.map((b, k) => `${k ? "L" : "M"} ${ctr(rect(b.id)).join(" ")}`).join(" ");
     if (dd) svg(under, "path", { d: dd, class: "sp-orderline" });
+  }
+  for (const id of ids) {
+    const b = blockById(p, id)!;
+    if (!b.parent || !ids.includes(b.parent)) continue;
+    const a = ctr(rect(b.parent)),
+      c = ctr(rect(id));
+    svg(under, "path", { d: `M ${a[0]} ${a[1]} L ${c[0]} ${c[1]}`, class: "sp-secline" });
   }
   for (const b of branchBlocks(p)) {
     if (!ids.includes(b.id) || !b.branchOf || !ids.includes(b.branchOf)) continue;
@@ -73,7 +83,9 @@ export function drawMap(v: PlannerView, body: HTMLElement, d: Data) {
     mark(h, p, b);
     h.createSpan({ cls: "sp-nodetitle", text: b.title });
     h.createSpan({ cls: "sp-dot" }).style.background = "var(--lane)";
-    n.createDiv({ cls: "sp-nodestatus", text: statusLine(d, b.id) });
+    const st = n.createDiv({ cls: "sp-nodestatus", text: statusLine(d, b.id) });
+    sectionsBadge(st, p, b, ui.openCh.includes(id), () => v.setUi({ openCh: ui.openCh.includes(id) ? ui.openCh.filter((x) => x !== id) : [...ui.openCh, id] }));
+    if (b.parent) n.addClass("is-section");
     n.addEventListener("pointerdown", (e) => nodeDown(v, d, e, n, id, world, scroll, rect));
   }
   const over = svg(world, "svg", { width: W, height: H, class: "sp-svg sp-over" });
@@ -108,6 +120,7 @@ export function statusLine(d: Data, id: string): string {
   const p = d.plan;
   const b = blockById(p, id)!;
   if (b.crossed) return "Crossed out · kept";
+  if (b.parent) return `Section of ${blockById(p, b.parent)?.title ?? "?"}`;
   if (b.branchOf) {
     const par = blockById(p, b.branchOf);
     return `Branch of ${par?.title ?? "?"}`;
@@ -191,7 +204,7 @@ function nodeDown(v: PlannerView, d: Data, e: PointerEvent, n: HTMLElement, id: 
 function storyBar(v: PlannerView, body: HTMLElement, d: Data) {
   const p = d.plan;
   const bar = body.createDiv({ cls: "sp-storybar", attr: { "data-keep": "storybar" } });
-  bar.createDiv({ cls: "sp-label sp-storybarlab", text: "The story, in order · the same bar as in Edit" });
+  bar.createDiv({ cls: "sp-label sp-storybarlab", text: `${p.kind === "poem" && !p.manuscript ? "The collection" : "The story"}, in order · the same bar as in Edit` });
   const row = bar.createDiv({ cls: "sp-storyrow" });
   const blocks = storyBlocks(p).filter((b) => v.ui.showCrossed || !b.crossed);
   const STEP = 126;

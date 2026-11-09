@@ -59,6 +59,8 @@ export interface Settings {
   storyRow: string[];
   /** Poem mode: line numbers, syllables per line, rhymes (also on for every note of a poem story). */
   poemMode: boolean;
+  /** A novel's versions keep only the chapters that changed (off while Obsidian still opens the vault). */
+  storyChangedOnly: boolean;
 }
 
 export interface StoryUi {
@@ -101,6 +103,7 @@ export const DEFAULTS: Settings = {
   noteRow: NOTE_ROW,
   storyRow: STORY_ROW,
   poemMode: false,
+  storyChangedOnly: false,
 };
 
 export const settings: Settings = $state({ ...DEFAULTS });

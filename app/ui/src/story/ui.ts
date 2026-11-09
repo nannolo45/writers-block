@@ -1,6 +1,6 @@
 // Small drawing helpers shared by the views: one look for buttons, chips and blocks everywhere.
 import { setIcon } from "./dom";
-import { type Block, LANE_PAPER, type Lane, type Plan, numberOf } from "@wb/core/src/story/index";
+import { type Block, LANE_PAPER, type Lane, type Plan, numberOf, sectionNumber, sectionsIn } from "@wb/core/src/story/index";
 
 export const NS = "http://www.w3.org/2000/svg";
 
@@ -56,10 +56,24 @@ export function paper(e: HTMLElement, p: Plan, b: Block, written: boolean) {
 /** The small round mark in front of a block's title: its number, ⑂ for a branch, × when crossed out. */
 export function mark(parent: HTMLElement, p: Plan, b: Block) {
   const n = numberOf(p, b.id);
-  const m = parent.createSpan({ cls: "sp-mark", text: b.crossed ? "×" : b.branchOf ? "⑂" : b.aside ? "–" : String(n) });
+  const m = parent.createSpan({ cls: "sp-mark", text: b.crossed ? "×" : b.parent ? sectionNumber(p, b.id) || "§" : b.branchOf ? "⑂" : b.aside ? "–" : String(n) });
+  m.toggleClass("is-sec", !!b.parent);
   m.toggleClass("is-x", b.crossed);
   m.toggleClass("is-br", !!b.branchOf);
   return m;
+}
+
+/** A chapter's sections badge (novels, chapters cut into blocks): "§ 3", open or closed. */
+export function sectionsBadge(parent: HTMLElement, p: Plan, b: Block, open: boolean, toggle: () => void) {
+  const n = sectionsIn(p, b.id).length;
+  if (!n || b.parent) return null;
+  const s = btn(parent, "sp-badge sp-badge-sec" + (open ? " is-on" : ""), `§ ${n}`, () => undefined);
+  s.title = open ? "Close the chapter's sections" : "Open the chapter's sections";
+  s.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    toggle();
+  });
+  return s;
 }
 
 /** Follows a pointer from a press to its release, on laptop and phone alike. `moved` is false for a plain tap. */

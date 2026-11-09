@@ -11,6 +11,7 @@ import { spelling, type SpellHost } from "./spell";
 import { typing, type TypingHost } from "./typing";
 import { search, searchKeymap, openSearchPanel } from "@codemirror/search";
 import { hiddenRanges } from "@wb/core";
+import { poemSlot } from "./poem";
 
 const prose = HighlightStyle.define([
   { tag: t.heading, fontWeight: "650" },
@@ -130,6 +131,7 @@ function extensions(live: boolean, h: EditorHandlers): Extension {
     modeSlot.of(mode(live)),
     choiceMarks,
     toolsSlot.of(tools(toolOptions)),
+    poemSlot.of([]),
     linkClicks(h.openLink),
     EditorView.updateListener.of((u) => {
       if (u.docChanged) h.onText(u.state.doc.toString());

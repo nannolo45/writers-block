@@ -73,3 +73,13 @@ export function planText(): string {
   return toFile(plan as any);
 }
 export const PLAN_PATH = `_planner/${planFileName(MS)}`;
+
+/** A novel: the folder Romanzo, two chapters, one note each (the demo vault's own). */
+export function planNovel(): string {
+  const plan = {
+    ...emptyPlan("Romanzo"),
+    blocks: [newBlock("c1", "Capitolo 1", { note: "Romanzo/Capitolo 1.md", at: 0.1, mx: 60, my: 60 }), newBlock("c2", "Capitolo 2", { note: "Romanzo/Capitolo 2.md", at: 0.5, mx: 300, my: 60 })],
+    order: ["c1", "c2"],
+  };
+  return toFile(plan as any);
+}

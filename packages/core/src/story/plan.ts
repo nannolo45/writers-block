@@ -44,6 +44,10 @@ export interface Block {
   note: string | null; // folder stories: the note that holds the text
   mode: "scene" | "summary";
   comments: string[];
+  /** A section of a chapter (novels, PLAN section 14, question 17): the chapter's block. Its text is a block of the
+   *  chapter's note, cut with marks as in a short story, and its order is the note's. The plugin does not know this
+   *  field and keeps the chapter as one block. */
+  parent?: string | null;
 }
 export interface Link {
   a: string;
@@ -123,7 +127,7 @@ export function emptyPlan(folder: string, kind?: Kind): Plan {
   };
 }
 export function newBlock(id: string, title: string, o: Partial<Block> = {}): Block {
-  return { id, title, lane: null, at: 0.5, when: null, mx: 40, my: 40, idea: "", branchOf: null, crossed: false, aside: null, note: null, mode: "scene", comments: [], ...o };
+  return { id, title, lane: null, at: 0.5, when: null, mx: 40, my: 40, idea: "", branchOf: null, crossed: false, aside: null, note: null, mode: "scene", comments: [], parent: null, ...o };
 }
 
 export function newId(now = Date.now(), rnd = Math.random()): string {
@@ -189,6 +193,7 @@ export function fromData(raw: any): Plan | null {
         note: typeof x.note === "string" ? x.note : null,
         mode: x.mode === "summary" ? "summary" : "scene",
         comments: strs(x.comments),
+        parent: typeof x.parent === "string" ? x.parent : null,
       }),
     );
   let order = strs(raw.order);
@@ -202,9 +207,16 @@ export function fromData(raw: any): Plan | null {
     order = scenes.map((s) => s.id);
   }
   const ids = new Set(blocks.map((b) => b.id));
-  order = order.filter((id, i) => ids.has(id) && order.indexOf(id) === i);
+  const sections = new Set(blocks.filter((b) => typeof b.parent === "string" && ids.has(b.parent)).map((b) => b.id));
+  order = order.filter((id, i) => ids.has(id) && order.indexOf(id) === i && !sections.has(id));
   // a block is in the story, set aside, or a branch: never lost
   for (const b of blocks) {
+    if (b.parent && !ids.has(b.parent)) b.parent = null;
+    if (b.parent) {
+      // a section lives in its chapter, not in the story's order
+      b.branchOf = null;
+      continue;
+    }
     if (b.branchOf && !ids.has(b.branchOf)) b.branchOf = null;
     const inStory = order.includes(b.id);
     if (inStory) (b.branchOf = null), (b.aside = null);
@@ -251,7 +263,18 @@ export const blockById = (p: Plan, id: string) => p.blocks.find((b) => b.id === 
 export const storyBlocks = (p: Plan): Block[] => p.order.map((id) => blockById(p, id)).filter((b): b is Block => !!b);
 /** The story as it reads: without the crossed-out blocks. */
 export const liveBlocks = (p: Plan): Block[] => storyBlocks(p).filter((b) => !b.crossed);
-export const asideBlocks = (p: Plan): Block[] => p.blocks.filter((b) => !p.order.includes(b.id) && !b.branchOf);
+export const asideBlocks = (p: Plan): Block[] => p.blocks.filter((b) => !p.order.includes(b.id) && !b.branchOf && !b.parent);
+/** A chapter's sections, as the plan knows them (their order is the chapter note's: see Story.sectionsOf). */
+export const sectionsIn = (p: Plan, chapter: string): Block[] => p.blocks.filter((b) => b.parent === chapter);
+/** A section's number: its chapter's number and its place in the chapter ("3.2"); "" when not in the story. */
+export function sectionNumber(p: Plan, id: string): string {
+  const b = blockById(p, id);
+  if (!b?.parent) return "";
+  const n = numberOf(p, b.parent);
+  const live = sectionsIn(p, b.parent).filter((x) => !x.crossed && !x.aside);
+  const k = live.findIndex((x) => x.id === id);
+  return n === "" || k < 0 ? "" : `${n}.${k + 1}`;
+}
 export const branchBlocks = (p: Plan): Block[] => p.blocks.filter((b) => !!b.branchOf);
 export const branchesOf = (p: Plan, id: string): Block[] => p.blocks.filter((b) => b.branchOf === id);
 /** The number a block has in the story ("" for crossed-out, set-aside blocks and branches). */

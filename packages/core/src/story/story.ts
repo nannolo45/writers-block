@@ -6,6 +6,7 @@
 // Every change goes through here, so the plan and the text never disagree.
 import type { Platform } from "../platform";
 import { type Block, type Plan, blockById, blockId, emptyPlan, freeSpot, newBlock, noteNameFrom, storyName, titleFrom, uniqueName } from "./plan";
+import { isMark } from "./manuscript";
 import { type Manuscript, carve, emptyManuscript, joinParas, paragraphs, parse, serialize, splitFront } from "./manuscript";
 import type { PlanStore } from "./store";
 import type { Snapshot } from "./versions";
@@ -114,6 +115,7 @@ export class Story {
     } else {
       this.texts.clear();
       for (const b of p.blocks) if (b.note) await this.readNote(b.note);
+      await this.adopt(reconcileSections(p, (path) => this.texts.get(path)));
     }
     this.loaded = true;
     this.emit();
@@ -143,6 +145,7 @@ export class Story {
       this.emit();
     } else if (p.blocks.some((b) => b.note === path)) {
       await this.readNote(path);
+      await this.adopt(reconcileSections(this.plan(), (x) => this.texts.get(x)));
       this.emit();
     }
   }
@@ -152,7 +155,16 @@ export class Story {
     const p = this.plan();
     if (p.manuscript) return this.m.body[id] ?? "";
     const b = blockById(p, id);
+    const ch = b?.parent ? blockById(p, b.parent) : null;
+    if (ch?.note) return parseCached(this.texts.get(ch.note) ?? "").body[id] ?? "";
     return b?.note ? splitFront(this.texts.get(b.note) ?? "").body.trim() : "";
+  }
+  /** A chapter's note, for its sections: the note of the chapter, or the block's own. */
+  chapterNote(id: string): string | null {
+    const p = this.plan();
+    const b = blockById(p, id);
+    const ch = b?.parent ? blockById(p, b.parent) : b;
+    return ch?.note ?? null;
   }
   tailOf(id: string): string {
     return this.isNote ? this.m.tail[id] ?? "" : "";
@@ -162,8 +174,8 @@ export class Story {
   }
   /** Whether the block's note is in the vault, as last read. */
   noteExists(id: string): boolean {
-    const b = blockById(this.plan(), id);
-    return !!b?.note && this.texts.has(b.note);
+    const note = this.chapterNote(id);
+    return !!note && this.texts.has(note);
   }
 
   /** Everything needed to see or restore the story as it is now. */
@@ -195,7 +207,55 @@ export class Story {
       this.m = parse(text);
       await this.store.save(q);
       await this.write(q.manuscript, text);
-    } else await this.store.save(q);
+    } else {
+      await this.store.save(q);
+      await this.writeChapters(q);
+    }
+    this.emit();
+  }
+
+  /** Chapters cut into sections: a section crossed out, restored or renamed in the plan is written into its
+   *  chapter's note. A note is written only when that changes it. */
+  private async writeChapters(q: Plan) {
+    for (const ch of q.blocks) {
+      if (!ch.note || ch.parent || !q.blocks.some((b) => b.parent === ch.id)) continue;
+      const text = this.texts.get(ch.note);
+      if (text === undefined) continue;
+      const m = parse(text);
+      const order = m.order.filter((id) => blockById(q, id)?.parent === ch.id && !blockById(q, id)?.aside);
+      const sub: Plan = { ...q, order, blocks: q.blocks.filter((b) => b.parent === ch.id) };
+      const next = serialize(manuscriptFor(sub, m), (id) => blockById(q, id)?.title ?? "");
+      if (next === serialize(m, (id) => m.titles[id] ?? "")) continue;
+      this.texts.set(ch.note, next);
+      await this.write(ch.note, next);
+    }
+  }
+
+  /** The sections of a chapter, in the note's order (the plan keeps them in that order too). */
+  sectionsOf(chapter: string): Block[] {
+    return this.plan().blocks.filter((b) => b.parent === chapter);
+  }
+  /** Moves a section to another place in its chapter: the chapter's note is rewritten in the new order. */
+  async moveSection(chapter: string, id: string, to: number) {
+    const p = this.plan();
+    const ch = blockById(p, chapter);
+    if (!ch?.note) return;
+    const text = this.texts.get(ch.note);
+    if (text === undefined) return;
+    const m = parse(text);
+    if (!m.order.includes(id)) return;
+    const rest = m.order.filter((x) => x !== id);
+    rest.splice(Math.max(0, Math.min(rest.length, to)), 0, id);
+    const next = serialize({ ...m, order: rest }, (x) => blockById(p, x)?.title ?? m.titles[x] ?? "");
+    this.texts.set(ch.note, next);
+    await this.write(ch.note, next);
+    await this.adopt(reconcileSections(this.plan(), (x) => this.texts.get(x)));
+    this.emit();
+  }
+  /** After Make block in a chapter's note (the marks are already in its text): the note is read again. */
+  async chapterChanged(path: string) {
+    await this.readNote(path);
+    await this.adopt(reconcileSections(this.plan(), (x) => this.texts.get(x)));
     this.emit();
   }
 
@@ -326,5 +386,61 @@ export function snapText(s: Snapshot, id: string): string {
     return m.body[id] ?? "";
   }
   const b = blockById(p, id);
+  const ch = b?.parent ? blockById(p, b.parent) : null;
+  if (ch?.note) return parseCached(s.texts[ch.note] ?? "").body[id] ?? "";
   return b?.note ? splitFront(s.texts[b.note] ?? "").body.trim() : "";
+}
+
+/** The last few chapter texts read, parsed once. */
+const parsedTexts = new Map<string, Manuscript>();
+function parseCached(text: string): Manuscript {
+  let m = parsedTexts.get(text);
+  if (!m) {
+    if (parsedTexts.size > 64) parsedTexts.clear();
+    parsedTexts.set(text, (m = parse(text)));
+  }
+  return m;
+}
+
+/**
+ * Chapters cut into sections (PLAN, section 14, question 17): in a novel, a chapter's note can hold marks of its
+ * own. Each marked block becomes a section of that chapter (`parent`), in the note's order; a section whose mark is
+ * gone from the note goes back to the story's table, set aside, as in a short story. `textOf(path)` is the chapter
+ * note's text as last read (undefined when not read).
+ */
+export function reconcileSections(p: Plan, textOf: (path: string) => string | undefined): Plan {
+  if (p.manuscript) return p;
+  let blocks = [...p.blocks];
+  let changed = false;
+  for (const ch of p.blocks) {
+    if (!ch.note || ch.parent) continue;
+    const t = textOf(ch.note);
+    if (t === undefined) continue;
+    const had = blocks.filter((b) => b.parent === ch.id);
+    if (!had.length && !t.split("\n").some(isMark)) continue;
+    const m = parseCached(t);
+    const inNote = [...m.order, ...m.extra.map((e) => e.id)].filter((id) => id !== ch.id && !p.order.includes(id));
+    const mine: Block[] = [];
+    inNote.forEach((id, k) => {
+      const b = blocks.find((x) => x.id === id);
+      const crossed = m.crossed.includes(id);
+      const aside = m.extra.some((e) => e.id === id);
+      if (!b) {
+        mine.push(newBlock(id, m.titles[id] || titleFrom(m.body[id] ?? ""), { parent: ch.id, at: ch.at, lane: ch.lane, when: ch.when, mx: ch.mx + 24, my: ch.my + 80 + k * 72, crossed, aside: aside ? { x: 40, y: 40 } : null }));
+      } else mine.push({ ...b, parent: ch.id, branchOf: null, crossed, aside: aside ? (b.aside ?? { x: 40, y: 40 }) : null });
+    });
+    // a section whose mark is gone: back on the story's table
+    const gone = had.filter((b) => !inNote.includes(b.id)).map((b) => ({ ...b, parent: null, aside: { x: 40, y: 40 }, crossed: false }));
+    const ids = new Set([...mine, ...gone].map((b) => b.id));
+    const rest = blocks.filter((b) => !ids.has(b.id));
+    const at = rest.findIndex((b) => b.id === ch.id);
+    const next = [...rest.slice(0, at + 1), ...mine, ...rest.slice(at + 1), ...gone];
+    if (JSON.stringify(next) !== JSON.stringify(blocks)) {
+      blocks = next;
+      changed = true;
+    }
+  }
+  if (!changed) return p;
+  const sections = new Set(blocks.filter((b) => b.parent).map((b) => b.id));
+  return { ...p, blocks, order: p.order.filter((id) => !sections.has(id)) };
 }

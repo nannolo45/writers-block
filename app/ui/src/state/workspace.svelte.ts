@@ -60,7 +60,7 @@ class Workspace {
   active: string | null = $state(null);
   toasts: Toast[] = $state([]);
   /** The open note as a reader counts it (core/readers): words, characters, and words selected. */
-  stats = $state({ words: 0, characters: 0, selected: 0, choices: 0, goal: null as number | null });
+  stats = $state({ words: 0, characters: 0, selected: 0, choices: 0, goal: null as number | null, poem: "" });
   /** A note whose title should be selected as soon as it shows (a new note: typing names it). */
   wantTitle: string | null = $state(null);
   hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {}, nextChoice() {}, select() {}, apply() {}, text: () => null, find() {}, selection: () => null, scrollTo() {}, redraw() {} };

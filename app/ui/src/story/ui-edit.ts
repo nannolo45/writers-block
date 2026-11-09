@@ -1,9 +1,9 @@
 // Edit: the manuscript beside the board (the story bar and the table of set-aside blocks), or beside the revision.
 // Blocks are cut from the manuscript: select text, then Make block (Ctrl/Cmd+Shift+B).
 import { notice } from "./ask";
-import { type Block, type Plan, asideBlocks, blockById, branchBlocks, branchesOf, moveInOrder, numberOf, storyBlocks } from "@wb/core/src/story/index";
+import { type Block, type Plan, asideBlocks, blockById, branchBlocks, branchesOf, moveInOrder, numberOf, sectionsIn, storyBlocks } from "@wb/core/src/story/index";
 import { dialogueShare } from "@wb/core/src/story/index";
-import { type Rect, arrowPath, btn, el, follow, localPoint, mark, paper, seg, svg } from "./ui";
+import { type Rect, arrowPath, btn, el, follow, localPoint, mark, paper, sectionsBadge, seg, svg } from "./ui";
 import { inks, pen } from "./ui-map";
 import { drawRevision } from "./ui-revision";
 import type { Data, PlannerView, Ui } from "./controller.svelte";
@@ -91,7 +91,12 @@ function board(v: PlannerView, wrap: HTMLElement, d: Data) {
   const area = wrap.createDiv({ cls: "sp-board", attr: { "data-keep": "board" } });
   const BW = area.clientWidth || 800;
   const side = ui.lane === "side" && !v.narrow;
-  const story = storyBlocks(p);
+  // The story's bar: the blocks in order, and the sections of each chapter that is open, after it.
+  const story: Block[] = [];
+  for (const b of storyBlocks(p)) {
+    story.push(b);
+    if (ui.openCh.includes(b.id)) story.push(...sectionsIn(p, b.id));
+  }
   const perRow = Math.max(1, Math.floor((BW - 32 + G) / (CW + G)));
   const laneH = side ? 0 : 34 + Math.ceil((story.length + 1) / perRow) * (CH + G) + 4;
   const laneW = side ? SW + 32 : BW;
@@ -103,7 +108,8 @@ function board(v: PlannerView, wrap: HTMLElement, d: Data) {
   inner.style.height = `${H}px`;
   const lane = inner.createDiv({ cls: "sp-lane" + (side ? " is-side" : "") });
   lane.style.cssText = side ? `left:0;top:0;width:${laneW}px;height:${H}px` : `left:0;top:0;right:0;height:${laneH}px`;
-  lane.createDiv({ cls: "sp-label sp-lanelab", text: "The story, in order" });
+  // A folder of poems is a collection: its board orders the poems (PLAN, Phase 7, step 7).
+  lane.createDiv({ cls: "sp-label sp-lanelab", text: p.kind === "poem" && !p.manuscript ? "The collection, in order" : "The story, in order" });
   const table = inner.createDiv({ cls: "sp-table" });
   table.style.cssText = `left:${TO.x}px;top:${TO.y}px;right:0;bottom:0`;
   table.createDiv({ cls: "sp-label sp-lanelab", text: "Set aside" });
@@ -150,7 +156,7 @@ function board(v: PlannerView, wrap: HTMLElement, d: Data) {
   // the blocks
   for (const [id, r] of rects) {
     const b = blockById(p, id)!;
-    const c = inner.createDiv({ cls: "sp-card" + (ui.selItem === id ? " is-sel" : "") + (side && r.lane ? " is-compact" : "") });
+    const c = inner.createDiv({ cls: "sp-card" + (ui.selItem === id ? " is-sel" : "") + (side && r.lane ? " is-compact" : "") + (b.parent ? " is-section" : "") });
     paper(c, p, b, d.written(id));
     c.style.cssText += `;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
     const h = c.createDiv({ cls: "sp-nodehead" });
@@ -163,6 +169,7 @@ function board(v: PlannerView, wrap: HTMLElement, d: Data) {
     }
     const badges = c.createDiv({ cls: "sp-badges" });
     if (b.comments.length) badges.createSpan({ cls: "sp-badge sp-badge-c", text: `💬 ${b.comments.length}` });
+    sectionsBadge(badges, p, b, ui.openCh.includes(id), () => v.setUi({ openCh: ui.openCh.includes(id) ? ui.openCh.filter((x) => x !== id) : [...ui.openCh, id] }));
     const br = branchesOf(p, id).length;
     if (br) {
       const bb = btn(badges, "sp-badge sp-badge-br", `⑂ ${br}`, () => undefined);
@@ -235,7 +242,8 @@ function board(v: PlannerView, wrap: HTMLElement, d: Data) {
         },
       });
     }
-    const others = story.filter((x) => x.id !== b.id);
+    // A chapter moves with its sections; a section moves only inside its chapter.
+    const others = story.filter((x) => x.id !== b.id && (b.parent || x.parent !== b.id));
     follow(e, c, {
       move: (dx, dy, ev) => {
         c.addClass("is-dragging");
@@ -259,9 +267,16 @@ function board(v: PlannerView, wrap: HTMLElement, d: Data) {
         const q = localPoint(area, ev);
         const dx = ev.clientX - e.clientX,
           dy = ev.clientY - e.clientY;
+        if (b.parent) {
+          const ci = others.findIndex((x) => x.id === b.parent);
+          const n = others.filter((x) => x.parent === b.parent).length;
+          const k = inLane(q.x, q.y) ? insertAt(q.x, q.y, others.length) : -1;
+          if (k <= ci || k > ci + n + 1) return void notice("A section moves inside its chapter. To take it out, cross it out, or cut it from the chapter's note.");
+          return void v.story?.moveSection(b.parent, b.id, Math.min(n, k - ci - 1));
+        }
         if (inLane(q.x, q.y)) {
           const k = insertAt(q.x, q.y, others.length);
-          const before = others[k]?.id;
+          const before = others.slice(k).find((x) => !x.parent)?.id;
           void v.change((pl) => {
             let x = pl.order.includes(b.id) ? pl : { ...pl, order: [...pl.order, b.id], blocks: pl.blocks.map((y) => (y.id === b.id ? { ...y, aside: null, branchOf: null } : y)) };
             const rest = x.order.filter((o) => o !== b.id);

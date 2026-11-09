@@ -199,3 +199,115 @@ test("shared story fixtures: read as recorded and written back unchanged (Rust's
     assert.equal(P.serialize(m, (id) => m.titles[id] ?? ""), text, f);
   }
 });
+
+test("a novel's chapter cut into sections: marks in the chapter's note, crossed out, moved, read by a version", async () => {
+  const CH = "Romanzo/Capitolo 1.md";
+  const v = new MemoryPlatform("laptop", {
+    [CH]: "# Capitolo 1\n\n%% sp:s1 · La stazione %%\nGiovanni arriva in stazione.\n\n%% sp:s2 · Il treno %%\nIl treno parte senza di lui.\n",
+    "Romanzo/Capitolo 2.md": "Annie scrive una lettera.\n",
+  });
+  const store = new P.PlanStore(v);
+  await store.load();
+  const plan = {
+    ...P.emptyPlan("Romanzo"),
+    blocks: [P.newBlock("c1", "Capitolo 1", { note: CH, at: 0.1 }), P.newBlock("c2", "Capitolo 2", { note: "Romanzo/Capitolo 2.md", at: 0.5 })],
+    order: ["c1", "c2"],
+  };
+  await store.save(plan);
+  const st = new P.Story(v, store, "Romanzo");
+  v.watch((c: Change) => {
+    store.changed(c);
+    void st.touched(c.path);
+  });
+  await st.load();
+  let p = st.plan();
+  // the chapter's marks are its sections, in the note's order; the story's order is still the chapters
+  assert.deepEqual(st.sectionsOf("c1").map((b) => b.id), ["s1", "s2"]);
+  assert.deepEqual(p.order, ["c1", "c2"]);
+  assert.equal(st.textOf("s2"), "Il treno parte senza di lui.");
+  assert.equal(P.sectionNumber(p, "s2"), "1.2");
+  assert.equal(P.numberOf(p, "c2"), 2);
+  assert.deepEqual(P.asideBlocks(p), []);
+  // the plan file keeps them, and reads them back
+  const back = P.fromFile((await v.read("_planner/Romanzo.md"))!)!;
+  assert.equal(back.blocks.find((b) => b.id === "s1")!.parent, "c1");
+  assert.deepEqual(back.order, ["c1", "c2"]);
+
+  // crossed out in the plan: the chapter's note follows, the text kept hidden
+  await st.change((q) => P.withBlock(q, "s1", { crossed: true }));
+  const t1 = (await v.read(CH))!;
+  assert.match(t1, /%% sp:s1 crossed · La stazione %%\n%%\nGiovanni arriva in stazione.\n%%/);
+  assert.ok(t1.startsWith("# Capitolo 1\n\n"));
+  assert.equal(P.sectionNumber(st.plan(), "s2"), "1.1");
+
+  // moved inside the chapter: the note is rewritten in the new order
+  await st.moveSection("c1", "s2", 0);
+  const t2 = (await v.read(CH))!;
+  assert.ok(t2.indexOf("sp:s2") < t2.indexOf("sp:s1"));
+  assert.deepEqual(st.sectionsOf("c1").map((b) => b.id), ["s2", "s1"]);
+
+  // a mark added by hand in the other chapter: a new section there
+  await v.outside("Romanzo/Capitolo 2.md", "%% sp:n9 · La lettera %%\nAnnie scrive una lettera.\n");
+  await wait(50);
+  assert.equal(st.plan().blocks.find((b) => b.id === "n9")!.parent, "c2");
+  // a mark taken away: the section goes back to the table, set aside
+  await v.outside("Romanzo/Capitolo 2.md", "Annie scrive una lettera.\n");
+  await wait(50);
+  p = st.plan();
+  const n9 = p.blocks.find((b) => b.id === "n9")!;
+  assert.equal(n9.parent, null);
+  assert.ok(n9.aside);
+  assert.ok(P.asideBlocks(p).some((b) => b.id === "n9"));
+
+  // a version reads each section's text from its chapter
+  const snap = st.snapshot();
+  assert.equal(P.snapText(snap, "s2"), "Il treno parte senza di lui.");
+  // the plugin's reader (no `parent`) keeps the chapters as they were
+  const plugin = JSON.parse(JSON.stringify(st.plan()));
+  for (const b of plugin.blocks) delete b.parent;
+  const old = P.fromData(plugin)!;
+  assert.deepEqual(old.order, ["c1", "c2"]);
+});
+
+test("a long novel's versions keep only the chapters that changed, and read the rest from the one before", async () => {
+  const v = new MemoryPlatform("laptop", { "N/A.md": "Capitolo uno.\n", "N/B.md": "Capitolo due.\n", "N/C.md": "Capitolo tre.\n" });
+  const store = new P.PlanStore(v);
+  await store.load();
+  await store.save({ ...P.emptyPlan("N"), blocks: ["A", "B", "C"].map((x) => P.newBlock(x, x, { note: `N/${x}.md` })), order: ["A", "B", "C"] });
+  const st = new P.Story(v, store, "N");
+  await st.load();
+  const vs = new P.VersionStore(v, () => store.versionsDir);
+  const save = async (name: string, changedOnly: boolean, at: string) => {
+    const snap = st.snapshot();
+    const id = await vs.nextId("N");
+    return vs.save("N", { id, name, when: at, auto: false, tags: [], snap }, P.snapText, changedOnly);
+  };
+  await save("one", true, "2026-11-09T10:00:00.000Z"); // the first is whole
+  await v.write("N/B.md", "Capitolo due, riscritto.\n");
+  await st.touched("N/B.md");
+  await save("two", true, "2026-11-09T11:00:00.000Z");
+  await v.write("N/C.md", "Capitolo tre, riscritto.\n");
+  await st.touched("N/C.md");
+  await save("three", true, "2026-11-09T12:00:00.000Z");
+  const files = async () => (await v.list(vs.folderOf("N"), false)).map((e) => e.path).sort();
+  const data = async (name: string) => JSON.parse(/```json\s*\n([\s\S]*?)\n```/.exec((await v.read((await files()).find((f) => f.includes(name))!))!)![1]);
+  assert.deepEqual(Object.keys((await data("one")).snap.texts).sort(), ["N/A.md", "N/B.md", "N/C.md"]);
+  assert.deepEqual(Object.keys((await data("two")).snap.texts), ["N/B.md"]);
+  assert.deepEqual(Object.keys((await data("three")).snap.texts), ["N/C.md"]);
+  assert.match((await data("three")).base, /two\.md$/);
+  // read back fresh: each version has the whole story
+  const again = await new P.VersionStore(v, () => store.versionsDir).list("N");
+  assert.deepEqual(again.map((x) => x.name), ["one", "two", "three"]);
+  assert.equal(again[2].snap.texts["N/A.md"], "Capitolo uno.\n");
+  assert.equal(again[2].snap.texts["N/B.md"], "Capitolo due, riscritto.\n");
+  assert.equal(again[1].snap.texts["N/C.md"], "Capitolo tre.\n");
+  // restoring the second puts back the third chapter as it was then
+  await st.restore(again[1].snap);
+  assert.equal(await v.read("N/C.md"), "Capitolo tre.\n");
+  assert.equal(await v.read("N/B.md"), "Capitolo due, riscritto.\n");
+  // with the switch off, every version is whole (the plugin can read it)
+  await save("four", false, "2026-11-09T13:00:00.000Z");
+  const f4 = await data("four");
+  assert.equal(f4.base, undefined);
+  assert.equal(Object.keys(f4.snap.texts).length, 3);
+});

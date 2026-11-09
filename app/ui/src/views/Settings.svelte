@@ -241,6 +241,22 @@
   </details>
 
   <details class="section" open>
+    <summary>Stories</summary>
+    <div class="body">
+      <p class="muted">A novel's versions: keep only the chapters that changed since the version before, so they stay small. Leave this off while Obsidian still opens this vault: the Story Planner plugin cannot read such versions. A short story is always kept whole.</p>
+      <div class="row">
+        <button class="pill" aria-pressed={!settings.storyChangedOnly} onclick={() => set("storyChangedOnly", false)}>Every chapter</button>
+        <button class="pill" aria-pressed={settings.storyChangedOnly} onclick={() => set("storyChangedOnly", true)}>Only changed chapters</button>
+      </div>
+      <p class="muted">Poem mode shows line numbers, syllables and rhymes. It is always on for a note of a poem story; for other notes, ⋯ › Poem mode.</p>
+      <div class="row">
+        <button class="pill" aria-pressed={!settings.poemMode} onclick={() => set("poemMode", false)}>Only in poems</button>
+        <button class="pill" aria-pressed={settings.poemMode} onclick={() => set("poemMode", true)}>In every note</button>
+      </div>
+    </div>
+  </details>
+
+  <details class="section" open>
     <summary>Screens</summary>
     <div class="body">
       <p class="muted">The order of the screens on the phone, where you swipe left and right between them. Drag a name, or use its arrows. The laptop shows the same screens side by side.</p>

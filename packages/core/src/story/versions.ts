@@ -26,6 +26,9 @@ export interface Version {
   path?: string;
   /** The number shown ("v4"): its place among the story's versions by date, worked out when they are listed. */
   n?: number;
+  /** Long novels (PLAN, section 14, question 18): the file keeps only the chapters that changed since this earlier
+   *  version (its file name, in the same folder); the others are read from it. */
+  base?: string;
 }
 export const TAG_ORDER = ["Text", "Map", "Plan", "Revision", "Comments"];
 
@@ -117,9 +120,11 @@ export function compiled(s: Snapshot, textOf: (s: Snapshot, id: string) => strin
     .join("\n\n");
 }
 
-export function versionToFile(v: Version, textOf: (s: Snapshot, id: string) => string): string {
+export function versionToFile(v: Version, textOf: (s: Snapshot, id: string) => string, stored?: Record<string, string>): string {
   const when = v.when.replace("T", " ").slice(0, 16);
-  const data = { kind: "story-planner-version", id: v.id, name: v.name, when: v.when, auto: v.auto, tags: v.tags, snap: v.snap };
+  // With a base, only the texts given in `stored` are written; the readable part is still the whole story.
+  const snap = v.base && stored ? { plan: v.snap.plan, texts: stored } : v.snap;
+  const data = { kind: "story-planner-version", id: v.id, name: v.name, when: v.when, auto: v.auto, tags: v.tags, ...(v.base && stored ? { base: v.base } : {}), snap };
   const json = JSON.stringify(data).replace(/`/g, "\\u0060").replace(/%/g, "\\u0025");
   return (
     `Version ${v.id} of “${storyName(v.snap.plan.folder)}” · ${v.name}\n` +
@@ -149,7 +154,28 @@ export function versionFromFile(text: string): Version | null {
     auto: raw.auto === true,
     tags: Array.isArray(raw.tags) ? raw.tags.filter((t: unknown) => typeof t === "string") : [],
     snap: { plan, texts },
+    ...(typeof raw.base === "string" && raw.base ? { base: raw.base } : {}),
   };
+}
+
+/** Versions that keep only changed chapters get the others from the versions they point to (a chain, read once). */
+export function resolveBases(list: Version[]): Version[] {
+  const byName = new Map(list.map((v) => [v.path?.split("/").pop() ?? "", v]));
+  const done = new Map<Version, Version>();
+  const full = (v: Version, seen: Set<Version>): Version => {
+    const had = done.get(v);
+    if (had) return had;
+    let out = v;
+    const base = v.base ? byName.get(v.base) : undefined;
+    if (base && !seen.has(base)) {
+      seen.add(v);
+      const b = full(base, seen);
+      out = { ...v, snap: { plan: v.snap.plan, texts: { ...b.snap.texts, ...v.snap.texts } } };
+    }
+    done.set(v, out);
+    return out;
+  };
+  return list.map((v) => full(v, new Set()));
 }
 
 /** "Today, 17:42", "Yesterday, 09:10", "5 Nov, 22:14" */
@@ -193,16 +219,27 @@ export class VersionStore {
       const v = text === null ? null : versionFromFile(text);
       if (v) out.push({ ...v, path: e.path });
     }
-    const list = numbered(out);
+    const list = numbered(resolveBases(out));
     this.cache.set(folder, list);
     return list;
   }
   cached(storyKey: string): Version[] | null {
     return this.cache.get(this.folderOf(storyKey)) ?? null;
   }
-  async save(storyKey: string, v: Version, textOf: (s: Snapshot, id: string) => string): Promise<Version> {
+  /**
+   * Saves a version. `changedOnly` (a novel, once he has moved from Obsidian): the file keeps only the chapters
+   * whose text changed since the last version, and points to it for the rest. A short story's one note is always
+   * kept whole.
+   */
+  async save(storyKey: string, v: Version, textOf: (s: Snapshot, id: string) => string, changedOnly = false): Promise<Version> {
     const folder = this.folderOf(storyKey);
-    const path = await this.p.create(`${folder}/${uniqueVersionFileName(storyKey, v.when, this.p.device, v.name)}`, versionToFile(v, textOf));
+    const last = changedOnly && !v.snap.plan.manuscript ? (await this.list(storyKey)).at(-1) : undefined;
+    let stored: Record<string, string> | undefined;
+    if (last?.path) {
+      stored = Object.fromEntries(Object.entries(v.snap.texts).filter(([path, t]) => last.snap.texts[path] !== t));
+      v = { ...v, base: last.path.split("/").pop() };
+    }
+    const path = await this.p.create(`${folder}/${uniqueVersionFileName(storyKey, v.when, this.p.device, v.name)}`, versionToFile(v, textOf, stored));
     const saved = { ...v, path };
     const list = (await this.list(storyKey)).filter((x) => x.path !== path);
     const all = numbered([...list, saved]);

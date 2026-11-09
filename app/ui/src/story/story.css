@@ -433,3 +433,12 @@ body.is-mobile .sp-root .sp-chipflat { min-height: 36px; }
 body.is-mobile .sp-root .sp-stickyx { width: 32px; height: 28px; }
 body.is-mobile .sp-root .sp-stickygrip { height: 28px; }
 body.is-mobile .sp-root .sp-kbd { display: none; }
+
+/* Chapters cut into sections (novels): the § badge opens a chapter's sections, drawn smaller after it. */
+.sp-badge-sec { height: 20px; padding: 0 7px; border: 1px solid var(--sp-line); border-radius: 999px; background: var(--background-primary); color: var(--text-muted); font-size: 10.5px; font-weight: 600; cursor: pointer; }
+.sp-badge-sec.is-on { background: var(--text-normal); color: var(--background-primary); border-color: transparent; }
+.sp-card.is-section { transform: scale(0.94); transform-origin: left top; border-style: dashed; opacity: 0.95; }
+.sp-node.is-section { transform: scale(0.9); transform-origin: left top; }
+.sp-secline { stroke: var(--text-faint); stroke-width: 1.2; stroke-dasharray: 2 4; fill: none; }
+.sp-mark.is-sec { font-size: 9.5px; min-width: 22px; width: auto; padding: 0 3px; border-radius: 8px; }
+.sp-nodestatus { display: flex; align-items: center; gap: 6px; }

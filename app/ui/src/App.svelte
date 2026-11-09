@@ -318,6 +318,7 @@
     items.push({ label: "Submissions", run: () => openPanel("submissions") });
     items.push({ label: ui.focus ? "Leave focus mode" : "Focus mode", run: toggleFocus });
     items.push({ label: (settings.typewriter ? "✓ " : "") + "Typewriter mode", run: toggleTypewriter });
+    if (!path || !planner.isPoem(path)) items.push({ label: (settings.poemMode ? "✓ " : "") + "Poem mode", run: () => { settings.poemMode = !settings.poemMode; saveSettings(); } });
     if (ws.stats.choices) items.push({ label: `Next place to choose (${ws.stats.choices})`, run: () => ws.hooks.nextChoice() });
     if (path) {
       items.push({ label: "History of this note", run: () => openPanel("history") });
@@ -489,6 +490,7 @@
         {#if ws.stats.goal}
           <span class="goal" title="This note's word goal (its property “goal”)"><span class="gauge"><span style="width: {Math.min(100, (ws.stats.words / ws.stats.goal) * 100)}%"></span></span>{Math.round((ws.stats.words / ws.stats.goal) * 100)}%</span>
         {/if}
+        {#if ws.stats.poem}<span class="poem-count" title="Poem mode: lines and stanzas, as a reader sees them">{ws.stats.poem}</span>{/if}
         <span>{ws.stats.selected ? `${ws.stats.selected.toLocaleString()} of ` : ""}{ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words · {ws.stats.characters.toLocaleString()} characters</span>
         <button class="ghost small" onclick={toggleMode} title="Ctrl+E">{settings.mode === "live" ? "Live preview" : "Source"}</button>
       {/if}

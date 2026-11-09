@@ -18,6 +18,9 @@
   import { goalOf } from "@wb/core";
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
   import { mode, redrawHeads } from "../editor/live";
+  import { poemLang, poemSlot, poemTools } from "../editor/poem";
+  import { poemSummary } from "@wb/core";
+  import { planner } from "../story/controller.svelte";
 
   let { phone = false }: { phone?: boolean } = $props();
 
@@ -113,7 +116,7 @@
       const c = counts(s.doc.toString());
       const sel = s.selection.ranges.reduce((n, r) => (r.empty ? n : n + countsOfReaderText(readerText(s.sliceDoc(r.from, r.to))).words), 0);
       const text = s.doc.toString();
-      ws.stats = { words: c.words, characters: c.characters, selected: sel, choices: choicesIn(text).length, goal: goalOf(text) };
+      ws.stats = { words: c.words, characters: c.characters, selected: sel, choices: choicesIn(text).length, goal: goalOf(text), poem: poemOn() ? poemText : "" };
       if (shown) writing.count(shown, c.words);
     }, ms);
   }
@@ -142,7 +145,7 @@
     if (ws.active !== path || !view) return;
     let st = states.get(path) ?? noteState(s.text, live(), handlers);
     if (st.doc.toString() !== s.text) st = st.update({ changes: { from: 0, to: st.doc.length, insert: s.text } }).state;
-    st = st.update({ effects: [modeSlot.reconfigure(mode(live())), toolsSlot.reconfigure(tools(toolOpts()))] }).state;
+    st = st.update({ effects: [modeSlot.reconfigure(mode(live())), toolsSlot.reconfigure(tools(toolOpts())), poemSlot.reconfigure(poemFor(path, st.doc.toString()))] }).state;
     view.setState(st);
     shown = path;
     title = titleOf(path);
@@ -153,6 +156,25 @@
   $effect(() => {
     const path = ws.active;
     untrack(() => void show(path));
+  });
+
+  // ── poem mode: on by choice (⋯ › Poem mode), and always for a note of a poem story ─────────────────────────
+  let poemText = "";
+  const poemOn = (path = shown) => settings.poemMode || (!!path && (planner.plansTick, planner.isPoem(path)));
+  function poemFor(path: string, text: string) {
+    if (!poemOn(path)) return [];
+    return poemTools(poemLang(writing.langsFor(text).length ? writing.langsFor(text) : settings.languages), (p) => {
+      poemText = poemSummary(p);
+    });
+  }
+  $effect(() => {
+    const on = poemOn(shown);
+    void on;
+    untrack(() => {
+      if (!view || !shown) return;
+      view.dispatch({ effects: poemSlot.reconfigure(poemFor(shown, view.state.doc.toString())) });
+      recount(0);
+    });
   });
 
   const toolOpts = (): ToolOptions => ({ dim: ui.focus ? settings.focusDim : "off", typewriter: settings.typewriter });
@@ -318,7 +340,7 @@
       />
       {#if phone}
         <div class="meta muted">
-          {ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words{settings.dailyGoal ? ` · ${writing.today.toLocaleString()} of ${settings.dailyGoal.toLocaleString()} today` : ""} · <span class:bad={tab?.state === "failed"}>{saveText}</span>
+          {#if ws.stats.poem}{ws.stats.poem + " · "}{/if}{ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words{settings.dailyGoal ? ` · ${writing.today.toLocaleString()} of ${settings.dailyGoal.toLocaleString()} today` : ""} · <span class:bad={tab?.state === "failed"}>{saveText}</span>
         </div>
       {/if}
     {/if}

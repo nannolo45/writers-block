@@ -2,7 +2,7 @@
 // manuscript, the board, the revision with its time lines, one Versions place, the story's row on the phone.
 // These carry over the plugin's 14 headless checks (sp3_test.py) as acceptance tests, at laptop and phone size.
 import { expect, test, type Page } from "@playwright/test";
-import { MS, MS_TEXT, PLAN_PATH, planText } from "./story-fixture";
+import { MS, MS_TEXT, PLAN_PATH, planNovel, planText } from "./story-fixture";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -334,5 +334,53 @@ test("One Versions place: the story's versions and the note's versions together,
   await place.locator(".sp-chips .sp-pill", { hasText: /^Note$/ }).click();
   await expect(place.locator(".sp-vrow")).toHaveCount(2);
   await shot(page, "10-one-place");
+  expect(errors).toEqual([]);
+});
+
+test("A novel's chapter cut into sections: Make block in a chapter, § opens it on the board, a section crossed out", async ({ page }) => {
+  const errors = await start(page);
+  const C1 = "Romanzo/Capitolo 1.md",
+    C2 = "Romanzo/Capitolo 2.md";
+  await page.evaluate(
+    async ([c1, c2, plan]) => {
+      const v = (window as any).wbVault;
+      await v.write(c2, "# Capitolo 2\n\nAnnie scrive una lettera a Giovanni.\n\nPoi la strappa e la butta nel fiume.\n");
+      await v.write("_planner/Romanzo.md", plan);
+      void c1;
+    },
+    [C1, C2, planNovel()],
+  );
+  await expect.poll(() => page.evaluate(() => !!(window as any).wbPlanner.store.get("Romanzo"))).toBe(true);
+  await openNote(page, "Romanzo", "Capitolo 2");
+  await menu(page, "Open its story");
+  // Make block in the chapter's note: the selection becomes a section of Capitolo 2
+  if (isPhone(page)) await go(page, "Manuscript");
+  else await page.locator(".sp-viewtab", { hasText: "Edit" }).click();
+  await page.evaluate(() => {
+    const h = (window as any).wbHooks();
+    const t: string = h.text();
+    const at = t.indexOf("Poi la strappa");
+    h.select(at, t.indexOf("\n", at));
+  });
+  if (isPhone(page)) await here(page).getByRole("button", { name: "Make block" }).click();
+  else await page.locator(".sp-make").click();
+  await expect.poll(async () => (await page.evaluate(() => (window as any).wbPlanner.store.get("Romanzo"))).blocks.find((b: any) => b.title.startsWith("Poi la strappa"))?.parent).toBe("c2");
+  await expect.poll(() => disk(page, C2)).toMatch(/%% sp:\w+ · Poi la strappa/);
+  const ed = isPhone(page) ? here(page) : page.locator("section.story .editor-wrap");
+  await expect(ed.locator(".cm-head", { hasText: "Poi la strappa" }).locator(".cm-head-n")).toHaveText("2.1");
+  // the board: § on the chapter opens its sections after it
+  if (isPhone(page)) await go(page, "Board");
+  const badge = here(page).locator(".sp-card[data-block='c2'] .sp-badge-sec");
+  await expect(badge).toHaveText("§ 1");
+  await expect(here(page).locator(".sp-card.is-section")).toHaveCount(1);
+  await shot(page, "11-sections");
+  // the section's panel (open since Make block): cross it out; the chapter's note keeps the text, hidden
+  if (!(await here(page).locator(".sp-ins").isVisible())) await here(page).locator(".sp-card.is-section").click();
+  await expect(here(page).locator(".sp-ins .sp-insstatus")).toContainText("Section 2.1 · of Capitolo 2");
+  await here(page).locator(".sp-ins .sp-btn.sp-danger").click();
+  await expect.poll(() => disk(page, C2)).toMatch(/sp:\w+ crossed · Poi la strappa/);
+  expect((await disk(page, C2)).startsWith("# Capitolo 2\n\nAnnie scrive")).toBe(true);
+  // the chapters are still the story's order
+  expect((await page.evaluate(() => (window as any).wbPlanner.store.get("Romanzo"))).order).toEqual(["c1", "c2"]);
   expect(errors).toEqual([]);
 });

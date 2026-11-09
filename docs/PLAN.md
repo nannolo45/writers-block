@@ -20,6 +20,8 @@ The plan for building the author's own writing app with **a Tauri shell, a thin 
 
 **Phase 7 started, 9 Nov (release 0.5.0):** Submissions in the app, and Story Planner 2's logic carried over into `core/story` with its tests ("Phase 7 status", section 12).
 
+**Phase 7 built, 9 Nov (releases 0.6.0 and 0.7.0):** the story screens (Plan, Map, Edit with the real editor as the manuscript, Board, Revision with the three time lines), one Versions place, the story's row on the phone and Settings › Screens (0.6.0); chapters cut into sections, the poem tools and a novel's versions keeping only changed chapters (0.7.0). Not yet on his devices ("Phase 7 status", section 12).
+
 ## 1. Decisions in one page
 
 | Question | Decision | Why |
@@ -446,8 +448,30 @@ Built:
 
 Not done or not tested:
 - **Not on his devices.** Submissions reads the plugin's files as they are, but has not seen his real `_submissions/`.
-- **No story screens yet**: Plan, Map, Edit, Revision, the story's row, Versions, Settings › Screens, poem tools and chapters cut into blocks are next (steps 2–7 above).
 - Submissions lives in Panels until Phase 4 brings the left sidebar's tabs (in the plugin it was a sidebar tab).
+
+*0.6.0 (9 Nov): the story screens (steps 2–6).*
+
+- **How the screens were carried over.** The plugin's drawing code (`ui-plan.ts`, `ui-map.ts`, `ui-edit.ts`, `ui-revision.ts`, `ui.ts`, and `view.ts` as `story/controller.svelte.ts`) is in `app/ui/src/story/` almost line for line, so its behaviour and his corrections stay. It draws with Obsidian's helpers (`createDiv`, `setIcon`…); `story/dom.ts` gives the app the same few helpers (and Lucide icons, the set Obsidian uses), and `story/ask.ts` puts its modals, menus and notices into the app's own dialog, menu and messages. The plugin's stylesheet is `story/story.css`, its colour names mapped to the app's tokens. One controller draws into several places at once (`StoryPane.svelte`): on the laptop a head over the body, on the phone one screen each.
+- **Where a story opens.** ⋯ › **Plan this story** (or **Open its story** when the note is part of one), and the same in the file list's menu on a note or a folder. Laptop: a "Story · <name>" tab left of the notes, × closes it. Phone: when the open note is part of the open story, the row is **Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels**; otherwise the note's row. The row of names slides so the current one is in the middle (eight names do not fit at 390 px).
+- **The manuscript is the real editor** (section 6). Laptop: Edit with the manuscript on puts the editor on the left (the note story's note, or the chapter), the board or the revision on the right; tapping a card scrolls the editor to its block. Phone: the Manuscript screen is the editor, with ✂ Make block in its bar. Each block's mark is drawn as its head (number, title, plotline colour; crossed out struck through), from the open story (`editor/live.ts`, `setHeadInfo`). **Make block** works on the editor's selection (Ctrl/Cmd+Shift+B, the button, ⋯ › Make block), as the plugin's editor command did; the plugin's separate reading pane is not used.
+- **One Versions place** (question 19): the story's versions and the versions of its note (Note Versions' files) in one list, newest first, each labelled Story or Note, filter chips All / Story / Note / Text / Map / Plan / Revision, List or Strip. A note version opens read only with Restore (the text before is kept as a version first, and in the History). "Save the note only" saves a Note Versions version. Version numbers come from the dates (section 8, point 11).
+- **Settings › Screens** (question 20): the note's row and the story's row, reordered by dragging a name (mouse and touch) or with its arrows, with a preview at phone width; "Back to the usual order".
+- **Tests run here**: 14 screen tests (`tests/ui/story.spec.ts`, laptop and phone in Chromium) carrying over the plugin's 14 headless checks on its own test story (`tests/ui/story-fixture.ts`): map move, story bar reorder with the note rewritten, branch, link, Make block from the editor's selection, set aside, the panel inside the screen, cross out, Done saving a version, a step left saving another, viewing v1 read only (a drag changes nothing), restoring, the time line drag, the strip; plus the story's row, Settings › Screens and the one Versions place.
+
+*0.7.0 (9 Nov): sections, poems, long novels (steps 4 and 6–7).*
+
+- **Chapters cut into sections** (question 17). In a novel, Make block in a chapter's note puts marks around the selection, as in a short story; each marked block is a **section** of that chapter (`parent` in the plan, `core/story` `reconcileSections`). The chapters stay the story's order; a section's order is its note's. On the board and the map, **§ n** on a chapter opens its sections after it (smaller, dashed); a section is dragged only inside its chapter (the note is rewritten in the new order, `Story.moveSection`); crossing a section out (or back) rewrites its chapter's note, the text kept hidden. Sections are numbered "3.2" on the board, the map and the editor's block heads. A mark deleted by hand sends its section back to the table, set aside. The plugin does not know `parent`: it keeps the chapter as one block, and the app finds the sections again from the marks. 1 core test.
+- **Long novels' versions** (question 18). Settings › Stories › "Only changed chapters": a novel's new version keeps only the chapters whose text changed since the version before and points to it (`base`); reading the versions fills the rest from the chain (`resolveBases`). Off by default, and to stay off while Obsidian still opens the vault (the plugin cannot read such versions). A short story is always kept whole. 1 core test.
+- **Poem tools** (step 7, all four): `core/writing/poem.ts` and `editor/poem.ts`. Poem mode shows the poem's own line numbers in the margin (blank lines and hidden text not counted), each line's syllables and rhyme letter at its end, the rhyming words in one colour per rhyme, and "14 lines · 4 stanzas" in the status line. Italian: metric syllables with synalepha, silent h, the i of ci/gi/sci, qu/gu, a stressed monosyllable like "via" or "mio" as two, one more for a line ending on an accented vowel; rhyme from the stressed vowel. English (and roughly German): vowel groups with silent e, -es and -ed. On for every note of a poem story; ⋯ › Poem mode for any other note (Settings › Stories: only in poems, or in every note). What it cannot know: stress not marked by an accent (a "sdrucciola" ending counts one too many), a diaeresis or dialefe the poet meant. 7 core tests with Dante and Frost.
+- **A collection of poems**: a folder story of kind Poem; its board orders the poems ("The collection, in order"), with the poem steps in Revision.
+- **Tests run here**: core 85 (Node; 9 new), screen tests 81 in Chromium at laptop and phone size (15 story, 2 poem new). WebKit runs in CI.
+
+Not done or not tested:
+- **Nothing of the story screens has run on his devices.** Above all: Make block with a long-press selection on Android (the phone's own handles), the map and board drags with a finger on his phone, and WebKitGTK's speed with many blocks (section 9 targets not measured).
+- **Sync of sections**: a chapter note with marks merges block by block (section 8, point 9) and the plan's `parent` merges as a field, but no simulator case has a chapter with sections yet.
+- The time line's pins can overlap at phone width (as in the plugin).
+- The poem counts are heuristics (above); his own poems will show where they miss.
 
 **Phase 8. Phone polish.**
 Toolbar above the keyboard, share sheet and quick capture, backgrounding and battery, a large-vault performance pass against section 9.

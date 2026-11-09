@@ -33,6 +33,7 @@ import {
   liveBlocks,
   markLine,
   numberOf,
+  sectionNumber,
   parse,
   sameContent,
   snapText,
@@ -77,6 +78,8 @@ export interface Ui {
   drawer: boolean;
   vfilter: string;
   char: string;
+  /** Chapters whose sections are shown (novels with chapters cut into blocks). */
+  openCh: string[];
 }
 
 /** What the screen shows: the story now, or a version of it (read only). */
@@ -128,7 +131,7 @@ export class PlannerView {
     const s = settings.storyUi;
     this.ui = {
       view: "plan", planMode: "curve", beatSel: 0, editPane: "board", showMs: s.showMs, lane: s.lane, tool: "move", mtool: "move", ink: INKS[1], pass: "",
-      selItem: null, fold: s.fold, showOrder: true, showCrossed: true, tl: s.tl, vui: s.vui, drawer: false, vfilter: "All", char: "",
+      selItem: null, fold: s.fold, showOrder: true, showCrossed: true, tl: s.tl, vui: s.vui, drawer: false, vfilter: "All", char: "", openCh: [],
     };
   }
 
@@ -170,6 +173,11 @@ export class PlannerView {
     if (!path || !this.store) return null;
     for (const p of this.store.all()) if (p.manuscript === path || p.blocks.some((b) => b.note === path)) return p.folder;
     return null;
+  }
+  /** Whether a note is part of a poem story (poem mode is always on there). */
+  isPoem(path: string): boolean {
+    const k = this.storyOfNote(path);
+    return !!k && this.store?.get(k)?.kind === "poem";
   }
   storyFor(key: string): sp.Story {
     let s = this.stories.get(key);
@@ -285,7 +293,7 @@ export class PlannerView {
     if (!p || !a || (p.manuscript !== a && !p.blocks.some((b) => b.note === a))) return null;
     const b = blockById(p, id);
     if (!b) return null;
-    const n = b.crossed ? "×" : b.branchOf ? "⑂" : b.aside ? "–" : String(numberOf(p, id) || "·");
+    const n = b.crossed ? "×" : b.parent ? sectionNumber(p, id) || "§" : b.branchOf ? "⑂" : b.aside ? "–" : String(numberOf(p, id) || "·");
     return { n, color: p.lanes.find((l) => l.id === b.lane)?.color ?? "var(--accent)" };
   }
 
@@ -471,7 +479,7 @@ export class PlannerView {
     const last = this.lastVersion;
     const id = await this.vstore.nextId(this.key);
     const v: Version = { id, name, when: new Date().toISOString(), auto, tags: last ? tagsFor(last.snap, snap) : ["Text", "Plan"], snap };
-    const saved = await this.vstore.save(this.key, v, snapText);
+    const saved = await this.vstore.save(this.key, v, snapText, settings.storyChangedOnly);
     this.versions = await this.vstore.list(this.key);
     notice(`Saved v${saved.n ?? saved.id} · ${name}`);
     this.drawSoon();
@@ -600,7 +608,15 @@ export class PlannerView {
       if (at) ws.hooks.scrollTo(at.line);
     } else {
       const b = blockById(p, id);
-      if (b?.note && ws.active !== b.note) ws.openNote(b.note);
+      const note = this.story?.chapterNote(id);
+      if (note && ws.active !== note) ws.openNote(note);
+      if (b?.parent && note) {
+        setTimeout(() => {
+          const text = ws.hooks.text();
+          const at = text ? this.markAt(text, id) : null;
+          if (at) ws.hooks.scrollTo(at.line);
+        }, 120);
+      }
     }
   }
   /** Opens the text of a block in the editor, at the block (Write it, Open the text, Edit the note). */
@@ -609,13 +625,13 @@ export class PlannerView {
     if (!st) return;
     const p = st.plan();
     const b = id ? blockById(p, id) : null;
-    let path = p.manuscript || b?.note || "";
+    let path = p.manuscript || (b ? st.chapterNote(b.id) : null) || "";
     if (!path && b) path = (await st.noteFor(b.id)) ?? "";
     if (!path || !(await ws.platform?.stat(path))) return void notice("There is no note for this yet.");
     ws.openNote(path);
     if (phone()) this.goPhone("manuscript");
     else this.setUi({ view: "edit", showMs: true });
-    if (!p.manuscript || !b) return;
+    if ((!p.manuscript && !b?.parent) || !b) return;
     // The editor shows the note a moment later: then the cursor goes to the start of the block's text.
     setTimeout(() => {
       const text = ws.hooks.text();
@@ -624,8 +640,8 @@ export class PlannerView {
     }, 120);
   }
 
-  /** Make block from the editor: in a note story, marks go around the selected paragraphs; in a folder story, they
-   *  move into a note of their own after their block. */
+  /** Make block from the editor: marks go around the selected paragraphs, in a short story's note or in a novel's
+   *  chapter (where the new block is a section of that chapter). */
   async makeBlock() {
     if (this.viewing) return;
     const path = ws.active;
@@ -643,7 +659,9 @@ export class PlannerView {
     const toLine = lineOf(sel.to);
     const z = toLine > a && text.slice(0, sel.to).endsWith("\n") ? toLine - 1 : toLine;
     if (lines.slice(a, z + 1).some(isMark)) return void notice("The selection crosses the start of a block. Select text inside one block.");
-    if (isNoteStory(key)) {
+    // A short story's note, or a novel's chapter (PLAN, section 14, question 17): marks go around the selection.
+    const chapter = isNoteStory(key) ? null : plan.blocks.find((x) => x.note === path && !x.parent) ?? null;
+    if (isNoteStory(key) || chapter) {
       const id = blockId(plan);
       const title = titleFrom(lines.slice(a, z + 1).join(" "));
       const after = lines.slice(z + 1).find((l) => l.trim());
@@ -657,23 +675,14 @@ export class PlannerView {
       const head = start + markLine(id, [], title).length + 1;
       ws.hooks.select(head, head);
       await ws.flushAll();
-      await st.touched(path);
+      if (chapter) {
+        await st.chapterChanged(path);
+        if (!this.ui.openCh.includes(chapter.id)) this.ui.openCh = [...this.ui.openCh, chapter.id];
+      } else await st.touched(path);
       this.setUi({ selItem: id });
-      return void notice(`“${title}” is a block now.`);
+      return void notice(chapter ? `“${title}” is a section of “${chapter.title}” now.` : `“${title}” is a block now.`);
     }
-    // a folder story: count paragraphs before the selection to find them in the note's text
-    const b = plan.blocks.find((x) => x.note === path);
-    if (!b) return;
-    await ws.flushAll();
-    const body = text.replace(/^---\n[\s\S]*?\n---\n?/, "");
-    const offsetLines = lines.length - body.split("\n").length;
-    const before = body.split("\n").slice(0, Math.max(0, a - offsetLines)).join("\n");
-    const startPara = before.split(/\n[ \t]*\n/).filter((x) => x.trim()).length - (before.trim() && !/\n[ \t]*\n\s*$/.test(before) ? 1 : 0);
-    const part = body.split("\n").slice(Math.max(0, a - offsetLines), z - offsetLines + 1).join("\n");
-    const count = part.split(/\n[ \t]*\n/).filter((x) => x.trim()).length;
-    const id = await st.makeBlock({ kind: "body", id: b.id }, Math.max(0, startPara), Math.max(0, startPara) + Math.max(1, count) - 1);
-    await ws.reloadIfOpen(path);
-    if (id) this.setUi({ selItem: id });
+    notice("This note is not part of this story.");
   }
 
   // ---------- the panel for one block: the same in Plan, Map and Edit ----------
@@ -699,8 +708,11 @@ export class PlannerView {
     const written = d.written(b.id);
     const n = numberOf(p, b.id);
     const parent = b.branchOf ? blockById(p, b.branchOf) : null;
+    const chapter = b.parent ? blockById(p, b.parent) : null;
     const status = b.crossed
       ? "Crossed out · kept in its place"
+      : chapter
+        ? `Section ${sectionNumber(p, b.id)} · of ${chapter.title}${written ? ` · ${countWordsLite(d.textOf(b.id))} words` : ""}`
       : parent
         ? `Branch of ${numberOf(p, parent.id) || ""} ${parent.title} · a direction the story could take`
         : b.aside
@@ -754,7 +766,9 @@ export class PlannerView {
     // what can be done with it
     if (!ro) {
       const acts = box.createDiv({ cls: "sp-acts" });
-      if (parent) {
+      if (chapter) {
+        // a section stays in its chapter: crossing it out (and back) and its text are what it has
+      } else if (parent) {
         btn(acts, "sp-btn mod-cta", `Use after ${parent.title}`, () => void this.change((q) => useBranchSafe(q, b.id, false)).then(() => notice(`“${b.title}” is in the story now, after “${parent.title}”.`)));
         btn(acts, "sp-btn", `Use instead (cross out ${parent.title})`, () => void this.change((q) => useBranchSafe(q, b.id, true)).then(() => notice(`“${parent.title}” is crossed out and stays as a trace; “${b.title}” takes its place.`)));
       } else {
@@ -763,9 +777,9 @@ export class PlannerView {
         else if (b.aside) btn(acts, "sp-btn", "Put back in the story", () => void this.change((q) => ({ ...q, order: [...q.order, b.id], blocks: q.blocks.map((y) => (y.id === b.id ? { ...y, aside: null } : y)) })));
       }
       if (b.crossed) btn(acts, "sp-btn mod-cta", "Restore", () => void this.change((q) => ({ ...q, blocks: q.blocks.map((y) => (y.id === b.id ? { ...y, crossed: false } : y)) })), "rotate-ccw");
-      else if (p.order.includes(b.id)) btn(acts, "sp-btn sp-danger", "Cross out", () => void this.change((q) => ({ ...q, blocks: q.blocks.map((y) => (y.id === b.id ? { ...y, crossed: true } : y)) })), "strikethrough");
-      if (written || !p.manuscript || p.order.includes(b.id)) btn(acts, "sp-btn", written ? "Open the text" : p.manuscript ? "Write it" : "Start writing", () => void this.openText(b.id), "file-text");
-      if (!written && !p.manuscript && !b.note && !p.order.includes(b.id) && !branchesOf(p, b.id).length)
+      else if (p.order.includes(b.id) || (chapter && !b.aside)) btn(acts, "sp-btn sp-danger", "Cross out", () => void this.change((q) => ({ ...q, blocks: q.blocks.map((y) => (y.id === b.id ? { ...y, crossed: true } : y)) })), "strikethrough");
+      if (written || chapter || !p.manuscript || p.order.includes(b.id)) btn(acts, "sp-btn", written ? "Open the text" : p.manuscript ? "Write it" : "Start writing", () => void this.openText(b.id), "file-text");
+      if (!written && !chapter && !p.manuscript && !b.note && !p.order.includes(b.id) && !branchesOf(p, b.id).length)
         btn(acts, "sp-btn sp-quiet", "Remove", () => void this.change((q) => ({ ...q, blocks: q.blocks.filter((y) => y.id !== b.id), links: q.links.filter((l) => l.a !== b.id && l.b !== b.id) })).then(() => this.setUi({ selItem: null })));
     }
     if (!phone()) {

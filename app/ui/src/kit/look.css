@@ -212,3 +212,15 @@ details.section > .body { padding: 4px 0 12px 18px; }
 .cm-head-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm-head-crossed .cm-head-t { text-decoration: line-through; color: var(--muted); }
 .cm-head-crossed { opacity: 0.8; }
+
+/* Poem mode (editor/poem.ts): the poem's line numbers, syllables and rhyme letter at each line's end, rhymes in colour. */
+.cm-poem-gutter { color: var(--muted); font: 12px/1 var(--font); min-width: 2.2em; text-align: right; padding-right: 10px; }
+.cm-poem-gutter .cm-gutterElement { line-height: calc(var(--text-size) * 1.65); }
+.is-poem .cm-gutters { background: transparent; border: 0; }
+.cm-poem-count { margin-left: 10px; font: 600 11px/1 var(--font); color: var(--muted); white-space: nowrap; user-select: none; }
+.cm-poem-rhyme { display: inline-block; min-width: 14px; padding: 2px 4px; border-radius: 4px; text-align: center; color: var(--paper); }
+.cm-rhyme { border-radius: 3px; }
+.cm-rhyme-0 { --rh: #6aa5f5; } .cm-rhyme-1 { --rh: #e9a94f; } .cm-rhyme-2 { --rh: #ee6fa3; }
+.cm-rhyme-3 { --rh: #4fb0a5; } .cm-rhyme-4 { --rh: #a58bf5; } .cm-rhyme-5 { --rh: #c9b93a; }
+.cm-rhyme { background: color-mix(in srgb, var(--rh) 22%, transparent); box-shadow: 0 2px 0 var(--rh); }
+.cm-poem-rhyme { background: var(--rh); }
