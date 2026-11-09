@@ -296,6 +296,8 @@ Done:
 
 - **On his Fedora machine (9 Nov, release 0.0.2).** Spike 3 passed: the app opens in WebKitGTK, follows his dark theme, and Make block works on a selection. Spike 1 on his real vault: 2,901 files, 486 folders, 2,894 notes, 44.4 MB; listed in 5 ms, every note read in 301 ms.
 
+- **0.0.3 (9 Nov): the folder chooser.** His first phone try could not read the folder (perhaps a wrong address, or All files access still off). Tapping the folder address now opens a list of folders, the same on phone and laptop (`kit/FolderPicker.svelte`, `wb-vault::folders`): places (Phone and SD cards; Home, Documents, drives), Up, a vault badge, numbers in number order, a vault's `_` folders hidden; the choice is remembered and read at once. On Android the app opens the All files access page by itself when access is off. Tested at 390 px and laptop size in Chromium with a pretend phone, and end to end in the real Linux build; the Android part compiles in CI but is untested on a phone.
+
 Not done (needs his phone): spike 1 and spike 2 on the phone; the Word file opened in Word. **He asked to wait for his phone results before starting Phase 1.** Then the end-of-Phase-0 decision: Tauri or Capacitor on Android. The Phase 0 APK is a debug build with a throwaway key; the app's real signing key comes in Phase 1.
 
 **Phase 1. Vault and editor on all three.**
