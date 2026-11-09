@@ -1,7 +1,7 @@
 [package]
 name = "writers-block"
 description = "Writer's Block: the Tauri app (commands, events, platform glue). Logic lives in ../../crates and ../../packages/core."
-version = "0.0.1"
+version = "0.0.2"
 edition = "2021"
 license = "UNLICENSED"
 publish = false
@@ -24,3 +24,8 @@ codegen-units = 1
 lto = true
 opt-level = "s"
 strip = true
+
+# Test builds (Phase 0's APK is one) without debugging data, so the APK is phone-sized (it was 445 MB).
+[profile.dev]
+debug = false
+strip = "debuginfo"

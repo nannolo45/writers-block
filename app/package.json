@@ -1,6 +1,6 @@
 {
   "name": "@wb/app",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "Writer's Block: the screen (Svelte 5 + CodeMirror 6) and the Tauri shell (src-tauri).",
   "type": "module",

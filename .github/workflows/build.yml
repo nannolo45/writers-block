@@ -123,11 +123,11 @@ jobs:
           npx tauri icon src-tauri/icons/source.png
           npx tauri android init --ci
           node ../scripts/android-manifest.mjs src-tauri/gen/android/app/src/main/AndroidManifest.xml
-      # Phase 0 builds a debug APK, signed with a throwaway key: fine for the spikes, but a later build signed with
+      # Phase 0 builds a debug APK for 64-bit ARM phones only (every recent Android phone), signed with a throwaway key: fine for the spikes, but a later build signed with
       # the app's real key (Phase 1) will need this one uninstalled first. The vault folder is not affected.
       - name: Build the APK
         working-directory: app
-        run: npx tauri android build --debug --apk
+        run: npx tauri android build --debug --apk --target aarch64
       - uses: actions/upload-artifact@v4
         with:
           name: android
