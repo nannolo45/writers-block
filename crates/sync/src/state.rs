@@ -51,17 +51,23 @@ impl State {
             self.renames.insert(from.to_string(), to.to_string());
         }
         self.renames.retain(|k, v| k != v);
-    }
-
-    pub fn moved_to(&self, path: &str) -> Option<String> {
-        let mut cur = path.to_string();
-        for _ in 0..10 {
-            match self.renames.get(&cur) {
-                Some(n) => cur = n.clone(),
-                None => break,
+        // The file now at `to` (and anything under it) is another file than the record says: read it again next
+        // time, even if its size and time happen to match (two notes received in one sync share a time).
+        let under = format!("{to}/");
+        for (p, r) in self.files.iter_mut() {
+            if p == to || p.starts_with(&under) {
+                r.mtime = -1;
             }
         }
-        (cur != path).then_some(cur)
+    }
+
+    /// Where a file renamed here since the last sync is now. The values are kept current by `note_rename`, so
+    /// one look is enough: following them further would mix up a note with another that later took its old name.
+    pub fn moved_to(&self, path: &str) -> Option<String> {
+        self.renames
+            .get(path)
+            .filter(|t| t.as_str() != path)
+            .cloned()
     }
 }
 
@@ -210,5 +216,26 @@ mod tests {
         assert_eq!(s.moved_to("a").as_deref(), Some("c"));
         s.note_rename("c", "a");
         assert_eq!(s.moved_to("a"), None);
+    }
+
+    #[test]
+    fn a_note_taking_a_name_another_note_left_is_another_note() {
+        let mut s = State::default();
+        s.files.insert(
+            "Cinque.md".into(),
+            FileRecord {
+                sha: "x".into(),
+                mtime: 5,
+                size: 4,
+            },
+        );
+        s.note_rename("Cinque.md", "Why.md");
+        s.note_rename("Uno.md", "Cinque.md");
+        assert_eq!(s.moved_to("Uno.md").as_deref(), Some("Cinque.md"));
+        assert_eq!(s.moved_to("Cinque.md").as_deref(), Some("Why.md"));
+        assert_eq!(
+            s.files["Cinque.md"].mtime, -1,
+            "read again at the next sync"
+        );
     }
 }

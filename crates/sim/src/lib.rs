@@ -215,6 +215,21 @@ impl Remote for FakeGitHub {
         }
         Ok(None)
     }
+    fn messages_between(&self, from: &str, to: &str) -> RResult<Vec<String>> {
+        self.call()?;
+        let c = self.commits.borrow();
+        let mut out = Vec::new();
+        let mut cur = Some(to.to_string());
+        while let Some(id) = cur {
+            if id == from {
+                break;
+            }
+            let Some(k) = c.get(&id) else { break };
+            out.push(k.body.clone());
+            cur = k.parent.clone();
+        }
+        Ok(out)
+    }
     fn commit_time(&self, commit: &str) -> RResult<i64> {
         self.call()?;
         Ok(self.commits.borrow().get(commit).map(|c| c.at).unwrap_or(0))

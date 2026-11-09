@@ -321,6 +321,22 @@ impl Remote for GitHub {
         Ok(Some((at, dev)))
     }
 
+    fn messages_between(&self, from: &str, to: &str) -> RResult<Vec<String>> {
+        if from.is_empty() || from == to {
+            return Ok(vec![]);
+        }
+        let v = self.get_json(&self.api(&format!("/compare/{from}...{to}")))?;
+        let mut out: Vec<String> = v["commits"]
+            .as_array()
+            .map(|a| a.as_slice())
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|c| c["commit"]["message"].as_str().map(String::from))
+            .collect();
+        out.reverse(); // GitHub lists oldest first
+        Ok(out)
+    }
+
     fn commit_time(&self, commit: &str) -> RResult<i64> {
         let c = self.get_json(&self.api(&format!("/git/commits/{commit}")))?;
         Ok(c["committer"]["date"]
@@ -388,6 +404,9 @@ mod tests {
         );
         let (at, dev) = gh.last_edit(&path).unwrap().unwrap();
         assert!(at > 0 && dev == "test");
+        let msgs = gh.messages_between(&head, &next).unwrap();
+        assert_eq!(msgs.len(), 1);
+        assert!(msgs[0].contains("Device: test"));
         assert!(matches!(
             gh.commit(
                 &head,

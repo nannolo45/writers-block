@@ -383,3 +383,87 @@ fn found_rename_to_the_same_name_on_three_devices() {
     }
     w.check(&ops);
 }
+
+#[test]
+fn found_two_renames_after_a_crash() {
+    let ops = vec![
+        Op::New { dev: 0, name: 0 },
+        Op::New { dev: 2, name: 0 },
+        Op::New { dev: 1, name: 5 },
+        Op::Story {
+            dev: 0,
+            seed: 0,
+            cross: false,
+        },
+        Op::Crash { dev: 0, after: 3 },
+        Op::New { dev: 0, name: 1 },
+        Op::Crash { dev: 1, after: 6 },
+        Op::Sync { dev: 2 },
+        Op::Delete {
+            dev: 0,
+            note: 1228597436516331951,
+        },
+        Op::Sync { dev: 0 },
+        Op::Rename {
+            dev: 0,
+            note: 3890143926784351316,
+            name: 3,
+        },
+        Op::Rename {
+            dev: 0,
+            note: 17029802654750845077,
+            name: 5,
+        },
+    ];
+    let mut w = World::new();
+    for o in &ops {
+        w.apply(o);
+    }
+    let dump = |w: &World, label: &str| {
+        if std::env::var("SIMSHOW").is_ok() {
+            eprintln!("--- {label}");
+            for d in &w.devs {
+                eprintln!(
+                    "{}: {:?}",
+                    d.name,
+                    d.all()
+                        .into_iter()
+                        .map(|(k, v)| (
+                            k,
+                            String::from_utf8_lossy(&v)
+                                .chars()
+                                .take(40)
+                                .collect::<String>()
+                                .replace('\n', "|")
+                        ))
+                        .collect::<Vec<_>>()
+                );
+            }
+            eprintln!(
+                "GitHub: {:?}",
+                w.gh.files()
+                    .into_iter()
+                    .map(|(k, v)| (
+                        k,
+                        String::from_utf8_lossy(&v)
+                            .chars()
+                            .take(40)
+                            .collect::<String>()
+                            .replace('\n', "|")
+                    ))
+                    .collect::<Vec<_>>()
+            );
+        }
+    };
+    dump(&w, "before");
+    for round in 0..4 {
+        for d in &w.devs {
+            let s = d.sync(&w.gh).unwrap();
+            if std::env::var("SIMSHOW").is_ok() {
+                eprintln!("{} round {round}: pulled {:?} pushed {:?} deleted {:?} merged {:?} renamed {:?}", d.name, s.files.pulled, s.files.pushed, s.files.deleted, s.merged.iter().map(|m| (&m.path, m.conflicts)).collect::<Vec<_>>(), s.renamed);
+            }
+        }
+        dump(&w, &format!("after round {round}"));
+    }
+    w.check(&ops);
+}

@@ -67,6 +67,40 @@ pub trait Remote {
     fn last_edit(&self, path: &str) -> RResult<Option<(i64, String)>>;
     /// When a commit was made, ms.
     fn commit_time(&self, commit: &str) -> RResult<i64>;
+    /// The messages of the commits after `from` up to `to`, newest first (for the renames they record).
+    fn messages_between(&self, from: &str, to: &str) -> RResult<Vec<String>>;
+}
+
+/// How a sync records a rename in its commit message: "Renamed: old → new", one per line.
+pub fn rename_line(from: &str, to: &str) -> String {
+    format!("Renamed: {from} → {to}")
+}
+
+/// The renames recorded in commit messages, oldest first, chained ("a → b" then "b → c" gives "a → c").
+pub fn renames_in(messages: &[String]) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for m in messages.iter().rev() {
+        for l in m.lines() {
+            if let Some((a, b)) = l
+                .strip_prefix("Renamed: ")
+                .and_then(|r| r.split_once(" → "))
+            {
+                let (a, b) = (a.trim().to_string(), b.trim().to_string());
+                let mut chained = false;
+                for x in out.iter_mut() {
+                    if x.1 == a {
+                        x.1 = b.clone();
+                        chained = true;
+                    }
+                }
+                if !chained && !out.iter().any(|x| x.0 == a) {
+                    out.push((a, b));
+                }
+            }
+        }
+    }
+    out.retain(|x| x.0 != x.1);
+    out
 }
 
 /// Git's hash of a file's bytes, the same GitHub reports.
@@ -80,6 +114,20 @@ pub fn git_blob_sha(data: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn renames_from_messages() {
+        let msgs = vec![
+            "Sync\nDevice: Laptop\nRenamed: b.md → c.md".to_string(),
+            "Sync\nDevice: Laptop\nRenamed: a.md → b.md\nRenamed: x.md → y.md".to_string(),
+        ];
+        assert_eq!(
+            super::renames_in(&msgs),
+            vec![
+                ("a.md".to_string(), "c.md".to_string()),
+                ("x.md".to_string(), "y.md".to_string())
+            ]
+        );
+    }
     #[test]
     fn blob_sha_matches_git() {
         // `printf 'hello\n' | git hash-object --stdin`

@@ -19,7 +19,9 @@ use crate::plan::{
     exclude_paths, find_conflicts, find_renames, limit_push, mirror_plan, plan_sync, summarize,
     Direction, PlanView, Shas, SyncPlan,
 };
-use crate::remote::{git_blob_sha, Addition, RResult, Remote, RemoteError};
+use crate::remote::{
+    git_blob_sha, rename_line, renames_in, Addition, RResult, Remote, RemoteError,
+};
 use crate::state::{FileRecord, Settings, State};
 use crate::time;
 use crate::versions;
@@ -228,6 +230,14 @@ pub fn run(
     }
 }
 
+/// A note renamed on one device and edited on the other.
+struct Move {
+    old: String,
+    new: String,
+    /// Renamed on this device (else on GitHub, by another device).
+    here: bool,
+}
+
 struct Scanned {
     sha: String,
     mtime: i64,
@@ -410,7 +420,7 @@ impl Pass<'_, '_> {
             plan.push.retain(|p| !conflicts.contains_key(p));
         }
 
-        let renamed = if self.opts.repair {
+        let mut renamed = if self.opts.repair {
             BTreeSet::new()
         } else {
             let st = &*self.state;
@@ -423,6 +433,23 @@ impl Pass<'_, '_> {
                 in_trash,
             )
         };
+        // A note renamed on one device and edited on the other: one note under the new name, both edits merged
+        // into it (step 2b), instead of the old name coming back with one text and the new name with the other.
+        let mut moves: Vec<Move> = Vec::new();
+        if !self.opts.repair && do_pull && do_push {
+            let (found, quiet) =
+                self.find_moves(&plan, &base, &local_sha, &remote, &head, &renamed)?;
+            moves = found;
+            renamed.extend(quiet);
+            for m in &moves {
+                if m.here {
+                    renamed.insert(m.old.clone()); // the old name goes on GitHub quietly: its edit is merged
+                } else {
+                    plan.push.retain(|p| p != &m.old);
+                    plan.pull.retain(|x| x.0 != m.new);
+                }
+            }
+        }
         let full_push: Vec<String> = plan
             .push
             .iter()
@@ -522,6 +549,10 @@ impl Pass<'_, '_> {
             .collect();
         if do_pull && !to_merge.is_empty() {
             self.merge_all(&to_merge, &mut plan, &base, &local, &head)?;
+        }
+        // 2b. Renamed on one device, edited on the other: merged under the new name.
+        if !moves.is_empty() {
+            self.merge_moves(&moves, &mut plan, &base, &local, &remote, &head)?;
         }
 
         // 3. Different at the first sync: this device's copy kept as "(local copy)", then GitHub's received.
@@ -743,6 +774,36 @@ impl Pass<'_, '_> {
             if !cur.0.is_empty() || !cur.1.is_empty() || chunks.is_empty() {
                 chunks.push(cur);
             }
+            // Renames sent in this pass, written into the commit message, so another device that edited the old
+            // name meanwhile knows where its edit belongs.
+            let mut moved_to: BTreeMap<String, String> = BTreeMap::new();
+            for m in moves.iter().filter(|m| m.here) {
+                moved_to.insert(m.old.clone(), m.new.clone());
+            }
+            for (_, dels) in &chunks {
+                for p in dels {
+                    if !renamed.contains(p) || moved_to.contains_key(p) {
+                        continue;
+                    }
+                    let to = self
+                        .state
+                        .moved_to(p)
+                        .filter(|t| local.contains_key(t))
+                        .or_else(|| {
+                            let sha = base.get(p)?;
+                            to_push
+                                .iter()
+                                .find(|q| {
+                                    !base.contains_key(*q)
+                                        && local.get(*q).map(|f| &f.sha) == Some(sha)
+                                })
+                                .cloned()
+                        });
+                    if let Some(to) = to {
+                        moved_to.insert(p.clone(), to);
+                    }
+                }
+            }
             let d = self.me();
             let n = chunks.len();
             for (i, (adds, dels)) in chunks.into_iter().enumerate() {
@@ -763,10 +824,16 @@ impl Pass<'_, '_> {
                 };
                 let stamp = time::stamp(now, self.env.offset_min);
                 let headline = format!("Sync from {d} on {stamp} ({summary}){part}");
-                let body = format!(
+                let mut body = format!(
                     "Device: {d}\nTime: {stamp} ({})\nChanges: {summary}",
                     time::zone(self.env.offset_min)
                 );
+                for p in &dels {
+                    if let Some(to) = moved_to.get(p) {
+                        body.push('\n');
+                        body.push_str(&rename_line(p, to));
+                    }
+                }
                 let extra: Vec<Addition> = if i == 0 {
                     std::mem::take(&mut trash_adds)
                 } else {
@@ -1217,6 +1284,317 @@ impl Pass<'_, '_> {
             }
         }
         None
+    }
+
+    /// Notes renamed on one device and edited on the other since they last synced.
+    /// - Renamed here (the app saw it, or a new note here reads like the old one) while GitHub edited the old name.
+    /// - Renamed on GitHub (its commit says so, or a new note there reads like the old one) while edited here.
+    fn find_moves(
+        &mut self,
+        plan: &SyncPlan,
+        base: &Shas,
+        local: &Shas,
+        remote: &Shas,
+        head: &str,
+        renamed: &BTreeSet<String>,
+    ) -> Result<(Vec<Move>, BTreeSet<String>), SyncError> {
+        let note = |p: &str| crate::merge::mergeable(p) == Some(false) && !in_trash(p);
+        let mut out: Vec<Move> = Vec::new();
+        let mut quiet: BTreeSet<String> = BTreeSet::new();
+        // The renames GitHub's new commits record, read once and only when needed.
+        let mut recorded: Option<Vec<(String, String)>> = None;
+        let mut read_recorded = |this: &Self| -> Result<Vec<(String, String)>, SyncError> {
+            if let Some(r) = &recorded {
+                return Ok(r.clone());
+            }
+            let r = if this.state.commit.is_empty() {
+                vec![]
+            } else {
+                match this.remote.messages_between(&this.state.commit, head) {
+                    Ok(m) => renames_in(&m),
+                    Err(RemoteError::Other(_)) => vec![],
+                    Err(e) => return Err(e.into()),
+                }
+            };
+            recorded = Some(r.clone());
+            Ok(r)
+        };
+        let mut taken: BTreeSet<String> = BTreeSet::new();
+
+        // Deleted here and still on GitHub: edited there meanwhile, or not yet known as a rename (renamed outside
+        // the app, and edited, so its text is no longer the same).
+        let edited_there: Vec<String> = plan
+            .delete_remote
+            .iter()
+            .filter(|p| {
+                note(p)
+                    && remote.contains_key(*p)
+                    && (remote.get(*p) != base.get(*p) || !renamed.contains(*p))
+            })
+            .cloned()
+            .collect();
+        if !edited_there.is_empty() {
+            let new_here: Vec<String> = plan
+                .push
+                .iter()
+                .filter(|p| note(p) && !base.contains_key(*p) && !remote.contains_key(*p))
+                .cloned()
+                .collect();
+            for old in edited_there {
+                let mut to = self.state.moved_to(&old).filter(|t| new_here.contains(t));
+                if to.is_none() && !new_here.is_empty() {
+                    let cands: Vec<String> = new_here
+                        .iter()
+                        .filter(|t| !taken.contains(*t))
+                        .cloned()
+                        .collect();
+                    to = self.most_like(base.get(&old), &cands, |p| {
+                        Ok(self.local.read(p).ok().flatten())
+                    })?;
+                }
+                if let Some(t) = to.filter(|t| !taken.contains(t)) {
+                    taken.insert(t.clone());
+                    out.push(Move {
+                        old,
+                        new: t,
+                        here: true,
+                    });
+                }
+            }
+        }
+
+        let edited_here: Vec<String> = plan
+            .push
+            .iter()
+            .filter(|p| note(p) && base.contains_key(*p) && !remote.contains_key(*p))
+            .cloned()
+            .collect();
+        if !edited_here.is_empty() {
+            let new_there: Vec<String> = plan
+                .pull
+                .iter()
+                .map(|x| x.0.clone())
+                .filter(|p| note(p) && !base.contains_key(p) && !local.contains_key(p))
+                .collect();
+            if !new_there.is_empty() {
+                let recorded = read_recorded(self)?;
+                for old in edited_here {
+                    let mut to = recorded
+                        .iter()
+                        .find(|r| r.0 == old)
+                        .map(|r| r.1.clone())
+                        .filter(|t| new_there.contains(t));
+                    if to.is_none() {
+                        let cands: Vec<String> = new_there
+                            .iter()
+                            .filter(|t| !taken.contains(*t))
+                            .cloned()
+                            .collect();
+                        to = self.most_like(base.get(&old), &cands, |p| match remote.get(p) {
+                            Some(sha) => self.remote.blob(sha).map(Some),
+                            None => Ok(None),
+                        })?;
+                    }
+                    if let Some(t) = to.filter(|t| !taken.contains(t)) {
+                        taken.insert(t.clone());
+                        out.push(Move {
+                            old,
+                            new: t,
+                            here: false,
+                        });
+                    }
+                }
+            }
+        }
+
+        // Renamed on GitHub and unchanged here: the old name goes quietly when GitHub's commit says where the note
+        // went (its text is there, merged or edited), instead of a copy in the trash.
+        let gone: Vec<&String> = plan
+            .delete_local
+            .iter()
+            .filter(|p| note(p) && local.get(*p) == base.get(*p))
+            .collect();
+        if !gone.is_empty() {
+            let recorded = read_recorded(self)?;
+            for p in gone {
+                if recorded
+                    .iter()
+                    .any(|r| &r.0 == p && remote.contains_key(&r.1))
+                {
+                    quiet.insert(p.clone());
+                }
+            }
+        }
+        Ok((out, quiet))
+    }
+
+    /// Of `cands`, the note that reads most like the text with hash `sha` (at least half the same words), if any.
+    fn most_like(
+        &self,
+        sha: Option<&String>,
+        cands: &[String],
+        text_of: impl Fn(&str) -> RResult<Option<Vec<u8>>>,
+    ) -> Result<Option<String>, SyncError> {
+        let Some(sha) = sha else { return Ok(None) };
+        if cands.is_empty() || cands.len() > 20 {
+            return Ok(None);
+        }
+        let old = match self.remote.blob(sha) {
+            Ok(b) => b,
+            Err(RemoteError::Other(_)) => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let old = String::from_utf8_lossy(&old).into_owned();
+        if old.split_whitespace().count() < 3 {
+            return Ok(None); // too short to tell one note from another
+        }
+        let mut best: Option<(f32, String)> = None;
+        for c in cands {
+            let text = match text_of(c) {
+                Ok(Some(t)) => String::from_utf8_lossy(&t).into_owned(),
+                Ok(None) | Err(RemoteError::Other(_)) => continue,
+                Err(e) => return Err(e.into()),
+            };
+            let r = similar::TextDiff::from_words(old.as_str(), text.as_str()).ratio();
+            if r >= 0.5 && best.as_ref().is_none_or(|b| r > b.0) {
+                best = Some((r, c.clone()));
+            }
+        }
+        Ok(best.map(|b| b.1))
+    }
+
+    /// Merges each renamed-and-edited note under its new name.
+    fn merge_moves(
+        &mut self,
+        moves: &[Move],
+        plan: &mut SyncPlan,
+        base: &Shas,
+        local: &BTreeMap<String, Scanned>,
+        remote: &Shas,
+        head: &str,
+    ) -> Result<(), SyncError> {
+        let me = self.me();
+        let soft = |e: RemoteError| -> Result<(), SyncError> {
+            match e {
+                RemoteError::Other(_) => Ok(()),
+                e => Err(e.into()),
+            }
+        };
+        let head_at = match self.remote.commit_time(head) {
+            Ok(t) => t,
+            Err(e) => {
+                soft(e)?;
+                0
+            }
+        };
+        for m in moves {
+            // Ours: the text here (new name if renamed here, old name if edited here); theirs: GitHub's.
+            let (our_path, their_path) = if m.here {
+                (&m.new, &m.old)
+            } else {
+                (&m.old, &m.new)
+            };
+            let (Some(their_sha), Some(mine)) = (remote.get(their_path), local.get(our_path))
+            else {
+                continue;
+            };
+            let Some(ours) = self.local.read(our_path).map_err(SyncError::Local)? else {
+                continue;
+            };
+            let theirs = self.remote.blob(their_sha)?;
+            let base_text = match base.get(&m.old).map(|b| self.remote.blob(b)) {
+                Some(Ok(b)) => Some(b),
+                Some(Err(e)) => {
+                    soft(e)?;
+                    None
+                }
+                None => None,
+            };
+            let (remote_at, remote_dev) = match self.remote.last_edit(their_path) {
+                Ok(Some((t, d))) => (if t > 0 { t } else { head_at }, d),
+                Ok(None) => (head_at, String::new()),
+                Err(e) => {
+                    soft(e)?;
+                    (head_at, String::new())
+                }
+            };
+            let there = if remote_dev.trim().is_empty() || remote_dev == me {
+                "another device".to_string()
+            } else {
+                remote_dev
+            };
+            let remote_later = remote_at > mine.mtime;
+            let (first, second) = if remote_later {
+                ((&theirs[..], there.as_str()), (&ours[..], me.as_str()))
+            } else {
+                ((&ours[..], me.as_str()), (&theirs[..], there.as_str()))
+            };
+            let out = base_text
+                .as_deref()
+                .and_then(|b| merge_file(&m.new, b, first, second));
+            let merged: Vec<u8> = match &out {
+                Some(o) => o.text.clone().into_bytes(),
+                None if remote_later => theirs.clone(),
+                None => ours.clone(),
+            };
+            let why = format!("before merging with {there}");
+            if m.here {
+                // The new name is here and goes to GitHub; the old name goes from GitHub quietly.
+                if merged != ours {
+                    self.local
+                        .write(&m.new, &merged, &why, None)
+                        .map_err(SyncError::Local)?;
+                }
+            } else {
+                if merged == theirs {
+                    plan.pull.push((m.new.clone(), their_sha.clone()));
+                } else {
+                    self.local
+                        .write(&m.new, &merged, &why, None)
+                        .map_err(SyncError::Local)?;
+                    self.state.files.insert(
+                        m.new.clone(),
+                        FileRecord {
+                            sha: their_sha.clone(),
+                            mtime: -1,
+                            size: -1,
+                        },
+                    );
+                    plan.push.push(m.new.clone());
+                }
+                // The old name is gone on GitHub; here its text lives on in the merged note (and in the history).
+                self.local.remove(&m.old, false).map_err(SyncError::Local)?;
+                self.state.files.remove(&m.old);
+                self.state.renames.remove(&m.old);
+            }
+            if base.get(&m.old) != Some(their_sha) {
+                self.local
+                    .keep(&m.new, &theirs, &format!("from {there}, before merging"));
+            }
+            let conflicts = out.as_ref().map(|o| o.conflicts).unwrap_or(1);
+            let version = if conflicts > 0 {
+                let (other, dev, at) = if remote_later {
+                    (&ours, me.clone(), mine.mtime)
+                } else {
+                    (&theirs, there.clone(), remote_at)
+                };
+                self.keep_other(&m.new, other, &dev, at, &there, plan, out.is_none())
+            } else {
+                None
+            };
+            if base.get(&m.old) == Some(their_sha) {
+                continue; // only renamed (outside the app): nothing came from the other device
+            }
+            self.stats.merged.push(MergeReport {
+                path: m.new.clone(),
+                with: there,
+                how: out.as_ref().map(|o| o.how).unwrap_or(How::Words),
+                conflicts,
+                version,
+            });
+        }
+        (self.env.save)(self.state);
+        Ok(())
     }
 
     fn version_names(&self, note: &str) -> Vec<String> {

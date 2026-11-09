@@ -236,3 +236,92 @@ fn renamed_on_one_device_edited_on_the_other_nothing_lost() {
         .collect();
     assert!(all.iter().any(|t| t == "Testo, cambiato.\n"), "{all:?}");
 }
+
+const NOTE: &str =
+    "Il guardiano sale la scala.\n\nLa radio gracchia nella notte.\n\nIl cane abbaia al mare.\n";
+
+/// Laptop: renamed and edited. Phone: edited the old name. Returns (gh, phone, laptop) after the given order.
+fn renamed_and_edited(laptop_first: bool, tell_sync: bool) -> (FakeGitHub, Device, Device) {
+    let (_, gh, phone, laptop) = setup();
+    laptop.type_text("Il faro.md", NOTE);
+    laptop.sync(&gh).unwrap();
+    phone.sync(&gh).unwrap();
+    if tell_sync {
+        assert!(laptop.rename_note("Il faro.md", "Racconti/Il faro.md"));
+    } else {
+        // Renamed outside the app (Obsidian, a file manager): the sync is not told.
+        use wb_sync::local::Local;
+        Local::rename(&laptop, "Il faro.md", "Racconti/Il faro.md").unwrap();
+    }
+    laptop.type_text(
+        "Racconti/Il faro.md",
+        &NOTE.replace("sale la scala", "sale la scala stretta"),
+    );
+    phone.type_text(
+        "Il faro.md",
+        &NOTE.replace("al mare.", "al mare, due volte."),
+    );
+    if laptop_first {
+        laptop.sync(&gh).unwrap();
+        phone.sync(&gh).unwrap();
+    } else {
+        phone.sync(&gh).unwrap();
+        laptop.sync(&gh).unwrap();
+    }
+    both_have(&gh, &laptop, &phone);
+    (gh, phone, laptop)
+}
+
+const BOTH: &str = "Il guardiano sale la scala stretta.\n\nLa radio gracchia nella notte.\n\nIl cane abbaia al mare, due volte.\n";
+
+#[test]
+fn renamed_and_edited_on_the_laptop_edited_on_the_phone_laptop_first_one_note() {
+    let (gh, phone, _) = renamed_and_edited(true, true);
+    assert_eq!(gh.paths(), ["Racconti/Il faro.md"]);
+    assert_eq!(phone.text("Racconti/Il faro.md").unwrap(), BOTH);
+    // The laptop's commit said where the note went.
+    assert!(gh.log.borrow().len() >= 2);
+}
+
+#[test]
+fn renamed_and_edited_on_the_laptop_edited_on_the_phone_phone_first_one_note() {
+    let (gh, _, laptop) = renamed_and_edited(false, true);
+    assert_eq!(gh.paths(), ["Racconti/Il faro.md"]);
+    assert_eq!(laptop.text("Racconti/Il faro.md").unwrap(), BOTH);
+}
+
+#[test]
+fn renamed_outside_the_app_found_by_its_text_both_orders() {
+    for laptop_first in [true, false] {
+        let (gh, phone, _) = renamed_and_edited(laptop_first, false);
+        assert_eq!(
+            gh.paths(),
+            ["Racconti/Il faro.md"],
+            "laptop first: {laptop_first}"
+        );
+        assert_eq!(phone.text("Racconti/Il faro.md").unwrap(), BOTH);
+    }
+}
+
+#[test]
+fn a_different_note_is_not_taken_for_a_rename() {
+    let (_, gh, phone, laptop) = setup();
+    laptop.type_text("Il faro.md", NOTE);
+    laptop.sync(&gh).unwrap();
+    phone.sync(&gh).unwrap();
+    laptop.delete("Il faro.md");
+    laptop.type_text("Spesa.md", "Pane, latte, uova, caffè e due limoni.\n");
+    phone.type_text(
+        "Il faro.md",
+        &NOTE.replace("al mare.", "al mare, due volte."),
+    );
+    laptop.sync(&gh).unwrap();
+    phone.sync(&gh).unwrap();
+    both_have(&gh, &laptop, &phone);
+    // The phone's edit brings the note back (as before); the shopping list is untouched.
+    assert_eq!(
+        phone.text("Spesa.md").unwrap(),
+        "Pane, latte, uova, caffè e due limoni.\n"
+    );
+    assert!(phone.text("Il faro.md").unwrap().contains("due volte"));
+}
