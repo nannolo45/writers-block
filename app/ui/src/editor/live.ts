@@ -6,7 +6,7 @@
 //   "sp:extra") is folded into a small chip, using the core's one rule (core/readers, `hiddenRanges`), the same rule
 //   word counts and export use. Moving the cursor into a chip, or tapping it, opens it for editing.
 // - Source mode shows every character as it is.
-import { RangeSetBuilder, StateField, type EditorState, type Extension, type Range } from "@codemirror/state";
+import { RangeSetBuilder, StateEffect, StateField, type EditorState, type Extension, type Range } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import { hiddenRanges } from "@wb/core";
@@ -24,6 +24,22 @@ function activeLines(state: EditorState): Set<number> {
 
 // ── hidden text, folded into chips ─────────────────────────────────────────────────────────────────────────
 
+// ── Story Planner's block heads ────────────────────────────────────────────────────────────────────────────
+// In a story's note, a block's mark is drawn as the block's head: its number, its title, its plotline's colour
+// (PLAN, section 6, "The manuscript is the real editor"). The story screens say what each block is.
+
+export interface HeadInfo {
+  /** "3", "×" (crossed out), "⑂" (branch), "–" (set aside). */
+  n: string;
+  color: string;
+}
+let headInfo: (id: string) => HeadInfo | null = () => null;
+export function setHeadInfo(fn: (id: string) => HeadInfo | null) {
+  headInfo = fn;
+}
+/** Sent when the story's blocks changed, so the heads are drawn again. */
+export const redrawHeads = StateEffect.define<null>();
+
 const MARK = /^%%\s*sp:(\/|[A-Za-z0-9_-]+)((?:\s+(?:crossed|aside|branch))*)\s*(?:·\s*([^%]*?))?\s*%%$/;
 
 class Chip extends WidgetType {
@@ -31,16 +47,29 @@ class Chip extends WidgetType {
     readonly label: string,
     readonly kind: string,
     readonly at: number,
+    readonly head: HeadInfo | null = null,
   ) {
     super();
   }
   eq(o: Chip) {
-    return o.label === this.label && o.kind === this.kind && o.at === this.at;
+    return o.label === this.label && o.kind === this.kind && o.at === this.at && o.head?.n === this.head?.n && o.head?.color === this.head?.color;
   }
   toDOM(view: EditorView) {
     const s = document.createElement("span");
-    s.className = `cm-chip cm-chip-${this.kind}`;
-    s.textContent = this.label;
+    if (this.head) {
+      s.className = `cm-head cm-head-${this.kind}`;
+      s.style.setProperty("--lane", this.head.color);
+      const n = document.createElement("span");
+      n.className = "cm-head-n";
+      n.textContent = this.head.n;
+      const t = document.createElement("span");
+      t.className = "cm-head-t";
+      t.textContent = this.label;
+      s.append(n, t);
+    } else {
+      s.className = `cm-chip cm-chip-${this.kind}`;
+      s.textContent = this.label;
+    }
     s.title = "Hidden from readers. Tap to show.";
     s.addEventListener("mousedown", (e) => {
       e.preventDefault();
@@ -54,7 +83,7 @@ class Chip extends WidgetType {
   }
 }
 
-function chipFor(text: string, kind: string): { label: string; kind: string } {
+function chipFor(text: string, kind: string): { label: string; kind: string; id?: string } {
   if (kind === "properties") return { label: "Properties", kind: "props" };
   if (kind === "extra") return { label: "Set aside and branches · hidden", kind: "extra" };
   const one = text.trim();
@@ -63,7 +92,7 @@ function chipFor(text: string, kind: string): { label: string; kind: string } {
     if (m[1] === "/") return { label: "end of block", kind: "end" };
     const flags = m[2].trim();
     const title = (m[3] ?? "").trim() || "Block";
-    return { label: flags.includes("crossed") ? `${title} · crossed out` : flags.includes("aside") ? `${title} · set aside` : title, kind: flags.includes("crossed") ? "crossed" : "mark" };
+    return { label: flags.includes("crossed") ? `${title} · crossed out` : flags.includes("aside") ? `${title} · set aside` : title, kind: flags.includes("crossed") ? "crossed" : "mark", id: m[1] };
   }
   return { label: one.includes("\n") ? "hidden text" : "comment", kind: "comment" };
 }
@@ -90,7 +119,7 @@ function hiddenDecorations(state: EditorState, live: boolean): DecorationSet {
     lastKind = c.kind === "crossed" ? "crossed" : /set aside$/.test(c.label) ? "aside" : c.kind;
     lastEnd = h.to;
     if (sel.some((r) => r.from <= to && r.to >= h.from)) continue; // the cursor is in it: shown for editing
-    b.add(h.from, to, Decoration.replace({ widget: new Chip(c.label, c.kind, h.from) }));
+    b.add(h.from, to, Decoration.replace({ widget: new Chip(c.label, c.kind, h.from, c.id ? headInfo(c.id) : null) }));
   }
   return b.finish();
 }
@@ -98,7 +127,7 @@ function hiddenDecorations(state: EditorState, live: boolean): DecorationSet {
 export const hiddenField = (live: boolean) =>
   StateField.define<DecorationSet>({
     create: (s) => hiddenDecorations(s, live),
-    update: (deco, tr) => (tr.docChanged || tr.selection ? hiddenDecorations(tr.state, live) : deco),
+    update: (deco, tr) => (tr.docChanged || tr.selection || tr.effects.some((e) => e.is(redrawHeads)) ? hiddenDecorations(tr.state, live) : deco),
     provide: (f) => EditorView.decorations.from(f),
   });
 

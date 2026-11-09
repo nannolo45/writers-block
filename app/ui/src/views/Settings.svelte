@@ -9,6 +9,10 @@
   import type { RepoInfo, SyncSettings } from "../host";
   import { writing } from "../state/writing.svelte";
   import { LANGUAGES } from "@wb/core";
+  import RowOrder from "../kit/RowOrder.svelte";
+  import { NOTE_ROW, STORY_ROW } from "../state/settings.svelte";
+
+  const SCREEN_NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", revision: "Revision", versions: "Versions" };
 
   let { info }: { info: AppInfo | null } = $props();
   let choosing = $state(false);
@@ -237,6 +241,20 @@
   </details>
 
   <details class="section" open>
+    <summary>Screens</summary>
+    <div class="body">
+      <p class="muted">The order of the screens on the phone, where you swipe left and right between them. Drag a name, or use its arrows. The laptop shows the same screens side by side.</p>
+      <p class="label-small">A note</p>
+      <RowOrder names={SCREEN_NAMES} order={settings.noteRow} onchange={(o) => set("noteRow", o)} />
+      <p class="label-small">A story</p>
+      <RowOrder names={SCREEN_NAMES} order={settings.storyRow} onchange={(o) => set("storyRow", o)} />
+      {#if settings.noteRow.join() !== NOTE_ROW.join() || settings.storyRow.join() !== STORY_ROW.join()}
+        <div class="row"><button onclick={() => { set("noteRow", [...NOTE_ROW]); set("storyRow", [...STORY_ROW]); }}>Back to the usual order</button></div>
+      {/if}
+    </div>
+  </details>
+
+  <details class="section" open>
     <summary>History</summary>
     <div class="body">
       <p class="muted">Each time a note is saved, the text before is kept on this device for this long (fewer copies as they age).</p>
@@ -261,6 +279,14 @@
 {/if}
 
 <style>
+  .label-small {
+    margin: 10px 0 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
   .settings {
     max-width: 640px;
     margin: 0 auto;

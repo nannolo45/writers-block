@@ -17,7 +17,7 @@
   import { writing } from "../state/writing.svelte";
   import { goalOf } from "@wb/core";
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
-  import { mode } from "../editor/live";
+  import { mode, redrawHeads } from "../editor/live";
 
   let { phone = false }: { phone?: boolean } = $props();
 
@@ -265,6 +265,14 @@
         view.dispatch({ changes, userEvent: label });
       },
       text: () => view?.state.doc.toString() ?? null,
+      selection: () => (view && shown ? { from: view.state.selection.main.from, to: view.state.selection.main.to } : null),
+      scrollTo(pos) {
+        if (!view) return;
+        view.dispatch({ effects: EditorView.scrollIntoView(Math.min(pos, view.state.doc.length), { y: "start", yMargin: 40 }) });
+      },
+      redraw() {
+        view?.dispatch({ effects: redrawHeads.of(null) });
+      },
       find() {
         if (view) openSearchPanel(view);
       },

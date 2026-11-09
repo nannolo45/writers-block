@@ -1,20 +1,22 @@
-Test build 0.5.0: **Submissions** (Phase 7 begins), and the Story Planner's logic moved into the app (no story screens yet).
+Test build 0.6.0: **the story screens** (Phase 7): Plan, Map, Edit with the real editor as the manuscript, the board, the revision with the three time lines, one Versions place, and the story's row on the phone.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
-Try it on a copy of your vault first: the app reads and writes the Submissions plugin's own files (`_submissions/`), so Obsidian and the app see the same submissions.
+Try it on a copy of your vault first: the app reads and writes Story Planner's own files (`_planner/`, and the marks in your notes), so Obsidian and the app see the same stories.
 
-**Where:** ⋯ › Submissions opens the Submissions tab in Panels (beside the note on the laptop; on the phone, swipe to Panels). ⋯ › **Submit to a magazine…** on a note, or the same in the file list's menu (right-click, or long-press on the phone).
+**Where:** ⋯ › **Plan this story** on a note (a short story or a poem), or in the file list's menu on a note or a folder (a novel). A note that is already part of a story says **Open its story**. On the laptop the story gets its own tab, "Story · <name>", left of the notes; × closes it. On the phone the row becomes Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels.
 
 **What to try:**
 
-- Your submissions from Obsidian show with their status, the days waited, and "past the usual …" in amber. The filters count each status.
-- Tap a row: it opens in place, with Record answer, Withdraw, Open note, Open the version sent, Edit…, Delete.
-- **New submission:** pick the note, type or pick the magazine, the date. "Save the text as a version" keeps exactly what you sent, as "Sent to <magazine>, <date>" in Note Versions' folder, so Obsidian shows it too.
-- **Pieces** and **Magazines** tabs as in the plugin. Tap a magazine to set its usual wait, simultaneous submissions and, **new, its word limit**. When you submit, the piece's words show against that limit (red when over), and against the note's own word goal.
-- A piece accepted by one magazine and still waiting at another gets the banner: Withdraw it there, or Not now.
-- Rename a note that was submitted: its submissions follow.
+- **Plan:** Novel / Short story / Poem, the framework, the curve with its beats and the guide on the right (on the phone, the beats as a list), the protagonist, places, plotlines, + New scene here, loose ideas.
+- **Map:** drag blocks anywhere; the story bar underneath reorders the story and the note follows. Branch: drag from a block into empty space. Link: drag from one block to another. Pen. On the phone a drag on the map never changes screen.
+- **Edit (laptop):** the note is in the editor on the left, each block's mark drawn as its head (number, title, plotline colour); the board or the revision on the right. Select text in the editor and press **Make block** (or Ctrl+Shift+B, or ⋯ › Make block). Tap a card: the editor scrolls to it.
+- **Manuscript (phone):** the same editor, with ✂ Make block at the top. Select with a long press first.
+- **Board:** drag cards to reorder, down to the table to set aside; Note for stickies; the passes. The block panel: cross out, restore, branches, Write it.
+- **Revision:** the steps; Done saves a version named by the step. The time line step has **Line of time / Tracks / Told vs happened**; drag a block to a new time.
+- **Versions:** one place for the story's versions and the note's (labelled Story and Note), List or Strip. View one (read only, with what changed since), Restore it. "Save the note only" saves a Note Versions version of the note, which Obsidian shows too.
+- **Settings › Screens:** change the order of the phone's rows (a note's and a story's): drag a name, or its arrows. The preview shows the row at phone width.
 
-Not in this build: the story screens (Plan, Map, Edit, Revision, Versions) and the poem tools come next. One thing to know: if you change a magazine in Obsidian's Submissions plugin, it rewrites that file without the word limit.
+Not in this build: chapters cut into blocks inside a novel, the poem tools, and storing only changed chapters in a long novel's versions. They come next.
 
 A screenshot with a red circle on anything odd is perfect.

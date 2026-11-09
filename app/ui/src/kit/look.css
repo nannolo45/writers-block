@@ -181,3 +181,34 @@ details.section > .body { padding: 4px 0 12px 18px; }
 .cm-chip-crossed { text-decoration: line-through; }
 .cm-chip-end { border-color: transparent; background: transparent; font-size: 10px; opacity: 0.6; }
 .cm-chip-body { border-style: dashed; }
+
+/* Story Planner's block heads in a story's note (editor/live.ts): the block's number and title, in its plotline's colour. */
+.cm-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 2px;
+  padding: 2px 8px 2px 6px;
+  border-left: 3px solid var(--lane, var(--accent));
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--lane, var(--accent)) 12%, transparent);
+  font: 600 12px/22px var(--font);
+  letter-spacing: 0.02em;
+  color: var(--text);
+  cursor: pointer;
+}
+.cm-head-n {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--lane, var(--accent));
+  color: var(--paper);
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+}
+.cm-head-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-head-crossed .cm-head-t { text-decoration: line-through; color: var(--muted); }
+.cm-head-crossed { opacity: 0.8; }

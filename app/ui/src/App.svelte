@@ -4,7 +4,7 @@
   // screen, Settings over them; Android's back button goes back along the screens visited.
   // The frame never scrolls as a page: only the list or the note scrolls inside it, and a solid band sits under the
   // phone's status bar, so text never passes under the clock and the camera.
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { host, type AppInfo } from "./host";
   import { settings, loadSettings, saveSettings, saveSettingsNow } from "./state/settings.svelte";
   import { ws, titleOf } from "./state/workspace.svelte";
@@ -24,26 +24,33 @@
   import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
   import { ui } from "./state/ui.svelte";
   import { sync } from "./state/sync.svelte";
+  import { planner } from "./story/controller.svelte";
+  import StoryPane from "./story/StoryPane.svelte";
+  import { storyName } from "@wb/core/src/story/index";
 
   const phone = document.body.classList.contains("is-mobile");
   // Laptop: what the middle shows (the note or Settings), and the panel beside it.
-  let screen: "note" | "settings" = $state("note");
+  let screen: "note" | "settings" | "story" = $state("note");
   type PanelTab = "history" | "sync" | "check" | "find" | "submissions";
   const PANEL_TABS: [PanelTab, string][] = [["history", "History"], ["sync", "Sync"], ["check", "Check"], ["find", "Find"], ["submissions", "Submissions"]];
   let panelTab: PanelTab = $state("sync");
   let panelOpen = $state(false);
   // Phone: the screens visited, newest last; one browser history entry per screen above the first, so Android's
   // back gesture walks back along them.
-  type Place = "files" | "note" | "panels" | "settings";
-  const ROW: StripScreen[] = [
-    { id: "files", name: "Files" },
-    { id: "note", name: "Note" },
-    { id: "panels", name: "Panels" },
-  ];
+  // A note's row, or a story's when the open note is part of the open story (PLAN, section 7, "The rows"); the
+  // order of each is his, in Settings › Screens.
+  type Place = string;
+  const NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", revision: "Revision", versions: "Versions" };
+  const inStory = $derived(!!planner.key && (planner.plansTick, !ws.active || planner.storyOfNote(ws.active) === planner.key));
+  const ROW: StripScreen[] = $derived((inStory ? settings.storyRow : settings.noteRow).map((id) => ({ id, name: NAMES[id] ?? id })));
+  /** The note's screen in the row shown: Note, or Manuscript in a story's row. */
+  const noteScreen = $derived(inStory ? "manuscript" : "note");
   let visited: Place[] = $state(["files"]);
   let skipPop = false;
   const here = $derived(visited[visited.length - 1]);
-  const stripAt = $derived(visited.filter((p) => p !== "settings").pop() ?? "files");
+  const stripAtRaw = $derived(visited.filter((p) => p !== "settings").pop() ?? "files");
+  /** The screen of the row shown now: the note's screen keeps its place when the row changes. */
+  const stripAt = $derived(ROW.some((r) => r.id === stripAtRaw) ? stripAtRaw : stripAtRaw === "note" || stripAtRaw === "manuscript" ? noteScreen : "files");
   let info: AppInfo | null = $state(null);
   let started = $state(false);
   let welcome = $state(false);
@@ -72,6 +79,7 @@
     try {
       await ws.open(path);
       welcome = false;
+      await planner.opened();
       // The vault's sync: what GitHub has comes in first, before anything typed here goes out.
       await sync.load();
       sync.auto({ recheck: true });
@@ -85,6 +93,8 @@
     await loadSettings();
     info = await host.info();
     start = settings.vault ?? (await host.defaultVault());
+    ws.follow((c) => planner.changed(c));
+    if (!host.inApp) Object.assign(window, { wbPlanner: planner, wbHooks: () => ws.hooks, wbSettings: settings }); // for screen tests
     if (settings.vault) await openVault(settings.vault);
     else if (!host.inApp) await openVault(start); // the browser's pretend vault
     else welcome = true;
@@ -134,8 +144,31 @@
     history.back();
   }
   function toNote() {
-    if (phone) show("note");
-    else screen = "note";
+    if (phone) show(noteScreen);
+    else if (screen !== "story" || planner.shownView !== "edit" || !planner.shownMs || !inStory) screen = "note";
+  }
+
+  // ── stories ─────────────────────────────────────────────────────────────────────────────────────────────────
+  /** "Plan this story", "Open its story": the story comes forward (laptop: its screen; phone: Plan). */
+  $effect(() => {
+    if (!planner.wantShow) return;
+    if (phone) untrack(() => show("plan"));
+    else screen = "story";
+  });
+  /** Phone: the story moves the strip (Write it → Manuscript, the Versions button → Versions). */
+  $effect(() => {
+    const w = planner.wantScreen;
+    if (w.n && phone) untrack(() => show(w.id));
+  });
+  $effect(() => {
+    planner.phoneAt = stripAt;
+    planner.drawSoon();
+  });
+  /** Laptop: the story's screen shows the editor beside Edit when the manuscript is on. */
+  const storyEditor = $derived((screen as string) === "story" && planner.shownView === "edit" && planner.shownMs && !planner.isViewing && inStory);
+  function closeStory() {
+    planner.close();
+    if (screen === "story") screen = "note";
   }
   function openSettings() {
     if (phone) show("settings");
@@ -213,7 +246,7 @@
   function toggleFocus() {
     if (!ui.focus) {
       if (phone) {
-        show("note");
+        show(noteScreen);
         history.pushState({ p: "focus" }, "");
       }
       ui.focus = true;
@@ -221,7 +254,7 @@
     } else if (phone) back();
     else ui.focus = false;
   }
-  const FOCUS_ROW: StripScreen[] = [{ id: "note", name: "Note" }];
+  const FOCUS_ROW: StripScreen[] = $derived([{ id: noteScreen, name: NAMES[noteScreen] }]);
 
   // ── word goal: the note's property "goal" ───────────────────────────────────────────────────────────────────
   let goalDraft: string | null = $state(null);
@@ -278,6 +311,9 @@
       items.push({ label: "Submit to a magazine…", run: () => submissions.request(path) });
       items.push({ label: ws.stats.goal ? `Word goal: ${ws.stats.goal.toLocaleString()}…` : "Word goal…", run: () => (goalDraft = String(ws.stats.goal ?? "")) });
     }
+    const of = path ? planner.storyOfNote(path) : null;
+    if (path) items.push({ label: of ? "Open its story" : "Plan this story", run: () => void planner.showStory(of ?? path) });
+    if (of) items.push({ label: "Make block (Ctrl+Shift+B)", run: () => void planner.makeBlock() });
     items.push({ label: "Find in all notes", run: () => openPanel("find") });
     items.push({ label: "Submissions", run: () => openPanel("submissions") });
     items.push({ label: ui.focus ? "Leave focus mode" : "Focus mode", run: toggleFocus });
@@ -324,6 +360,11 @@
       return;
     }
     const k = e.key.toLowerCase();
+    if (k === "b" && e.shiftKey && ws.active && planner.storyOfNote(ws.active)) {
+      e.preventDefault();
+      void planner.makeBlock();
+      return;
+    }
     if (k === "f" && e.shiftKey) {
       e.preventDefault();
       openPanel("find");
@@ -379,7 +420,7 @@
   {/if}
 {:else if phone}
   <div class="frame">
-    <ScreenStrip screens={ui.focus ? FOCUS_ROW : ROW} current={ui.focus ? "note" : stripAt} onchange={(id) => show(id as Place)} screen={phoneScreen} />
+    <ScreenStrip screens={ui.focus ? FOCUS_ROW : ROW} current={ui.focus ? noteScreen : stripAt} onchange={(id) => show(id as Place)} screen={phoneScreen} />
     {#if here === "settings"}
       <div class="over">
         <header class="bar"><button class="ghost" onclick={back}>‹ Back</button><strong class="grow">Settings</strong></header>
@@ -392,9 +433,16 @@
     {#if ui.focus}<button class="ghost leave-focus" onclick={toggleFocus} title="Ctrl+Shift+Enter or Esc">Leave focus mode</button>{/if}
     <header class="bar tabs-bar">
       <button class="ghost" onclick={() => { settings.sidebar = !settings.sidebar; saveSettings(); }} aria-label="Show or hide the file list" title="File list">☰</button>
+      {#if planner.key}
+        <div class="tab story-tab" class:on={screen === "story"} role="tab" tabindex="0" aria-selected={screen === "story"} title="Story: {planner.key}"
+          onclick={() => (screen = "story")} onkeydown={(e) => e.key === "Enter" && (screen = "story")}>
+          <span class="name">Story · {storyName(planner.key)}</span>
+          <button class="x" onclick={(e) => { e.stopPropagation(); closeStory(); }} aria-label="Close the story">×</button>
+        </div>
+      {/if}
       <div class="tabs" role="tablist" bind:this={tabsEl} onwheel={tabsWheel} onscroll={measureTabs}>
         {#each ws.tabs as t (t.path)}
-          <div class="tab" class:on={t.path === ws.active && screen === "note"} role="tab" tabindex="0" aria-selected={t.path === ws.active}
+          <div class="tab" class:on={t.path === ws.active && (screen === "note" || storyEditor)} role="tab" tabindex="0" aria-selected={t.path === ws.active}
             onclick={() => { ws.openNote(t.path); screen = "note"; }}
             onkeydown={(e) => e.key === "Enter" && ws.openNote(t.path)}
             onauxclick={(e) => e.button === 1 && ws.closeTab(t.path)}
@@ -414,14 +462,18 @@
       {#if settings.sidebar && !ui.focus}
         <aside data-col="files" tabindex="-1"><Files onopen={toNote} /></aside>
       {/if}
-      <section data-col="note">
+      <section data-col="note" class:story={screen === "story"} class:with-editor={storyEditor}>
         {#if screen === "settings"}
           <div class="pane">
             <div class="pane-head row"><strong class="grow">Settings</strong><button onclick={back}>Close</button></div>
             <Settings {info} />
           </div>
         {/if}
-        <div class="editor-wrap" class:gone={screen !== "note"}><Editor /></div>
+        <div class="editor-wrap" class:gone={screen !== "note" && !storyEditor}><Editor /></div>
+        {#if screen === "story"}
+          <div class="story-top"><StoryPane part="head" /></div>
+          <div class="story-body"><StoryPane part="body" /></div>
+        {/if}
       </section>
       {#if panelOpen && !ui.focus}
         <aside class="side" data-col="panels" tabindex="-1">{@render panelBody()}</aside>
@@ -455,9 +507,9 @@
   {#if panelTab === "check"}
     <Check />
   {:else if panelTab === "submissions"}
-    <Submissions onopen={() => phone && show("note")} />
+    <Submissions onopen={() => phone && show(noteScreen)} />
   {:else if panelTab === "find"}
-    <Find onopen={() => phone && show("note")} />
+    <Find onopen={() => phone && show(noteScreen)} />
   {:else if panelTab === "history"}
     {#if ws.active}
       {#key ws.active}<History path={ws.active} onclose={closePanel} />{/key}
@@ -473,18 +525,21 @@
   {#if id === "files"}
     <header class="bar">
       <strong class="grow">Writer’s Block</strong>
-      {#if ws.tabs.length}<button class="ghost" onclick={() => show("note")} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
+      {#if ws.tabs.length}<button class="ghost" onclick={() => show(noteScreen)} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
       <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => openPanel("sync")} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
       <button class="ghost" onclick={openSettings} aria-label="Settings">⚙</button>
     </header>
-    <Files onopen={() => show("note")} />
-  {:else if id === "note"}
+    <Files onopen={() => show(noteScreen)} />
+  {:else if id === "plan" || id === "map" || id === "board" || id === "revision" || id === "versions"}
+    <StoryPane part={id} />
+  {:else if id === "note" || id === "manuscript"}
     {#if ui.focus}
       <button class="ghost leave-focus" onclick={toggleFocus}>Leave focus mode</button>
     {:else}
       <header class="bar">
         <button class="ghost" onclick={() => show("files")} aria-label="Files">‹ Files</button>
         <span class="grow"></span>
+        {#if id === "manuscript"}<button class="ghost make" onclick={() => void planner.makeBlock()} aria-label="Make block">✂ Make block</button>{/if}
         {#if ws.stats.choices}<button class="ghost choose" onclick={() => ws.hooks.nextChoice()} aria-label="Places to choose">{ws.stats.choices} to choose</button>{/if}
         {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
         <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
@@ -637,6 +692,41 @@
   }
   .editor-wrap.gone {
     display: none;
+  }
+  /* The story's screen: its head over its body; in Edit with the manuscript on, the editor sits beside the body. */
+  section.story {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "head" "body";
+  }
+  section.story.with-editor {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "head head" "ms body";
+  }
+  section.story > .editor-wrap {
+    grid-area: ms;
+    border-right: 1px solid var(--line);
+    min-width: 0;
+  }
+  section.story > .story-top {
+    grid-area: head;
+    display: flex;
+  }
+  section.story > .story-body {
+    grid-area: body;
+    display: flex;
+    min-height: 0;
+    min-width: 0;
+  }
+  .story-tab {
+    flex: 0 1 220px !important;
+    max-width: 240px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .make {
+    font-size: 13px;
   }
   .pane {
     flex: 1;

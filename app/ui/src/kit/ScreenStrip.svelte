@@ -33,6 +33,32 @@
   const LONG = 350; // ms: a press held this long is a long press (selection, menu), never a swipe
 
   let root: HTMLDivElement;
+  // The row of names: when they do not all fit (a story's row has eight), the row slides so the current one is in
+  // the middle; at either end it stops at the first or the last name.
+  let namesBox: HTMLDivElement | undefined = $state();
+  let namesTrack: HTMLDivElement | undefined = $state();
+  let namesX = $state(0);
+  function placeNames() {
+    if (!namesBox || !namesTrack) return;
+    const w = namesBox.clientWidth;
+    const t = namesTrack.scrollWidth;
+    if (t <= w) return void (namesX = (w - t) / 2);
+    const b = namesTrack.children[index] as HTMLElement | undefined;
+    if (!b) return;
+    const want = b.offsetLeft + b.offsetWidth / 2 - w / 2;
+    namesX = -Math.max(0, Math.min(t - w, want));
+  }
+  $effect(() => {
+    void index;
+    void screens.length;
+    requestAnimationFrame(placeNames);
+  });
+  $effect(() => {
+    if (!namesBox) return;
+    const ro = new ResizeObserver(placeNames);
+    ro.observe(namesBox);
+    return () => ro.disconnect();
+  });
   let box: HTMLDivElement;
   let dx = $state(0);
   let dragging = $state(false);
@@ -170,10 +196,12 @@
   onclickcapture={click}
 >
   {#if screens.length > 1}
-    <div class="names" data-strip-names role="tablist" aria-label="Screens">
-      {#each screens as s, i (s.id)}
-        <button class="name" class:on={i === index} role="tab" aria-selected={i === index} onclick={() => onchange(s.id)}>{s.name}</button>
-      {/each}
+    <div class="names" data-strip-names role="tablist" aria-label="Screens" bind:this={namesBox}>
+      <div class="track" bind:this={namesTrack} style="transform: translateX({namesX}px)">
+        {#each screens as s, i (s.id)}
+          <button class="name" class:on={i === index} role="tab" aria-selected={i === index} onclick={() => onchange(s.id)}>{s.name}</button>
+        {/each}
+      </div>
     </div>
   {/if}
   <div
@@ -212,17 +240,20 @@
   .names {
     flex: none;
     display: flex;
-    justify-content: center;
-    gap: 2px;
-    padding: 3px 8px;
+    padding: 3px 0;
     background: var(--bg-2);
     border-bottom: 1px solid var(--line);
     overflow: hidden;
     touch-action: pan-y;
   }
+  .track {
+    display: flex;
+    gap: 2px;
+    padding: 0 8px;
+    transition: transform 0.2s ease;
+  }
   .name {
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: none;
     height: 26px;
     padding: 0 12px;
     border: 0;
@@ -234,8 +265,6 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .name.on {
     background: var(--accent-soft);

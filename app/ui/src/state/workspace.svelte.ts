@@ -37,6 +37,12 @@ export interface EditorHooks {
   text(): string | null;
   /** Find and replace in the open note. */
   find(): void;
+  /** The open note's selection, or null when no note is shown. */
+  selection(): { from: number; to: number } | null;
+  /** Scroll the open note so a place shows near the top, without moving the cursor or the focus. */
+  scrollTo(pos: number): void;
+  /** Draw the open note again (Story Planner's block heads changed). */
+  redraw(): void;
 }
 
 let toastId = 0;
@@ -57,7 +63,7 @@ class Workspace {
   stats = $state({ words: 0, characters: 0, selected: 0, choices: 0, goal: null as number | null });
   /** A note whose title should be selected as soon as it shows (a new note: typing names it). */
   wantTitle: string | null = $state(null);
-  hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {}, nextChoice() {}, select() {}, apply() {}, text: () => null, find() {} };
+  hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {}, nextChoice() {}, select() {}, apply() {}, text: () => null, find() {}, selection: () => null, scrollTo() {}, redraw() {} };
   /** Something in the vault was changed by the author (saved, made, renamed, trashed): the sync is told. */
   changed: () => void = () => {};
   private sessions = new Map<string, NoteSession>();
@@ -170,9 +176,17 @@ class Workspace {
     saveSettings();
   }
 
+  /** Others that follow every change in the vault (Story Planner). */
+  private followers = new Set<(c: Change) => void>();
+  follow(fn: (c: Change) => void) {
+    this.followers.add(fn);
+    return () => this.followers.delete(fn);
+  }
+
   private onChange(c: Change) {
     writing.changed(c);
     submissions.changed(c);
+    for (const fn of this.followers) fn(c);
     for (const s of [...this.sessions.values()]) void s.onChange(c);
     // The list follows at once where it can, and is checked against the vault a moment later.
     const list = this.entries;

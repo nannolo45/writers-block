@@ -8,6 +8,7 @@
   import { submissions } from "../state/submissions.svelte";
   import { settings, saveSettings } from "../state/settings.svelte";
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
+  import { planner } from "../story/controller.svelte";
 
   let { onopen = () => {} }: { onopen?: (path: string) => void } = $props();
 
@@ -151,6 +152,11 @@
     ];
     if (r?.note) items.push({ label: "Open in a new tab", run: () => activate(r, true) });
     if (r?.note) items.push({ label: "Submit to a magazine…", run: () => submissions.request(r.path) });
+    // Story Planner: a folder is a novel (each note a block), a note a short story or a poem.
+    if (r && (r.folder || r.note)) {
+      const of = r.note ? planner.storyOfNote(r.path) : planner.all().some((p) => p.folder === r.path) ? r.path : null;
+      items.push({ label: of && of !== r.path ? "Open its story" : "Plan this story", run: () => void planner.showStory(of ?? r.path) });
+    }
     if (r) {
       items.push({ label: "Rename", run: () => startRename(r) });
       items.push({ label: "Move to the trash", run: () => ws.trash(r.path), danger: true });

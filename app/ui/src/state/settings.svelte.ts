@@ -49,7 +49,27 @@ export interface Settings {
   today: Today;
   /** Spelling settings taken over from Obsidian's Spelling and Dictionary, once. */
   spellAdopted: boolean;
+  /** The story open last (its folder, or its note for a short story or a poem). */
+  story: string | null;
+  /** Story Planner's choices on this device: the manuscript beside Edit, where the story bar sits, the time line,
+   *  the versions display, crossed-out text struck or folded. */
+  storyUi: StoryUi;
+  /** The order of the screens on the phone (Settings › Screens): a note's row and a story's row. */
+  noteRow: string[];
+  storyRow: string[];
+  /** Poem mode: line numbers, syllables per line, rhymes (also on for every note of a poem story). */
+  poemMode: boolean;
 }
+
+export interface StoryUi {
+  showMs: boolean;
+  lane: "top" | "side";
+  tl: "line" | "tracks" | "chart";
+  vui: "list" | "strip";
+  fold: boolean;
+}
+export const NOTE_ROW = ["files", "note", "panels"];
+export const STORY_ROW = ["files", "plan", "map", "manuscript", "board", "revision", "versions", "panels"];
 
 export const DEFAULTS: Settings = {
   vault: null,
@@ -76,6 +96,11 @@ export const DEFAULTS: Settings = {
   dailyGoal: 0,
   today: { day: "", start: {}, now: {} },
   spellAdopted: false,
+  story: null,
+  storyUi: { showMs: true, lane: "top", tl: "line", vui: "list", fold: false },
+  noteRow: NOTE_ROW,
+  storyRow: STORY_ROW,
+  poemMode: false,
 };
 
 export const settings: Settings = $state({ ...DEFAULTS });
@@ -89,11 +114,16 @@ export async function loadSettings() {
     for (const k of Object.keys(DEFAULTS) as (keyof Settings)[]) {
       const v = raw[k];
       const ok =
-        k === "vault" || k === "active"
+        k === "vault" || k === "active" || k === "story"
           ? v === null || typeof v === "string"
           : v !== undefined && typeof v === typeof DEFAULTS[k] && Array.isArray(v) === Array.isArray(DEFAULTS[k]);
       if (ok) (settings as unknown as Record<string, unknown>)[k] = v;
     }
+    settings.storyUi = { ...DEFAULTS.storyUi, ...settings.storyUi };
+    // A row always holds every screen once (a newer version may add one).
+    const fix = (row: string[], all: string[]) => [...row.filter((x, i) => all.includes(x) && row.indexOf(x) === i), ...all.filter((x) => !row.includes(x))];
+    settings.noteRow = fix(settings.noteRow, NOTE_ROW);
+    settings.storyRow = fix(settings.storyRow, STORY_ROW);
   } catch {
     // A broken settings file: start from the defaults (the vault is not touched).
   }
