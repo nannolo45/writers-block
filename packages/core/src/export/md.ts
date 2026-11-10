@@ -1,5 +1,5 @@
 // Carried over unchanged from Note Export 1.1.0 (src/md.ts).
-import { fmtDate, Remark } from "./model";
+import { fmtDate, type Remark } from "./model";
 
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 

@@ -90,6 +90,10 @@ export interface Host {
   fullScreen(on: boolean): Promise<boolean>;
   /** Opens a web or mail address in the device's browser or mail app. */
   openWeb(url: string): Promise<void>;
+  /** Export as… PDF: Typst markup and its pictures, typeset by Rust (crates/typeset) and written into the vault. */
+  exportPdf(path: string, source: string, files: Map<string, Uint8Array>): Promise<void>;
+  /** Opens a file of the vault (an export) in the device's own app for it. */
+  openFile(path: string): Promise<void>;
   syncGet(): Promise<SyncInfo>;
   /** `token` only when a new one was typed: it is never sent back to the screen. */
   syncSet(settings: SyncSettings, token?: string): Promise<SyncInfo>;
@@ -222,6 +226,8 @@ const tauriHost: Host = {
     const { openUrl } = await import("@tauri-apps/plugin-opener");
     await openUrl(url);
   },
+  exportPdf: async (path, source, files) => void (await commands.exportPdf(path, source, [...files].map(([name, bytes]) => ({ name, base64: toBase64(bytes) })))),
+  openFile: async (path) => void (await commands.openFile(path)),
   async fullScreen(on) {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const w = getCurrentWindow();
@@ -347,6 +353,14 @@ function browserHost(): Host {
     async openWeb(url) {
       (window as unknown as { __opened?: string[] }).__opened = [...((window as unknown as { __opened?: string[] }).__opened ?? []), url];
       window.open(url, "_blank", "noopener");
+    },
+    // No Typst in the browser: the screen tests get a stand-in PDF holding the markup, so they can read what was made.
+    async exportPdf(path, source, files) {
+      const text = `%PDF-1.7 (browser stand-in; ${files.size} pictures)\n${source}`;
+      await mem!.writeBytes(path, new TextEncoder().encode(text));
+    },
+    async openFile(path) {
+      (window as unknown as { __opened?: string[] }).__opened = [...((window as unknown as { __opened?: string[] }).__opened ?? []), path];
     },
     async fullScreen(on) {
       try {

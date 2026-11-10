@@ -365,6 +365,55 @@ async fn vault_write(
     Ok(())
 }
 
+/// A file the PDF's markup refers to (a picture), as base64.
+#[derive(serde::Deserialize, specta::Type)]
+struct ExportFile {
+    name: String,
+    base64: String,
+}
+
+/// Export as… PDF (Phase 6): the Typst markup made from the note (`core/export/typst.ts`) and its pictures, typeset
+/// with the fonts bundled in the app, written into the vault at `path` (safely, as every write).
+#[tauri::command]
+#[specta::specta]
+async fn export_pdf(
+    st: St<'_>,
+    path: String,
+    source: String,
+    files: Vec<ExportFile>,
+) -> Result<(), String> {
+    use base64::Engine;
+    let v = st.vault()?;
+    let p = path.clone();
+    blocking(move || {
+        let mut map = std::collections::HashMap::new();
+        for f in files {
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(f.base64.as_bytes())
+                .map_err(|e| e.to_string())?;
+            map.insert(f.name, bytes);
+        }
+        let pdf = wb_typeset::pdf_with(&source, map)?;
+        v.write_because(&path, &pdf, "before exporting")
+            .map(|_| ())
+            .map_err(|e| e.0)
+    })
+    .await?;
+    index::after(&st, &[&p]);
+    Ok(())
+}
+
+/// Opens a file of the vault (an export) in the device's own app for it.
+#[tauri::command]
+#[specta::specta]
+fn open_file(app: tauri::AppHandle, st: St<'_>, path: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let abs = st.vault()?.abs(&path).map_err(|e| e.0)?;
+    app.opener()
+        .open_path(abs.to_string_lossy().to_string(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 /// Reads a file's bytes (a picture, a PDF), as base64: JSON carries a string far faster than a list of numbers.
 #[tauri::command]
 #[specta::specta]
@@ -737,6 +786,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             vault_create,
             vault_read_bytes,
             vault_write_bytes,
+            export_pdf,
+            open_file,
             vault_mkdir,
             vault_rename,
             vault_trash,

@@ -1,9 +1,10 @@
 // Carried over from Note Export 1.1.0 (src/export.ts); only the PDF path changed (see render).
-import { buildRemarks, CatIn, placeMarkers, StatusIn, ThreadIn } from "./comments";
-import { Img, toDocx } from "./docx";
-import { Format, Inline, Prepared } from "./model";
+import { buildRemarks, placeMarkers, type CatIn, type StatusIn, type ThreadIn } from "./comments";
+import { toDocx, type Img } from "./docx";
+import type { Format, Inline, Prepared } from "./model";
 import { holdersOf, parseNote } from "./parse";
 import { toMarkdown } from "./md";
+import { toTypst } from "./typst";
 
 export type Loader = (src: string) => Promise<Uint8Array | null>;
 
@@ -78,4 +79,35 @@ export async function render(format: Exclude<Format, "pdf">, p: Prepared, commen
   if (format === "md") return toMarkdown(p.doc, p.remarks, comments);
   const imgs = await loadImages(p, load);
   return toDocx(p, comments, imgs);
+}
+
+/**
+ * PDF: the Typst markup and the pictures it uses (PNG and JPEG with their size; SVG, GIF and WebP as they are),
+ * for Rust's `typeset` to turn into the PDF.
+ */
+export async function typst(p: Prepared, comments: boolean, lang: string, load: Loader): Promise<{ source: string; files: Map<string, Uint8Array> }> {
+  const files = new Map<string, Uint8Array>();
+  const images = new Map<string, { file: string; w: number; h: number } | null>();
+  let n = 0;
+  for (const src of imageSources(p)) {
+    try {
+      const bytes = await load(src);
+      if (!bytes) {
+        images.set(src, null);
+        continue;
+      }
+      const info = imageInfo(bytes);
+      const ext = info ? info.type : /\.(svg|gif|webp)$/i.exec(src)?.[1]?.toLowerCase();
+      if (!ext) {
+        images.set(src, null);
+        continue;
+      }
+      const file = `img/${++n}.${ext}`;
+      files.set(file, bytes);
+      images.set(src, { file, w: info?.w ?? 0, h: info?.h ?? 0 });
+    } catch {
+      images.set(src, null);
+    }
+  }
+  return { source: toTypst(p, { lang, comments, images }), files };
 }

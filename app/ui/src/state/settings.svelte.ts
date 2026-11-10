@@ -80,6 +80,19 @@ export interface Settings {
   attachments: string;
   /** The story bible: names of its people and places marked faintly in the text, with a card (off by default). */
   markNames: boolean;
+  /** His name on comments and versions (Note Comments' and Note Versions' "Your name", taken over once). */
+  author: string;
+  commentsAdopted: boolean;
+  /** Comments: show only open ones, or all (resolved ones faded). */
+  commentFilter: "open" | "all";
+  /** Automatic versions: when a note is changed after a pause this long (hours), the text from before is kept. */
+  autoVersions: boolean;
+  autoGapHours: number;
+  /** Export as…: the vault folder exports go to, the last format, and whether comments go with them. */
+  exportFolder: string;
+  exportFormat: "docx" | "pdf" | "md";
+  exportComments: boolean;
+  exportResolved: boolean;
 }
 
 /** What a row of the file list shows beside the name (File Organizer's "Show info"). */
@@ -169,6 +182,15 @@ export const DEFAULTS: Settings = {
   updateLinks: true,
   attachments: "Attachments",
   markNames: false,
+  author: "",
+  commentsAdopted: false,
+  commentFilter: "all",
+  autoVersions: true,
+  autoGapHours: 24,
+  exportFolder: "Exports",
+  exportFormat: "docx",
+  exportComments: true,
+  exportResolved: false,
 };
 
 export const settings: Settings = $state({ ...DEFAULTS });

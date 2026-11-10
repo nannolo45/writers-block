@@ -27,6 +27,13 @@ export const commands = {
 	vaultReadBytes: (path: string) => __TAURI_INVOKE<string | null>("vault_read_bytes", { path }),
 	/**  Writes bytes (a pasted or dropped picture), sent as base64; safely, as every write. */
 	vaultWriteBytes: (path: string, base64: string) => __TAURI_INVOKE<null>("vault_write_bytes", { path, base64 }),
+	/**
+	 *  Export as… PDF (Phase 6): the Typst markup made from the note (`core/export/typst.ts`) and its pictures, typeset
+	 *  with the fonts bundled in the app, written into the vault at `path` (safely, as every write).
+	 */
+	exportPdf: (path: string, source: string, files: ExportFile[]) => __TAURI_INVOKE<null>("export_pdf", { path, source, files }),
+	/**  Opens a file of the vault (an export) in the device's own app for it. */
+	openFile: (path: string) => __TAURI_INVOKE<null>("open_file", { path }),
 	vaultMkdir: (path: string) => __TAURI_INVOKE<string>("vault_mkdir", { path }),
 	/**  Renames or moves; never overwrites. The history of the note (or of every note in the folder) follows it. */
 	vaultRename: (from: string, to: string) => __TAURI_INVOKE<string>("vault_rename", { from, to }),
@@ -195,6 +202,12 @@ export type EntryOut = {
 	size: number,
 	mtime: number,
 	ctime: number,
+};
+
+/**  A file the PDF's markup refers to (a picture), as base64. */
+export type ExportFile = {
+	name: string,
+	base64: string,
 };
 
 export type FileHits = {

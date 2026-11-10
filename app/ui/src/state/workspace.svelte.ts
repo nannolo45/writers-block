@@ -3,8 +3,10 @@
 import { writing } from "./writing.svelte";
 import { submissions } from "./submissions.svelte";
 import { organizer } from "./organizer.svelte";
+import { comments } from "./comments.svelte";
+import { versionsState } from "./versions.svelte";
 import { iface } from "./interface.svelte";
-import { NoteSession, nameOf, parentOf, isHidden, type Change, type Entry, type Platform, type SaveState } from "@wb/core";
+import { NoteSession, moveVersions, nameOf, parentOf, isHidden, type Change, type Entry, type Platform, type SaveState } from "@wb/core";
 import { host } from "../host";
 import { settings, saveSettings, type RowInfo, type FoSettings } from "./settings.svelte";
 
@@ -78,6 +80,25 @@ class Workspace {
     if (!settings.updateLinks || !this.linkMover) return null;
     return this.linkMover.before(path).catch(() => null);
   }
+  /** A note's comments and versions (`_comments`, `_versions`) go with it when the app renames or moves it. */
+  dataMovers: ((from: string, to: string) => Promise<void>)[] = [
+    async (from, to) => {
+      versionsState.moved(from, to);
+      if (await moveVersions(this.platform!, from, to)) this.changed();
+    },
+    async (from, to) => {
+      await comments.store?.noteRenamed(from, to);
+    },
+  ];
+  private carryData(from: string, to: string) {
+    const notes = this.entries.filter((e) => e.kind === "file" && isNote(e.path) && (e.path === to || e.path.startsWith(to + "/"))).map((e) => e.path);
+    void (async () => {
+      for (const q of notes) {
+        const old = from + q.slice(to.length);
+        for (const m of this.dataMovers) await m(old, q).catch((e) => this.say(`What belongs to “${titleOf(q)}” could not all follow it: ${e instanceof Error ? e.message : e}`));
+      }
+    })();
+  }
   private linksAfter(plan: unknown, from: string, to: string) {
     if (plan && this.linkMover) void this.linkMover.after(plan, from, to).catch((e) => this.say(`The links could not all be updated: ${e instanceof Error ? e.message : e}`));
   }
@@ -121,6 +142,8 @@ class Workspace {
     this.stopWatch = platform.watch((c) => this.onChange(c));
     void writing.opened(platform).then(() => this.adoptSpelling());
     void submissions.opened(platform);
+    void comments.opened(platform, (t) => this.say(t));
+    versionsState.opened(platform, (t) => this.say(t));
     void organizer.opened(platform);
     void iface.load();
     if (settings.vault !== opened.root) {
@@ -217,6 +240,10 @@ class Workspace {
     saveSettings();
   }
 
+  /** Others told when a note is opened (its text then) and when the author's typing is saved (its text now). */
+  openFollowers: ((path: string, text: string) => void)[] = [(path, text) => void versionsState.noteOpened(path, text)];
+  savedFollowers: ((path: string, text: string) => void)[] = [(path, text) => void versionsState.saved(path, text)];
+
   /** Others that follow every change in the vault (Story Planner). */
   private followers = new Set<(c: Change) => void>();
   follow(fn: (c: Change) => void) {
@@ -227,6 +254,7 @@ class Workspace {
   private onChange(c: Change) {
     writing.changed(c);
     submissions.changed(c);
+    comments.changed(c);
     organizer.changed(c);
     iface.changed(c);
     for (const fn of this.followers) fn(c);
@@ -266,6 +294,7 @@ class Workspace {
               if (e.state === "saved") {
                 this.changed();
                 this.worked(at, "edit");
+                for (const fn of this.savedFollowers) fn(at, s.text);
               }
               if (e.state === "failed") this.say(`“${titleOf(at)}” could not be saved: ${e.error}. Your text is kept; it will be tried again.`);
               break;
@@ -288,6 +317,7 @@ class Workspace {
         });
         this.sessions.set(path, s);
         this.opening.delete(path);
+        for (const fn of this.openFollowers) fn(path, s.text);
         return s;
       });
       this.opening.set(path, p);
@@ -390,6 +420,7 @@ class Workspace {
     for (let p = made; p && !have.has(p); p = parentOf(p)) add.push({ path: p, kind: "folder", size: 0, mtime: Date.now() });
     if (add.length) this.entries = [...this.entries, ...add];
     this.moved(path, done);
+    this.carryData(path, done);
     this.changed();
     this.linksAfter(plan, path, done);
     return done;
@@ -458,6 +489,7 @@ class Workspace {
         e.path === path ? { ...e, path: done } : e.path.startsWith(path + "/") ? { ...e, path: done + e.path.slice(path.length) } : e,
       );
       this.moved(path, done);
+      this.carryData(path, done);
       this.changed();
       this.linksAfter(plan, path, done);
       return done;

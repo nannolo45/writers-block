@@ -1,6 +1,6 @@
 // Adding a version to a note, as Note Versions 1.8.0's `store.add` does it: one small file per version in
 // `_versions/<note path with / as __>/<id>.md`, a name no other version of the note has, and `order` above the others.
-// Used by Submissions to keep the text as sent (APP_BRIEF, "Submissions"); the Versions panel itself comes in Phase 6.
+// Used by Submissions to keep the text as sent, by the Versions panel and by automatic versions (Phase 6).
 import type { Platform } from "../platform";
 import { parseVersion, serializeVersion, uniqueName } from "./format";
 import type { Version } from "./types";
@@ -51,4 +51,41 @@ export async function addVersion(p: Platform, notePath: string, name: string, de
 export async function readVersion(p: Platform, notePath: string, id: string): Promise<Version | null> {
   const text = await p.read(`${versionDir(notePath)}/${id}.md`);
   return text === null ? null : parseVersion(text);
+}
+
+/** Changes a version's name, description, star or text, as Note Versions' `store.update` does. */
+export async function updateVersion(p: Platform, notePath: string, id: string, patch: { name?: string; note?: string; star?: boolean; content?: string }): Promise<Version | null> {
+  const v = await readVersion(p, notePath, id);
+  if (!v) return null;
+  if (patch.name !== undefined) {
+    const others = (await listVersions(p, notePath)).filter((x) => x.id !== id).map((x) => x.name);
+    v.name = uniqueName(patch.name, others);
+  }
+  if (patch.note !== undefined) v.note = patch.note;
+  if (patch.star !== undefined) {
+    if (patch.star) v.star = true;
+    else delete v.star;
+  }
+  if (patch.content !== undefined) v.content = patch.content;
+  v.modified = new Date().toISOString();
+  await p.write(`${versionDir(notePath)}/${v.id}.md`, serializeVersion(v, notePath));
+  return v;
+}
+
+/** Moves a version to the trash (the plugin's "Delete" does the same with Obsidian's trash). */
+export async function removeVersion(p: Platform, notePath: string, id: string): Promise<void> {
+  const path = `${versionDir(notePath)}/${id}.md`;
+  if (await p.stat(path)) await p.trash(path);
+}
+
+/**
+ * A note was renamed or moved by the app: its versions go with it, as Note Versions does on a rename in Obsidian.
+ * Left alone when the new name already has versions (they came by sync). True when something moved.
+ */
+export async function moveVersions(p: Platform, from: string, to: string): Promise<boolean> {
+  const a = versionDir(from);
+  const b = versionDir(to);
+  if (a === b || !(await p.stat(a)) || (await p.stat(b))) return false;
+  await p.rename(a, b);
+  return true;
 }

@@ -1,10 +1,20 @@
-Test build 0.11.1: **the leftovers of the Library and the story bible**. It includes 0.11.0 (links, search and the bible) and 0.10.0 (the Library and works), both still waiting for your tests: their list is further down.
+Test build 0.12.0: **the start of Phase 6: comments, versions you can compare, and Export as…**. It includes 0.11.1, 0.11.0 and 0.10.0, still waiting for your tests: their lists are further down.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
 Try it on a copy of your vault, as before. The first open reads every note once to build the index (a few seconds on the laptop, longer on the phone); after that only what changed is read.
 
-**New in 0.11.1:**
+**New in 0.12.0:**
+
+- **Comments.** Select some words and choose ⋯ › **Comment on the selection** (Ctrl+Alt+M on the laptop; on the phone, long-press to select, then ⋮). The words are tinted in the category's colour; a tap on them opens the comment in **Panels › Comments**. Each comment has Reply, Edit, Resolve and Delete; tap its category to change it; **Open** or **All** at the top. The status line says how many are open. They are Obsidian's Note Comments files (`_comments/`), so Obsidian shows the same comments and sync carries them. **Settings › Writing › Your name** goes on what you write (taken from Note Comments' settings if it is there).
+- **Versions you can compare.** Open a version in Panels › Versions: **Changes to now** shows what changed since, word by word; **Its text** shows it as it was; **Show in the note** marks the changes in the note itself (added in green, gone struck through in red, moved in blue) until you choose **Stop showing**. Each version's **⋯** renames it, describes it, stars it or deletes it.
+- **Automatic versions.** When you change a note after leaving it alone for a day, the text from before is kept as a version (V1, V2…) by itself. **Settings › Versions and export** turns it off or changes the pause (an hour to a week).
+- **Export as…** (⋯ › Export as…, Ctrl+Shift+E): **Word**, **PDF** or **Markdown**, with the comments or without (resolved ones only if you ask). The file goes into the **Exports** folder of the vault; **Open** in the message opens it. The PDF is typeset with the app's own fonts and hyphenated in the note's language, with the commented words tinted and numbered and the comments listed at the end.
+- **Renaming or moving a note in the app** now takes its versions and comments with it, as the plugins do in Obsidian.
+
+**Try:** a comment made on the phone, then seen on the laptop and in Obsidian; a resolved comment; a version compared with the note after you rewrote a paragraph; Export as… Word with comments, opened in Word; a PDF of a story in Italian (look at the hyphenation and the quotes).
+
+**From 0.11.1, still to try:**
 
 - **Pictures at their size:** `![[photo.png|300]]` (or `|300x200`) is drawn 300 px wide, as in Obsidian. Pictures written the Markdown way, `![](photo.png)` or a web address, are drawn too.
 - **Markdown links and web addresses open on a tap:** `[the notes](Notes.md)` opens the note; `https://…` opens in your browser (on the phone, the phone's browser).

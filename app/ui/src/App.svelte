@@ -24,6 +24,9 @@
   import Editor from "./views/Editor.svelte";
   import Settings from "./views/Settings.svelte";
   import Versions from "./views/Versions.svelte";
+  import Comments from "./views/Comments.svelte";
+  import ExportAs from "./views/ExportAs.svelte";
+  import { comments } from "./state/comments.svelte";
   import Outline, { headingsOf } from "./views/Outline.svelte";
   import SyncPanel from "./views/SyncPanel.svelte";
   import Check from "./views/Check.svelte";
@@ -51,7 +54,7 @@
   const phone = document.body.classList.contains("is-mobile");
   // Laptop: what the middle shows (the note, the story or Settings), and the panel beside it.
   let screen: "note" | "settings" | "story" | "library" | "home" = $state("note");
-  type PanelTab = "versions" | "links" | "bible" | "outline" | "check";
+  type PanelTab = "versions" | "comments" | "links" | "bible" | "outline" | "check";
   let panelTab: PanelTab = $state("versions");
   let panelOpen = $state(false);
   /** Versions opens with "Every save on this device" unfolded (History of this note). */
@@ -365,11 +368,38 @@
     return ws.active ? headingsOf(ws.hooks.text() ?? "") : [];
   });
   const PANEL_TABS = $derived(
-    ([["versions", "Versions"], ["links", "Links"], ["bible", "Bible"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => (t !== "outline" || headings.length > 0) && (t !== "bible" || bibleShows)),
+    ([["versions", "Versions"], ["comments", "Comments"], ["links", "Links"], ["bible", "Bible"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => (t !== "outline" || headings.length > 0) && (t !== "bible" || bibleShows)),
   );
   $effect(() => {
     if (!PANEL_TABS.some(([t]) => t === panelTab)) panelTab = "versions";
   });
+  /** A tap on a commented word, or + Comment from a menu: the Comments panel opens. */
+  let seenWant = comments.wantPanel;
+  $effect(() => {
+    const n = comments.wantPanel;
+    if (n !== seenWant) {
+      seenWant = n;
+      untrack(() => openPanel("comments"));
+    }
+  });
+  /** A comment on the selected words, or at the cursor. */
+  function addComment() {
+    const doc = ws.hooks.text();
+    const sel = ws.hooks.selection();
+    if (!ws.active || doc === null || !sel) return;
+    comments.start(ws.active, doc, sel);
+  }
+  /** The next (or previous) comment in the text from the cursor, selected and shown in the panel. */
+  function stepComment(d: 1 | -1) {
+    const sel = ws.hooks.selection();
+    const at = comments.placed.filter((p) => p.at && !comments.store?.isHidden(p.thread.status));
+    if (!at.length || !sel) return;
+    const pick = d > 0 ? (at.find((p) => p.at!.from > sel.from) ?? at[0]) : ([...at].reverse().find((p) => p.at!.from < sel.from) ?? at[at.length - 1]);
+    comments.focusId = pick.thread.id;
+    ws.hooks.select(pick.at!.from, pick.at!.to);
+    if (panelOpen || phone) openPanel("comments");
+  }
+  let exporting = $state(false);
   /** The open panel tab is always in sight. */
   $effect(() => {
     void panelTab;
@@ -483,6 +513,11 @@
       { id: "note.versions", icon: "history", name: "Versions of this note", group: "Note", when: hasNote, run: () => { historyFirst = false; openPanel("versions"); } },
       { id: "note.history", icon: "clock", name: "History of this note", group: "Note", when: hasNote, run: () => { historyFirst = true; openPanel("versions"); } },
       { id: "note.goal", icon: "target", name: "Word goal…", group: "Note", when: hasNote, label: () => (ws.stats.goal ? `Word goal: ${ws.stats.goal.toLocaleString()}…` : "Word goal…"), run: () => (goalDraft = String(ws.stats.goal ?? "")) },
+      { id: "note.comment", icon: "message-square-plus", name: "Comment on the selection", group: "Note", keys: "Mod+Alt+M", when: hasNote, run: addComment },
+      { id: "note.comments", icon: "messages-square", name: "Comments", group: "Note", when: hasNote, label: () => { const n = comments.openCount(ws.active); return n ? `Comments (${n} open)` : "Comments"; }, run: () => openPanel("comments") },
+      { id: "note.nextComment", name: "Next comment", group: "Note", keys: "Mod+Alt+ArrowDown", noMenu: true, when: () => hasNote() && comments.placed.length > 0, run: () => stepComment(1) },
+      { id: "note.prevComment", name: "Previous comment", group: "Note", keys: "Mod+Alt+ArrowUp", noMenu: true, when: () => hasNote() && comments.placed.length > 0, run: () => stepComment(-1) },
+      { id: "note.export", icon: "file-output", name: "Export as…", group: "Note", keys: "Mod+Shift+E", when: hasNote, run: () => void ws.flushAll().then(() => (exporting = true)) },
       { id: "note.submit", icon: "send", name: "Submit to a magazine…", group: "Note", when: hasNote, run: () => submissions.request(ws.active!) },
       { id: "note.save", name: "Save now", group: "Note", keys: "Mod+S", noMenu: true, when: () => ws.ready, run: () => void ws.flushAll() },
       { id: "note.close", icon: "x", name: "Close note", group: "Note", keys: "Mod+W", when: hasNote, run: () => void closeNote(ws.active!) },
@@ -757,6 +792,7 @@
         {#if ws.stats.poem}<span class="poem-count" title="Poem mode: lines and stanzas, as a reader sees them">{ws.stats.poem}</span>{/if}
         <span>{ws.stats.selected ? `${ws.stats.selected.toLocaleString()} of ` : ""}{ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words · {ws.stats.characters.toLocaleString()} characters</span>
         {#if ws.stats.choices}<button class="ghost small choose" onclick={() => ws.hooks.nextChoice()} title="Both devices changed the same words here">{ws.stats.choices} to choose</button>{/if}
+        {#if comments.openCount(ws.active)}<button class="ghost small" onclick={() => openPanel("comments")} title="Open comments on this note">{comments.openCount(ws.active)} {comments.openCount(ws.active) === 1 ? "comment" : "comments"}</button>{/if}
         <button class="ghost small" onclick={toggleMode} title={pretty(commands.keysOf("view.mode"))}>{settings.mode === "live" ? "Live preview" : "Source"}</button>
       {/if}
       {#if syncState}
@@ -778,6 +814,8 @@
     <p class="muted empty">No note open. What belongs to the open note shows here: its versions, its links, its outline, Check my note.</p>
   {:else if panelTab === "check"}
     <Check />
+  {:else if panelTab === "comments"}
+    <Comments path={ws.active} />
   {:else if panelTab === "links"}
     <Links path={ws.active} />
   {:else if panelTab === "bible"}
@@ -898,6 +936,10 @@
 
 {#if newWork}
   <NewWork onclose={() => (newWork = false)} />
+{/if}
+
+{#if exporting && ws.active}
+  <ExportAs path={ws.active} onclose={() => (exporting = false)} />
 {/if}
 
 {#if tabsSheet}

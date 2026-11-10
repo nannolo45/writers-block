@@ -26,6 +26,11 @@
   import { bible } from "../state/bible.svelte";
   import { bibleChanged } from "../editor/bible";
   import { host as appHost } from "../host";
+  import { comments } from "../state/comments.svelte";
+  import { versionsState } from "../state/versions.svelte";
+  import { setMarks, readMarks, type Mark } from "../editor/comments";
+  import { setDiff } from "../editor/versions";
+  import { vdiff } from "@wb/core";
 
   let { phone = false, onbible = () => {} }: { phone?: boolean; onbible?: (entry: string) => void } = $props();
 
@@ -47,6 +52,11 @@
     onText(text) {
       if (shown) ws.sessionNow(shown)?.edit(text);
       recount(text.length > 40000 ? 400 : 150);
+      afterEdit();
+    },
+    openComment(id) {
+      comments.focusId = id;
+      comments.wantPanel++;
     },
     onSelection() {
       recount(150);
@@ -188,6 +198,63 @@
   $effect(() => {
     void writing.version;
     untrack(() => view && recheck(view));
+  });
+
+  // ── comments in the text: placed from their anchors when the note shows or its comments change; where they
+  // ended up after typing is written back a moment later (only when their words or surroundings changed) ──────
+  let placing = 0;
+  async function placeComments() {
+    if (!view || !shown || !comments.store) return;
+    const path = shown;
+    const n = ++placing;
+    const doc = view.state.doc.toString();
+    const list = await comments.place(path, doc);
+    if (n !== placing || !view || shown !== path || view.state.doc.toString() !== doc) return;
+    const store = comments.store;
+    const marks: Mark[] = [];
+    for (const p of list) {
+      if (!p.at || store.isHidden(p.thread.status)) continue;
+      marks.push({ id: p.thread.id, from: p.at.from, to: p.at.to, color: store.categoryOf(p.thread.category).color, closed: store.isClosed(p.thread.status) });
+    }
+    view.dispatch({ effects: setMarks.of(marks) });
+    comments.setPlaced(path, list);
+  }
+  $effect(() => {
+    void comments.tick;
+    void shown;
+    untrack(() => void placeComments());
+  });
+  let anchorTimer: ReturnType<typeof setTimeout> | null = null;
+  let diffTimer: ReturnType<typeof setTimeout> | null = null;
+  function afterEdit() {
+    if (anchorTimer) clearTimeout(anchorTimer);
+    anchorTimer = setTimeout(() => {
+      anchorTimer = null;
+      if (!view || !shown || !comments.store) return;
+      const where = readMarks(view.state);
+      const doc = view.state.doc.toString();
+      const at = new Map(where.map((m) => [m.id, m]));
+      comments.setPlaced(shown, comments.placed.map((p) => ({ thread: p.thread, at: at.has(p.thread.id) ? { from: at.get(p.thread.id)!.from, to: at.get(p.thread.id)!.to } : comments.store!.isHidden(p.thread.status) ? p.at : null })));
+      if (where.length) void comments.store.syncAnchors(shown, where, doc);
+    }, 1500);
+    if (versionsState.compare?.path === shown) {
+      if (diffTimer) clearTimeout(diffTimer);
+      diffTimer = setTimeout(drawDiff, 700);
+    }
+  }
+
+  // ── a version's differences shown in the note ──────────────────────────────────────────────────────────────
+  function drawDiff() {
+    diffTimer = null;
+    if (!view) return;
+    const c = versionsState.compare;
+    if (!c || c.path !== shown) return void view.dispatch({ effects: setDiff.of(null) });
+    view.dispatch({ effects: setDiff.of(vdiff.inlineMarks(c.version.content, view.state.doc.toString())) });
+  }
+  $effect(() => {
+    void versionsState.compare;
+    void shown;
+    untrack(drawDiff);
   });
 
   function recount(ms: number) {
@@ -422,6 +489,12 @@
         </div>
       {/if}
     {/if}
+    {#if shown && versionsState.compare?.path === shown}
+      <div class="comparing row">
+        <span class="grow">Changes since <strong>{versionsState.compare.version.name}</strong>: <span class="k add">added</span> <span class="k del">gone</span> <span class="k move">moved</span></span>
+        <button class="ghost" onclick={() => (versionsState.compare = null)}>Stop showing</button>
+      </div>
+    {/if}
     <div class="cm" bind:this={host} class:hidden={!shown}></div>
     {#if !shown}
       <div class="nothing muted">
@@ -498,6 +571,34 @@
     margin: 0 auto 10px;
     padding: 0 2px;
     font-size: 12px;
+  }
+  .comparing {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    max-width: var(--line-width);
+    margin: 0 auto 8px;
+    padding: 6px 10px;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-2);
+    font-size: 13px;
+  }
+  .comparing .k {
+    padding: 0 4px;
+    border-radius: 3px;
+  }
+  .comparing .add {
+    background: color-mix(in srgb, #4caf7d 26%, transparent);
+  }
+  .comparing .del {
+    color: #c8463f;
+    text-decoration: line-through;
+  }
+  .comparing .move {
+    background: color-mix(in srgb, #5b9bd5 22%, transparent);
+    font-style: italic;
   }
   .cm.hidden {
     display: none;

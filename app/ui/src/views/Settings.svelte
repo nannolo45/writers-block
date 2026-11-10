@@ -247,6 +247,29 @@
       </div>
       <p class="muted">Words to write each day, all notes together (0: no daily goal). A note's own goal is in its menu: Word goal.</p>
       <input type="number" min="0" step="100" value={settings.dailyGoal} onchange={(e) => set("dailyGoal", Math.max(0, Number((e.currentTarget as HTMLInputElement).value) || 0))} aria-label="Daily word goal" />
+      <p class="muted">Your name, on the comments and versions you make here (Obsidian's Note Comments shows it too).</p>
+      <input type="text" value={settings.author} onchange={(e) => set("author", (e.currentTarget as HTMLInputElement).value.trim())} aria-label="Your name" placeholder="Your name" />
+    </div>
+  </details>
+
+  <details class="section" id="set-versions" open={isOpen("versions", false)} ontoggle={(e) => toggled("versions", e)}>
+    <summary>Versions and export</summary>
+    <div class="body">
+      <p class="muted">Automatic versions: when you change a note after leaving it alone for a while, the text from before is kept as a version (V1, V2…), unless a version already holds it. Nothing is kept while you keep working.</p>
+      <div class="row">
+        <button class="pill" aria-pressed={settings.autoVersions} onclick={() => set("autoVersions", true)}>On</button>
+        <button class="pill" aria-pressed={!settings.autoVersions} onclick={() => set("autoVersions", false)}>Off</button>
+      </div>
+      {#if settings.autoVersions}
+        <p class="muted">After a break of</p>
+        <div class="row">
+          {#each [[1, "an hour"], [6, "6 hours"], [24, "a day"], [72, "3 days"], [168, "a week"]] as [h, label] (h)}
+            <button class="pill" aria-pressed={settings.autoGapHours === h} onclick={() => set("autoGapHours", h as number)}>{label}</button>
+          {/each}
+        </div>
+      {/if}
+      <p class="muted">Export as… (the note's ⋯ menu, Ctrl+Shift+E) saves Word, PDF and Markdown files into this folder of the vault.</p>
+      <input type="text" value={settings.exportFolder} onchange={(e) => set("exportFolder", (e.currentTarget as HTMLInputElement).value.trim().replace(/^\/+|\/+$/g, "") || "Exports")} aria-label="Export folder" />
     </div>
   </details>
 

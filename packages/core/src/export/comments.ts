@@ -1,6 +1,6 @@
 // Carried over unchanged from Note Export 1.1.0 (src/comments.ts).
-import { resolveAnchor, Anchor } from "./anchor";
-import { Block, Holder, Inline, Remark, Reply } from "./model";
+import { resolveAnchor, type Anchor } from "./anchor";
+import type { Block, Holder, Inline, Remark, Reply } from "./model";
 import { holdersOf } from "./parse";
 
 export interface ThreadIn {

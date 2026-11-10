@@ -1,5 +1,5 @@
 // Carried over unchanged from Note Export 1.1.0 (src/parse.ts).
-import { Block, Holder, Inline } from "./model";
+import type { Block, Holder, Inline } from "./model";
 
 /** Same-length blanking, so offsets in the result are offsets in the note. */
 function blank(s: string): string {

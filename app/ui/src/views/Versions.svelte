@@ -2,7 +2,10 @@
   // The right panel's Versions (APP_DESIGN, section 5.1): the note's named versions (Note Versions' own files, so
   // Obsidian shows them too), a way to the story's versions when the note is part of a story, and, collapsed at the
   // end, "Every save on this device" (the local History). One place for everything kept of a note.
-  import { listVersions, addVersion, wordCount, type Version } from "@wb/core";
+  import { listVersions, addVersion, updateVersion, removeVersion, wordCount, vdiff, type Version } from "@wb/core";
+  import { versionsState } from "../state/versions.svelte";
+  import { settings } from "../state/settings.svelte";
+  import Menu, { type MenuItem } from "../kit/Menu.svelte";
   import { ws, titleOf } from "../state/workspace.svelte";
   import { planner } from "../story/controller.svelte";
   import History from "./History.svelte";
@@ -14,6 +17,14 @@
   let viewing: Version | null = $state(null);
   let naming: string | null = $state(null);
   let historyOpen = $state(false);
+  /** The version shown: its own text, or what changed from it to the note now. */
+  let show: "text" | "changes" = $state("changes");
+  let now: string | null = $state(null);
+  let menu: { items: MenuItem[]; x: number; y: number; title: string } | null = $state(null);
+  /** Renaming or describing a version. */
+  let editingV: { v: Version; what: "name" | "note"; value: string } | null = $state(null);
+  let deletingV: Version | null = $state(null);
+  const phone = document.body.classList.contains("is-mobile");
   $effect.pre(() => {
     historyOpen = history;
   });
@@ -28,8 +39,62 @@
   $effect(() => {
     void path;
     void tick;
+    void versionsState.tick;
     void load();
   });
+  // The note's text now, to compare a version with.
+  $effect(() => {
+    if (!viewing) return;
+    now = ws.hooks.text();
+  });
+  const seen = $derived(viewing as Version | null);
+  const blocks = $derived(seen && now !== null && show === "changes" ? vdiff.buildBlocks(seen.content, now) : []);
+  const stats = $derived(seen && now !== null ? vdiff.diffStats(seen.content, now) : null);
+  const changed = $derived(blocks.filter((b) => b.type === "chg").length);
+
+  function showInNote(v: Version) {
+    versionsState.compare = { path, version: v };
+    viewing = null;
+    if (phone) onclose();
+  }
+  function versionMenu(e: MouseEvent, v: Version) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = {
+      title: v.name,
+      x: r.right - 220,
+      y: r.bottom + 4,
+      items: [
+        { label: "Show its changes in the note", run: () => showInNote(v) },
+        { label: "Rename…", run: () => (editingV = { v, what: "name", value: v.name }), sep: true },
+        { label: v.note ? "Change the description…" : "Add a description…", run: () => (editingV = { v, what: "note", value: v.note }) },
+        { label: v.star ? "Remove the star" : "Star it", run: () => void change(v, { star: !v.star }) },
+        { label: "Delete…", danger: true, sep: true, run: () => (deletingV = v) },
+      ],
+    };
+  }
+  async function change(v: Version, patch: { name?: string; note?: string; star?: boolean }) {
+    if (!ws.platform) return;
+    const back = await updateVersion(ws.platform, path, v.id, patch);
+    if (back && viewing?.id === v.id) viewing = back;
+    tick++;
+  }
+  async function saveEditV() {
+    const e = editingV;
+    editingV = null;
+    if (!e) return;
+    if (e.what === "name" && e.value.trim()) await change(e.v, { name: e.value.trim() });
+    if (e.what === "note") await change(e.v, { note: e.value.trim() });
+  }
+  async function deleteV() {
+    const v = deletingV;
+    deletingV = null;
+    if (!v || !ws.platform) return;
+    await removeVersion(ws.platform, path, v.id);
+    if (viewing?.id === v.id) viewing = null;
+    if (versionsState.compare?.version.id === v.id) versionsState.compare = null;
+    ws.say(`The version “${v.name}” moved to the trash.`);
+    tick++;
+  }
   // A version saved elsewhere (Submissions, a sync, Obsidian) shows at once.
   $effect(() => ws.follow((c) => {
     if (c.path.startsWith("_versions/")) tick++;
@@ -48,7 +113,7 @@
     await ws.flushAll();
     const text = await ws.platform.read(path);
     if (text === null) return;
-    const v = await addVersion(ws.platform, path, name || defaultName(), "", text);
+    const v = await addVersion(ws.platform, path, name || defaultName(), "", text, settings.author);
     ws.say(`Saved the version “${v.name}”.`);
     tick++;
   }
@@ -59,7 +124,7 @@
     if (!ws.platform) return;
     await ws.flushAll();
     const now = await ws.platform.read(path);
-    if (now !== null && now !== v.content) await addVersion(ws.platform, path, `Before restoring ${v.name}`, "Kept by itself before a version was restored.", now);
+    if (now !== null && now !== v.content) await addVersion(ws.platform, path, `Before restoring ${v.name}`, "Kept by itself before a version was restored.", now, settings.author);
     await ws.restore(path, v.content);
     viewing = null;
     tick++;
@@ -71,14 +136,49 @@
     <div class="vhead row">
       <button class="ghost" onclick={() => (viewing = null)}>‹ Versions</button>
       <span class="grow"></span>
+      <button class="ghost" onclick={(e) => versionMenu(e, viewing!)} aria-label="More for this version">⋯</button>
       <button class="primary" onclick={() => void putBack(viewing!)}>Put this version back</button>
     </div>
     <div class="vinfo">
-      <strong>{viewing.name}</strong>
-      <span class="muted small">{when(viewing.created)} · {wordCount(viewing.content).toLocaleString()} words · read only</span>
-      {#if viewing.note}<p class="muted small">{viewing.note}</p>{/if}
+      <strong>{#if viewing.star}★ {/if}{viewing.name}</strong>
+      <span class="muted small">{when(viewing.created)} · {wordCount(viewing.content).toLocaleString()} words{viewing.author ? ` · ${viewing.author}` : ""} · read only</span>
+      {#if viewing.note}<p class="muted small desc">{viewing.note}</p>{/if}
+      {#if stats}<span class="small">{stats.added || stats.removed ? `Since then: ${stats.added} ${stats.added === 1 ? "line" : "lines"} added, ${stats.removed} removed or changed` : "The note is the same as this version."}</span>{/if}
     </div>
-    <pre class="text">{viewing.content}</pre>
+    <div class="vhead row">
+      <div class="seg" role="group" aria-label="What to show">
+        <button class="pill" aria-pressed={show === "changes"} onclick={() => (show = "changes")}>Changes to now</button>
+        <button class="pill" aria-pressed={show === "text"} onclick={() => (show = "text")}>Its text</button>
+      </div>
+      <span class="grow"></span>
+      <button onclick={() => showInNote(viewing!)} title="The note's text with what changed since this version marked in it">Show in the note</button>
+    </div>
+    {#if show === "text"}
+      <pre class="text">{viewing.content}</pre>
+    {:else if !changed}
+      <p class="muted small empty pad">No changes: the note's text is this version's.</p>
+    {:else}
+      <div class="diff">
+        {#each blocks as b, bi (bi)}
+          {#if b.type === "eq"}
+            {#if b.lines.length > 2 || bi === 0 || bi === blocks.length - 1}
+              {#if bi > 0}<div class="ctx">{b.lines[0].text}</div>{/if}
+              <div class="gap muted small">· · · {b.lines.length} {b.lines.length === 1 ? "line" : "lines"} the same</div>
+              {#if bi < blocks.length - 1}<div class="ctx">{b.lines[b.lines.length - 1].text}</div>{/if}
+            {:else}
+              {#each b.lines as l, li (li)}<div class="ctx">{l.text}</div>{/each}
+            {/if}
+          {:else}
+            {#each b.del as l (l.no)}
+              <div class="del" class:same={l.same}>{#if l.segs}{#each l.segs as sg, si (si)}<span class:x={sg.changed}>{sg.text}</span>{/each}{:else}{l.text || " "}{/if}</div>
+            {/each}
+            {#each b.ins as l (l.no)}
+              <div class="ins" class:same={l.same}>{#if l.segs}{#each l.segs as sg, si (si)}<span class:x={sg.changed}>{sg.text}</span>{/each}{:else}{l.text || " "}{/if}</div>
+            {/each}
+          {/if}
+        {/each}
+      </div>
+    {/if}
   {:else}
     <div class="vhead row">
       <span class="grow muted small">Named versions of “{titleOf(path)}”</span>
@@ -89,10 +189,13 @@
     {/if}
     <div class="list">
       {#each list as v (v.id)}
-        <button class="card" onclick={() => (viewing = v)}>
-          <span class="nm">{#if v.star}★ {/if}{v.name}</span>
-          <span class="muted small">{when(v.created)}{v.note ? " · " + v.note : ""}</span>
-        </button>
+        <div class="cardrow">
+          <button class="card" onclick={() => { viewing = v; show = "changes"; }}>
+            <span class="nm">{#if v.star}★ {/if}{v.name}{#if versionsState.compare?.version.id === v.id && versionsState.compare.path === path}<span class="muted small"> · shown in the note</span>{/if}</span>
+            <span class="muted small">{when(v.created)}{v.note ? " · " + v.note.split("\n")[0] : ""}</span>
+          </button>
+          <button class="ghost more" onclick={(e) => versionMenu(e, v)} aria-label="More for {v.name}">⋯</button>
+        </div>
       {:else}
         <p class="muted small empty">{loading ? "Reading…" : "No named versions yet. Save one to keep this text as it is now; sync keeps a version by itself when two devices changed the same words."}</p>
       {/each}
@@ -103,6 +206,39 @@
     </details>
   {/if}
 </div>
+
+{#if menu}
+  <Menu items={menu.items} x={menu.x} y={menu.y} title={menu.title} onclose={() => (menu = null)} />
+{/if}
+
+{#if editingV}
+  <Dialog title={editingV.what === "name" ? "Rename the version" : "Its description"} onclose={() => (editingV = null)}>
+    <label class="ask">
+      <span class="muted small">{editingV.what === "name" ? "Its name" : "What this version is (Obsidian's Note Versions shows it too)"}</span>
+      {#if editingV.what === "name"}
+        <!-- svelte-ignore a11y_autofocus -->
+        <input type="text" autofocus bind:value={editingV.value} onkeydown={(e) => e.key === "Enter" && void saveEditV()} />
+      {:else}
+        <!-- svelte-ignore a11y_autofocus -->
+        <textarea rows="4" autofocus bind:value={editingV.value}></textarea>
+      {/if}
+    </label>
+    {#snippet actions()}
+      <button onclick={() => (editingV = null)}>Cancel</button>
+      <button class="primary" onclick={() => void saveEditV()}>Save</button>
+    {/snippet}
+  </Dialog>
+{/if}
+
+{#if deletingV}
+  <Dialog title="Delete “{deletingV.name}”?" onclose={() => (deletingV = null)}>
+    <p class="muted">The version moves to the trash; the note itself does not change.</p>
+    {#snippet actions()}
+      <button onclick={() => (deletingV = null)}>Keep it</button>
+      <button class="danger" onclick={() => void deleteV()}>Delete</button>
+    {/snippet}
+  </Dialog>
+{/if}
 
 {#if naming !== null}
   <Dialog title="Save a version" onclose={() => (naming = null)}>
@@ -170,6 +306,76 @@
   }
   .nm {
     font-weight: 600;
+  }
+  .cardrow {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .cardrow .card {
+    flex: 1;
+    min-width: 0;
+  }
+  .more {
+    padding: 0 8px;
+    color: var(--muted);
+  }
+  .seg {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .desc {
+    margin: 2px 0;
+    white-space: pre-wrap;
+  }
+  .pad {
+    padding: 0 12px;
+  }
+  .diff {
+    margin: 0 10px 12px;
+    padding: 8px 0;
+    font: 13.5px/1.5 var(--editor-font);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .diff > div {
+    padding: 1px 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .ctx {
+    color: var(--muted);
+  }
+  .gap {
+    text-align: center;
+  }
+  .del {
+    background: color-mix(in srgb, #e5534b 10%, transparent);
+    border-left: 3px solid #e5534b;
+  }
+  .ins {
+    background: color-mix(in srgb, #4caf7d 12%, transparent);
+    border-left: 3px solid #4caf7d;
+  }
+  .del .x {
+    background: color-mix(in srgb, #e5534b 28%, transparent);
+    text-decoration: line-through;
+  }
+  .ins .x {
+    background: color-mix(in srgb, #4caf7d 32%, transparent);
+  }
+  .same {
+    opacity: 0.7;
+  }
+  textarea {
+    font: inherit;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--text);
   }
   .empty {
     padding: 4px 2px;

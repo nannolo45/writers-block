@@ -14,6 +14,8 @@ import { typing, type TypingHost } from "./typing";
 import { search, searchKeymap, openSearchPanel } from "@codemirror/search";
 import { hiddenRanges } from "@wb/core";
 import { poemSlot } from "./poem";
+import { marksField, commentClicks, commentLook } from "./comments";
+import { diffField, diffLook } from "./versions";
 
 const prose = HighlightStyle.define([
   { tag: t.heading, fontWeight: "650" },
@@ -97,6 +99,8 @@ export interface EditorHandlers {
   links: LinkHost;
   /** Names from the story bible (editor/bible.ts). */
   bible: BibleHost;
+  /** A commented word or bubble was tapped (editor/comments.ts). */
+  openComment(id: string): void;
 }
 
 /** Where a reader's text starts: past the properties and any hidden marks at the top, so they stay folded. */
@@ -142,6 +146,11 @@ function extensions(live: boolean, h: EditorHandlers): Extension {
     linkClicks(h.openLink),
     linkTools(h.links),
     bibleMarks(h.bible),
+    marksField,
+    commentClicks((id) => h.openComment(id)),
+    commentLook,
+    diffField,
+    diffLook,
     EditorView.updateListener.of((u) => {
       if (u.docChanged) h.onText(u.state.doc.toString());
       if (u.selectionSet || u.docChanged) h.onSelection();

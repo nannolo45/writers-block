@@ -13,7 +13,7 @@ import {
   LineRuleType,
   Packer,
   Paragraph,
-  ParagraphChild,
+  type ParagraphChild,
   ShadingType,
   Table,
   TableCell,
@@ -21,7 +21,7 @@ import {
   TextRun,
   WidthType,
 } from "docx";
-import { Block, fmtDate, Holder, Inline, Prepared, Remark } from "./model";
+import { fmtDate, type Block, type Holder, type Inline, type Prepared, type Remark } from "./model";
 
 export type Img = { bytes: Uint8Array; type: "png" | "jpg"; w: number; h: number };
 

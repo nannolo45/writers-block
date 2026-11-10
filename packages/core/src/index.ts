@@ -10,3 +10,4 @@ export * as story from "./story";
 export * as org from "./organizer";
 export * as works from "./works";
 export * as links from "./links";
+export * as comments from "./comments";
