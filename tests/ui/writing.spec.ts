@@ -176,18 +176,22 @@ test("check my note: repeated words and wrong forms found; Correct my grammar fi
   await expect(page.locator(".cm-content")).toHaveText("I could of gone to the the market. She don't know.");
 });
 
-test("find in all notes: hits in every note; a hit opens its note; Replace all keeps the old text in History", async ({ page }) => {
+test("search all notes: hits in every note; a hit opens its note; Replace all keeps the old text in History", async ({ page }) => {
   const errors = await start(page);
   // Search is a tab of the left side now, beside Files (the phone: on the Files screen).
   if (isPhone(page)) await page.locator(".vtab[aria-label=Search]").click();
   else await page.keyboard.press("ControlOrMeta+Shift+f");
-  const input = page.getByRole("searchbox", { name: "Find in all notes" });
-  await input.fill("notte");
-  await expect(page.locator(".find .count")).toContainText(/^\d+ in \d+ note/);
+  const input = page.getByRole("searchbox", { name: "Search all notes" });
+  // The index: accents and case aside, words at the start of a word.
+  await input.fill("NOTTE");
+  await expect(page.locator(".find .count")).toContainText(/^\d+ notes?/);
   const files = await page.locator(".find .file .name").count();
   expect(files).toBeGreaterThan(0);
   await shot(page, "find");
+  // The exact Find, which Replace needs.
+  await input.fill("notte");
   await page.getByRole("button", { name: "Match case" }).click();
+  await expect(page.locator(".find .count")).toContainText(/^\d+ in \d+ note/);
   await page.getByRole("button", { name: "Whole word" }).click();
   await page.getByRole("button", { name: "Replace", exact: true }).click();
   await page.getByRole("textbox", { name: "Replace with" }).fill("NOTTE");

@@ -74,6 +74,12 @@ export interface Settings {
   workMode: string;
   /** Where the laptop opened last: the Library or a note. */
   centre: "library" | "note";
+  /** Renaming or moving a note rewrites the links to it (Phase 5). */
+  updateLinks: boolean;
+  /** Where pasted and dropped pictures go: a folder from the vault's top ("" = beside the note). */
+  attachments: string;
+  /** The story bible: names of its people and places marked faintly in the text, with a card (off by default). */
+  markNames: boolean;
 }
 
 /** What a row of the file list shows beside the name (File Organizer's "Show info"). */
@@ -160,6 +166,9 @@ export const DEFAULTS: Settings = {
   work: null,
   workMode: "write",
   centre: "note",
+  updateLinks: true,
+  attachments: "Attachments",
+  markNames: false,
 };
 
 export const settings: Settings = $state({ ...DEFAULTS });

@@ -1,8 +1,11 @@
 <script lang="ts">
-  // Find (and replace) in every note of the vault. The search runs in Rust over the notes (data folders left out);
-  // a hit opens its note with the words selected. "Replace all" changes the notes listed, each one's old text kept in
-  // its History first, and says how many it changed. Find and replace in the open note alone is Ctrl/Cmd+F.
-  import { host, hitsIn, type Found } from "../host";
+  // Search every note of the vault (Phase 5): words in any order, each found where it starts a word, accents and case
+  // aside ("perche" finds "Perché"), names and aliases first; the index answers (crates/index). Match case, Whole
+  // word and Replace switch to the exact Find, which "Replace all" needs: it changes the notes listed, each one's old
+  // text kept in its History first, and says how many it changed. A hit opens its note with the words selected. Find
+  // and replace in the open note alone is Ctrl/Cmd+F. Data folders are left out of both.
+  import { host, hitsIn } from "../host";
+  import { links } from "../state/links.svelte";
   import { ws, titleOf } from "../state/workspace.svelte";
 
   let { onopen = () => {} }: { onopen?: () => void } = $props();
@@ -12,7 +15,14 @@
   let matchCase = $state(false);
   let wholeWord = $state(false);
   let showReplace = $state(false);
-  let found: Found | null = $state(null);
+  interface Shown {
+    files: { path: string; title?: boolean; hits: { line: number; from: number; to: number }[]; lines: [number, string, number][] }[];
+    total: number;
+    more: boolean;
+  }
+  let found: Shown | null = $state(null);
+  /** The index answers unless an exact search is asked for. */
+  const exact = $derived(matchCase || wholeWord || showReplace);
   let busy = $state(false);
   let msg = $state("");
   let input: HTMLInputElement | undefined = $state();
@@ -34,7 +44,7 @@
     busy = true;
     try {
       await ws.saveAll();
-      found = await host.vaultFind(query());
+      found = exact ? await host.vaultFind(query()) : await host.index.search({ text, limit: 200 });
     } catch (e) {
       msg = e instanceof Error ? e.message : String(e);
     } finally {
@@ -124,7 +134,7 @@
 <div class="find">
   <div class="fields">
     <!-- svelte-ignore a11y_autofocus -->
-    <input bind:this={input} type="search" bind:value={text} oninput={soon} onkeydown={(e) => e.key === "Enter" && search()} placeholder="Find in all notes" aria-label="Find in all notes" autocapitalize="off" spellcheck="false" />
+    <input bind:this={input} type="search" bind:value={text} oninput={soon} onkeydown={(e) => e.key === "Enter" && search()} placeholder={exact ? "Find in all notes" : "Search all notes"} aria-label="Search all notes" autocapitalize="off" spellcheck="false" />
     {#if showReplace}
       <input type="text" bind:value={replace} placeholder="Replace with" aria-label="Replace with" autocapitalize="off" spellcheck="false" />
     {/if}
@@ -132,7 +142,7 @@
       <button class="pill" aria-pressed={matchCase} onclick={() => ((matchCase = !matchCase), search())}>Match case</button>
       <button class="pill" aria-pressed={wholeWord} onclick={() => ((wholeWord = !wholeWord), search())}>Whole word</button>
       <span class="grow"></span>
-      <button class="pill" aria-pressed={showReplace} onclick={() => (showReplace = !showReplace)}>Replace</button>
+      <button class="pill" aria-pressed={showReplace} onclick={() => ((showReplace = !showReplace), search())}>Replace</button>
     </div>
     {#if showReplace && found?.total}
       <button class="primary" onclick={replaceAll} disabled={busy}>Replace all {found.total.toLocaleString()} in {found.files.length.toLocaleString()} {found.files.length === 1 ? "note" : "notes"}</button>
@@ -142,10 +152,10 @@
   <div class="list">
     {#if busy && !found}<p class="muted pad">Looking…</p>{/if}
     {#if found}
-      <p class="muted pad count">{found.total ? `${found.total.toLocaleString()} in ${found.files.length.toLocaleString()} ${found.files.length === 1 ? "note" : "notes"}${found.more ? " (the first ones)" : ""}` : "Not found in any note."}</p>
+      <p class="muted pad count">{found.files.length ? (exact ? `${found.total.toLocaleString()} in ${found.files.length.toLocaleString()} ${found.files.length === 1 ? "note" : "notes"}` : `${found.files.length.toLocaleString()} ${found.files.length === 1 ? "note" : "notes"}`) + (found.more ? " (the first ones)" : "") : exact ? "Not found in any note." : links.ready ? "No note has these words." : "Reading the vault… try again in a moment."}</p>
       {#each found.files as f (f.path)}
         <div class="file">
-          <div class="name" title={f.path}>{titleOf(f.path)} <span class="muted">{f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : ""}</span></div>
+          <button class="name" title={f.path} onclick={() => { ws.openNote(f.path); onopen(); }}>{#if f.title}<mark>{titleOf(f.path)}</mark>{:else}{titleOf(f.path)}{/if} <span class="muted">{f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : ""}</span></button>
           {#each f.lines as [line, snip, start] (line)}
             {@const hits = f.hits.filter((h) => h.line === line)}
             <button class="hit" onclick={() => open(f.path, line, hits[0].from, hits[0].to)}>
@@ -205,6 +215,15 @@
     border-bottom: 1px solid var(--line);
   }
   .name {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    height: auto;
+    min-height: 0;
+    color: var(--text);
     padding: 2px 12px;
     font-weight: 600;
     overflow: hidden;

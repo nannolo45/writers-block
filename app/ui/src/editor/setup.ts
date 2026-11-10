@@ -1,4 +1,5 @@
 // The writing view's CodeMirror set-up: Markdown, undo, the keys, the look, live preview or source.
+import { linkTools, type LinkHost } from "./links";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap, placeholder, drawSelection } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -90,6 +91,8 @@ export interface EditorHandlers {
   typing: TypingHost;
   /** The app's own spelling is on: the webview's is switched off so words are not underlined twice. */
   ownSpelling(): boolean;
+  /** `[[` autocomplete, pictures shown and pasted (editor/links.ts). */
+  links: LinkHost;
 }
 
 /** Where a reader's text starts: past the properties and any hidden marks at the top, so they stay folded. */
@@ -133,6 +136,7 @@ function extensions(live: boolean, h: EditorHandlers): Extension {
     toolsSlot.of(tools(toolOptions)),
     poemSlot.of([]),
     linkClicks(h.openLink),
+    linkTools(h.links),
     EditorView.updateListener.of((u) => {
       if (u.docChanged) h.onText(u.state.doc.toString());
       if (u.selectionSet || u.docChanged) h.onSelection();

@@ -8,7 +8,7 @@
   import { undo, redo } from "@codemirror/commands";
   import { openSearchPanel } from "@codemirror/search";
   import { counts, countsOfReaderText, readerText } from "@wb/core";
-  import { ws, titleOf, isNote } from "../state/workspace.svelte";
+  import { ws, titleOf } from "../state/workspace.svelte";
   import { settings } from "../state/settings.svelte";
   import { modeSlot, noteState, setToolOptions, tools, toolsSlot, type EditorHandlers, type ToolOptions } from "../editor/setup";
   import { choicesIn, nextChoice } from "../editor/tools";
@@ -22,6 +22,8 @@
   import { poemSummary } from "@wb/core";
   import { planner } from "../story/controller.svelte";
   import { works } from "../state/works.svelte";
+  import { links } from "../state/links.svelte";
+  import { host as appHost } from "../host";
 
   let { phone = false }: { phone?: boolean } = $props();
 
@@ -63,7 +65,70 @@
       quotes: (lang) => writing.quotesFor(lang),
     },
     ownSpelling: () => settings.spelling,
+    links: {
+      items: () => links.items(),
+      wikiTarget: (path) => links.resolver().wikiTarget(path),
+      async headings(target) {
+        const path = target.trim() ? links.resolve(target, shown ?? "") : shown;
+        return path ? appHost.index.headings(path) : [];
+      },
+      picture: (target, from) => picture(target, from),
+      current: () => shown,
+      attach: (file) => attach(file),
+    },
   };
+
+  // ── pictures: shown in the note (Blob addresses, made once per picture), pasted and dropped ─────────────────
+  const pictures = new Map<string, Promise<string | null>>();
+  function picture(target: string, from: string): Promise<string | null> {
+    const path = links.resolve(target, from);
+    if (!path) return Promise.resolve(null);
+    let p = pictures.get(path);
+    if (!p) {
+      p = ws.platform!.readBytes(path).then((b) => {
+        if (!b) return null;
+        const type = /\.svg$/i.test(path) ? "image/svg+xml" : "";
+        return URL.createObjectURL(new Blob([b as BlobPart], type ? { type } : {}));
+      });
+      pictures.set(path, p);
+    }
+    return p;
+  }
+  $effect(() => ws.follow((c) => {
+    for (const k of [c.path, c.type === "renamed" ? c.from : ""]) {
+      const old = pictures.get(k);
+      if (old) {
+        pictures.delete(k);
+        void old.then((u) => u && URL.revokeObjectURL(u));
+      }
+    }
+  }));
+
+  const stamp = () => new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+  async function attach(file: File): Promise<string | null> {
+    if (!shown) return null;
+    const note = shown;
+    const folder = settings.attachments.trim().replace(/^\/+|\/+$/g, "") || (note.includes("/") ? note.slice(0, note.lastIndexOf("/")) : "");
+    const ext = (/\.[^.]+$/.exec(file.name)?.[0] ?? (file.type === "image/jpeg" ? ".jpg" : `.${file.type.split("/")[1] || "png"}`)).toLowerCase();
+    const base = file.name && file.name !== "image.png" ? file.name.replace(/\.[^.]+$/, "") : `Pasted image ${stamp()}`;
+    const clean = base.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim() || `Pasted image ${stamp()}`;
+    const taken = new Set(ws.entries.map((e) => e.path.toLowerCase()));
+    let path = "";
+    for (let n = 1; ; n++) {
+      path = `${folder ? folder + "/" : ""}${clean}${n > 1 ? ` ${n}` : ""}${ext}`;
+      if (!taken.has(path.toLowerCase())) break;
+    }
+    try {
+      if (folder && !ws.entries.some((e) => e.path === folder)) await ws.platform!.mkdir(folder).catch(() => {});
+      await ws.platform!.writeBytes(path, new Uint8Array(await file.arrayBuffer()));
+      await ws.refresh();
+    } catch (e) {
+      ws.say(`The file could not be saved: ${e instanceof Error ? e.message : e}`);
+      return null;
+    }
+    const target = links.resolver().wikiTarget(path);
+    return /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(path) ? `![[${target}]]` : `[[${target}]]`;
+  }
 
   // ── spelling: suggestions (right-click on the laptop; the bar above the keyboard on the phone) ─────────────
   let menu: { items: MenuItem[]; x: number; y: number; title: string } | null = $state(null);
@@ -124,13 +189,7 @@
 
   /** [[Target]] → the note with that name (or path), nearest to the open note first. */
   function openTarget(target: string, newTab = false) {
-    const name = target.split("#")[0].trim().toLowerCase();
-    const notes = ws.entries.filter((e) => e.kind === "file" && isNote(e.path));
-    const hit =
-      notes.find((e) => e.path.toLowerCase() === name + ".md" || e.path.toLowerCase() === name) ??
-      notes.find((e) => titleOf(e.path).toLowerCase() === name.split("/").pop());
-    if (hit) ws.openNote(hit.path, newTab);
-    else ws.say(`No note called “${target}” yet.`);
+    void links.open(target, shown ?? ws.active ?? "", newTab);
   }
 
   async function show(path: string | null) {

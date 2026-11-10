@@ -202,6 +202,8 @@ function markDecorations(view: EditorView, live: boolean): DecorationSet {
       const a = from + m.index!;
       const b = a + m[0].length;
       const target = m[1].trim();
+      // An embedded picture is drawn by editor/links.ts.
+      if (text[m.index! - 1] === "!" && /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(target)) continue;
       const shownFrom = m[2] ? a + 2 + m[1].length + 1 : a + 2;
       const shownTo = b - 2;
       const editing = near(a, b);

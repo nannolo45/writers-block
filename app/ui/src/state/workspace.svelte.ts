@@ -72,6 +72,15 @@ class Workspace {
   worked: (path: string, kind: "open" | "edit") => void = () => {};
   /** A path moved by the app or from outside (the file list's order and looks follow). */
   followMove: (from: string, to: string) => void = () => {};
+  /** Renames that update links (state/links): asked before the app moves something, told after. */
+  linkMover: { before(path: string): Promise<unknown>; after(plan: unknown, from: string, to: string): Promise<void> } | null = null;
+  private async linksBefore(path: string): Promise<unknown> {
+    if (!settings.updateLinks || !this.linkMover) return null;
+    return this.linkMover.before(path).catch(() => null);
+  }
+  private linksAfter(plan: unknown, from: string, to: string) {
+    if (plan && this.linkMover) void this.linkMover.after(plan, from, to).catch((e) => this.say(`The links could not all be updated: ${e instanceof Error ? e.message : e}`));
+  }
   private sessions = new Map<string, NoteSession>();
   private opening = new Map<string, Promise<NoteSession>>();
   private stopWatch: (() => void) | null = null;
@@ -369,6 +378,7 @@ class Workspace {
    */
   async moveTo(path: string, to: string): Promise<string> {
     for (const s of this.sessions.values()) if (s.path === path || s.path.startsWith(path + "/")) await s.flush();
+    const plan = await this.linksBefore(path);
     const done = await this.platform!.rename(path, to);
     const made = parentOf(done);
     this.entries = this.entries.map((e) =>
@@ -381,6 +391,7 @@ class Workspace {
     if (add.length) this.entries = [...this.entries, ...add];
     this.moved(path, done);
     this.changed();
+    this.linksAfter(plan, path, done);
     return done;
   }
 
@@ -441,12 +452,14 @@ class Workspace {
     if (to === path) return null;
     for (const s of this.sessions.values()) if (s.path === path || s.path.startsWith(path + "/")) await s.flush();
     try {
+      const plan = await this.linksBefore(path);
       const done = await this.platform!.rename(path, to);
       this.entries = this.entries.map((e) =>
         e.path === path ? { ...e, path: done } : e.path.startsWith(path + "/") ? { ...e, path: done + e.path.slice(path.length) } : e,
       );
       this.moved(path, done);
       this.changed();
+      this.linksAfter(plan, path, done);
       return done;
     } catch (e) {
       this.say(String(e instanceof Error ? e.message : e).replace(/^Already exists: (.*)$/, "There is already a note or folder called “$1”."));

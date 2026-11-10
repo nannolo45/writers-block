@@ -2,43 +2,17 @@
   // The note's headings, in order and indented by level; a tap scrolls the note there. Shown only when the note has
   // headings (APP_DESIGN, section 5.1). Headings inside code blocks and hidden text are not counted.
   import { ws } from "../state/workspace.svelte";
+  import { links } from "@wb/core";
 
   export interface Heading {
     level: number;
     text: string;
     at: number;
   }
-  /** The headings of a Markdown text (# to ######), outside code blocks, comments and the properties. */
+  /** The headings of a Markdown text (# to ######), outside code blocks, hidden text and the properties: the same
+   *  reading as the index and the links (core/links/parse.ts). */
   export function headingsOf(text: string): Heading[] {
-    const out: Heading[] = [];
-    let pos = 0;
-    let fence: string | null = null;
-    let hidden = false;
-    const lines = text.split("\n");
-    let i = 0;
-    if (lines[0] === "---") {
-      const end = lines.indexOf("---", 1);
-      if (end > 0) {
-        for (; i <= end; i++) pos += lines[i].length + 1;
-      }
-    }
-    for (; i < lines.length; i++) {
-      const line = lines[i];
-      const f = /^\s*(```+|~~~+)/.exec(line);
-      if (f) {
-        if (!fence) fence = f[1][0];
-        else if (f[1][0] === fence) fence = null;
-      } else if (!fence) {
-        const pct = (line.match(/%%/g) ?? []).length;
-        if (!hidden) {
-          const m = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-          if (m && pct === 0) out.push({ level: m[1].length, text: m[2].replace(/[*_`=~]/g, ""), at: pos });
-        }
-        if (pct % 2 === 1) hidden = !hidden;
-      }
-      pos += line.length + 1;
-    }
-    return out;
+    return links.parseNote(text).headings.map((h) => ({ level: h.level, text: h.text.replace(/[*_`=~]/g, ""), at: h.from }));
   }
 </script>
 

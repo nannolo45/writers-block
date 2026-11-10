@@ -58,9 +58,9 @@ test("commands: the ⋯ menu in groups with shortcuts; the palette finds and run
   await openNote(page, null, "Idee");
   await more(page);
   const menu = page.getByRole("menu");
-  await expect(menu.getByRole("menuitem", { name: /Find in all notes/ })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: /Search all notes/ })).toBeVisible();
   await expect(menu.locator("[role=separator]").first()).toBeAttached();
-  if (!isPhone(page)) await expect(menu.getByRole("menuitem", { name: /Find in all notes/ })).toContainText("Ctrl+Shift+F");
+  if (!isPhone(page)) await expect(menu.getByRole("menuitem", { name: /Search all notes/ })).toContainText("Ctrl+Shift+F");
   await shot(page, "menu-groups");
   // the palette: from ⋯ (the phone) or Ctrl+K
   if (isPhone(page)) await menu.getByRole("menuitem", { name: /Search commands/ }).click();
@@ -83,14 +83,14 @@ test("Settings › Shortcuts: press new keys; a taken one moves, and the usual c
   test.skip(isPhone(page), "keyboard shortcuts: laptop");
   const errors = await start(page);
   const s = await openSettings(page, "shortcuts");
-  await s.getByRole("button", { name: "Change the shortcut of Find in all notes" }).click();
+  await s.getByRole("button", { name: "Change the shortcut of Search all notes" }).click();
   await page.keyboard.press("Control+Alt+g");
-  await expect(s.getByRole("status")).toContainText("“Find in all notes”: Ctrl+Alt+G");
+  await expect(s.getByRole("status")).toContainText("“Search all notes”: Ctrl+Alt+G");
   // a shortcut another command has: it moves here, and says so
   await s.getByRole("button", { name: "Change the shortcut of Full screen" }).click();
   await page.keyboard.press("Control+Alt+g");
-  await expect(s.getByRole("status")).toContainText("was “Find in all notes”'s");
-  await s.getByRole("button", { name: "Change the shortcut of Find in all notes" }).click();
+  await expect(s.getByRole("status")).toContainText("was “Search all notes”'s");
+  await s.getByRole("button", { name: "Change the shortcut of Search all notes" }).click();
   await page.keyboard.press("Control+Alt+h");
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await openNote(page, null, "Idee");

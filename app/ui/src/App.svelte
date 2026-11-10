@@ -14,6 +14,9 @@
   import Menu, { type MenuItem } from "./kit/Menu.svelte";
   import Dialog from "./kit/Dialog.svelte";
   import Palette from "./kit/Palette.svelte";
+  import Switcher from "./kit/Switcher.svelte";
+  import Links from "./views/Links.svelte";
+  import { links } from "./state/links.svelte";
   import Files from "./views/Files.svelte";
   import Editor from "./views/Editor.svelte";
   import Settings from "./views/Settings.svelte";
@@ -45,7 +48,7 @@
   const phone = document.body.classList.contains("is-mobile");
   // Laptop: what the middle shows (the note, the story or Settings), and the panel beside it.
   let screen: "note" | "settings" | "story" | "library" | "home" = $state("note");
-  type PanelTab = "versions" | "outline" | "check";
+  type PanelTab = "versions" | "links" | "outline" | "check";
   let panelTab: PanelTab = $state("versions");
   let panelOpen = $state(false);
   /** Versions opens with "Every save on this device" unfolded (History of this note). */
@@ -89,6 +92,7 @@
   let menu: { items: MenuItem[]; x: number; y: number; title?: string } | null = $state(null);
   let tabsSheet = $state(false);
   let palette = $state(false);
+  let switcher = $state(false);
   let syncSheet = $state(false);
   /** Settings opens at this section (Shortcuts…). */
   let settingsAt: string | null = $state(null);
@@ -193,6 +197,7 @@
   function back() {
     history.back();
   }
+  links.showNote = () => toNote();
   function toNote() {
     if (phone) show(noteScreen);
     else if (screen !== "story" || planner.shownView !== "edit" || !planner.shownMs || !inStory) screen = "note";
@@ -350,7 +355,7 @@
     return ws.active ? headingsOf(ws.hooks.text() ?? "") : [];
   });
   const PANEL_TABS = $derived(
-    ([["versions", "Versions"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => t !== "outline" || headings.length > 0),
+    ([["versions", "Versions"], ["links", "Links"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => t !== "outline" || headings.length > 0),
   );
   $effect(() => {
     if (!PANEL_TABS.some(([t]) => t === panelTab)) panelTab = "versions";
@@ -481,6 +486,7 @@
       { id: "view.files", icon: "panel-left", name: "Show or hide the file list", group: "View", keys: "Mod+\\", when: () => !phone, on: () => settings.sidebar, run: () => { settings.sidebar = !settings.sidebar; saveSettings(); } },
       { id: "view.panel", icon: "panel-right", name: "Show or hide the panel", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen, run: () => (panelOpen = !panelOpen) },
       { id: "view.outline", icon: "list-tree", name: "Outline", group: "View", when: () => hasNote() && headings.length > 0, run: () => openPanel("outline") },
+      { id: "view.links", icon: "link", name: "Links of this note", group: "View", keys: "Mod+Shift+L", when: hasNote, run: () => openPanel("links") },
       // Work
       { id: "work.story", icon: "map", name: "Plan this story", group: "Work", when: hasNote, label: () => (works.workOf(ws.active) ? "Open its story" : "Plan this story…"), run: () => planThis() },
       { id: "work.new", icon: "book-plus", name: "New work…", group: "Work", when: () => ws.ready, run: () => (newWork = true) },
@@ -500,7 +506,7 @@
       { id: "work.makeBlock", icon: "scissors", name: "Make block", group: "Work", keys: "Mod+Shift+B", when: () => hasNote() && !!storyOf(), run: () => void planner.makeBlock() },
       // Tools
       { id: "tools.find", icon: "search", name: "Find in this note", group: "Tools", keys: "Mod+F", when: hasNote, run: () => ws.hooks.find() },
-      { id: "tools.findAll", icon: "text-search", name: "Find in all notes", group: "Tools", keys: "Mod+Shift+F", when: () => ws.ready, run: () => { showLeft("~search"); requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".find input")?.focus()); } },
+      { id: "tools.findAll", icon: "text-search", name: "Search all notes", group: "Tools", keys: "Mod+Shift+F", when: () => ws.ready, run: () => { showLeft("~search"); requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".find input")?.focus()); } },
       { id: "tools.check", icon: "spell-check", name: "Check my note", group: "Tools", when: hasNote, run: () => openPanel("check") },
       { id: "tools.choice", icon: "git-merge", name: "Next place to choose", group: "Tools", when: () => hasNote() && ws.stats.choices > 0, label: () => `Next place to choose (${ws.stats.choices})`, run: () => ws.hooks.nextChoice() },
       { id: "tools.submissions", icon: "send", name: "Submissions", group: "Tools", when: () => ws.ready, run: () => showLeft("~subs") },
@@ -515,6 +521,7 @@
       { id: "go.back", icon: "arrow-left", name: "Back", group: "Go", keys: "Mod+[", alsoKeys: ["Alt+ArrowLeft"], noMenu: true, when: () => backList.length > 0, run: goBack },
       { id: "go.forward", icon: "arrow-right", name: "Forward", group: "Go", keys: "Mod+]", alsoKeys: ["Alt+ArrowRight"], noMenu: true, when: () => fwdList.length > 0, run: goForward },
       { id: "go.files", icon: "folder", name: "Files", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("main") },
+      { id: "go.switcher", icon: "file-search", name: "Open a note…", group: "Tools", keys: "Mod+O", anywhere: true, when: () => ws.ready, run: () => (switcher = true) },
       { id: "go.library", icon: "library", name: "Library", group: "Go", keys: "Mod+0", when: () => ws.ready, run: () => works.showLibrary() },
       { id: "go.plan", icon: "map", name: "Plan tab", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("~plan") },
       { id: "go.prevColumn", name: "The screen to the left", group: "Go", keys: "Mod+Alt+ArrowLeft", noMenu: true, when: () => ws.ready, run: () => step(-1) },
@@ -756,9 +763,11 @@
     {/each}
   </div>
   {#if !ws.active}
-    <p class="muted empty">No note open. What belongs to the open note shows here: its versions, its outline, Check my note.</p>
+    <p class="muted empty">No note open. What belongs to the open note shows here: its versions, its links, its outline, Check my note.</p>
   {:else if panelTab === "check"}
     <Check />
+  {:else if panelTab === "links"}
+    <Links path={ws.active} />
   {:else if panelTab === "outline"}
     <Outline {headings} />
   {:else}
@@ -839,6 +848,9 @@
 
 {#if palette}
   <Palette onclose={() => (palette = false)} />
+{/if}
+{#if switcher}
+  <Switcher onclose={() => (switcher = false)} />
 {/if}
 
 {#if syncSheet}
