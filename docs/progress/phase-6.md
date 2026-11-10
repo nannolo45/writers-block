@@ -20,7 +20,7 @@ The record of Phase 6: what was built, how it was tested, and what was left. Wha
 ### Not done or not tested
 
 - **Not on his devices.** Above all: comments made on the phone (selecting by long-press, then ⋮) and seen in Obsidian; a PDF of his own story; Word with comments opened in Word; **Open** on Android, which may not open a file in the vault (the message then says where it is).
-- **Typst in the Android build**: typesetting was tried on Linux only; the APK is larger by the bundled fonts.
+- **Typst in the Android build**: it builds (CI), but typesetting was tried on Linux only. The test APK grew from 60 MB (0.11.1) to 196 MB: it is a debug build for four processor kinds, each carrying Typst and its fonts. Building it for his phone's kind only (arm64), or as a release build, would bring it down; to do before Phase 8's speed and size pass at the latest. The Windows installer is 17 MB.
 - **Comments:** categories cannot be renamed or recoloured in the app yet (Note Comments' settings do it, and the app reads them); no "all notes" view of comments; no comments margin beside the text (the panel is the margin for now).
 - **Versions:** no folders of versions (Note Versions' folders are read, not shown), no manual order, no split compare view; the version's colour is not shown.
 - **The rest of Phase 6:** tiling and Tiles, the Note Board, Scrivener and Word import as works, status and synopses of chapters, compile in the plan's order, EPUB, and Publish mode.
