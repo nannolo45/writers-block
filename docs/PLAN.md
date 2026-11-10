@@ -22,7 +22,18 @@ The plan for building the author's own writing app with **a Tauri shell, a thin 
 
 **Phase 7 built, 9 Nov (releases 0.6.0 and 0.7.0):** the story screens (Plan, Map, Edit with the real editor as the manuscript, Board, Revision with the three time lines), one Versions place, the story's row on the phone and Settings › Screens (0.6.0); chapters cut into sections, the poem tools and a novel's versions keeping only changed chapters (0.7.0). **He has tried it on his devices (9 Nov) and reports almost everything tested**; the one thing he has not tried, two chapters of a novel syncing, now has simulator cases ("Phase 7 status", section 12).
 
-**Revised 10 Nov: how the app is organised (`APP_DESIGN.md`).** After three rounds of mockups he chose one Library of works with kinds (Novel, Short story, Poem, Collection, Notes), modes per kind (Plan · Write · Edit · Publish, Submit, Order), a story bible, a work's home, goals, Canvas and boards in columns, a comfier look, and his Obsidian layout cleaned up. `APP_DESIGN.md` places every feature, joins the overlaps and lists the gaps. The rest of Phase 4 becomes **Phase 4B (the frame)** and **Phase 4C (the Library and works)**; Phase 6 gains Publish; **Phase 6B (Canvas and boards)** is new. **Order of work from here: 4B, 4C, 5, 6, 6B, 8, 9** (section 12). Its section 11 holds ten decisions for him, each with a recommendation.
+**Revised 10 Nov: how the app is organised (`APP_DESIGN.md`).** After three rounds of mockups he chose one Library of works with kinds (Novel, Short story, Poem, Collection, Notes), modes per kind (Plan · Write · Edit · Publish, Submit, Order), a story bible, a work's home, goals, Canvas and boards in columns, a comfier look, and his Obsidian layout cleaned up. `APP_DESIGN.md` places every feature, joins the overlaps and lists the gaps. The rest of Phase 4 becomes **Phase 4B (the frame)** and **Phase 4C (the Library and works)**; Phase 6 gains Publish; **Phase 6B (Canvas and boards)** is new. **Order of work from here: 4B, 4C, 5, 6, 6B, 8, 9** (section 12). **His answers (10 Nov), in its section 11:**
+
+- the kind lives in `_works`, and kinds the app doesn't know stay unknown with a minimal UI;
+- one row per mode on the phone, with a mode chip;
+- the Board gets a Columns layout, and free boards use the Kanban plugin's format;
+- stars and the Note Board both stay;
+- the slim toolbar is the default, and his three rows are kept;
+- bible entries are notes;
+- **one kind of tags only, File Organizer's**;
+- the Paper, Evening and Night themes (more later);
+- a collection's piece follows where it was opened from;
+- the beta readers' reading link is saved for later.
 
 **Phase 4 started, 9 Nov (release 0.8.0):** File Organizer's logic in `core/organizer` (order, sorting, tags and looks, filters, views, Recent, undo) on the plugin's own files, and the file list rebuilt on it: dragging with mouse and touch, each folder's sorting, Appearance, stars, the toolbar as he arranged it, filters and saved views, Recent, Trash and Archive ("Phase 4 status", section 12).
 
@@ -439,15 +450,28 @@ Not done or not tested:
 - Undo waits for a move still being recorded (a small change from the plugin, where pressing Undo within 0.2 s of a move took back the step before).
 
 **Phase 4B. The frame** (10 Nov; replaces the rest of Phase 4; details in `APP_DESIGN.md`, sections 5–7 and 10).
-First his 0.8.0 bugs. Then: one list of commands behind every menu, button and shortcut, with the palette (Ctrl/Cmd+K) and Settings › Shortcuts; the screen's four regions on laptop and phone (left: Work, Files, Search; centre; right: Versions with History as its last section, Comments, Links, Outline; the status line), Search moved left, Sync as a status-line item; the comfier look (Paper, Evening, Night; Fraunces, Nunito Sans and Literata bundled with the app; contrast checks for his tag colours); Files cleaned up (one row of tabs, a View menu; his toolbar kept as he set it); Settings regrouped, with File Organizer's settings pages (tags tree, views, what counts as modified, global sorting) and one Settings › Buttons for the toolbar, the note header (4 on the phone, 8 on the laptop), the keyboard toolbar and the screen rows, kept in `_app/interface.md`; the rule builder; sync's leftovers (backup and restore, the ask-rules screen, tag rules); Empty the trash (a delete command on the Platform); back and forward, full screen; accessibility labels and contrast; the typed boundary generated with `tauri-specta`.
+First his 0.8.0 bugs, from his screenshot of 9 Nov:
+
+- the toolbar shows two rows of small icons instead of his three rows of big buttons (the rows and sizes in `_categories.md` aren't followed);
+- the names under the tabs are cut off, the open tab has no outline, and there is no title line under the tabs (the vault's name shows in capitals instead);
+- there are no folder and note icons;
+- there are no tag chips;
+- long names are cut off instead of wrapping;
+- the sort badges are missing;
+- a thick system scrollbar shows.
+
+Then: one list of commands behind every menu, button and shortcut, with the palette (Ctrl/Cmd+K) and Settings › Shortcuts; the screen's four regions on laptop and phone (left: Work, Files, Search; centre; right: Versions with History as its last section, Comments, Links, Outline; the status line), Search moved left, Sync as a status-line item; the comfier look (Paper, Evening, Night; Fraunces, Nunito Sans and Literata bundled with the app; contrast checks for his tag colours); Files cleaned up (one row of tabs, a View menu; his toolbar kept as he set it); Settings regrouped, with File Organizer's settings pages (tags tree, views, what counts as modified, global sorting) and one Settings › Buttons for the toolbar, the note header (4 on the phone, 8 on the laptop), the keyboard toolbar and the screen rows, kept in `_app/interface.md`; the rule builder; sync's leftovers (backup and restore, the ask-rules screen, tag rules); Empty the trash (a delete command on the Platform); back and forward, full screen; accessibility labels and contrast; the typed boundary generated with `tauri-specta`.
 *Exit:* every 0.8.0 feature reachable in at most two taps or one shortcut on laptop and phone; his `_organizer` data looks as in Obsidian; nothing he set is lost.
 
 **Phase 4C. The Library and works** (10 Nov).
-`_works/<key>.md` and the kinds (Novel, Short story, Poem, Collection, Notes); the Library page (pick up where you left off, shelves by kind, out in the world, this week, everything else); New work and "This is a novel…"; the modes bar, with Story Planner's screens moved into Plan, Write, Edit, Order and Submit and its own header retired; the binder (left › Work); the work's home; the phone's rows per mode; goals (the work's goal and date, words per day in `_stats/<device>.md`, streak, heatmap, sprints); Submissions' home moved to the Library; templates for new works.
+`_works/<key>.md` and the kinds (Novel, Short story, Poem, Collection, Notes); the Library page (pick up where you left off, shelves by kind, out in the world, this week, everything else); New work and "This is a novel…"; the modes bar, with Story Planner's screens moved into Plan, Write, Edit, Order and Submit and its own header retired; the binder (left › Work); the work's home; the phone's rows per mode; goals (the work's goal and date, words per day in `_stats/<device>.md`, streak, heatmap, sprints); Submissions' home moved to the Library; templates for new works; the minimal UI for works whose kind isn't set or isn't known (kept as written, never changed).
 *Exit:* his planned stories appear as works on the first open; a short story and a novel each go from Plan to Edit on both devices; Obsidian's Story Planner still opens the same stories.
 
 **Phase 5. Links, search and the bible.**
-Rust `index`: wikilinks, backlinks, tags, properties, accent-insensitive full-text search. Screen: wikilink autocomplete, renames that update links, the Links panel, the Outline, quick switcher, attachments. **Added 10 Nov:** the story bible (entries as notes in the work's `Bible` folder with `aliases`, matched by name with Story Planner's characters and places; mentions from the index; the right panel's Bible tab; names marked in the text, off by default).
+Rust `index`: wikilinks, backlinks, tags, properties, accent-insensitive full-text search. Screen: wikilink autocomplete, renames that update links, the Links panel, the Outline, quick switcher, attachments. **Added 10 Nov:** the story bible (entries as notes in the work's `Bible` folder with `aliases`, matched by name with Story Planner's characters and places; mentions from the index; the right panel's Bible tab; names marked in the text, off by default). **One kind of tags (his answer, 10 Nov):**
+
+- the index builds no second tag tree; tags are File Organizer's;
+- Tools › Turn #tags into tags moves the `#tags` in his notes over once, with a preview.
 
 **Phase 6. Long works and Publish.**
 Carried over: versions (panel, pill, diff in the text, automatic versions after a break), comments, Word and Markdown export with comments, Scrivener import. Rebuilt: Notes tiling and Tiles, Note Board, the comments margin. New: PDF and EPUB through Typst, compile of chapters in order, Word import, status labels and synopses. **Added 10 Nov:** Publish mode (the book page beside the text, styles, sizes, front and back matter, compile in the plan's order, PDF, EPUB and Word); Scrivener and Word imports make works; the Note Board shown in the Library.
@@ -509,7 +533,11 @@ Toolbar above the keyboard, share sheet and quick capture, backgrounding and bat
 *Exit:* a full day of real writing on the phone.
 
 **Phase 9. The long tail.**
-Tidy Archive and Tag Sorter (under Tools), optional MEGA, definitions and thesaurus, read aloud, PDFs shown inside the app, his own templates, a daily note, encryption and an app lock. **Dropped 10 Nov:** the corkboard and the outliner, covered by the Board and the binder's table (`APP_DESIGN.md`, section 5.5).
+Tidy Archive and Tag Sorter (under Tools), optional MEGA, definitions and thesaurus, read aloud, PDFs shown inside the app, his own templates, a daily note, encryption and an app lock. Tag Sorter and Tidy Archive also change to File Organizer's tags.
+
+**Saved for later, not planned:** a reading link for beta readers; more themes.
+
+**Dropped 10 Nov:** the corkboard and the outliner, covered by the Board and the binder's table (`APP_DESIGN.md`, section 5.5).
 
 ## 13. Risks
 
@@ -536,7 +564,7 @@ Tidy Archive and Tag Sorter (under Tools), optional MEGA, definitions and thesau
 
 ## 14. Open questions
 
-**Open since 10 Nov:** ten decisions on how the app is organised (where a work's kind lives, the phone's rows per mode, the scene board, stars and the Note Board, the file list toolbar, bible entries, two kinds of tags, themes, a piece inside a collection, a reading link), each with a recommendation, in `APP_DESIGN.md`, section 11. The first two shape Phase 4B.
+**Asked and answered on 10 Nov:** ten decisions on how the app is organised (where a work's kind lives, the phone's rows per mode, the scene board, stars and the Note Board, the file list toolbar, bible entries, two kinds of tags, themes, a piece inside a collection, a reading link), in `APP_DESIGN.md`, section 11. **Answered 10 Nov**; his answers are there and at the top of this plan.
 
 **Answered on 9 Nov (Phase 0):**
 

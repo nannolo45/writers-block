@@ -261,4 +261,12 @@ Nothing below has been confirmed on his devices unless it says so. Ask him about
     - **the revised phases:** **4B the frame, 4C the Library and works, 5, 6 with Publish, 6B Canvas and boards, 8, 9**;
     - **ten decisions for him,** each with a recommendation (section 11).
 
-    **Waiting on him:** those decisions (the first two shape Phase 4B), and the 0.8.0 bug list or screenshots. 4B starts with those bugs.
+    **His answers (10 Nov)** are in `APP_DESIGN.md`, section 11, and at the top of PLAN:
+    - kinds the app doesn't know stay unknown, with a minimal UI;
+    - one kind of tags only (File Organizer's);
+    - the reading link is saved for later;
+    - the rest as recommended.
+
+    The 0.8.0 bugs come from his screenshot of 9 Nov; they are listed in PLAN, Phase 4B.
+
+    **Next:** Phase 4B, starting with those bugs.

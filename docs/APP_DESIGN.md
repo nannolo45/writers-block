@@ -1,6 +1,6 @@
 # Writer’s Block: how the app is organised
 
-Nov 10, 2026 · @Tom · **Proposal.** Sections 1–10 describe the design. The choices in section 11 are his to make; each has a recommendation.
+Nov 10, 2026 · @Tom · **Agreed 10 Nov.** His answers to the ten decisions are in section 11, and the sections below follow them.
 
 This doc decides **where every feature lives and how the features fit together**: the model (Library, works, notes), the screen and its regions, the modes of each kind of work, what stays in sight and what moves to menus and shortcuts, the comfier look, and the order of the remaining work. It comes from three rounds of mockups (the canvas "Writer’s Block — layouts", 9–10 Nov) and his notes on them:
 
@@ -75,7 +75,8 @@ Added to `DESIGN.md`'s UI rules, which all still hold (his exact names, one look
 | **Board in columns** | Cards in columns | For a work: the plan's blocks. Free boards: a note in the Kanban plugin's format |
 | **Submission, magazine** | A piece sent out, and where | `_submissions/` |
 | **Goal** | Words a day; words for a note, a work or a deadline | Settings (daily), the note's `goal` property, `_works/` (work) |
-| **View, tag, star** | File Organizer's saved lists, colours and favourites | `_organizer/` |
+| **Tag** | **One kind of tag only** (his answer, decision 7): File Organizer's tags, which go on notes and folders and carry colours and looks | `_organizer/` |
+| **View, star** | File Organizer's saved lists and favourites | `_organizer/` |
 
 **Kinds, and what each starts with.** Any mode can be switched on or off per work (Work ⋯ › Modes…). The table gives the starting set.
 
@@ -86,8 +87,19 @@ Added to `DESIGN.md`'s UI rules, which all still hold (his exact names, one look
 | **Poem** | One note | Write · Edit · Submit | Stanzas (when marked) | Submissions |
 | **Collection** | Folder of poems or stories | Order · Write · Publish | The pieces in book order | A book; each piece can also be submitted |
 | **Notes** | Folder | None | The folder's tree | Export of a note |
+| **Not set, or a kind the app doesn't know** | Folder or note | Write only | The folder's tree | Export of a note |
 
 **Notes outside any work** are reached through Files, Search and the quick switcher, as in Obsidian. The Library shows them as "Everything else", one tap away.
+
+**A kind the app doesn't know stays unknown** (his answer, decision 1). A newer version of the app, or he himself, may write a kind this version doesn't have (a screenplay, say).
+
+- The app keeps that kind exactly as written and never changes it into another.
+- The work gets **the minimal UI**:
+  - Write mode only;
+  - the binder is the folder's tree;
+  - the right panel has Versions, Comments and Links;
+  - the home says in one line that this version of the app doesn't know the kind, with **Choose a kind…** beside it.
+- A folder he has not marked at all gets the same minimal UI if he opens it as a work.
 
 **A piece inside a collection** (a poem in "Poesie") is both an item of the collection and, if he marks it, a work of its own. Opening it from the collection shows the collection's modes. Opening it on its own shows its own modes, if it is a work (decision 9).
 
@@ -95,7 +107,7 @@ Added to `DESIGN.md`'s UI rules, which all still hold (his exact names, one look
 
 **The problem.** The mockups proposed keeping the kind in Story Planner's plan file. The plan reader carried over from the plugin turns any kind it doesn't know into "novel" (`packages/core/src/story/plan.ts`, line 177). Story Planner in Obsidian would then rewrite "collection" or "notes" as "novel" the first time it saves. A notes folder would also need a plan file it has no use for.
 
-**The answer.** Each work gets its own small file, `_works/<key>.md`. The key is the folder or note path with `/` as `__`, as `_planner` does. The file has the usual shape: one line of text, then one JSON block. Only the app writes it; neither plugin knows the folder.
+**The answer (decided 10 Nov).** Each work gets its own small file, `_works/<key>.md`. The key is the folder or note path with `/` as `__`, as `_planner` does. The file has the usual shape: one line of text, then one JSON block. Only the app writes it; neither plugin knows the folder.
 
 | Field | Holds |
 | --- | --- |
@@ -114,6 +126,10 @@ Rules:
 - **For Novel, Short story and Poem, the plan's `kind` stays in step with `_works`.** A collection's plan uses `poem` or `short` for its pieces. Story Planner in Obsidian therefore keeps working.
 - **`_works` files follow renames and moves**, as File Organizer's looks and Story Planner's plans already do.
 - **Two devices editing one work's settings** are merged by fields, as sync already does for data files.
+- **Unknown kinds are kept** (section 3).
+  - `_works` stores any kind as written.
+  - The app's own plan reader (`core/story`, carried over from the plugin) is changed to keep a kind it doesn't know instead of turning it into "novel", with a test.
+  - Only Story Planner in Obsidian still does that. This is why the kind lives in `_works`, which that plugin never touches.
 
 **Making a work.**
 
@@ -273,7 +289,7 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 
 - **Fonts:** Fraunces for titles, Nunito Sans for the interface, Literata for the text (the text font stays his choice in Settings › Look). All three are under the SIL Open Font License and are **bundled with the app**, never loaded from the web, so the app looks the same offline.
 - **Shapes:** 10–16 px corners, cards with a soft shadow, sections separated by space more than by lines. Small uppercase section titles become sentence case in a soft weight. Chevrons and collapsible sections stay.
-- **Themes:** Same as the device, Paper, Evening, and Night, a neutral dark close to his Obsidian. Sepia folds into Paper (decision 8).
+- **Themes:** Same as the device, Paper, Evening, and Night, a neutral dark close to his Obsidian. Sepia folds into Paper (decision 8, agreed). More themes may come later.
 - **Tag colours** are kept as he chose them. Each theme checks them for contrast and only lightens or darkens the text where it would be hard to read.
 
 ## 8. Every feature, placed
@@ -370,8 +386,8 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 | Note versions / story versions / History / sync's "Edit on <device>" versions | One Versions tab: named versions of the note and its story, sync's versions marked as such, then "Every save on this device" |
 | Note Export / Publish | One export engine (`core/export` and Rust's Typst). Export as… for a note, Publish for a work |
 | Recent view / Library's "Pick up where you left off" / the home's "Continue writing" | All read File Organizer's Recent log |
-| Stars / Note Board pins | Two plugins, two files. The app keeps both but must name them so the difference is plain (decision 4) |
-| File Organizer tags / `#tags` in notes | Two systems. Proposed: the Tags filter shows both, File Organizer's first (decision 7) |
+| Stars / Note Board pins | Both kept (decision 4, agreed): **Star** marks favourites in Files; **Pin to the board** puts a note on the Library's board |
+| File Organizer tags / `#tags` in notes | **One kind only** (his answer, decision 7): File Organizer's tags.<br>Why two existed: Obsidian's `#tags` can't go on folders and have no colours, so File Organizer made its own.<br>In the app, `#tags` written in notes are plain text that search still finds.<br>**Tools › Turn #tags into tags** moves them once (Phase 5).<br>Tag Sorter and Tidy Archive's language tags change to File Organizer's tags (Phase 9). In Obsidian, its own Tags pane keeps showing `#tags` meanwhile. |
 | Rooms (round 1) / the binder's sections and modes | No separate rooms. Alt+1…5 jump to the binder's sections, Ctrl/Cmd+1…4 to the modes |
 | Three arrangers (toolbar, note header, screen rows) | One Settings › Buttons with one component |
 | Find in all notes as a right-panel tab / navigation | It moves to the left, as Search |
@@ -394,7 +410,8 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 | Templates for new works (folders, a Bible, a first chapter) and for bible entries | New work needs a starting shape | Ph 4C (works), Ph 9 (his own) |
 | The two old sync issues (`_versions` from the phone, views to the laptop) | Not reproduced yet; need his file lists | When he sends them |
 | A daily or journal note | In DESIGN's "later", in no phase | Ph 9 |
-| Beta readers' reading link | Needs a place on the web the app does not have | Not planned; decision 10 |
+| Beta readers' reading link | Needs a place on the web the app does not have | **Saved for later** (decision 10): a good idea, not now |
+| Tag Sorter reads `#tags` in notes | With one kind of tags it must read File Organizer's | Ph 9; the one-time conversion in Ph 5 |
 
 ### 9.3 Settings, regrouped
 
@@ -420,7 +437,15 @@ The phase numbers that exist stay, so references in other docs still hold.
 
 **Phase 4B. The frame** (replaces the rest of Phase 4).
 
-1. His 0.8.0 bugs first.
+1. His 0.8.0 bugs first, from his screenshot of 9 Nov (the file list at sidebar width, compared with his Obsidian):
+   - **The toolbar isn't his.** It shows two rows of small icons, with Search squeezed in. In Obsidian he has three rows of big buttons: seven buttons; Search across the whole width; Undo, Redo, More and Settings. The rows and sizes in `_categories.md` aren't followed.
+   - **The tabs above the list:** the names under the icons are cut off ("Racc", "Giov", "Rece"). The open tab has no outline. The title line under the tabs (icon and "Files") is missing, and the vault's name shows in capitals instead.
+   - **No folder and note icons,** so no icon takes the tag's colour.
+   - **No tag chips** beside the names (Racconti, Poesie, Romanzo, Idee), though he shows them.
+   - **Long names are cut with "…"** instead of wrapping as he set.
+   - **The sort badges are missing** ("Edited ↓", "Tags").
+   - **A thick system scrollbar with arrows** instead of a thin one.
+   - Behaviour bugs (drag, menus) can't be seen in a still picture; any he reports are added here.
 2. Then the frame:
    - the list of commands, the palette and Settings › Shortcuts;
    - the four regions (section 5) on laptop and phone, with Search moved left, Versions and History joined, and the status line;
@@ -445,11 +470,12 @@ The phase numbers that exist stay, so references in other docs still hold.
 - the phone's rows per mode;
 - goals: the work's goal and date, words per day in `_stats`, the streak and heatmap, sprints;
 - Submissions moved to the Library;
-- templates for new works.
+- templates for new works;
+- the minimal UI for works whose kind isn't set or isn't known.
 
 *Exit:* his planned stories appear as works on the first open. A short story and a novel each go from Plan to Edit on both devices. Obsidian's Story Planner still opens the same stories.
 
-**Phase 5. Links, search and the bible.** As planned (the Rust index, wikilinks, renames that update links, the Links panel, quick switcher, properties, attachments), plus the story bible: entries, aliases, mentions, the right panel's Bible tab and the names marked in the text.
+**Phase 5. Links, search and the bible.** As planned (the Rust index, wikilinks, renames that update links, the Links panel, quick switcher, properties, attachments), plus the story bible: entries, aliases, mentions, the right panel's Bible tab and the names marked in the text. Tags are File Organizer's only; the index builds no second tag tree, and **Tools › Turn #tags into tags** moves the `#tags` in his notes over once, with a preview.
 
 **Phase 6. Long works and Publish.** As planned:
 
@@ -484,26 +510,30 @@ The phase numbers that exist stay, so references in other docs still hold.
 - definitions and the thesaurus;
 - his own templates;
 - the daily note;
-- encryption and an app lock.
+- encryption and an app lock;
+- Tag Sorter and Tidy Archive on File Organizer's tags.
+
+**Saved for later, not planned yet:**
+
+- a reading link for beta readers (decision 10);
+- more themes.
 
 The corkboard and the outliner are dropped (section 5.5).
 
-## 11. Decisions for him
+## 11. Decisions (his answers, 10 Nov)
 
-Each has a recommendation. None blocks 4B except the first two, which shape the frame.
-
-| # | Question | Recommended | Why |
-| --- | --- | --- | --- |
-| 1 | Where a work's kind lives | **`_works/<key>.md`, the app's own file** (not the plan file) | Story Planner in Obsidian would rewrite unknown kinds as "novel"; notes folders need no plan |
-| 2 | Phone rows | **One row per mode, five names at most** (replaces the row of eight, question 20) | Eight names do not fit at 390 px; a mode chip is one tap |
-| 3 | The scene board | **Board with a Columns layout for works; the Kanban plugin's format for free boards** | Moving a card moves the real block; his Obsidian boards open as they are |
-| 4 | Stars and the Note Board | **Keep both:** Star marks favourites in Files; "Pin to the board" puts a note on the Library's board | Both files exist in his vault; one word each avoids confusion |
-| 5 | The file list toolbar | **One slim row and a View menu for new setups; his three rows kept, editable in Settings › Buttons** | He said all those buttons matter; round 2's slim version is there to switch to |
-| 6 | Bible entries | **Notes in the work's `Bible` folder, with `aliases`** | Plain notes, links work, Obsidian sees them, nothing new in the plan |
-| 7 | Two kinds of tags | **One Tags filter showing File Organizer's tags first, then `#tags`** | He uses File Organizer's; note tags come with the index |
-| 8 | Themes | **Same as the device, Paper, Evening, Night** (Sepia folds into Paper) | Round 3's comfy look, plus a dark close to his Obsidian |
-| 9 | A piece inside a collection | **The collection's modes when opened from it; its own when opened alone** | A poem can be both an item and a work |
-| 10 | Beta readers' reading link | **Not now** | It needs a place on the web; Export as… with comments covers sharing for now |
+| # | Question | His answer |
+| --- | --- | --- |
+| 1 | Where a work's kind lives | **`_works/<key>.md`.** He asked that kinds the app doesn't know stay unknown, with a minimal UI for them: done (sections 3 and 4) |
+| 2 | Phone rows | **One row per mode**, with the mode chip (replaces the row of eight, question 20) |
+| 3 | The scene board | **Board with a Columns layout for works; the Kanban plugin's format for free boards** |
+| 4 | Stars and the Note Board | **Keep both:** Star in Files, Pin to the board in the Library |
+| 5 | The file list toolbar | **One slim row and a View menu for new setups; his three rows kept, editable in Settings › Buttons** |
+| 6 | Bible entries | **Notes in the work's `Bible` folder, with `aliases`** |
+| 7 | Two kinds of tags | **One kind only: File Organizer's tags.** `#tags` in notes are moved over once (section 9.1) |
+| 8 | Themes | **Same as the device, Paper, Evening, Night**; more may come later |
+| 9 | A piece inside a collection | **The collection's modes when opened from it; its own when opened alone** |
+| 10 | Beta readers' reading link | **A good idea, not now: saved for later** (Phase 9's list) |
 
 ## 12. Sources
 
