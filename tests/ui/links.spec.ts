@@ -76,7 +76,10 @@ test("[[ suggests notes as you type; a link to a note not written yet makes it",
   await expect.poll(() => disk(page, "Idee.md")).toContain("Vedi [[Lezione 10]]");
   // A new name: the link is kept as typed; a tap on it (away from the cursor) makes the note.
   await page.keyboard.type(" e [[Nuova idea");
+  // the list first (it comes a moment later in WebKit), then Escape closes it
+  await expect(pop.locator("li", { hasText: "new note" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(pop).toHaveCount(0);
   await page.keyboard.insertText("]]\n\nFine.");
   await page.locator(".cm-wikilink", { hasText: "Nuova idea" }).click();
   await expect.poll(() => disk(page, "Nuova idea.md")).toBe("");
