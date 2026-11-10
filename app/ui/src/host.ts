@@ -2,7 +2,7 @@
 // In a plain browser (Playwright screen tests, `npm run dev`) there is no Tauri: the same calls run against a
 // vault in memory (MemoryPlatform from the core) with a small history, so every screen can be tried at phone and
 // laptop size without a device.
-import { MemoryPlatform, type Change, type Entry, type Platform } from "@wb/core";
+import { links, MemoryPlatform, type Change, type Entry, type Platform } from "@wb/core";
 import { DEMO_VAULT } from "./demo";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -59,8 +59,17 @@ export type MergeReport = B.MergeReport_Serialize;
 export type SyncStats = B.Stats_Serialize;
 export type SyncProgress = B.Progress;
 
+export type LinkIndex = links.LinkIndex;
+export type IndexStatus = B.IndexStatus;
+
 export interface Host {
   readonly inApp: boolean;
+  /** The open vault's index (crates/index; in the browser, the same answers from memory). */
+  index: LinkIndex;
+  /** The index is built or brought up to date (once after opening the vault, again after a rebuild). */
+  onIndexReady(fn: (s: IndexStatus) => void): void;
+  /** Builds the index again from nothing. */
+  indexRebuild(): Promise<void>;
   info(): Promise<AppInfo>;
   defaultVault(): Promise<string>;
   folderRoots(): Promise<FolderItem[]>;
@@ -110,14 +119,14 @@ class TauriPlatform implements Platform {
     return commands.vaultRead(path);
   }
   async readBytes(path: string) {
-    const t = await this.read(path);
-    return t === null ? null : new TextEncoder().encode(t);
+    const b = await commands.vaultReadBytes(path);
+    return b === null ? null : fromBase64(b);
   }
   async write(path: string, text: string) {
     await commands.vaultWrite(path, text, null);
   }
-  writeBytes(path: string, bytes: Uint8Array) {
-    return this.write(path, new TextDecoder().decode(bytes));
+  async writeBytes(path: string, bytes: Uint8Array) {
+    await commands.vaultWriteBytes(path, toBase64(bytes));
   }
   create(path: string, text: string) {
     return commands.vaultCreate(path, text);
@@ -157,8 +166,36 @@ class TauriPlatform implements Platform {
   }
 }
 
+function fromBase64(b: string): Uint8Array {
+  const s = atob(b);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+function toBase64(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+const tauriIndex: LinkIndex = {
+  status: () => commands.indexStatus(),
+  search: (q) => commands.indexSearch(q),
+  links: (path) => commands.indexLinks(path),
+  names: () => commands.indexNames(),
+  headings: (path) => commands.indexHeadings(path),
+  linkers: (targets) => commands.indexLinkers(targets),
+  mentions: (names, folder) => commands.indexMentions(names, folder),
+  hashtags: () => commands.indexHashtags(),
+};
+
 const tauriHost: Host = {
   inApp: true,
+  index: tauriIndex,
+  onIndexReady(fn) {
+    void events.indexReady.listen((e) => fn(e.payload));
+  },
+  indexRebuild: async () => void (await commands.indexRebuild()),
   info: () => commands.appInfo(),
   defaultVault: () => commands.defaultVault(),
   folderRoots: () => commands.folderRoots(),
@@ -224,6 +261,15 @@ function pretendListing(path: string): FolderListing {
 
 function browserHost(): Host {
   let mem: MemoryPlatform | null = null;
+  let memIndex: links.MemoryIndex | null = null;
+  const ready: ((s: IndexStatus) => void)[] = [];
+  const buildIndex = async () => {
+    memIndex = new links.MemoryIndex(mem!);
+    const s = await memIndex.refresh();
+    for (const f of ready) f(s);
+  };
+  // Asked before a vault is open: empty answers.
+  const idx = (): LinkIndex => memIndex ?? new links.MemoryIndex(new MemoryPlatform("browser"));
   const kept: (Kept & { path: string; text: string })[] = [];
   let nextId = 1;
   let reason: string | null = null;
@@ -235,6 +281,20 @@ function browserHost(): Host {
   const SETTINGS = "wb.settings";
   return {
     inApp: false,
+    index: {
+      status: () => idx().status(),
+      search: (q) => idx().search(q),
+      links: (p) => idx().links(p),
+      names: () => idx().names(),
+      headings: (p) => idx().headings(p),
+      linkers: (t) => idx().linkers(t),
+      mentions: (n, f) => idx().mentions(n, f),
+      hashtags: () => idx().hashtags(),
+    },
+    onIndexReady(fn) {
+      ready.push(fn);
+    },
+    indexRebuild: () => buildIndex(),
     info: async () => ({ version: "browser", os: "browser", arch: "-" }),
     defaultVault: async () => "/storage/emulated/0/Documents/Vault",
     folderRoots: async () => [
@@ -253,6 +313,7 @@ function browserHost(): Host {
         return write(path, bytes);
       };
       (window as unknown as { wbVault: MemoryPlatform }).wbVault = mem; // for screen tests
+      void buildIndex();
       return { opened: { root, name: root.split("/").pop() || root, entries: [], recovered: [] }, platform: mem };
     },
     listAll: async () => (mem ? mem.list() : []),

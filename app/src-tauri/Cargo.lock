@@ -3895,6 +3895,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
+name = "unicode-normalization"
+version = "0.1.26"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
+dependencies = [
+ "tinyvec",
+]
+
+[[package]]
 name = "unicode-segmentation"
 version = "1.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4141,6 +4150,18 @@ version = "0.1.0"
 dependencies = [
  "miniz_oxide 0.8.9",
  "rusqlite",
+ "wb-vault",
+]
+
+[[package]]
+name = "wb-index"
+version = "0.1.0"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "specta",
+ "unicode-normalization",
  "wb-vault",
 ]
 
@@ -4651,6 +4672,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 name = "writers-block"
 version = "0.10.0"
 dependencies = [
+ "base64 0.22.1",
  "serde",
  "serde_json",
  "specta",
@@ -4659,6 +4681,7 @@ dependencies = [
  "tauri-build",
  "tauri-specta",
  "wb-history",
+ "wb-index",
  "wb-spell",
  "wb-sync",
  "wb-vault",

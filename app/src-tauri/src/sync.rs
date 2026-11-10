@@ -44,7 +44,7 @@ pub struct SyncBox {
 
 pub type Shared = Arc<Mutex<Option<SyncBox>>>;
 
-fn hash(s: &str) -> String {
+pub(crate) fn hash(s: &str) -> String {
     // FNV-1a, enough to give each vault its own file.
     let mut h: u64 = 0xcbf29ce484222325;
     for b in s.bytes() {

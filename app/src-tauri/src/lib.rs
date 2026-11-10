@@ -5,6 +5,7 @@
 //! journal (`wb-history`), the saved file list, the folder chooser and the device's own settings. Changes made
 //! outside the app come back as `vault-change` events.
 
+mod index;
 mod sync;
 
 use serde::Serialize;
@@ -28,6 +29,8 @@ struct AppState {
     closing: Mutex<bool>,
     sync: sync::Shared,
     spell: Arc<wb_spell::Speller>,
+    index: index::Shared,
+    data_dir: PathBuf,
 }
 
 impl AppState {
@@ -258,9 +261,16 @@ async fn vault_open(app: tauri::AppHandle, st: St<'_>, root: String) -> Result<O
     })
     .await?;
     let emitter = app.clone();
+    *st.index.lock().unwrap() = None;
+    let idx = index::start(app.clone(), index::file_for(&st.data_dir, vault.root()), vault.clone());
+    *st.index.lock().unwrap() = idx.clone();
+    let watched = vault.clone();
     // On Android shared storage the watcher may be refused or miss changes; the screen also checks again when the
     // app comes back to the front, so a failure here is not fatal.
     let watcher = wb_vault::watch::watch(vault.root(), move |c| {
+        if let Some(i) = &idx {
+            index::on_change(i, &watched, &c);
+        }
         let _ = change_out(c).emit(&emitter);
     })
     .ok();
@@ -336,6 +346,7 @@ async fn vault_write(
     reason: Option<String>,
 ) -> Result<(), String> {
     let v = st.vault()?;
+    let p = path.clone();
     blocking(move || {
         v.write_because(
             &path,
@@ -345,14 +356,52 @@ async fn vault_write(
         .map(|_| ())
         .map_err(|e| e.0)
     })
+    .await?;
+    index::after(&st, &[&p]);
+    Ok(())
+}
+
+/// Reads a file's bytes (a picture, a PDF), as base64: JSON carries a string far faster than a list of numbers.
+#[tauri::command]
+#[specta::specta]
+async fn vault_read_bytes(st: St<'_>, path: String) -> Result<Option<String>, String> {
+    use base64::Engine;
+    let v = st.vault()?;
+    blocking(move || {
+        Ok(v.read(&path)
+            .map_err(|e| e.0)?
+            .map(|b| base64::engine::general_purpose::STANDARD.encode(b)))
+    })
     .await
+}
+
+/// Writes bytes (a pasted or dropped picture), sent as base64; safely, as every write.
+#[tauri::command]
+#[specta::specta]
+async fn vault_write_bytes(st: St<'_>, path: String, base64: String) -> Result<(), String> {
+    use base64::Engine;
+    let v = st.vault()?;
+    let p = path.clone();
+    blocking(move || {
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(base64.as_bytes())
+            .map_err(|e| e.to_string())?;
+        v.write_because(&path, &bytes, "before saving")
+            .map(|_| ())
+            .map_err(|e| e.0)
+    })
+    .await?;
+    index::after(&st, &[&p]);
+    Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 async fn vault_create(st: St<'_>, path: String, text: String) -> Result<String, String> {
     let v = st.vault()?;
-    blocking(move || v.create(&path, text.as_bytes()).map_err(|e| e.0)).await
+    let made = blocking(move || v.create(&path, text.as_bytes()).map_err(|e| e.0)).await?;
+    index::after(&st, &[&made]);
+    Ok(made)
 }
 
 #[tauri::command]
@@ -369,7 +418,8 @@ async fn vault_rename(st: St<'_>, from: String, to: String) -> Result<String, St
     let v = st.vault()?;
     let h = st.history.clone();
     let shared = st.sync.clone();
-    blocking(move || {
+    let old = from.clone();
+    let to = blocking(move || {
         let to = v.rename(&from, &to).map_err(|e| e.0)?;
         h.renamed(v.root(), &from, &to);
         // The sync is told, so the old name goes away on GitHub quietly instead of into the trash.
@@ -383,14 +433,19 @@ async fn vault_rename(st: St<'_>, from: String, to: String) -> Result<String, St
         }
         Ok(to)
     })
-    .await
+    .await?;
+    index::after(&st, &[&old, &to]);
+    Ok(to)
 }
 
 #[tauri::command]
 #[specta::specta]
 async fn vault_trash(st: St<'_>, path: String) -> Result<String, String> {
     let v = st.vault()?;
-    blocking(move || v.trash(&path).map_err(|e| e.0)).await
+    let p = path.clone();
+    let to = blocking(move || v.trash(&path).map_err(|e| e.0)).await?;
+    index::after(&st, &[&p, &to]);
+    Ok(to)
 }
 
 /// Destroys something in the trash (Empty the trash); nothing outside the trash.
@@ -676,6 +731,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             vault_read,
             vault_write,
             vault_create,
+            vault_read_bytes,
+            vault_write_bytes,
             vault_mkdir,
             vault_rename,
             vault_trash,
@@ -700,9 +757,24 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             backup_now,
             backup_restore_plan,
             backup_restore,
-            app_quit
+            app_quit,
+            index::index_status,
+            index::index_rebuild,
+            index::index_search,
+            index::index_links,
+            index::index_names,
+            index::index_headings,
+            index::index_linkers,
+            index::index_mentions,
+            index::index_hashtags
         ])
-        .events(tauri_specta::collect_events![ChangeOut, CloseRequested, sync::SyncProgress])
+        .events(tauri_specta::collect_events![
+            ChangeOut,
+            CloseRequested,
+            sync::SyncProgress,
+            index::IndexProgress,
+            index::IndexReady
+        ])
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         // Times in milliseconds and sizes: far below 2^53, so plain numbers are exact.
         .dangerously_cast_bigints_to_number()
@@ -751,6 +823,7 @@ pub fn run() {
                 .map(PathBuf::from)
                 .unwrap_or(config);
             let history = History::open(&data.join("history.db"))?;
+            let data_dir = data.clone();
             app.manage(AppState {
                 history: Arc::new(history),
                 open: Mutex::new(None),
@@ -758,6 +831,8 @@ pub fn run() {
                 closing: Mutex::new(false),
                 sync: Arc::new(Mutex::new(None)),
                 spell: Arc::new(wb_spell::Speller::new()),
+                index: Arc::new(Mutex::new(None)),
+                data_dir,
             });
             Ok(())
         })

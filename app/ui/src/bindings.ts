@@ -23,6 +23,10 @@ export const commands = {
 	/**  Writes a whole note safely; its old text goes to the local history first ("before saving", or `reason`). */
 	vaultWrite: (path: string, text: string, reason: string | null) => __TAURI_INVOKE<null>("vault_write", { path, text, reason }),
 	vaultCreate: (path: string, text: string) => __TAURI_INVOKE<string>("vault_create", { path, text }),
+	/**  Reads a file's bytes (a picture, a PDF), as base64: JSON carries a string far faster than a list of numbers. */
+	vaultReadBytes: (path: string) => __TAURI_INVOKE<string | null>("vault_read_bytes", { path }),
+	/**  Writes bytes (a pasted or dropped picture), sent as base64; safely, as every write. */
+	vaultWriteBytes: (path: string, base64: string) => __TAURI_INVOKE<null>("vault_write_bytes", { path, base64 }),
 	vaultMkdir: (path: string) => __TAURI_INVOKE<string>("vault_mkdir", { path }),
 	/**  Renames or moves; never overwrites. The history of the note (or of every note in the folder) follows it. */
 	vaultRename: (from: string, to: string) => __TAURI_INVOKE<string>("vault_rename", { from, to }),
@@ -61,11 +65,29 @@ export const commands = {
 	backupRestore: (paths: string[]) => __TAURI_INVOKE<Restored>("backup_restore", { paths }),
 	/**  The screen has saved everything after "close-requested": close for real. */
 	appQuit: () => __TAURI_INVOKE<void>("app_quit"),
+	indexStatus: () => __TAURI_INVOKE<IndexStatus>("index_status"),
+	/**  Builds the index again from the notes (it is only a copy: nothing is lost). */
+	indexRebuild: () => __TAURI_INVOKE<null>("index_rebuild"),
+	/**  Search every note: words in any order, accents and case aside, names first. */
+	indexSearch: (query: SearchQuery_Deserialize) => __TAURI_INVOKE<SearchResult>("index_search", { query }),
+	/**  A note's links both ways, and the notes that name it without linking. */
+	indexLinks: (path: string) => __TAURI_INVOKE<NoteLinks_Serialize>("index_links", { path }),
+	/**  Every note with its aliases, and every other file links can point to. */
+	indexNames: () => __TAURI_INVOKE<Names>("index_names"),
+	indexHeadings: (path: string) => __TAURI_INVOKE<Heading[]>("index_headings", { path }),
+	/**  The notes linking to any of these files (renames update them). */
+	indexLinkers: (targets: string[]) => __TAURI_INVOKE<string[]>("index_linkers", { targets }),
+	/**  Where each name appears as a whole word (the story bible), under `folder` if given. */
+	indexMentions: (names: string[], folder: string | null) => __TAURI_INVOKE<NameMentions[]>("index_mentions", { names, folder }),
+	/**  Every note's #tags (Tools › Turn #tags into tags). */
+	indexHashtags: () => __TAURI_INVOKE<NoteTags[]>("index_hashtags"),
 };
 
 /** Events */
 export const events = {
 	closeRequested: makeEvent<CloseRequested, CloseRequested>("close-requested"),
+	indexProgress: makeEvent<IndexProgress, IndexProgress>("index-progress"),
+	indexReady: makeEvent<IndexReady, IndexReady>("index-ready"),
 	syncProgress: makeEvent<SyncProgress, SyncProgress>("sync-progress"),
 	vaultChange: makeEvent<ChangeOut_Serialize, ChangeOut_Deserialize>("vault-change"),
 };
@@ -213,6 +235,13 @@ export type Found = {
 	more: boolean,
 };
 
+export type Heading = {
+	level: number,
+	text: string,
+	line: number,
+	from: number,
+};
+
 export type Hit = {
 	/**  Line number, from 0. */
 	line: number,
@@ -228,6 +257,24 @@ export type How =
 /**  A data file: field by field. */
 "fields";
 
+/**  How far building the index has got: the event `index-progress`. */
+export type IndexProgress = {
+	done: number,
+	total: number,
+};
+
+/**  The index is built (or brought up to date): the event `index-ready`. */
+export type IndexReady = IndexStatus;
+
+export type IndexStatus = {
+	ready: boolean,
+	notes: number,
+	files: number,
+	/**  Notes read again by the last refresh. */
+	read: number,
+	ms: number,
+};
+
 export type KeptOut = {
 	id: number,
 	at: number,
@@ -241,7 +288,33 @@ export type LastRun = {
 	text: string,
 };
 
+export type LineHit = {
+	/**  Line number, from 0. */
+	line: number,
+	/**  UTF-16 offsets in the line. */
+	from: number,
+	to: number,
+};
+
+export type LinkedFrom = {
+	path: string,
+	count: number,
+	/**  (line, the line cut around the link, where the cut starts). */
+	lines: ([number, string, number])[],
+};
+
 export type Match = "any" | "all";
+
+export type Mention = {
+	path: string,
+	line: number,
+	/**  UTF-16 offsets in the note. */
+	from: number,
+	to: number,
+	/**  The line cut around the name, and where the cut starts. */
+	text: string,
+	at: number,
+};
 
 export type MergeReport = MergeReport_Serialize | MergeReport_Deserialize;
 
@@ -277,12 +350,71 @@ export type Moved = {
 	deleted: string[],
 };
 
+export type NameMentions = {
+	name: string,
+	mentions: Mention[],
+};
+
+export type Names = {
+	/**  Every note indexed, with its aliases. */
+	notes: NoteName[],
+	/**  Every other file a link can point to (pictures, PDFs, canvases). */
+	files: string[],
+};
+
+export type NoteLinks = NoteLinks_Serialize | NoteLinks_Deserialize;
+
+export type NoteLinks_Deserialize = {
+	outgoing: OutLink_Deserialize[],
+	backlinks: LinkedFrom[],
+	/**  Notes naming this one (its name or an alias, as a whole word) without linking to it. */
+	unlinked: LinkedFrom[],
+};
+
+export type NoteLinks_Serialize = {
+	outgoing: OutLink_Serialize[],
+	backlinks: LinkedFrom[],
+	/**  Notes naming this one (its name or an alias, as a whole word) without linking to it. */
+	unlinked: LinkedFrom[],
+};
+
+export type NoteName = {
+	path: string,
+	aliases: string[],
+	mtime: number,
+};
+
+export type NoteTags = {
+	path: string,
+	tags: TagUse[],
+};
+
 export type Opened = {
 	root: string,
 	name: string,
 	/**  The file list as last seen on this device (empty the first time): shown at once, checked in the background. */
 	entries: EntryOut[],
 	recovered: RecoveredOut[],
+};
+
+export type OutLink = OutLink_Serialize | OutLink_Deserialize;
+
+export type OutLink_Deserialize = {
+	/**  As written. */
+	target: string,
+	/**  The file it finds, or none (a note not written yet). */
+	path?: string | null,
+	count: number,
+	embed: boolean,
+};
+
+export type OutLink_Serialize = {
+	/**  As written. */
+	target: string,
+	/**  The file it finds, or none (a note not written yet). */
+	path: string | null,
+	count: number,
+	embed: boolean,
 };
 
 export type PlanView = {
@@ -382,6 +514,41 @@ export type RunIn_Serialize = {
 	 *  Only sent when a rule needs them.
 	 */
 	tags: { [key in string]: string[] } | null,
+};
+
+export type SearchFile = {
+	path: string,
+	/**  The note's name holds every word. */
+	title: boolean,
+	hits: LineHit[],
+	/**  (line, the line cut to about 160 characters around its first hit, where the cut starts). */
+	lines: ([number, string, number])[],
+};
+
+export type SearchQuery = SearchQuery_Serialize | SearchQuery_Deserialize;
+
+export type SearchQuery_Deserialize = {
+	/**  Words (each found at the start of a word, in any order) and "quoted phrases". */
+	text?: string,
+	/**  At most this many notes (default 100). */
+	limit?: number | null,
+	/**  Only notes under this folder. */
+	folder?: string | null,
+};
+
+export type SearchQuery_Serialize = {
+	/**  Words (each found at the start of a word, in any order) and "quoted phrases". */
+	text: string,
+	/**  At most this many notes (default 100). */
+	limit: number | null,
+	/**  Only notes under this folder. */
+	folder: string | null,
+};
+
+export type SearchResult = {
+	files: SearchFile[],
+	total: number,
+	more: boolean,
 };
 
 /**  The sync settings shown in the app's Settings. Where the plugin has the same setting, the same name and value. */
@@ -506,6 +673,13 @@ export type SyncInfo_Serialize = {
 
 /**  How far a sync has got: the event `sync-progress`. */
 export type SyncProgress = Progress;
+
+export type TagUse = {
+	tag: string,
+	from: number,
+	to: number,
+	line: number,
+};
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;
