@@ -79,6 +79,7 @@ fn friendly(status: u16, api: &str) -> RemoteError {
 }
 
 /// What the repository and the token allow, for the settings.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct RepoInfo {
     pub full_name: String,

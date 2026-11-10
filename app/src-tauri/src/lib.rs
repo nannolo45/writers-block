@@ -10,7 +10,8 @@ mod sync;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tauri::{Emitter, Manager};
+use tauri::Manager;
+use tauri_specta::Event;
 use wb_history::{now_ms, History, Recovery};
 use wb_vault::watch::{Change, Watcher};
 use wb_vault::{Entry, Kind, Vault};
@@ -53,22 +54,38 @@ async fn blocking<T: Send + 'static>(
 
 // ── what crosses to the screen (ui/src/host.ts has the same shapes) ─────────────────────────────────────────
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, specta::Type)]
 struct EntryOut {
     path: String,
-    kind: &'static str,
+    kind: EntryKind,
     size: u64,
     mtime: i64,
     ctime: i64,
+}
+
+#[derive(Serialize, Clone, Copy, specta::Type)]
+#[serde(rename_all = "lowercase")]
+enum EntryKind {
+    File,
+    Folder,
+}
+
+#[derive(Serialize, Clone, Copy, specta::Type)]
+#[serde(rename_all = "lowercase")]
+enum ChangeKind {
+    Created,
+    Modified,
+    Deleted,
+    Renamed,
 }
 
 fn out(e: Entry) -> EntryOut {
     EntryOut {
         path: e.path,
         kind: if e.kind == Kind::Folder {
-            "folder"
+            EntryKind::Folder
         } else {
-            "file"
+            EntryKind::File
         },
         size: e.size,
         mtime: e.mtime,
@@ -76,10 +93,12 @@ fn out(e: Entry) -> EntryOut {
     }
 }
 
-#[derive(Serialize, Clone)]
+/// A file changed outside the app (or was written by it): the event `vault-change`.
+#[derive(Serialize, Clone, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "vault-change")]
 struct ChangeOut {
     #[serde(rename = "type")]
-    kind: &'static str,
+    kind: ChangeKind,
     path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     from: Option<String>,
@@ -88,36 +107,43 @@ struct ChangeOut {
 fn change_out(c: Change) -> ChangeOut {
     match c {
         Change::Created(p) => ChangeOut {
-            kind: "created",
+            kind: ChangeKind::Created,
             path: p,
             from: None,
         },
         Change::Modified(p) => ChangeOut {
-            kind: "modified",
+            kind: ChangeKind::Modified,
             path: p,
             from: None,
         },
         Change::Deleted(p) => ChangeOut {
-            kind: "deleted",
+            kind: ChangeKind::Deleted,
             path: p,
             from: None,
         },
         Change::Renamed { from, to } => ChangeOut {
-            kind: "renamed",
+            kind: ChangeKind::Renamed,
             path: to,
             from: Some(from),
         },
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, specta::Type)]
 struct RecoveredOut {
     path: String,
-    /// "restored": put back into the note; "kept": the note had changed, the text is in its history.
-    how: &'static str,
+    how: RecoveryHow,
 }
 
-#[derive(Serialize)]
+/// "restored": put back into the note; "kept": the note had changed, the text is in its history.
+#[derive(Serialize, specta::Type)]
+#[serde(rename_all = "lowercase")]
+enum RecoveryHow {
+    Restored,
+    Kept,
+}
+
+#[derive(Serialize, specta::Type)]
 struct Opened {
     root: String,
     name: String,
@@ -126,7 +152,7 @@ struct Opened {
     recovered: Vec<RecoveredOut>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, specta::Type)]
 struct KeptOut {
     id: i64,
     at: i64,
@@ -134,21 +160,21 @@ struct KeptOut {
     size: i64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, specta::Type)]
 struct AppInfo {
     version: &'static str,
     os: &'static str,
     arch: &'static str,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, specta::Type)]
 struct FolderItem {
     name: String,
     path: String,
     is_vault: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, specta::Type)]
 struct FolderListing {
     path: String,
     parent: Option<String>,
@@ -168,6 +194,7 @@ fn item(f: wb_vault::folders::Folder) -> FolderItem {
 // ── app and folder chooser ───────────────────────────────────────────────────────────────────────────────────
 
 #[tauri::command]
+#[specta::specta]
 fn app_info() -> AppInfo {
     AppInfo {
         version: env!("CARGO_PKG_VERSION"),
@@ -178,6 +205,7 @@ fn app_info() -> AppInfo {
 
 /// Where the vault is expected by default: Documents/Vault (open question 2: a normal folder on the phone).
 #[tauri::command]
+#[specta::specta]
 fn default_vault() -> String {
     let base: PathBuf = if cfg!(target_os = "android") {
         PathBuf::from("/storage/emulated/0/Documents")
@@ -191,12 +219,14 @@ fn default_vault() -> String {
 
 /// The places the folder chooser starts from: the phone's storage and SD cards, or home, Documents and drives.
 #[tauri::command]
+#[specta::specta]
 fn folder_roots() -> Vec<FolderItem> {
     wb_vault::folders::roots().into_iter().map(item).collect()
 }
 
 /// The folders inside one folder, for the folder chooser. Errors are sentences to show as they are.
 #[tauri::command]
+#[specta::specta]
 async fn list_folders(path: String) -> Result<FolderListing, String> {
     let l = blocking(move || wb_vault::folders::list(std::path::Path::new(&path))).await?;
     Ok(FolderListing {
@@ -212,6 +242,7 @@ async fn list_folders(path: String) -> Result<FolderListing, String> {
 
 /// Opens a vault: puts back text typed but not saved last time, starts watching, returns the saved file list.
 #[tauri::command]
+#[specta::specta]
 async fn vault_open(app: tauri::AppHandle, st: St<'_>, root: String) -> Result<Opened, String> {
     let history = st.history.clone();
     let (vault, recovered, entries) = blocking(move || {
@@ -230,7 +261,7 @@ async fn vault_open(app: tauri::AppHandle, st: St<'_>, root: String) -> Result<O
     // On Android shared storage the watcher may be refused or miss changes; the screen also checks again when the
     // app comes back to the front, so a failure here is not fatal.
     let watcher = wb_vault::watch::watch(vault.root(), move |c| {
-        let _ = emitter.emit("vault-change", change_out(c));
+        let _ = change_out(c).emit(&emitter);
     })
     .ok();
     let sync_file = sync::file_for(&st.config_dir, vault.root());
@@ -264,8 +295,8 @@ async fn vault_open(app: tauri::AppHandle, st: St<'_>, root: String) -> Result<O
             .map(|r| RecoveredOut {
                 path: r.path,
                 how: match r.how {
-                    Recovery::Restored => "restored",
-                    Recovery::KeptInHistory => "kept",
+                    Recovery::Restored => RecoveryHow::Restored,
+                    Recovery::KeptInHistory => RecoveryHow::Kept,
                 },
             })
             .collect(),
@@ -274,6 +305,7 @@ async fn vault_open(app: tauri::AppHandle, st: St<'_>, root: String) -> Result<O
 
 /// Lists the vault (or one folder). A full list is also saved, so the next start shows it at once.
 #[tauri::command]
+#[specta::specta]
 async fn vault_list(st: St<'_>, folder: String, deep: bool) -> Result<Vec<EntryOut>, String> {
     let v = st.vault()?;
     let h = st.history.clone();
@@ -288,6 +320,7 @@ async fn vault_list(st: St<'_>, folder: String, deep: bool) -> Result<Vec<EntryO
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn vault_read(st: St<'_>, path: String) -> Result<Option<String>, String> {
     let v = st.vault()?;
     blocking(move || v.read_text(&path).map_err(|e| e.0)).await
@@ -295,6 +328,7 @@ async fn vault_read(st: St<'_>, path: String) -> Result<Option<String>, String> 
 
 /// Writes a whole note safely; its old text goes to the local history first ("before saving", or `reason`).
 #[tauri::command]
+#[specta::specta]
 async fn vault_write(
     st: St<'_>,
     path: String,
@@ -315,12 +349,14 @@ async fn vault_write(
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn vault_create(st: St<'_>, path: String, text: String) -> Result<String, String> {
     let v = st.vault()?;
     blocking(move || v.create(&path, text.as_bytes()).map_err(|e| e.0)).await
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn vault_mkdir(st: St<'_>, path: String) -> Result<String, String> {
     let v = st.vault()?;
     blocking(move || v.mkdir(&path).map_err(|e| e.0)).await
@@ -328,6 +364,7 @@ async fn vault_mkdir(st: St<'_>, path: String) -> Result<String, String> {
 
 /// Renames or moves; never overwrites. The history of the note (or of every note in the folder) follows it.
 #[tauri::command]
+#[specta::specta]
 async fn vault_rename(st: St<'_>, from: String, to: String) -> Result<String, String> {
     let v = st.vault()?;
     let h = st.history.clone();
@@ -350,6 +387,7 @@ async fn vault_rename(st: St<'_>, from: String, to: String) -> Result<String, St
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn vault_trash(st: St<'_>, path: String) -> Result<String, String> {
     let v = st.vault()?;
     blocking(move || v.trash(&path).map_err(|e| e.0)).await
@@ -357,12 +395,14 @@ async fn vault_trash(st: St<'_>, path: String) -> Result<String, String> {
 
 /// Destroys something in the trash (Empty the trash); nothing outside the trash.
 #[tauri::command]
+#[specta::specta]
 async fn vault_erase(st: St<'_>, path: String) -> Result<(), String> {
     let v = st.vault()?;
     blocking(move || v.erase(&path).map_err(|e| e.0)).await
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn vault_stat(st: St<'_>, path: String) -> Result<Option<EntryOut>, String> {
     let v = st.vault()?;
     blocking(move || v.stat(&path).map(|e| e.map(out)).map_err(|e| e.0)).await
@@ -372,6 +412,7 @@ async fn vault_stat(st: St<'_>, path: String) -> Result<Option<EntryOut>, String
 
 /// The editor's unsaved text (or, with no text, "saved up to edit `seq`"). Never fails: it is a safety net.
 #[tauri::command]
+#[specta::specta]
 async fn journal(st: St<'_>, path: String, text: Option<String>, seq: i64) -> Result<(), String> {
     let Ok(v) = st.vault() else { return Ok(()) };
     let h = st.history.clone();
@@ -386,6 +427,7 @@ async fn journal(st: St<'_>, path: String, text: Option<String>, seq: i64) -> Re
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn history_list(st: St<'_>, path: String) -> Result<Vec<KeptOut>, String> {
     let v = st.vault()?;
     let h = st.history.clone();
@@ -404,6 +446,7 @@ async fn history_list(st: St<'_>, path: String) -> Result<Vec<KeptOut>, String> 
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn history_read(st: St<'_>, id: i64) -> Result<String, String> {
     let h = st.history.clone();
     blocking(move || {
@@ -415,6 +458,7 @@ async fn history_read(st: St<'_>, id: i64) -> Result<String, String> {
 }
 
 #[tauri::command]
+#[specta::specta]
 fn history_keep_days(st: St<'_>, days: u32) {
     st.history.set_keep_days(days);
 }
@@ -423,6 +467,7 @@ fn history_keep_days(st: St<'_>, days: u32) {
 
 /// Reads the languages' dictionaries in the background, so the first check does not wait.
 #[tauri::command]
+#[specta::specta]
 fn spell_warm(st: St<'_>, langs: Vec<String>) {
     let sp = st.spell.clone();
     std::thread::spawn(move || {
@@ -433,6 +478,7 @@ fn spell_warm(st: St<'_>, langs: Vec<String>) {
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn spell_check(
     st: St<'_>,
     words: Vec<String>,
@@ -443,6 +489,7 @@ async fn spell_check(
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn spell_suggest(
     st: St<'_>,
     word: String,
@@ -453,6 +500,7 @@ async fn spell_suggest(
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn vault_find(
     st: St<'_>,
     query: wb_vault::find::Query,
@@ -464,6 +512,7 @@ async fn vault_find(
 // ── sync with GitHub (PLAN, section 8) ────────────────────────────────────────────────────────────────────────
 
 #[tauri::command]
+#[specta::specta]
 fn sync_get(st: St<'_>) -> Result<sync::SyncInfo, String> {
     let v = st.vault()?;
     let g = st.sync.lock().unwrap();
@@ -473,6 +522,7 @@ fn sync_get(st: St<'_>) -> Result<sync::SyncInfo, String> {
 
 /// Saves the sync settings; `token` only when a new one was typed (it is never sent back to the screen).
 #[tauri::command]
+#[specta::specta]
 async fn sync_set(
     st: St<'_>,
     settings: wb_sync::Settings,
@@ -495,6 +545,7 @@ async fn sync_set(
 
 /// Asks GitHub whether the repository is there and the token may write to it.
 #[tauri::command]
+#[specta::specta]
 async fn sync_check(
     st: St<'_>,
     settings: wb_sync::Settings,
@@ -513,6 +564,7 @@ async fn sync_check(
 
 /// Takes over Simple GitHub Sync's settings, token and records from this vault's Obsidian folder.
 #[tauri::command]
+#[specta::specta]
 async fn sync_from_obsidian(st: St<'_>) -> Result<sync::SyncInfo, String> {
     let v = st.vault()?;
     let shared = st.sync.clone();
@@ -527,6 +579,7 @@ async fn sync_from_obsidian(st: St<'_>) -> Result<sync::SyncInfo, String> {
 
 /// One sync pass, on its own thread; progress comes as "sync-progress" events.
 #[tauri::command]
+#[specta::specta]
 async fn sync_run(
     app: tauri::AppHandle,
     st: St<'_>,
@@ -540,6 +593,7 @@ async fn sync_run(
 
 /// When the last backup was made (read from the backup on GitHub), or none yet.
 #[tauri::command]
+#[specta::specta]
 async fn backup_info(st: St<'_>) -> Result<Option<wb_sync::backup::BackupInfo>, String> {
     let shared = st.sync.clone();
     blocking(move || sync::backup_info(&shared)).await
@@ -547,6 +601,7 @@ async fn backup_info(st: St<'_>) -> Result<Option<wb_sync::backup::BackupInfo>, 
 
 /// A backup of everything that is synced, in `_sync-backup/` on GitHub.
 #[tauri::command]
+#[specta::specta]
 async fn backup_now(st: St<'_>, offset_min: i32) -> Result<wb_sync::backup::BackupDone, String> {
     let v = st.vault()?;
     let shared = st.sync.clone();
@@ -555,6 +610,7 @@ async fn backup_now(st: St<'_>, offset_min: i32) -> Result<wb_sync::backup::Back
 
 /// What restoring the last backup would put back.
 #[tauri::command]
+#[specta::specta]
 async fn backup_restore_plan(st: St<'_>) -> Result<Vec<wb_sync::backup::RestoreItem>, String> {
     let v = st.vault()?;
     let shared = st.sync.clone();
@@ -563,6 +619,7 @@ async fn backup_restore_plan(st: St<'_>) -> Result<Vec<wb_sync::backup::RestoreI
 
 /// Puts these files back from the last backup.
 #[tauri::command]
+#[specta::specta]
 async fn backup_restore(st: St<'_>, paths: Vec<String>) -> Result<sync::Restored, String> {
     let v = st.vault()?;
     let shared = st.sync.clone();
@@ -573,12 +630,14 @@ async fn backup_restore(st: St<'_>, paths: Vec<String>) -> Result<sync::Restored
 // ── this device's settings (not synced: theme, text size, the vault's folder, open notes) ───────────────────
 
 #[tauri::command]
+#[specta::specta]
 async fn settings_read(st: St<'_>) -> Result<String, String> {
     let f = st.config_dir.join("settings.json");
     blocking(move || Ok(std::fs::read_to_string(f).unwrap_or_else(|_| "{}".into()))).await
 }
 
 #[tauri::command]
+#[specta::specta]
 async fn settings_write(st: St<'_>, text: String) -> Result<(), String> {
     let dir = st.config_dir.clone();
     blocking(move || {
@@ -592,61 +651,22 @@ async fn settings_write(st: St<'_>, text: String) -> Result<(), String> {
 
 /// The screen has saved everything after "close-requested": close for real.
 #[tauri::command]
+#[specta::specta]
 fn app_quit(app: tauri::AppHandle) {
     app.exit(0);
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    // Linux: WebKitGTK shows a blank window with some NVIDIA drivers; this is Tauri's documented workaround.
-    #[cfg(target_os = "linux")]
-    if std::path::Path::new("/proc/driver/nvidia").exists()
-        && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()
-    {
-        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-    }
+/// The window is closing: the screen saves, then calls `app_quit` (the event `close-requested`).
+#[derive(Serialize, Clone, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "close-requested")]
+struct CloseRequested;
 
-    tauri::Builder::default()
-        .setup(|app| {
-            let data = app.path().app_data_dir()?;
-            let config = app.path().app_config_dir()?;
-            // Tests can point the app at a throwaway data folder.
-            let data = std::env::var_os("WB_DATA_DIR")
-                .map(PathBuf::from)
-                .unwrap_or(data);
-            let config = std::env::var_os("WB_DATA_DIR")
-                .map(PathBuf::from)
-                .unwrap_or(config);
-            let history = History::open(&data.join("history.db"))?;
-            app.manage(AppState {
-                history: Arc::new(history),
-                open: Mutex::new(None),
-                config_dir: config,
-                closing: Mutex::new(false),
-                sync: Arc::new(Mutex::new(None)),
-                spell: Arc::new(wb_spell::Speller::new()),
-            });
-            Ok(())
-        })
-        .on_window_event(|window, event| {
-            // Closing the window: let the screen save first, then it calls app_quit. If the screen does not answer
-            // within 3 seconds the window closes anyway; the journal still has the text.
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                let st = window.state::<AppState>();
-                let mut closing = st.closing.lock().unwrap();
-                if !*closing {
-                    *closing = true;
-                    api.prevent_close();
-                    let _ = window.emit("close-requested", ());
-                    let app = window.app_handle().clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(std::time::Duration::from_secs(3));
-                        app.exit(0);
-                    });
-                }
-            }
-        })
-        .invoke_handler(tauri::generate_handler![
+/// Every command and event the screen can use, declared once (PLAN, section 4, rule 6). `app/ui/src/bindings.ts` is
+/// generated from this by the test `bindings_are_current`; a renamed field or command then fails the screen's type
+/// check instead of failing silently.
+fn bindings() -> tauri_specta::Builder<tauri::Wry> {
+    tauri_specta::Builder::<tauri::Wry>::new()
+        .commands(tauri_specta::collect_commands![
             app_info,
             default_vault,
             folder_roots,
@@ -682,6 +702,84 @@ pub fn run() {
             backup_restore,
             app_quit
         ])
+        .events(tauri_specta::collect_events![ChangeOut, CloseRequested, sync::SyncProgress])
+        .error_handling(tauri_specta::ErrorHandlingMode::Throw)
+        // Times in milliseconds and sizes: far below 2^53, so plain numbers are exact.
+        .dangerously_cast_bigints_to_number()
+}
+
+#[cfg(test)]
+mod tests {
+    /// Writes `app/ui/src/bindings.ts` from the commands and events above. CI runs this and fails if the file it
+    /// wrote differs from the one in the repository (someone changed Rust without regenerating).
+    #[test]
+    fn bindings_are_current() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../ui/src/bindings.ts");
+        super::bindings()
+            .export(
+                specta_typescript::Typescript::default().header(
+                    "// Generated from app/src-tauri/src/lib.rs by `cargo test bindings_are_current`. Do not edit.\n\n/* eslint-disable */",
+                ),
+                path,
+            )
+            .expect("bindings.ts could not be written");
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    // Linux: WebKitGTK shows a blank window with some NVIDIA drivers; this is Tauri's documented workaround.
+    #[cfg(target_os = "linux")]
+    if std::path::Path::new("/proc/driver/nvidia").exists()
+        && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()
+    {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+
+    let builder = bindings();
+    let handler = builder.invoke_handler();
+    tauri::Builder::default()
+        .setup(move |app| {
+            builder.mount_events(app);
+            let data = app.path().app_data_dir()?;
+            let config = app.path().app_config_dir()?;
+            // Tests can point the app at a throwaway data folder.
+            let data = std::env::var_os("WB_DATA_DIR")
+                .map(PathBuf::from)
+                .unwrap_or(data);
+            let config = std::env::var_os("WB_DATA_DIR")
+                .map(PathBuf::from)
+                .unwrap_or(config);
+            let history = History::open(&data.join("history.db"))?;
+            app.manage(AppState {
+                history: Arc::new(history),
+                open: Mutex::new(None),
+                config_dir: config,
+                closing: Mutex::new(false),
+                sync: Arc::new(Mutex::new(None)),
+                spell: Arc::new(wb_spell::Speller::new()),
+            });
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Closing the window: let the screen save first, then it calls app_quit. If the screen does not answer
+            // within 3 seconds the window closes anyway; the journal still has the text.
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let st = window.state::<AppState>();
+                let mut closing = st.closing.lock().unwrap();
+                if !*closing {
+                    *closing = true;
+                    api.prevent_close();
+                    let _ = CloseRequested.emit(window.app_handle());
+                    let app = window.app_handle().clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_secs(3));
+                        app.exit(0);
+                    });
+                }
+            }
+        })
+        .invoke_handler(handler)
         .run(tauri::generate_context!())
         .expect("error while running Writer’s Block");
 }

@@ -20,6 +20,7 @@ fn marker() -> String {
 
 /// When the last backup was made, by which device, how many files (read from the backup itself, so it holds for
 /// every device).
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackupInfo {
     pub at: i64,
@@ -27,6 +28,7 @@ pub struct BackupInfo {
     pub files: u64,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct BackupDone {
     pub files: usize,
@@ -38,6 +40,7 @@ pub struct BackupDone {
 }
 
 /// One file the backup would put back: "new" (missing here) or "changed" (different here).
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RestoreItem {
     pub path: String,

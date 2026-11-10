@@ -2,66 +2,27 @@
 // In a plain browser (Playwright screen tests, `npm run dev`) there is no Tauri: the same calls run against a
 // vault in memory (MemoryPlatform from the core) with a small history, so every screen can be tried at phone and
 // laptop size without a device.
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { MemoryPlatform, type Change, type Entry, type Platform } from "@wb/core";
 import { DEMO_VAULT } from "./demo";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-export interface AppInfo {
-  version: string;
-  os: string;
-  arch: string;
-}
+// The shapes that cross to Rust are generated from Rust (`bindings.ts`, PLAN section 4, rule 6): a field renamed
+// there fails the type check here. "_Serialize" is what Rust sends, "_Deserialize" what it accepts.
+import { commands, events } from "./bindings";
+import type * as B from "./bindings";
 
-export interface FolderItem {
-  name: string;
-  path: string;
-  is_vault: boolean;
-}
-
-export interface FolderListing {
-  path: string;
-  parent: string | null;
-  folders: FolderItem[];
-  notes: number;
-  is_vault: boolean;
-}
-
-export interface Recovered {
-  path: string;
-  /** "restored": put back into the note; "kept": the note had changed meanwhile, the text is in its history. */
-  how: "restored" | "kept";
-}
-
-export interface Opened {
-  root: string;
-  name: string;
-  /** The file list as last seen on this device; empty the first time. */
-  entries: Entry[];
-  recovered: Recovered[];
-}
-
-export interface Kept {
-  id: number;
-  at: number;
-  reason: string;
-  size: number;
-}
+export type AppInfo = B.AppInfo;
+export type FolderItem = B.FolderItem;
+export type FolderListing = B.FolderListing_Serialize;
+export type Recovered = B.RecoveredOut;
+export type Opened = B.Opened;
+export type Kept = B.KeptOut;
 
 // ── find in the vault (crates/vault/src/find.rs) ─────────────────────────────────────────────────────────────
 
-export interface FindQuery {
-  text: string;
-  match_case: boolean;
-  whole_word: boolean;
-}
-export interface Found {
-  files: { path: string; hits: { line: number; from: number; to: number }[]; lines: [number, string, number][] }[];
-  total: number;
-  more: boolean;
-}
+export type FindQuery = B.Query_Serialize;
+export type Found = B.Found;
 
 /** The same search as Rust's, for the browser and for checking a note's own hits. */
 export function hitsIn(line: string, q: FindQuery): [number, number][] {
@@ -84,101 +45,19 @@ export function hitsIn(line: string, q: FindQuery): [number, number][] {
 
 // ── sync (src-tauri/src/sync.rs; crates/sync) ──────────────────────────────────────────────────────────────
 
-export type AskMode = "always" | "rules" | "never";
-export interface SyncSettings {
-  repo: string;
-  branch: string;
-  /** This device's name in commit messages and conflict versions ("Laptop", "Phone"). */
-  device: string;
-  exclude: string;
-  include: string;
-  use_trash: boolean;
-  ask_mode: AskMode;
-  ask_match: "any" | "all";
-  ask_rules: unknown[];
-  /** Automatic syncing off (the button still works). */
-  paused: boolean;
-}
-export interface SyncInfo {
-  settings: SyncSettings;
-  has_token: boolean;
-  configured: boolean;
-  running: boolean;
-  last: { at: number; ok: boolean; text: string } | null;
-  /** Simple GitHub Sync's settings are in this vault, ready to take over. */
-  obsidian: boolean;
-  /** Files known from the last sync (0: never synced on this device). */
-  known: number;
-}
-export interface RepoInfo {
-  full_name: string;
-  default_branch: string;
-  private: boolean;
-  can_push: boolean;
-}
-export type SyncMode = "both" | "pull" | "push";
-export interface SyncRun {
-  mode?: SyncMode;
-  recheck?: boolean;
-  /** Make one side exactly like the other (pull: this device like GitHub; push: GitHub like this device). */
-  repair?: boolean;
-  /** Only say what would happen. */
-  preview?: boolean;
-  approved?: { paths: string[]; excluded: string[] };
-  offset_min?: number;
-  /** File Organizer's tags of each file, for the ask rules on tags (only when one needs them). */
-  tags?: Record<string, string[]>;
-}
-export interface BackupInfo {
-  at: number;
-  device: string;
-  files: number;
-}
-export interface BackupDone {
-  files: number;
-  updated: number;
-  removed: number;
-  at: number;
-  skipped: string | null;
-}
-export interface RestoreItem {
-  path: string;
-  kind: "new" | "changed";
-}
-export interface PlanView {
-  send: [string, "new" | "changed" | "copy"][];
-  send_delete: string[];
-  receive: [string, "new" | "changed" | "copy"][];
-  receive_delete: string[];
-}
-export interface MergeReport {
-  path: string;
-  with: string;
-  how: "words" | "blocks" | "fields";
-  conflicts: number;
-  version: string | null;
-}
-export interface SyncStats {
-  pulled: number;
-  pushed: number;
-  deleted: number;
-  copies: number;
-  merged: MergeReport[];
-  failed: [string, string][];
-  files: { pulled: string[]; pushed: string[]; deleted: string[] };
-  warnings: string[];
-  renamed: string[];
-  held: PlanView;
-  view: PlanView;
-  head: string;
-  prev: string;
-}
-export interface SyncProgress {
-  stage: "checking" | "receiving" | "sending";
-  pull: number;
-  push: number;
-  text: string;
-}
+export type AskMode = B.AskMode;
+export type SyncSettings = B.Settings_Serialize;
+export type SyncInfo = B.SyncInfo_Serialize;
+export type RepoInfo = B.RepoInfo;
+export type SyncMode = B.Mode;
+export type SyncRun = B.RunIn_Deserialize;
+export type BackupInfo = B.BackupInfo;
+export type BackupDone = B.BackupDone_Serialize;
+export type RestoreItem = Omit<B.RestoreItem, "kind"> & { kind: "new" | "changed" };
+export type PlanView = B.PlanView;
+export type MergeReport = B.MergeReport_Serialize;
+export type SyncStats = B.Stats_Serialize;
+export type SyncProgress = B.Progress;
 
 export interface Host {
   readonly inApp: boolean;
@@ -228,43 +107,43 @@ class TauriPlatform implements Platform {
     this.device = device;
   }
   read(path: string) {
-    return invoke<string | null>("vault_read", { path });
+    return commands.vaultRead(path);
   }
   async readBytes(path: string) {
     const t = await this.read(path);
     return t === null ? null : new TextEncoder().encode(t);
   }
-  write(path: string, text: string) {
-    return invoke<void>("vault_write", { path, text });
+  async write(path: string, text: string) {
+    await commands.vaultWrite(path, text, null);
   }
   writeBytes(path: string, bytes: Uint8Array) {
     return this.write(path, new TextDecoder().decode(bytes));
   }
   create(path: string, text: string) {
-    return invoke<string>("vault_create", { path, text });
+    return commands.vaultCreate(path, text);
   }
   mkdir(path: string) {
-    return invoke<string>("vault_mkdir", { path });
+    return commands.vaultMkdir(path);
   }
   rename(from: string, to: string) {
-    return invoke<string>("vault_rename", { from, to });
+    return commands.vaultRename(from, to);
   }
   trash(path: string) {
-    return invoke<string>("vault_trash", { path });
+    return commands.vaultTrash(path);
   }
-  erase(path: string) {
-    return invoke<void>("vault_erase", { path });
+  async erase(path: string) {
+    await commands.vaultErase(path);
   }
-  list(folder = "", deep = true) {
-    return invoke<Entry[]>("vault_list", { folder, deep });
+  list(folder = "", deep = true): Promise<Entry[]> {
+    return commands.vaultList(folder, deep);
   }
-  stat(path: string) {
-    return invoke<Entry | null>("vault_stat", { path });
+  stat(path: string): Promise<Entry | null> {
+    return commands.vaultStat(path);
   }
   watch(onChange: (c: Change) => void) {
     let stop: (() => void) | null = null;
     let stopped = false;
-    void listen<Change>("vault-change", (e) => onChange(e.payload)).then((un) => {
+    void events.vaultChange.listen((e) => onChange(e.payload as Change)).then((un) => {
       if (stopped) un();
       else stop = un;
     });
@@ -274,53 +153,53 @@ class TauriPlatform implements Platform {
     };
   }
   journal(path: string, text: string | null, seq: number) {
-    void invoke("journal", { path, text, seq }).catch(() => {});
+    void commands.journal(path, text, seq).catch(() => {});
   }
 }
 
 const tauriHost: Host = {
   inApp: true,
-  info: () => invoke<AppInfo>("app_info"),
-  defaultVault: () => invoke<string>("default_vault"),
-  folderRoots: () => invoke<FolderItem[]>("folder_roots"),
-  listFolders: (path) => invoke<FolderListing>("list_folders", { path }),
+  info: () => commands.appInfo(),
+  defaultVault: () => commands.defaultVault(),
+  folderRoots: () => commands.folderRoots(),
+  listFolders: (path) => commands.listFolders(path),
   async openVault(root) {
-    const opened = await invoke<Opened>("vault_open", { root });
-    const info = await invoke<AppInfo>("app_info");
+    const opened = await commands.vaultOpen(root);
+    const info = await commands.appInfo();
     return { opened, platform: new TauriPlatform(info.os === "android" ? "phone" : info.os) };
   },
-  listAll: () => invoke<Entry[]>("vault_list", { folder: "", deep: true }),
-  writeBecause: (path, text, reason) => invoke<void>("vault_write", { path, text, reason }),
-  historyList: (path) => invoke<Kept[]>("history_list", { path }),
-  historyRead: (id) => invoke<string>("history_read", { id }),
-  keepDays: (days) => invoke<void>("history_keep_days", { days }),
-  settingsRead: () => invoke<string>("settings_read"),
-  settingsWrite: (text) => invoke<void>("settings_write", { text }),
+  listAll: () => commands.vaultList("", true),
+  writeBecause: async (path, text, reason) => void (await commands.vaultWrite(path, text, reason)),
+  historyList: (path) => commands.historyList(path),
+  historyRead: (id) => commands.historyRead(id),
+  keepDays: (days) => commands.historyKeepDays(days),
+  settingsRead: () => commands.settingsRead(),
+  settingsWrite: async (text) => void (await commands.settingsWrite(text)),
   onCloseRequested(fn) {
-    void listen("close-requested", () => fn());
+    void events.closeRequested.listen(() => fn());
   },
-  quit: () => invoke<void>("app_quit"),
+  quit: () => commands.appQuit(),
   async fullScreen(on) {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const w = getCurrentWindow();
     await w.setFullscreen(on);
     return w.isFullscreen();
   },
-  syncGet: () => invoke<SyncInfo>("sync_get"),
-  syncSet: (settings, token) => invoke<SyncInfo>("sync_set", { settings, token: token ?? null }),
-  syncCheck: (settings, token) => invoke<RepoInfo>("sync_check", { settings, token: token ?? null }),
-  syncFromObsidian: () => invoke<SyncInfo>("sync_from_obsidian"),
-  spellWarm: (langs) => invoke<void>("spell_warm", { langs }),
-  spellCheck: (words, langs) => invoke<boolean[]>("spell_check", { words, langs }),
-  spellSuggest: (word, langs) => invoke<string[]>("spell_suggest", { word, langs }),
-  vaultFind: (query) => invoke<Found>("vault_find", { query }),
-  syncRun: (input) => invoke<SyncStats>("sync_run", { input }),
-  backupInfo: () => invoke<BackupInfo | null>("backup_info"),
-  backupNow: () => invoke<BackupDone>("backup_now", { offsetMin: -new Date().getTimezoneOffset() }),
-  backupRestorePlan: () => invoke<RestoreItem[]>("backup_restore_plan"),
-  backupRestore: (paths) => invoke<{ restored: number; failed: [string, string][] }>("backup_restore", { paths }),
+  syncGet: () => commands.syncGet(),
+  syncSet: (settings, token) => commands.syncSet(settings, token ?? null),
+  syncCheck: (settings, token) => commands.syncCheck(settings, token ?? null),
+  syncFromObsidian: () => commands.syncFromObsidian(),
+  spellWarm: (langs) => commands.spellWarm(langs),
+  spellCheck: (words, langs) => commands.spellCheck(words, langs),
+  spellSuggest: (word, langs) => commands.spellSuggest(word, langs),
+  vaultFind: (query) => commands.vaultFind(query),
+  syncRun: (input) => commands.syncRun(input),
+  backupInfo: () => commands.backupInfo(),
+  backupNow: () => commands.backupNow(-new Date().getTimezoneOffset()),
+  backupRestorePlan: () => commands.backupRestorePlan() as Promise<RestoreItem[]>,
+  backupRestore: (paths) => commands.backupRestore(paths),
   onSyncProgress(fn) {
-    void listen<SyncProgress>("sync-progress", (e) => fn(e.payload));
+    void events.syncProgress.listen((e) => fn(e.payload));
   },
 };
 

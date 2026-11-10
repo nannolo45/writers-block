@@ -37,6 +37,7 @@ const TRASH_COPY_MAX: usize = 5 * 1024 * 1024;
 pub const BACKUP_DIR: &str = "_sync-backup";
 pub const TRASH: &str = wb_vault::TRASH;
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
@@ -47,6 +48,7 @@ pub enum Mode {
     Push,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 pub struct Approved {
     /// What the panel showed.
@@ -70,6 +72,7 @@ pub struct RunOpts {
     pub preview: bool,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Stage {
@@ -79,6 +82,7 @@ pub enum Stage {
     Sending,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Progress {
     pub stage: Stage,
@@ -102,6 +106,7 @@ pub struct Env<'a> {
     pub sleep_ms: &'a dyn Fn(u64),
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize)]
 pub struct MergeReport {
     pub path: String,
@@ -114,6 +119,7 @@ pub struct MergeReport {
     pub version: Option<String>,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Moved {
     pub pulled: Vec<String>,
@@ -121,6 +127,7 @@ pub struct Moved {
     pub deleted: Vec<String>,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Stats {
     pub pulled: usize,

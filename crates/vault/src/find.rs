@@ -9,6 +9,7 @@ use serde::Serialize;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 #[serde(default)]
 pub struct Query {
@@ -17,6 +18,7 @@ pub struct Query {
     pub whole_word: bool,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Hit {
     /// Line number, from 0.
@@ -25,6 +27,7 @@ pub struct Hit {
     pub to: usize,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct FileHits {
     pub path: String,
@@ -33,6 +36,7 @@ pub struct FileHits {
     pub lines: Vec<(usize, String, usize)>,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize)]
 pub struct Found {
     pub files: Vec<FileHits>,

@@ -102,6 +102,7 @@ pub fn plan_sync(base: &Shas, local: &Shas, remote: &Shas) -> SyncPlan {
 
 // ---------- what a sync is about to do, for the panel ----------
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Change {
@@ -110,6 +111,7 @@ pub enum Change {
     Copy,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
 pub struct PlanView {
     /// Sent to GitHub.
@@ -213,6 +215,7 @@ pub fn limit_push(plan: &mut SyncPlan, scope: impl Fn(&str) -> bool) {
     plan.delete_remote.retain(|p| scope(p));
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Direction {

@@ -6,6 +6,7 @@ use crate::ask::{AskMode, AskRule, Match};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileRecord {
     /// Git blob hash of the content at the last sync.
@@ -15,6 +16,7 @@ pub struct FileRecord {
     pub size: i64,
 }
 
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct State {
     /// "owner/repo@branch" these records belong to.
@@ -72,6 +74,7 @@ impl State {
 }
 
 /// The sync settings shown in the app's Settings. Where the plugin has the same setting, the same name and value.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {

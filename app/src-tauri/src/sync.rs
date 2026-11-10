@@ -8,14 +8,14 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use tauri::Emitter;
+use tauri_specta::Event;
 use wb_sync::engine::{Approved, Mode, Progress, RunOpts, Stats};
 use wb_sync::github::{GitHub, RepoInfo};
 use wb_sync::{Settings, State, VaultLocal};
 use wb_vault::{Keeper, Vault};
 
 /// Everything kept for one vault on this device.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 pub struct SyncFile {
     #[serde(default)]
     pub settings: Settings,
@@ -27,7 +27,7 @@ pub struct SyncFile {
     pub last: Option<LastRun>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct LastRun {
     pub at: i64,
     pub ok: bool,
@@ -78,7 +78,7 @@ pub fn store(file: &Path, data: &SyncFile) -> Result<(), String> {
 }
 
 /// What the screen shows about sync. The token itself never goes back to the screen.
-#[derive(Serialize)]
+#[derive(Serialize, specta::Type)]
 pub struct SyncInfo {
     pub settings: Settings,
     pub has_token: bool,
@@ -131,7 +131,7 @@ pub fn take_from_obsidian(b: &mut SyncBox, vault: &Vault) -> Result<(), String> 
     store(&b.file, &b.data)
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, specta::Type)]
 pub struct RunIn {
     #[serde(default)]
     pub mode: Mode,
@@ -203,7 +203,7 @@ pub fn run(
         preview: input.preview,
     };
     let emit = |p: &Progress| {
-        let _ = app.emit("sync-progress", p.clone());
+        let _ = SyncProgress(p.clone()).emit(&app);
     };
     let save_shared = shared.clone();
     let save_file = file.clone();
@@ -350,7 +350,12 @@ pub fn restore_plan(
     )
 }
 
-#[derive(Serialize)]
+/// How far a sync has got: the event `sync-progress`.
+#[derive(Serialize, Clone, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "sync-progress")]
+pub struct SyncProgress(pub Progress);
+
+#[derive(Serialize, specta::Type)]
 pub struct Restored {
     pub restored: usize,
     pub failed: Vec<(String, String)>,

@@ -75,8 +75,8 @@
       </div>
       {#if sync.running && sync.progress}
         <div class="bars">
-          <span class="muted">Receiving</span><div class="bar"><div style:width={pct(sync.progress.pull)}></div></div>
-          <span class="muted">Sending</span><div class="bar"><div style:width={pct(sync.progress.push)}></div></div>
+          <span class="muted">Receiving</span><div class="bar"><div style:width={pct(sync.progress.pull ?? 0)}></div></div>
+          <span class="muted">Sending</span><div class="bar"><div style:width={pct(sync.progress.push ?? 0)}></div></div>
         </div>
       {/if}
       <p class="muted">
