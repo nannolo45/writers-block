@@ -93,6 +93,9 @@ export interface Settings {
   exportFormat: "docx" | "pdf" | "md";
   exportComments: boolean;
   exportResolved: boolean;
+  /** Compile…: the last format and page size chosen. */
+  compileFormat: "pdf" | "epub" | "docx" | "md";
+  compileSize: "a5" | "a4" | "us-trade";
 }
 
 /** What a row of the file list shows beside the name (File Organizer's "Show info"). */
@@ -191,6 +194,8 @@ export const DEFAULTS: Settings = {
   exportFormat: "docx",
   exportComments: true,
   exportResolved: false,
+  compileFormat: "pdf",
+  compileSize: "a5",
 };
 
 export const settings: Settings = $state({ ...DEFAULTS });

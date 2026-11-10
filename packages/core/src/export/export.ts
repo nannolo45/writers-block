@@ -4,7 +4,7 @@ import { toDocx, type Img } from "./docx";
 import type { Format, Inline, Prepared } from "./model";
 import { holdersOf, parseNote } from "./parse";
 import { toMarkdown } from "./md";
-import { toTypst } from "./typst";
+import { toTypst, type TypstOptions } from "./typst";
 
 export type Loader = (src: string) => Promise<Uint8Array | null>;
 
@@ -85,7 +85,7 @@ export async function render(format: Exclude<Format, "pdf">, p: Prepared, commen
  * PDF: the Typst markup and the pictures it uses (PNG and JPEG with their size; SVG, GIF and WebP as they are),
  * for Rust's `typeset` to turn into the PDF.
  */
-export async function typst(p: Prepared, comments: boolean, lang: string, load: Loader): Promise<{ source: string; files: Map<string, Uint8Array> }> {
+export async function typst(p: Prepared, comments: boolean, lang: string, load: Loader, book?: TypstOptions["book"]): Promise<{ source: string; files: Map<string, Uint8Array> }> {
   const files = new Map<string, Uint8Array>();
   const images = new Map<string, { file: string; w: number; h: number } | null>();
   let n = 0;
@@ -109,5 +109,5 @@ export async function typst(p: Prepared, comments: boolean, lang: string, load: 
       images.set(src, null);
     }
   }
-  return { source: toTypst(p, { lang, comments, images }), files };
+  return { source: toTypst(p, { lang, comments, images, book }), files };
 }

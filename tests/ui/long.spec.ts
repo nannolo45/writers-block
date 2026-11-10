@@ -236,6 +236,19 @@ test("import a Word file as a novel, chapter by chapter; a chapter's status and 
   await expect(item.locator(".syn")).toHaveText("Si comincia.");
   expect(await disk(page, "Exports/Libro/01 Uno.md")).toContain("synopsis: Si comincia.");
   await shot(page, "binder-status");
+  // Compile… the novel: EPUB, then PDF
+  await page.getByRole("button", { name: "Compile…" }).first().click();
+  await expect(page.locator(".dialog .item")).toHaveCount(2);
+  await expect(page.locator(".dialog .item").first()).toContainText("Uno"); // "01 " left out
+  await page.locator(".dialog .fmt", { hasText: "EPUB" }).click();
+  await shot(page, "compile");
+  await page.locator(".dialog").getByRole("button", { name: "Compile", exact: true }).click();
+  await expect.poll(async () => (await page.evaluate(() => (window as any).wbVault.stat("Exports/Libro.epub")))?.size ?? 0).toBeGreaterThan(1000);
+  await page.getByRole("button", { name: "Compile…" }).first().click();
+  await page.locator(".dialog .fmt", { hasText: "PDF" }).click();
+  await page.locator(".dialog").getByRole("button", { name: "Compile", exact: true }).click();
+  await expect.poll(() => disk(page, "Exports/Libro.pdf")).toContain("#outline(");
+  expect(await disk(page, "Exports/Libro.pdf")).toContain('= #"Due"');
   expect(errors).toEqual([]);
 });
 

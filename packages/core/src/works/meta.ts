@@ -82,3 +82,6 @@ export function withProperty(text: string, key: string, value: string | null): s
   if (!lines.some((l) => l.trim())) return rest.replace(/^\r?\n/, "");
   return `---\n${lines.join("\n")}\n---\n${rest}`;
 }
+
+/** The page of a compiled book (Compile…, PDF). */
+export type BookSize = "a5" | "a4" | "us-trade";

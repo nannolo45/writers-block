@@ -42,3 +42,17 @@ The record of Phase 6: what was built, how it was tested, and what was left. Wha
 - **Word import**: pictures, footnotes and comments on text inside a table are not carried over; a comment that runs over two chapters ends where its first chapter ends.
 - **Scrivener import**: a novel's work is the project's folder, so Research shows in its binder too.
 - **The binder's table view** (status and synopsis in columns) is not built; the rest of Phase 6 stays: tiling and Tiles, the Note Board, compile in the plan's order, EPUB, Publish mode.
+
+## 0.14.0 (10 Nov): Compile…
+
+### Built
+
+- **Compile…** (a folder work's home, ⋯ › Compile…; `views/Compile.svelte`; `core/export/compile.ts`): the work's chapters in the binder's order, as one book. He picks the format (PDF, EPUB, Word, Markdown), the title and author, the PDF's page (A5, 6 × 9 in, A4), a title page, the contents, chapter names as headings, numbers at the start of names left out ("01 Il faro" → "Il faro"), and which notes go in (all, or for a project with a Draft, Bozza or Manuscript folder only that folder's notes; the Bible never); a folder can give a part title. Each chapter is its note without properties and hidden text (`%%`, `<!-- -->`, Story Planner's marks and crossed-out text), under its name as a level-1 heading unless it starts with a heading of its own. Into the Exports folder, with **Open**.
+- **The book's engines**, shared with Export as…: one Markdown text made from the chapters and read into Note Export's model. **PDF**: `typst.ts` gained a book layout (the page size with inside and outside margins, a title page, the contents from the headings, each chapter on a new page with its title centred lower down). **Word**: `docx.ts` gained `book` (a title page, each chapter on a new page, centred); without it the output is the plugin's, unchanged. **EPUB 3, new** (`epub.ts`, with a small stored-zip writer `zipw.ts`): `mimetype` first and stored, the package with title, author, language and a stable id from the work's path, a title page, one XHTML file per chapter, the contents (`nav.xhtml`), pictures, one stylesheet (justified text, indented paragraphs except the first after a heading, scene breaks as * * *). **Markdown**: the text with the title and author on top.
+- **PDF export of a single note**: runs of spaces left where hidden text was blanked are now one space (Typst printed them all).
+- **Tests run here:** core 228 (Node; 5 new in `compile.test.ts`: the book's text; the EPUB taken apart and every page checked to be well-formed, with its package, chapters, nested lists, quote, picture and contents; Word's page breaks; the PDF's markup; Markdown). The PDF of the test book was typeset here and looked at page by page (title page, contents, a part, three chapters). Screen tests 163 in Chromium at laptop and phone size (the import test now also compiles the imported novel to EPUB and PDF). WebKit runs in CI.
+
+### Not done or not tested
+
+- **Not on his devices**: an EPUB opened in a reader or sent to Kindle (not checked here with epubcheck); a PDF of his own novel.
+- **Not yet**: front and back matter of his own (dedication, acknowledgements), a cover in the EPUB, styles to choose from; these belong to **Publish mode**, which builds on Compile. Footnotes are not carried over.

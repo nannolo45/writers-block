@@ -14,6 +14,7 @@
   import CoverPicker from "./CoverPicker.svelte";
   import { picture } from "../kit/picture";
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
+  import { commands } from "../state/commands.svelte";
 
   let { work, part = "all", onopen = () => {} }: { work: Work; part?: "all" | "binder" | "home"; onopen?: (path: string) => void } = $props();
 
@@ -142,6 +143,7 @@
         <h1>{work.title}</h1>
         <span class="muted">{W.kindName(work.kind)}{work.data?.archived ? " · archived" : ""}</span>
       </div>
+      {#if work.folder}<button class="ghost small" onclick={() => commands.run("work.compile")}>Compile…</button>{/if}
       <button class="ghost small" onclick={() => (choosingCover = true)}>{work.data?.cover ? "Cover…" : "Add a cover…"}</button>
       <button class="ghost small" onclick={() => void works.setArchived(work, !work.data?.archived)}>{work.data?.archived ? "Take out of the archive" : "Archive"}</button>
     </header>

@@ -1,10 +1,21 @@
-Test build 0.13.0: **Phase 6 goes on: Import (Word and Scrivener), and a chapter's status and synopsis**. It includes 0.12.0 to 0.10.0, still waiting for your tests: their lists are further down.
+Test build 0.14.0: **Compile… a work into a book: PDF, EPUB, Word or Markdown**. It includes 0.13.0 to 0.10.0, still waiting for your tests: their lists are further down.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
 Try it on a copy of your vault, as before. The first open reads every note once to build the index (a few seconds on the laptop, longer on the phone); after that only what changed is read.
 
-**New in 0.13.0:**
+**New in 0.14.0:**
+
+- **Compile…** (on a novel's or a collection's home, or ⋯ › Compile…): its chapters, in the binder's order, as one book.
+  - **PDF:** a book's pages (A5, 6 × 9 in or A4), a title page, the contents, each chapter on a new page with its title centred, hyphenated in the book's language.
+  - **EPUB:** an e-book for the phone, e-readers and Send to Kindle, with its contents.
+  - **Word:** a title page and each chapter on a new page. **Markdown:** one text file.
+- You choose the title, the author, which notes go in (a Scrivener project starts with only its draft), and whether a folder gives a part title. Each chapter's name becomes its heading (numbers like "01 " left out), unless the note starts with a heading of its own. Properties, hidden text and comments stay out. The file goes to the Exports folder.
+- PDFs of single notes no longer show a wide gap where hidden text was.
+
+**Try:** your novel compiled to PDF (look at the title page, the contents and the chapter openings) and to EPUB, opened on the phone or sent to your Kindle.
+
+**From 0.13.0, still to try:**
 
 - **Import…** (⋯ › Import a Word file or Scrivener project…). A **Word file** becomes one note, or a note per chapter (each Heading 1 starts one, numbered so they keep their order); its comments become comments here, with their replies, and tracked changes come in accepted. A **Scrivener project** comes in as Scrivener Importer did (folders, documents, properties and synopses, document notes; copies made in Scrivener and snapshots become versions). Choose the file from the device (a `.docx`; a `.zip` of the `.scriv` folder; on the laptop the `.scriv` folder itself) or from your vault: on the phone, put the file in the vault's folder with the Files app and it is listed there. The result goes in the Library as a novel (or the kind you choose) and its home opens.
 - **Status and synopsis of chapters.** In a work's binder (the Work tab, or the binder on the phone), each chapter has a pill: tap it for **To do, First draft, To edit, Done**, or **Write a synopsis…**. The synopsis shows under the chapter's name; the home's Progress counts the chapters by status. Both are kept in the note's properties (`status`, `synopsis`), so Obsidian shows them too.

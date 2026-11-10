@@ -27,6 +27,7 @@
   import Comments from "./views/Comments.svelte";
   import ExportAs from "./views/ExportAs.svelte";
   import Import from "./views/Import.svelte";
+  import Compile from "./views/Compile.svelte";
   import { comments } from "./state/comments.svelte";
   import Outline, { headingsOf } from "./views/Outline.svelte";
   import SyncPanel from "./views/SyncPanel.svelte";
@@ -402,6 +403,7 @@
   }
   let exporting = $state(false);
   let importing = $state(false);
+  let compiling = $state(false);
   /** The open panel tab is always in sight. */
   $effect(() => {
     void panelTab;
@@ -538,6 +540,7 @@
       // Work
       { id: "work.story", icon: "map", name: "Plan this story", group: "Work", when: hasNote, label: () => (works.workOf(ws.active) ? "Open its story" : "Plan this story…"), run: () => planThis() },
       { id: "work.new", icon: "book-plus", name: "New work…", group: "Work", when: () => ws.ready, run: () => (newWork = true) },
+      { id: "work.compile", icon: "book-open-check", name: "Compile…", group: "Work", when: () => !!work?.folder, run: () => void ws.flushAll().then(() => (compiling = true)) },
       { id: "work.kind", icon: "shapes", name: "Kind…", group: "Work", when: () => !!work || hasNote(), run: () => kindMenu() },
       { id: "work.home", icon: "home", name: "The work's home", group: "Work", when: () => !!work, run: () => void works.enter(work!.path) },
       { id: "work.leave", icon: "log-out", name: "Leave the work", group: "Work", when: () => !!work, run: () => works.leave() },
@@ -939,6 +942,10 @@
 
 {#if newWork}
   <NewWork onclose={() => (newWork = false)} />
+{/if}
+
+{#if compiling && work}
+  <Compile {work} onclose={() => (compiling = false)} />
 {/if}
 
 {#if importing}

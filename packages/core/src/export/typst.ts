@@ -27,6 +27,8 @@ export interface TypstOptions {
   comments: boolean;
   /** Pictures that could be read, by their source in the note: the file name they are given to Typst under. */
   images: Map<string, { file: string; w: number; h: number } | null>;
+  /** Compile… (a whole work): a book page, a title page, the contents, each chapter on a new page. */
+  book?: { author: string; titlePage: boolean; toc: boolean; size: "a5" | "a4" | "us-trade" };
 }
 
 const NOTE_FILL = 'rgb("#f6e7c8")';
@@ -38,9 +40,11 @@ export function toTypst(p: Prepared, o: TypstOptions): string {
   const open = new Set<string>(); // comments whose words are being written out
   const out: string[] = [];
 
+  const bk = o.book;
+  const page = !bk ? `#set page(paper: "a4", margin: (x: 2.4cm, y: 2.6cm), numbering: "1")` : bk.size === "a4" ? `#set page(paper: "a4", margin: (x: 3cm, y: 3cm), numbering: "1")` : bk.size === "us-trade" ? `#set page(width: 6in, height: 9in, margin: (inside: 0.85in, outside: 0.65in, y: 0.8in), numbering: "1")` : `#set page(paper: "a5", margin: (inside: 2cm, outside: 1.6cm, y: 1.9cm), numbering: "1")`;
   out.push(
-    `#set document(title: ${str(p.title)})`,
-    `#set page(paper: "a4", margin: (x: 2.4cm, y: 2.6cm), numbering: "1")`,
+    `#set document(title: ${str(p.title)}${bk?.author ? `, author: ${str(bk.author)}` : ""})`,
+    page,
     `#set text(font: ("Libertinus Serif", "New Computer Modern"), size: 11.5pt, lang: ${str(o.lang)}, hyphenate: true)`,
     `#set par(justify: true, first-line-indent: (amount: 1.2em, all: false), leading: 0.66em, spacing: 0.9em)`,
     `#show heading.where(level: 1): it => align(center, block(above: 1.4em, below: 1.4em, text(size: 19pt, weight: "regular", it.body)))`,
@@ -51,11 +55,27 @@ export function toTypst(p: Prepared, o: TypstOptions): string {
     "",
   );
 
-  const first = p.blocks.find((b) => b.k !== "hr");
-  if (!(first && first.k === "h" && first.level === 1)) out.push(`= #${str(p.title)}`, "");
+  if (bk) {
+    // a chapter starts on a new page, its title lower down and centred, the first paragraph not indented
+    out.push(
+      `#set text(size: ${bk.size === "a4" ? "11.5pt" : "10.5pt"})`,
+      `#show heading.where(level: 1): it => { pagebreak(weak: true); v(18%); align(center, text(size: 17pt, weight: "regular", it.body)); v(2.2em) }`,
+      `#show link: set text(fill: black)`,
+      "",
+    );
+    if (bk.titlePage) {
+      out.push(`#page(numbering: none)[#v(30%)#align(center)[#text(size: 24pt)[#${str(p.title)}]${bk.author ? `#v(1.2em)#text(size: 13pt)[#${str(bk.author)}]` : ""}]]`, "");
+    }
+    if (bk.toc) out.push(`#page(numbering: none)[#outline(title: none, depth: 1, indent: auto)]`, "");
+    out.push(`#counter(page).update(1)`, "");
+  } else {
+    const first = p.blocks.find((b) => b.k !== "hr");
+    if (!(first && first.k === "h" && first.level === 1)) out.push(`= #${str(p.title)}`, "");
+  }
 
   function piece(x: Extract<Inline, { t: "text" }>): string {
-    let e = x.code ? `raw(${str(x.s)})` : str(x.s);
+    // Hidden text is blanked to spaces where it was (parse.ts keeps offsets); Typst would print every one of them.
+    let e = x.code ? `raw(${str(x.s)})` : str(x.s.replace(/[ \t]{2,}/g, " "));
     if (x.b) e = `strong(${e})`;
     if (x.i) e = `emph(${e})`;
     if (x.st) e = `strike(${e})`;

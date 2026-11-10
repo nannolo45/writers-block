@@ -1,4 +1,5 @@
-// Carried over unchanged from Note Export 1.1.0 (src/docx.ts).
+// Carried over from Note Export 1.1.0 (src/docx.ts). Phase 6 adds `book` (Compile…): a title page, and each
+// chapter (a level-1 heading) on a new page; without it the output is the plugin's, unchanged.
 import {
   AlignmentType,
   BorderStyle,
@@ -31,7 +32,8 @@ const MAX_W = 600; // px, about the text width of an A4 page
 
 const hex = (c: string) => c.replace("#", "").toUpperCase();
 
-export async function toDocx(p: Prepared, comments: boolean, imgs: Map<string, Img | null>): Promise<Uint8Array> {
+export async function toDocx(p: Prepared, comments: boolean, imgs: Map<string, Img | null>, book?: { author: string }): Promise<Uint8Array> {
+  let chapters = 0;
   const remarks = comments ? p.remarks : [];
   const cid = new Map(remarks.map((r) => [r.id, r.n - 1]));
 
@@ -86,8 +88,13 @@ export async function toDocx(p: Prepared, comments: boolean, imgs: Map<string, I
   let listNo = 0;
   let curList = "";
 
-  const firstBlock = p.blocks.find((b) => b.k !== "hr");
-  if (!(firstBlock && firstBlock.k === "h" && firstBlock.level === 1)) {
+  if (book) {
+    body.push(new Paragraph({ heading: HeadingLevel.TITLE, alignment: AlignmentType.CENTER, children: [new TextRun({ text: p.title })], spacing: { before: 3000, after: 300 } }));
+    if (book.author) body.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: book.author, size: 28 })] }));
+    body.push(new Paragraph({ children: [], pageBreakBefore: false }), new Paragraph({ children: [new TextRun({ text: "", break: 0 })], pageBreakBefore: true }));
+  }
+  const firstBlock = book ? undefined : p.blocks.find((b) => b.k !== "hr");
+  if (!book && !(firstBlock && firstBlock.k === "h" && firstBlock.level === 1)) {
     body.push(new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: p.title })], spacing: { after: 200 } }));
   }
 
@@ -101,8 +108,10 @@ export async function toDocx(p: Prepared, comments: boolean, imgs: Map<string, I
 
   function block(b: Block): (Paragraph | Table)[] {
     switch (b.k) {
-      case "h":
-        return [new Paragraph({ heading: HEADINGS[b.level - 1], children: runs(b.inl, { size: SIZES[b.level - 1] }), spacing: { before: 280, after: 100 }, keepNext: true })];
+      case "h": {
+        const newPage = !!book && b.level === 1 && chapters++ > 0;
+        return [new Paragraph({ heading: HEADINGS[b.level - 1], children: runs(b.inl, { size: SIZES[b.level - 1] }), spacing: { before: 280, after: 100 }, keepNext: true, pageBreakBefore: newPage || undefined, alignment: book && b.level === 1 ? AlignmentType.CENTER : undefined })];
+      }
       case "p":
         return [new Paragraph({ children: runs(b.inl), spacing: { after: 140, line: 300, lineRule: LineRuleType.AUTO } })];
       case "li": {
