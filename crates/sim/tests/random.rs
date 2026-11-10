@@ -668,3 +668,72 @@ fn found_two_renames_after_a_crash() {
     }
     w.check(&ops);
 }
+
+/// Found by CI on 10 Nov (0.14.0's run): a story crossed out twice on one device while the other two edit, delete,
+/// rename and crash; a word typed on the third device was lost from GitHub (it stayed in that device's History).
+#[test]
+fn found_story_crossed_twice_while_others_edit() {
+    let ops = vec![
+        Op::Story {
+            dev: 2,
+            seed: 6055544520755727150,
+            cross: true,
+        },
+        Op::Edit {
+            dev: 2,
+            note: 0,
+            para: 0,
+            new_para: true,
+        },
+        Op::New { dev: 0, name: 4 },
+        Op::Delete { dev: 1, note: 0 },
+        Op::Sync { dev: 2 },
+        Op::New { dev: 1, name: 0 },
+        Op::Rename {
+            dev: 0,
+            note: 1992865905502258727,
+            name: 5,
+        },
+        Op::Story {
+            dev: 2,
+            seed: 16017847056113124719,
+            cross: true,
+        },
+        Op::Crash { dev: 0, after: 7 },
+        Op::Sync { dev: 2 },
+        Op::CrashSending { dev: 1 },
+        Op::Edit {
+            dev: 1,
+            note: 7561934415028678779,
+            para: 6566589244290225487,
+            new_para: false,
+        },
+        Op::Edit {
+            dev: 0,
+            note: 4430457528500143404,
+            para: 399323198035808258,
+            new_para: false,
+        },
+        Op::Sync { dev: 1 },
+        Op::Edit {
+            dev: 2,
+            note: 2037732716106993428,
+            para: 0,
+            new_para: true,
+        },
+        Op::Sync { dev: 0 },
+        Op::Sync { dev: 2 },
+        Op::Edit {
+            dev: 0,
+            note: 4800276201344173443,
+            para: 14561144830791865052,
+            new_para: false,
+        },
+    ];
+    let mut w = World::new();
+    for o in &ops {
+        w.apply(o);
+    }
+    w.settle();
+    w.check(&ops);
+}

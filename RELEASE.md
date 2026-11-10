@@ -12,6 +12,7 @@ Try it on a copy of your vault, as before. The first open reads every note once 
   - **Word:** a title page and each chapter on a new page. **Markdown:** one text file.
 - You choose the title, the author, which notes go in (a Scrivener project starts with only its draft), and whether a folder gives a part title. Each chapter's name becomes its heading (numbers like "01 " left out), unless the note starts with a heading of its own. Properties, hidden text and comments stay out. The file goes to the Exports folder.
 - PDFs of single notes no longer show a wide gap where hidden text was.
+- **Sync:** a story note whose scene marks were changed by hand (a word typed on the line that closes a crossed-out scene, say, which Obsidian allows) could lose a word typed on another device when both were merged. Such a note is now merged as ordinary text, so no word is lost.
 
 **Try:** your novel compiled to PDF (look at the title page, the contents and the chapter openings) and to EPUB, opened on the phone or sent to your Kindle.
 
