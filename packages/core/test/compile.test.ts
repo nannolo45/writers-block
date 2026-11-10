@@ -83,10 +83,10 @@ test("compile: PDF markup with the book's page, title page, contents, chapters o
   const t = typst!.source;
   assert.match(t, /paper: "a5"/);
   assert.match(t, /author: "Tom"/);
-  assert.match(t, /#page\(numbering: none\)\[#v\(30%\)/);
+  assert.match(t, /#page\(header: none, footer: none\)\[#v\(28%\)#align\(center\)\[#text\(size: 24pt\)\[#"Il faro & la barca"\]/);
   assert.match(t, /#outline\(title: none, depth: 1/);
   assert.match(t, /pagebreak\(weak: true\)/);
-  assert.match(t, /^= #"01 Il faro"$/m);
+  assert.match(t, /^#wbchapter\("", \[#"01 Il faro"\], mark: 1\)$/m);
   assert.equal(typst!.files.size, 1);
   if (process.env.WB_TYPST_OUT) writeFileSync(process.env.WB_TYPST_OUT, t);
 });

@@ -248,7 +248,7 @@ test("import a Word file as a novel, chapter by chapter; a chapter's status and 
   await page.locator(".dialog .fmt", { hasText: "PDF" }).click();
   await page.locator(".dialog").getByRole("button", { name: "Compile", exact: true }).click();
   await expect.poll(() => disk(page, "Exports/Libro.pdf")).toContain("#outline(");
-  expect(await disk(page, "Exports/Libro.pdf")).toContain('= #"Due"');
+  expect(await disk(page, "Exports/Libro.pdf")).toContain('#wbchapter("", [#"Due"], mark: 1)');
   expect(errors).toEqual([]);
 });
 

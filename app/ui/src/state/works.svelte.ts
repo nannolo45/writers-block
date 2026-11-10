@@ -10,8 +10,8 @@ import { planner } from "../story/controller.svelte";
 export type Work = W.Work;
 export type Mode = W.Mode;
 
-/** Modes the app can do today; Publish comes with Phase 6 and is not shown before. */
-const AVAILABLE: Mode[] = ["plan", "write", "edit", "submit", "order"];
+/** Modes the app can do (all of them since Publish, 0.15.0). */
+const AVAILABLE: Mode[] = ["plan", "write", "edit", "submit", "order", "publish"];
 
 class Works {
   store: W.WorkStore | null = null;

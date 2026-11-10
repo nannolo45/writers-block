@@ -13,7 +13,7 @@
   import RowOrder from "../kit/RowOrder.svelte";
   import { icon } from "../kit/icon";
 
-  const SCREEN_NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", revision: "Revision", versions: "Versions", binder: "Binder", order: "Order", submissions: "Submissions" };
+  const SCREEN_NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", revision: "Revision", versions: "Versions", binder: "Binder", order: "Order", submissions: "Submissions", book: "Book", booksettings: "Book settings", bible: "Bible" };
   const MODES: [string, string][] = [["plan", "Plan"], ["write", "Write"], ["edit", "Edit"], ["order", "Order"], ["submit", "Submit"]];
   const usualRows = $derived(settings.noteRow.join() === NOTE_ROW.join() && Object.entries(MODE_ROWS).every(([m, r]) => settings.modeRows[m]?.join() === r.join()));
   function setMode(m: string, o: string[]) {

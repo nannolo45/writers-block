@@ -10,6 +10,7 @@
   import { writing } from "../state/writing.svelte";
   import { links } from "../state/links.svelte";
   import { host } from "../host";
+  import { publish } from "../state/publish.svelte";
 
   import { untrack } from "svelte";
   let { work, onclose }: { work: Work; onclose: () => void } = $props();
@@ -23,7 +24,7 @@
     ["md", "Markdown", "One plain text file."],
   ];
   const EXT: Record<Fmt, string> = { pdf: "pdf", epub: "epub", docx: "docx", md: "md" };
-  const SIZES: [W.BookSize, string][] = [["a5", "A5"], ["us-trade", "6 × 9 in"], ["a4", "A4"]];
+  const SIZES: [W.BookSize, string][] = [["a5", "A5"], ["pocket", "5 × 8 in"], ["us-trade", "6 × 9 in"], ["a4", "A4"], ["letter", "Letter"]];
 
   const bible = W.bibleFolder(w0);
   const items = works.notesOf(w0).filter((n) => !bible || (n.path !== bible && !n.path.startsWith(bible + "/")));
@@ -32,14 +33,16 @@
   let chosen = $state(new Set(items.filter((n) => !n.folder && (!draft || n.path.startsWith(draft + "/"))).map((n) => n.path)));
   let parts = $state(new Set<string>());
 
-  let title = $state(w0.title);
-  let author = $state(settings.author);
-  let format: Fmt = $state(settings.compileFormat);
-  let size: W.BookSize = $state(settings.compileSize);
-  let titlePage = $state(true);
-  let toc = $state(true);
-  let headings = $state(true);
-  let numbers = $state(true);
+  // Publish's settings for this work (Book settings) start the dialog, so both make the same book
+  const bk = publish.settingsOf(w0);
+  let title = $state(publish.titleOf(w0));
+  let author = $state(publish.authorOf(w0));
+  let format: Fmt = $state(bk.format);
+  let size: W.BookSize = $state(bk.size);
+  let titlePage = $state(bk.titlePage);
+  let toc = $state(bk.toc);
+  let headings = $state(bk.headings);
+  let numbers = $state(bk.stripNumbers);
   let busy = $state(false);
   let error = $state("");
 
@@ -87,7 +90,7 @@
         const target = links.resolve(decodeURIComponent(src), `${work.path}/x.md`);
         return target ? p.readBytes(target) : null;
       };
-      const made = await c.compileBook(format, chapters, { title: title.trim() || work.title, author: author.trim(), lang, titlePage, toc, headings, size }, load, work.path);
+      const made = await c.compileBook(format, chapters, { title: title.trim() || work.title, author: author.trim(), lang, titlePage, toc, headings, size, subtitle: typeof w0.data?.subtitle === "string" ? w0.data.subtitle : "", style: bk.style, numbering: bk.numbering, sceneBreak: bk.sceneBreak, matter: bk }, load, work.path);
       if (!ws.entries.some((e) => e.path === folder)) await p.mkdir(folder).catch(() => {});
       if (made.typst) await host.exportPdf(out, made.typst.source, made.typst.files);
       else if (made.text !== undefined) await p.write(out, made.text);

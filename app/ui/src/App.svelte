@@ -28,6 +28,8 @@
   import ExportAs from "./views/ExportAs.svelte";
   import Import from "./views/Import.svelte";
   import Compile from "./views/Compile.svelte";
+  import Book from "./views/Book.svelte";
+  import BookSettings from "./views/BookSettings.svelte";
   import { comments } from "./state/comments.svelte";
   import Outline, { headingsOf } from "./views/Outline.svelte";
   import SyncPanel from "./views/SyncPanel.svelte";
@@ -56,7 +58,7 @@
   const phone = document.body.classList.contains("is-mobile");
   // Laptop: what the middle shows (the note, the story or Settings), and the panel beside it.
   let screen: "note" | "settings" | "story" | "library" | "home" = $state("note");
-  type PanelTab = "versions" | "comments" | "links" | "bible" | "outline" | "check";
+  type PanelTab = "versions" | "comments" | "links" | "bible" | "outline" | "check" | "book" | "booksettings";
   let panelTab: PanelTab = $state("versions");
   let panelOpen = $state(false);
   /** Versions opens with "Every save on this device" unfolded (History of this note). */
@@ -66,7 +68,7 @@
   // A note's row, or a story's when the open note is part of the open story (PLAN, section 7, "The rows"); the
   // order of each is his, in Settings › Screens.
   type Place = string;
-  const NAMES: Record<string, string> = { library: "Library", files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", order: "Order", revision: "Revision", versions: "Versions", binder: "Binder", submissions: "Submissions", bible: "Bible" };
+  const NAMES: Record<string, string> = { library: "Library", files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", order: "Order", revision: "Revision", versions: "Versions", binder: "Binder", submissions: "Submissions", bible: "Bible", book: "Book", booksettings: "Book settings" };
   /** The open work (Phase 4C): its mode decides the phone's row and, on the laptop, what the centre shows. */
   const work = $derived(works.current);
   // Plain values, so a plan changing (a drag on the map) does not redraw the story or rebuild the row mid-gesture.
@@ -219,7 +221,9 @@
     // A piece opened from its collection keeps the collection's modes (decision 9), even if it is a work itself.
     const cur = works.current;
     const of = cur?.folder && path.startsWith(cur.path + "/") ? cur : works.workOf(path);
-    if (of && of.path === works.open && works.modesOf(of).length && works.mode !== "write" && works.mode !== "edit" && works.mode !== "submit") works.mode = "write";
+    // In Publish on the laptop the text opens beside the book page, which follows it.
+    const keep = works.mode === "write" || works.mode === "edit" || works.mode === "submit" || (works.mode === "publish" && !phone);
+    if (of && of.path === works.open && works.modesOf(of).length && !keep) works.mode = "write";
     ws.openNote(path);
     if (!phone && works.mode === "edit" && of?.path === works.open) {
       screen = "story";
@@ -252,6 +256,11 @@
         else {
           screen = m === "plan" || m === "order" || m === "edit" ? "story" : "note";
           if (m === "submit") showLeft("~subs");
+          // Publish: the text in the middle, the book page beside it
+          if (m === "publish") {
+            panelTab = "book";
+            panelOpen = true;
+          }
         }
       }
     });
@@ -369,8 +378,9 @@
     void ws.active;
     return ws.active ? headingsOf(ws.hooks.text() ?? "") : [];
   });
+  const inPublish = $derived(!!work && works.mode === "publish" && !["home", "library"].includes(screen));
   const PANEL_TABS = $derived(
-    ([["versions", "Versions"], ["comments", "Comments"], ["links", "Links"], ["bible", "Bible"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => (t !== "outline" || headings.length > 0) && (t !== "bible" || bibleShows)),
+    ([...(inPublish ? [["book", "Book"], ["booksettings", "Book settings"]] : []), ["versions", "Versions"], ["comments", "Comments"], ["links", "Links"], ["bible", "Bible"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => (t !== "outline" || headings.length > 0) && (t !== "bible" || bibleShows)),
   );
   $effect(() => {
     if (!PANEL_TABS.some(([t]) => t === panelTab)) panelTab = "versions";
@@ -784,7 +794,7 @@
         {/if}
       </section>
       {#if panelOpen && !ui.focus}
-        <aside class="side" data-col="panels" tabindex="-1">{@render panelBody()}</aside>
+        <aside class="side" class:wide={panelTab === "book" || panelTab === "booksettings"} data-col="panels" tabindex="-1">{@render panelBody()}</aside>
       {/if}
     </div>
     <footer class="status row">
@@ -816,7 +826,13 @@
       <button class="pill" class:on={panelTab === t} role="tab" aria-selected={panelTab === t} tabindex={panelTab === t ? 0 : -1} onclick={() => (panelTab = t)}>{label}</button>
     {/each}
   </div>
-  {#if !ws.active}
+  {#if (panelTab === "book" || panelTab === "booksettings") && work && inPublish}
+    {#if panelTab === "book"}
+      <Book {work} onedit={(p) => { ws.openNote(p); toNote(); }} onsettings={() => (panelTab = "booksettings")} />
+    {:else}
+      <BookSettings {work} />
+    {/if}
+  {:else if !ws.active}
     <p class="muted empty">No note open. What belongs to the open note shows here: its versions, its links, its outline, Check my note.</p>
   {:else if panelTab === "check"}
     <Check />
@@ -873,6 +889,12 @@
     <div class="phone-subs"><Submissions onopen={() => show(noteScreen)} /></div>
   {:else if id === "order"}
     <StoryPane part="board" />
+  {:else if id === "book" && work}
+    {@render workHeader()}
+    <Book {work} onedit={(p) => void works.setMode("write").then(() => { ws.openNote(p); show("note"); })} />
+  {:else if id === "booksettings" && work}
+    {@render workHeader()}
+    <BookSettings {work} />
   {:else if id === "files"}
     <header class="bar">
       <strong class="grow">Writer’s Block</strong>
@@ -1396,6 +1418,9 @@
     display: flex;
     flex-direction: column;
     background: var(--bg);
+  }
+  .side.wide {
+    width: min(480px, 42vw);
   }
   .side {
     width: 360px;

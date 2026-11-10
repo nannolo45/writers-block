@@ -95,7 +95,7 @@ export interface Settings {
   exportResolved: boolean;
   /** Compile…: the last format and page size chosen. */
   compileFormat: "pdf" | "epub" | "docx" | "md";
-  compileSize: "a5" | "a4" | "us-trade";
+  compileSize: "a5" | "pocket" | "us-trade" | "a4" | "letter";
 }
 
 /** What a row of the file list shows beside the name (File Organizer's "Show info"). */
@@ -141,7 +141,7 @@ export const MODE_ROWS: Record<string, string[]> = {
   edit: ["binder", "manuscript", "pane", "panels"],
   order: ["binder", "order", "panels"],
   submit: ["binder", "note", "submissions"],
-  publish: ["binder", "note", "panels"],
+  publish: ["binder", "book", "booksettings"],
 };
 
 export const DEFAULTS: Settings = {

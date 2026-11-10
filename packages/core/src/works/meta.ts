@@ -84,4 +84,4 @@ export function withProperty(text: string, key: string, value: string | null): s
 }
 
 /** The page of a compiled book (Compile…, PDF). */
-export type BookSize = "a5" | "a4" | "us-trade";
+export type { BookSize } from "../export/book";

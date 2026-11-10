@@ -1,10 +1,26 @@
-Test build 0.14.0: **Compile… a work into a book: PDF, EPUB, Word or Markdown**. It includes 0.13.0 to 0.10.0, still waiting for your tests: their lists are further down.
+Test build 0.15.0: **Publish mode: a work's book, with its page beside the text**. It includes 0.14.0 to 0.10.0, still waiting for your tests: their lists are further down.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
 Try it on a copy of your vault, as before. The first open reads every note once to build the index (a few seconds on the laptop, longer on the phone); after that only what changed is read.
 
-**New in 0.14.0:**
+**New in 0.15.0:**
+
+- **Publish**, a novel's and a collection's fourth mode (after Plan, Write and Edit; on the laptop Ctrl+4 in a novel).
+  - **Laptop:** the chapter in the middle, the **book page** on the right: the real page, laid out by the same engine as the PDF. It follows the chapter you open, and is laid out again a moment after you type or change a setting. ‹ › or the slider turn the pages; **Edit "…"** opens the chapter on the page. **Book settings** is the tab beside it.
+  - **Phone:** the row is **Binder · Book · Book settings**. **Edit "…"** on the Book screen opens the chapter in Write.
+  - **Publish PDF** (or EPUB, Word, Markdown) makes the book into the Exports folder, with **Open**.
+- **Book settings** are kept with the work (its `_works` file), so the laptop and the phone make the same book:
+  - **Style:** **Classic** (a printed novel: titles centred lower down, the title and your name at the top of the pages), **Modern** (titles to the left under a large number, a rule, spaced paragraphs) or **Manuscript** (standard manuscript format for agents and publishers: A4 or Letter, double spaced, your name, the title and the page at the top, the word count on the first page).
+  - **Page:** A5, 5 × 8 in, 6 × 9 in, A4, Letter.
+  - **Chapters:** no number, 1, Chapter 1, or Chapter One, in the book's language (Capitolo tre, Chapter Three, Kapitel drei). **Scene break** (a `---` line in the note): three stars, ⁂, ❦, a short line, or a blank line.
+  - **Front matter:** the cover (the work's cover, as the e-book's cover too), the title page with a subtitle, a copyright page, a dedication, an epigraph with its author, the contents. **Back matter:** acknowledgements, about the author.
+  - **What goes in:** each note on or off, folders as part titles, in the binder's order (the plan's order first).
+- **Compile…** starts from the same settings.
+
+**Try:** your novel in Publish on the laptop, Classic at A5, with a dedication and chapter numbers in words, turning to a chapter while you edit it; then Publish PDF and look at it, and EPUB on the phone or your Kindle (the cover, the dedication, the chapter labels); a short story collection as a Manuscript at A4.
+
+**From 0.14.0, still to try:**
 
 - **Compile…** (on a novel's or a collection's home, or ⋯ › Compile…): its chapters, in the binder's order, as one book.
   - **PDF:** a book's pages (A5, 6 × 9 in or A4), a title page, the contents, each chapter on a new page with its title centred, hyphenated in the book's language.

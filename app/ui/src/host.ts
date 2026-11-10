@@ -62,6 +62,16 @@ export type SyncProgress = B.Progress;
 export type LinkIndex = links.LinkIndex;
 export type IndexStatus = B.IndexStatus;
 
+/** Publish's preview: a laid-out book (`book_layout`). */
+export interface BookLayout {
+  pages: number;
+  width: number;
+  height: number;
+  /** Each chapter marker's number and the page it is on, from 0. */
+  marks: [number, number][];
+}
+let demoBook: string[] = [];
+
 export interface Host {
   readonly inApp: boolean;
   /** The open vault's index (crates/index; in the browser, the same answers from memory). */
@@ -94,6 +104,10 @@ export interface Host {
   exportPdf(path: string, source: string, files: Map<string, Uint8Array>): Promise<void>;
   /** Opens a file of the vault (an export) in the device's own app for it. */
   openFile(path: string): Promise<void>;
+  /** Publish's preview: lays the book's markup out (kept by Rust) and says its pages and where its chapters start. */
+  bookLayout(source: string, files: Map<string, Uint8Array>): Promise<BookLayout>;
+  /** One page of the book last laid out, as SVG (from 0). */
+  bookPage(page: number): Promise<string>;
   syncGet(): Promise<SyncInfo>;
   /** `token` only when a new one was typed: it is never sent back to the screen. */
   syncSet(settings: SyncSettings, token?: string): Promise<SyncInfo>;
@@ -228,6 +242,11 @@ const tauriHost: Host = {
   },
   exportPdf: async (path, source, files) => void (await commands.exportPdf(path, source, [...files].map(([name, bytes]) => ({ name, base64: toBase64(bytes) })))),
   openFile: async (path) => void (await commands.openFile(path)),
+  async bookLayout(source, files) {
+    const l = await commands.bookLayout(source, [...files].map(([name, bytes]) => ({ name, base64: toBase64(bytes) })));
+    return { ...l, width: l.width ?? 420, height: l.height ?? 595 };
+  },
+  bookPage: async (page) => await commands.bookPage(page),
   async fullScreen(on) {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const w = getCurrentWindow();
@@ -358,6 +377,20 @@ function browserHost(): Host {
     async exportPdf(path, source, files) {
       const text = `%PDF-1.7 (browser stand-in; ${files.size} pictures)\n${source}`;
       await mem!.writeBytes(path, new TextEncoder().encode(text));
+    },
+    // No Typst in the browser either: a stand-in layout with a page for the front matter and one per chapter marker,
+    // each page drawn as SVG with its number and what starts there, so the screen tests can follow the preview.
+    async bookLayout(source) {
+      const marks = [...source.matchAll(/#wbchapter\((".*?"), \[#(".*?")\][^\n]*?, mark: (\d+)\)/g)].map((m) => ({ label: JSON.parse(m[1]) as string, title: JSON.parse(m[2]) as string, n: Number(m[3]) }));
+      const front = (source.match(/^#page\(/gm) ?? []).length;
+      demoBook = [...Array.from({ length: front }, (_, i) => `Front ${i + 1}`), ...marks.map((m) => `${m.label ? m.label + " · " : ""}${m.title}`)];
+      if (!demoBook.length) demoBook = ["(empty)"];
+      const wide = /paper: "a4"|paper: "us-letter"/.test(source);
+      return { pages: demoBook.length, width: wide ? 595 : 420, height: wide ? 842 : 595, marks: marks.map((m, i) => [m.n, front + i] as [number, number]) };
+    },
+    async bookPage(page) {
+      const t = (demoBook[page] ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      return `<svg viewBox="0 0 420 595" width="420pt" height="595pt" xmlns="http://www.w3.org/2000/svg"><rect width="420" height="595" fill="#fff"/><text x="210" y="200" text-anchor="middle" font-size="18" data-page="${page + 1}">${t}</text><text x="210" y="570" text-anchor="middle" font-size="9">${page + 1}</text></svg>`;
     },
     async openFile(path) {
       (window as unknown as { __opened?: string[] }).__opened = [...((window as unknown as { __opened?: string[] }).__opened ?? []), path];

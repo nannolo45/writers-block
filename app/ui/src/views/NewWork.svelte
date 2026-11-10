@@ -38,7 +38,7 @@
       {/each}
     </div>
     <p class="muted small">
-      {info.is === "folder" ? "A folder" : "One note"}{kind === "novel" ? ", with a first chapter and a Bible folder" : ""}. It starts with {W.modesOf(kind).filter((m) => m !== "publish").map((m) => W.MODE_NAMES[m]).join(", ") || "the folder's notes"}.
+      {info.is === "folder" ? "A folder" : "One note"}{kind === "novel" ? ", with a first chapter and a Bible folder" : ""}. It starts with {W.modesOf(kind).map((m) => W.MODE_NAMES[m]).join(", ") || "the folder's notes"}.
     </p>
     <label>Name <!-- svelte-ignore a11y_autofocus --><input bind:value={name} autofocus onkeydown={(e) => e.key === "Enter" && void make()} aria-label="Name" /></label>
     <label>Where

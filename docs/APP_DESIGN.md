@@ -91,7 +91,7 @@ Added to `DESIGN.md`'s UI rules, which all still hold (his exact names, one look
 | **Notes** | Folder | None | The folder's tree | Export of a note |
 | **Not set, or a kind the app doesn't know** | Folder or note | Write only | The folder's tree | Export of a note |
 
-Publish shows once Phase 6 builds it.
+Publish shows since 0.15.0 (Phase 6).
 
 **Notes outside any work** are reached through Files, Search and the quick switcher, as in Obsidian. The Library shows them as "Everything else", one tap away.
 

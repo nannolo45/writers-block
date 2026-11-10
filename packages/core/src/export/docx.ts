@@ -23,6 +23,18 @@ import {
   WidthType,
 } from "docx";
 import { fmtDate, type Block, type Holder, type Inline, type Prepared, type Remark } from "./model";
+import type { Front, Head } from "./compile";
+import { BREAKS, type SceneBreak } from "./book";
+
+/** Compile… and Publish: a book's title page, front matter, chapter labels and scene breaks. */
+export interface DocxBook {
+  author: string;
+  subtitle?: string;
+  heads?: Head[];
+  front?: Front;
+  sceneBreak?: SceneBreak;
+  lang?: string;
+}
 
 export type Img = { bytes: Uint8Array; type: "png" | "jpg"; w: number; h: number };
 
@@ -32,8 +44,9 @@ const MAX_W = 600; // px, about the text width of an A4 page
 
 const hex = (c: string) => c.replace("#", "").toUpperCase();
 
-export async function toDocx(p: Prepared, comments: boolean, imgs: Map<string, Img | null>, book?: { author: string }): Promise<Uint8Array> {
+export async function toDocx(p: Prepared, comments: boolean, imgs: Map<string, Img | null>, book?: DocxBook): Promise<Uint8Array> {
   let chapters = 0;
+  let h1 = 0;
   const remarks = comments ? p.remarks : [];
   const cid = new Map(remarks.map((r) => [r.id, r.n - 1]));
 
@@ -90,7 +103,22 @@ export async function toDocx(p: Prepared, comments: boolean, imgs: Map<string, I
 
   if (book) {
     body.push(new Paragraph({ heading: HeadingLevel.TITLE, alignment: AlignmentType.CENTER, children: [new TextRun({ text: p.title })], spacing: { before: 3000, after: 300 } }));
+    if (book.subtitle) body.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: book.subtitle, size: 28, italics: true })], spacing: { after: 400 } }));
     if (book.author) body.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: book.author, size: 28 })] }));
+    // the front matter, each on a page of its own
+    const f = book.front;
+    const page = (bs: Block[], o: { center?: boolean; italics?: boolean; small?: boolean; before: number }) =>
+      bs.flatMap((b, i) =>
+        b.k === "p" || b.k === "h" || b.k === "quote" || b.k === "li"
+          ? [new Paragraph({ children: runs(b.inl, { italics: o.italics, size: o.small ? 17 : undefined }), alignment: o.center ? AlignmentType.CENTER : undefined, pageBreakBefore: i === 0 || undefined, spacing: { before: i === 0 ? o.before : 0, after: 120 } })]
+          : block(b),
+      );
+    if (f?.copyright.length) body.push(...page(f.copyright, { small: true, before: 6000 }));
+    if (f?.dedication.length) body.push(...page(f.dedication, { center: true, italics: true, before: 3000 }));
+    if (f?.epigraph.length) {
+      body.push(...page(f.epigraph, { italics: true, before: 3000 }).map((x) => x));
+      if (f.epigraphBy) body.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `— ${f.epigraphBy}` })] }));
+    }
     body.push(new Paragraph({ children: [], pageBreakBefore: false }), new Paragraph({ children: [new TextRun({ text: "", break: 0 })], pageBreakBefore: true }));
   }
   const firstBlock = book ? undefined : p.blocks.find((b) => b.k !== "hr");
@@ -110,6 +138,12 @@ export async function toDocx(p: Prepared, comments: boolean, imgs: Map<string, I
     switch (b.k) {
       case "h": {
         const newPage = !!book && b.level === 1 && chapters++ > 0;
+        const head = book && b.level === 1 ? book.heads?.[h1++] : undefined;
+        if (head?.label)
+          return [
+            new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: head.label.toUpperCase(), size: 18, characterSpacing: 40 })], spacing: { before: 1800, after: 120 }, keepNext: true, pageBreakBefore: newPage || undefined }),
+            new Paragraph({ heading: HEADINGS[0], children: runs(b.inl, { size: SIZES[0] }), spacing: { after: 400 }, keepNext: true, alignment: AlignmentType.CENTER }),
+          ];
         return [new Paragraph({ heading: HEADINGS[b.level - 1], children: runs(b.inl, { size: SIZES[b.level - 1] }), spacing: { before: 280, after: 100 }, keepNext: true, pageBreakBefore: newPage || undefined, alignment: book && b.level === 1 ? AlignmentType.CENTER : undefined })];
       }
       case "p":
@@ -149,6 +183,10 @@ export async function toDocx(p: Prepared, comments: boolean, imgs: Map<string, I
         );
       }
       case "hr":
+        if (book?.sceneBreak && book.sceneBreak !== "line") {
+          const shows = BREAKS.find((x) => x.id === book.sceneBreak)?.shows ?? "";
+          return [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: shows || " " })], spacing: { before: 200, after: 200 } })];
+        }
         return [new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "BBBBBB", space: 1 } }, spacing: { before: 120, after: 160 }, children: [] })];
       case "table": {
         const cols = Math.max(...b.rows.map((r) => r.length), 1);

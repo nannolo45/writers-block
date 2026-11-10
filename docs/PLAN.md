@@ -20,13 +20,14 @@ In the repository they are in `docs/` (`docs/progress/` for the records) and are
 
 ## Where things stand (10 Nov)
 
-- **Built:** Phases 0, 1, 2, 3, 7, 4B, and the first deliveries of 4C, 5 and 6 (releases 0.0.1 to 0.14.0). Sync passed all its tests on his devices (0.3.0), and he tried the story tools on his devices (0.7.0); the file list, the frame, the works and the links (0.8.1 to 0.11.1) are not yet on his devices.
+- **Built:** Phases 0, 1, 2, 3, 7, 4B, and the first deliveries of 4C, 5 and 6 (releases 0.0.1 to 0.15.0). Sync passed all its tests on his devices (0.3.0), and he tried the story tools on his devices (0.7.0); the file list, the frame, the works and the links (0.8.1 to 0.11.1) are not yet on his devices.
 - **Phase 5 (0.11.0):** the typed boundary is generated with `tauri-specta` (section 4, rule 6, done); the Rust index (SQLite FTS5) answers search, links, names and the bible's mentions.
 - **0.11.1:** the leftovers of 4C and 5 (covers, the Archived shelf, the binder's Bible, Link it, picture sizes, Markdown links); web addresses open through Tauri's opener plugin.
 - **Phase 6 started (0.12.0):** comments, versions compared with the note and kept after a break, Export as… Word, Markdown and PDF. The PDF is typeset by `crates/typeset` (Typst) from markup made in `core/export/typst.ts`; the app gained the commands `export_pdf` and `open_file` (`progress/phase-6.md`).
 - **0.13.0:** Import (Word, new; Scrivener, carried over in `core/import`), chapters' status and synopsis in the binder.
 - **0.14.0:** Compile… to PDF (Typst, a book's layout), EPUB 3 (made in `core/export/epub.ts`), Word and Markdown.
-- **Next:** his tests of 0.10.0 to 0.14.0; the rest of Phase 6 (Publish mode, tiling, the Note Board).
+- **0.15.0:** Publish mode. Its book page is the real book: `crates/typeset` lays the markup out once (`Book::layout`) and draws pages as SVG on demand (`typst-svg`); the app's commands `book_layout` and `book_page`. Book settings live in the work's `_works` file as `book` (`core/export/book.ts`).
+- **Next:** his tests of 0.10.0 to 0.15.0; the rest of Phase 6 (tiling and Tiles, the Note Board, the binder's table view).
 - **Order of work from here:** 6, 6B, 8, 9 (`PHASES.md`).
 - **Test builds stay signed with the test key** until he is happy with the app (his decision, 9 Nov); the real Android key waits until then.
 

@@ -92,6 +92,84 @@ pub fn pdf_with(typst_source: &str, files: HashMap<String, Vec<u8>>) -> Result<V
     typst_pdf::pdf(&compiled, &typst_pdf::PdfOptions::default()).map_err(|e| describe(e.as_slice()))
 }
 
+/// A book laid out once (Publish's preview): its pages can be drawn one at a time, and where each binder item
+/// starts is known from the `#metadata(n) <wbch>` markers `core/export/typst.ts` puts before them.
+pub struct Book {
+    doc: PagedDocument,
+}
+
+/// What the preview needs to know about a laid-out book.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BookInfo {
+    pub pages: usize,
+    /// The first page's size in points.
+    pub width: f64,
+    pub height: f64,
+    /// Each marker's number (the heading it is before) and the page it is on, counted from 0.
+    pub marks: Vec<(i64, usize)>,
+}
+
+impl Book {
+    /// Lays out the markup (with its pictures). Errors come back as readable lines.
+    pub fn layout(
+        typst_source: &str,
+        files: HashMap<String, Vec<u8>>,
+    ) -> Result<(Book, BookInfo), String> {
+        let world = Doc::new(typst_source, files);
+        let doc = typst::compile::<PagedDocument>(&world)
+            .output
+            .map_err(|e| describe(e.as_slice()))?;
+        let pages = doc.pages().len();
+        let (width, height) = doc
+            .pages()
+            .first()
+            .map(|p| (p.frame.width().to_pt(), p.frame.height().to_pt()))
+            .unwrap_or((0.0, 0.0));
+        let mut marks = Vec::new();
+        if let Some(label) = typst::foundations::Label::new(typst::utils::PicoStr::intern("wbch")) {
+            let intro = doc.introspector();
+            for c in intro
+                .elements()
+                .query(&typst::foundations::Selector::Label(label))
+            {
+                let Some(m) = c.to_packed::<typst::introspection::MetadataElem>() else {
+                    continue;
+                };
+                let n = match &m.value {
+                    typst::foundations::Value::Int(i) => *i,
+                    _ => continue,
+                };
+                if let Some(page) = c.location().and_then(|l| intro.position(l)) {
+                    marks.push((n, page.page.get() - 1));
+                }
+            }
+        }
+        Ok((
+            Book { doc },
+            BookInfo {
+                pages,
+                width,
+                height,
+                marks,
+            },
+        ))
+    }
+
+    /// One page as SVG (counted from 0), or None past the end.
+    pub fn svg(&self, page: usize) -> Option<String> {
+        self.doc
+            .pages()
+            .get(page)
+            .map(|p| typst_svg::svg(p, &typst_svg::SvgOptions::default()))
+    }
+
+    /// The whole book as PDF bytes.
+    pub fn pdf(&self) -> Result<Vec<u8>, String> {
+        typst_pdf::pdf(&self.doc, &typst_pdf::PdfOptions::default())
+            .map_err(|e| describe(e.as_slice()))
+    }
+}
+
 fn describe(errors: &[SourceDiagnostic]) -> String {
     errors
         .iter()
@@ -118,6 +196,19 @@ mod tests {
         let pdf = super::pdf_with("#image(\"img/1.svg\", width: 2cm)", files).unwrap();
         assert!(pdf.starts_with(b"%PDF-"));
         assert!(super::pdf("#image(\"img/1.svg\")").is_err());
+    }
+
+    #[test]
+    fn a_book_is_laid_out_its_pages_drawn_and_its_chapters_found() {
+        let src = "#set page(width: 10cm, height: 12cm)\n#metadata(0) <wbch>\n= Uno\nTesto.\n#pagebreak()\nAncora.\n#pagebreak()\n#metadata(2) <wbch>\n= Due\nFine.";
+        let (book, info) = super::Book::layout(src, Default::default()).unwrap();
+        assert_eq!(info.pages, 3);
+        assert!((info.width - 283.46).abs() < 0.1, "{}", info.width);
+        assert_eq!(info.marks, vec![(0, 0), (2, 2)]);
+        let svg = book.svg(1).unwrap();
+        assert!(svg.starts_with("<svg"), "{}", &svg[..40]);
+        assert!(book.svg(3).is_none());
+        assert!(book.pdf().unwrap().starts_with(b"%PDF-"));
     }
 
     #[test]

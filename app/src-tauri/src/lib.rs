@@ -31,6 +31,8 @@ struct AppState {
     spell: Arc<wb_spell::Speller>,
     index: index::Shared,
     data_dir: PathBuf,
+    /// Publish's preview: the book last laid out, whose pages are drawn one at a time.
+    book: Arc<Mutex<Option<wb_typeset::Book>>>,
 }
 
 impl AppState {
@@ -401,6 +403,66 @@ async fn export_pdf(
     .await?;
     index::after(&st, &[&p]);
     Ok(())
+}
+
+/// A laid-out book, as Publish's preview needs it.
+#[derive(serde::Serialize, specta::Type)]
+struct BookLayout {
+    pages: u32,
+    /// The first page's size in points.
+    width: f64,
+    height: f64,
+    /// Each marker's number (the heading it is before) and its page, from 0.
+    marks: Vec<(i32, u32)>,
+}
+
+/// Publish (Phase 6): lays out the book's Typst markup (made by `core/export/compile.ts`) with its pictures and keeps
+/// it, so `book_page` can draw its pages one at a time. Nothing is written.
+#[tauri::command]
+#[specta::specta]
+async fn book_layout(
+    st: St<'_>,
+    source: String,
+    files: Vec<ExportFile>,
+) -> Result<BookLayout, String> {
+    use base64::Engine;
+    let keep = st.book.clone();
+    blocking(move || {
+        let mut map = std::collections::HashMap::new();
+        for f in files {
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(f.base64.as_bytes())
+                .map_err(|e| e.to_string())?;
+            map.insert(f.name, bytes);
+        }
+        let (book, info) = wb_typeset::Book::layout(&source, map)?;
+        *keep.lock().map_err(|e| e.to_string())? = Some(book);
+        Ok(BookLayout {
+            pages: info.pages as u32,
+            width: info.width,
+            height: info.height,
+            marks: info
+                .marks
+                .into_iter()
+                .map(|(n, p)| (n as i32, p as u32))
+                .collect(),
+        })
+    })
+    .await
+}
+
+/// One page of the book last laid out, as SVG (from 0).
+#[tauri::command]
+#[specta::specta]
+async fn book_page(st: St<'_>, page: u32) -> Result<String, String> {
+    let keep = st.book.clone();
+    blocking(move || {
+        let g = keep.lock().map_err(|e| e.to_string())?;
+        let book = g.as_ref().ok_or("No book has been laid out yet.")?;
+        book.svg(page as usize)
+            .ok_or_else(|| format!("The book has no page {}.", page + 1))
+    })
+    .await
 }
 
 /// Opens a file of the vault (an export) in the device's own app for it.
@@ -787,6 +849,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             vault_read_bytes,
             vault_write_bytes,
             export_pdf,
+            book_layout,
+            book_page,
             open_file,
             vault_mkdir,
             vault_rename,
@@ -889,6 +953,7 @@ pub fn run() {
                 spell: Arc::new(wb_spell::Speller::new()),
                 index: Arc::new(Mutex::new(None)),
                 data_dir,
+                book: Arc::new(Mutex::new(None)),
             });
             Ok(())
         })

@@ -32,6 +32,13 @@ export const commands = {
 	 *  with the fonts bundled in the app, written into the vault at `path` (safely, as every write).
 	 */
 	exportPdf: (path: string, source: string, files: ExportFile[]) => __TAURI_INVOKE<null>("export_pdf", { path, source, files }),
+	/**
+	 *  Publish (Phase 6): lays out the book's Typst markup (made by `core/export/compile.ts`) with its pictures and keeps
+	 *  it, so `book_page` can draw its pages one at a time. Nothing is written.
+	 */
+	bookLayout: (source: string, files: ExportFile[]) => __TAURI_INVOKE<BookLayout>("book_layout", { source, files }),
+	/**  One page of the book last laid out, as SVG (from 0). */
+	bookPage: (page: number) => __TAURI_INVOKE<string>("book_page", { page }),
 	/**  Opens a file of the vault (an export) in the device's own app for it. */
 	openFile: (path: string) => __TAURI_INVOKE<null>("open_file", { path }),
 	vaultMkdir: (path: string) => __TAURI_INVOKE<string>("vault_mkdir", { path }),
@@ -168,6 +175,16 @@ export type BackupInfo = {
 	at: number,
 	device: string,
 	files: number,
+};
+
+/**  A laid-out book, as Publish's preview needs it. */
+export type BookLayout = {
+	pages: number,
+	/**  The first page's size in points. */
+	width: number | null,
+	height: number | null,
+	/**  Each marker's number (the heading it is before) and its page, from 0. */
+	marks: ([number, number])[],
 };
 
 export type Change = "new" | "changed" | "copy";
