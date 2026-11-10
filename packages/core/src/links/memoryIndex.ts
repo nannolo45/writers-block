@@ -123,7 +123,7 @@ export class MemoryIndex implements LinkIndex {
       if (indexedNote(e.path)) this.put(e.path, (await this.platform.read(e.path)) ?? "", e.mtime);
     }
     this.ready = true;
-    this.stop ??= this.platform.watch((c) => void this.changed(c.type, c.path, c.from));
+    this.stop ??= this.platform.watch((c) => void this.changed(c.type, c.path, c.type === "renamed" ? c.from : undefined));
     return { ...(await this.status()), read: this.notes.size, ms: Date.now() - t0 };
   }
 
