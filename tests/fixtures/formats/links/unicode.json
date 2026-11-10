@@ -1,0 +1,62 @@
+{
+ "masked": "Perché 😀 [[Città d'arte]] e #città 😀 #über_alles\n- elenco con [[Ünïcode|nome]]\nUn [link rotto](%E0%A4%A.md) e [ok](Caff%C3%A8.md)\n",
+ "links": [
+  {
+   "target": "Città d'arte",
+   "heading": null,
+   "shown": null,
+   "embed": false,
+   "kind": "wiki",
+   "from": 10,
+   "to": 26,
+   "line": 0
+  },
+  {
+   "target": "Ünïcode",
+   "heading": null,
+   "shown": "nome",
+   "embed": false,
+   "kind": "wiki",
+   "from": 64,
+   "to": 80,
+   "line": 1
+  },
+  {
+   "target": "%E0%A4%A.md",
+   "heading": null,
+   "shown": "link rotto",
+   "embed": false,
+   "kind": "md",
+   "from": 84,
+   "to": 109,
+   "line": 2
+  },
+  {
+   "target": "Caffè.md",
+   "heading": null,
+   "shown": "ok",
+   "embed": false,
+   "kind": "md",
+   "from": 112,
+   "to": 131,
+   "line": 2
+  }
+ ],
+ "headings": [],
+ "tags": [
+  {
+   "tag": "città",
+   "from": 29,
+   "to": 35,
+   "line": 0
+  },
+  {
+   "tag": "über_alles",
+   "from": 39,
+   "to": 50,
+   "line": 0
+  }
+ ],
+ "properties": {},
+ "aliases": []
+}

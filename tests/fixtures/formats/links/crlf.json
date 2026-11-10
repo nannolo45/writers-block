@@ -1,0 +1,37 @@
+{
+ "masked": "    \n              \n    \n# Titolo CRLF\r\nCon [[Link]] e #crlf\r\n",
+ "links": [
+  {
+   "target": "Link",
+   "heading": null,
+   "shown": null,
+   "embed": false,
+   "kind": "wiki",
+   "from": 44,
+   "to": 52,
+   "line": 4
+  }
+ ],
+ "headings": [
+  {
+   "level": 1,
+   "text": "Titolo CRLF",
+   "line": 3,
+   "from": 25
+  }
+ ],
+ "tags": [
+  {
+   "tag": "crlf",
+   "from": 55,
+   "to": 60,
+   "line": 4
+  }
+ ],
+ "properties": {
+  "aliases": "Anna"
+ },
+ "aliases": [
+  "Anna"
+ ]
+}

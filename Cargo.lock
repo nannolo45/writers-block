@@ -3532,6 +3532,15 @@ dependencies = [
 [[package]]
 name = "wb-index"
 version = "0.1.0"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "specta",
+ "tempfile",
+ "unicode-normalization",
+ "wb-vault",
+]
 
 [[package]]
 name = "wb-sim"

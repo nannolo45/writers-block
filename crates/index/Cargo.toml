@@ -1,9 +1,22 @@
 [package]
 name = "wb-index"
-description = "Links, backlinks, tags, properties, word counts and full-text search (Phase 5)."
+description = "Links, backlinks, tags, properties and full-text search (Phase 5): SQLite FTS5, accent-insensitive."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+specta = ["dep:specta"]
+
 [dependencies]
+wb-vault = { path = "../vault" }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-normalization = "0.1"
+# Only for the app: TypeScript types generated from these (PLAN, section 4, rule 6).
+specta = { version = "=2.0.0-rc.26", features = ["derive"], optional = true }
+
+[dev-dependencies]
+tempfile = "3"

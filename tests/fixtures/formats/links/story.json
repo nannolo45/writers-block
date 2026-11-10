@@ -1,0 +1,26 @@
+{
+ "masked": "                      \nAlle sei il guardiano sale le scale con [[Annie]].\n\n                                    \n  \n                               \n  \n\n          \nIl mare è calmo. #onde\n\n                     \n                             \n",
+ "links": [
+  {
+   "target": "Annie",
+   "heading": null,
+   "shown": null,
+   "embed": false,
+   "kind": "wiki",
+   "from": 63,
+   "to": 72,
+   "line": 1
+  }
+ ],
+ "headings": [],
+ "tags": [
+  {
+   "tag": "onde",
+   "from": 179,
+   "to": 184,
+   "line": 9
+  }
+ ],
+ "properties": {},
+ "aliases": []
+}

@@ -1,0 +1,150 @@
+{
+ "masked": "   \n                                 \n     \n            \n              \n             \n   \n# Il faro\n\nPietro sale le scale verso [[La lanterna]] e guarda [[Racconti/La barca|la barca]].\nUn'altra volta: [[La lanterna#La luce|la luce]], ![[faro.png]] e [[#Il faro]].\nUn link Markdown: [la mappa](Mappe/La%20mappa.md), [sito](https://example.com), [nota](#sopra).\n![foto](img/porto%20vecchio.jpg \"Il porto\") e [<con spazi>](<Altre note/Con spazi.md>).\n\n## Notte  ##\n\n#mare e #notte/stelle, ma non #123 né l'#ancora; #fine-\n                    e           \n\n   \n                          \n               \n   \n\n                           \n                     \nTesto [[dopo il commento]].\n###### Sei\n####### Sette\n",
+ "links": [
+  {
+   "target": "La lanterna",
+   "heading": null,
+   "shown": null,
+   "embed": false,
+   "kind": "wiki",
+   "from": 128,
+   "to": 143,
+   "line": 9
+  },
+  {
+   "target": "Racconti/La barca",
+   "heading": null,
+   "shown": "la barca",
+   "embed": false,
+   "kind": "wiki",
+   "from": 153,
+   "to": 183,
+   "line": 9
+  },
+  {
+   "target": "La lanterna",
+   "heading": "La luce",
+   "shown": "la luce",
+   "embed": false,
+   "kind": "wiki",
+   "from": 201,
+   "to": 232,
+   "line": 10
+  },
+  {
+   "target": "faro.png",
+   "heading": null,
+   "shown": null,
+   "embed": true,
+   "kind": "wiki",
+   "from": 234,
+   "to": 247,
+   "line": 10
+  },
+  {
+   "target": "",
+   "heading": "Il faro",
+   "shown": null,
+   "embed": false,
+   "kind": "wiki",
+   "from": 250,
+   "to": 262,
+   "line": 10
+  },
+  {
+   "target": "Mappe/La mappa.md",
+   "heading": null,
+   "shown": "la mappa",
+   "embed": false,
+   "kind": "md",
+   "from": 282,
+   "to": 313,
+   "line": 11
+  },
+  {
+   "target": "img/porto vecchio.jpg",
+   "heading": null,
+   "shown": "foto",
+   "embed": true,
+   "kind": "md",
+   "from": 360,
+   "to": 403,
+   "line": 12
+  },
+  {
+   "target": "Altre note/Con spazi.md",
+   "heading": null,
+   "shown": "<con spazi>",
+   "embed": false,
+   "kind": "md",
+   "from": 406,
+   "to": 446,
+   "line": 12
+  },
+  {
+   "target": "dopo il commento",
+   "heading": null,
+   "shown": null,
+   "embed": false,
+   "kind": "wiki",
+   "from": 661,
+   "to": 681,
+   "line": 26
+  }
+ ],
+ "headings": [
+  {
+   "level": 1,
+   "text": "Il faro",
+   "line": 7,
+   "from": 90
+  },
+  {
+   "level": 2,
+   "text": "Notte",
+   "line": 14,
+   "from": 449
+  },
+  {
+   "level": 6,
+   "text": "Sei",
+   "line": 27,
+   "from": 683
+  }
+ ],
+ "tags": [
+  {
+   "tag": "mare",
+   "from": 463,
+   "to": 468,
+   "line": 16
+  },
+  {
+   "tag": "notte/stelle",
+   "from": 471,
+   "to": 484,
+   "line": 16
+  },
+  {
+   "tag": "fine",
+   "from": 512,
+   "to": 517,
+   "line": 16
+  }
+ ],
+ "properties": {
+  "aliases": [
+   "Il guardiano",
+   "Pietro"
+  ],
+  "tags": [
+   "racconto",
+   "mare/notte"
+  ],
+  "status": "draft"
+ },
+ "aliases": [
+  "Il guardiano",
+  "Pietro"
+ ]
+}
