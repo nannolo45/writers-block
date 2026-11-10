@@ -23,9 +23,11 @@
   import { planner } from "../story/controller.svelte";
   import { works } from "../state/works.svelte";
   import { links } from "../state/links.svelte";
+  import { bible } from "../state/bible.svelte";
+  import { bibleChanged } from "../editor/bible";
   import { host as appHost } from "../host";
 
-  let { phone = false }: { phone?: boolean } = $props();
+  let { phone = false, onbible = () => {} }: { phone?: boolean; onbible?: (entry: string) => void } = $props();
 
   let host: HTMLDivElement;
   let scroller: HTMLDivElement;
@@ -76,7 +78,21 @@
       current: () => shown,
       attach: (file) => attach(file),
     },
+    bible: {
+      names: () => bible.marks(shown),
+      open: (entry) => {
+        bible.focus = entry;
+        onbible(entry);
+      },
+    },
   };
+  // The marked names follow the bible and the setting.
+  $effect(() => {
+    void bible.now;
+    void settings.markNames;
+    if (settings.markNames && shown) void bible.load(shown);
+    untrack(() => view?.dispatch({ effects: bibleChanged.of(null) }));
+  });
 
   // ── pictures: shown in the note (Blob addresses, made once per picture), pasted and dropped ─────────────────
   const pictures = new Map<string, Promise<string | null>>();

@@ -146,3 +146,54 @@ test("a picture pasted into a note is saved in Attachments and shown", async ({ 
   await expect(page.locator(".cm-picture img")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+async function put(page: Page, files: Record<string, string>) {
+  await page.evaluate(async (f) => {
+    for (const [p, t] of Object.entries(f)) await (window as any).wbVault.write(p, t);
+  }, files);
+}
+
+test("the story bible: who is named in this chapter, where else; names marked in the text", async ({ page }) => {
+  const errors = await start(page);
+  await put(page, {
+    "_works/Romanzo.md": 'How Writer’s Block treats “Romanzo”.\n\n```json\n{"path": "Romanzo", "kind": "novel"}\n```\n',
+    "Romanzo/Bible/People/Annie.md": "---\naliases: [Anna, la sorella]\n---\n# Annie\n",
+    "Romanzo/Bible/Places/Il molo.md": "# Il molo\n",
+    "Romanzo/Capitolo 2.md": "# Capitolo 2\n\nAnna guarda il mare. Annie ride, e Annalisa no.\n",
+  });
+  await page.waitForTimeout(300);
+  await openNote(page, ["Romanzo"], "Capitolo 2");
+  await more(page);
+  await page.getByRole("menuitem", { name: "The story bible" }).click();
+  const card = page.locator(".bible .card", { hasText: "Annie" });
+  await expect(card).toContainText("2 here");
+  await expect(page.locator(".bible .card", { hasText: "Il molo" })).toHaveCount(0); // not named here: under "Everyone else"
+  await card.locator(".top").click();
+  await expect(card).toContainText("Capitolo 2");
+  await shot(page, "bible");
+  // Names marked in the text (Settings › Works), not Annalisa.
+  await page.evaluate(() => ((window as any).wbSettings.markNames = true));
+  if (isPhone(page)) await page.locator(".strip .names .name", { hasText: /^Note$/ }).click();
+  await expect(page.locator(".cm-bible-name")).toHaveCount(2);
+  await expect(page.locator(".cm-bible-name").first()).toHaveAttribute("title", "Annie · Anna · la sorella");
+  expect(errors).toEqual([]);
+});
+
+test("Turn #tags into tags: a preview, then tags in the file list and the #tags out of the text", async ({ page }) => {
+  const errors = await start(page);
+  await put(page, { "Idee.md": "Un'idea al giorno. #ispirazione\n#mare/notte\nFine." });
+  await page.waitForTimeout(300);
+  await more(page);
+  await page.getByRole("menuitem", { name: "Turn #tags into tags…" }).click();
+  const d = page.getByRole("dialog", { name: "Turn #tags into tags" });
+  await expect(d.locator(".tags li")).toHaveCount(2);
+  await expect(d).toContainText("#mare/notte");
+  await expect(d).toContainText("a new tag");
+  await expect(d.locator(".diff .now").first()).toHaveText("Un'idea al giorno.");
+  await shot(page, "tagmove");
+  await d.getByRole("button", { name: "Move 2 tags" }).click();
+  await expect(d).toContainText("2 tags put on 1 note");
+  expect(await disk(page, "Idee.md")).toBe("Un'idea al giorno.\n\nFine.");
+  await expect.poll(async () => (await disk(page, "_organizer/_categories.md")) ?? "").toContain("ispirazione");
+  expect(errors).toEqual([]);
+});

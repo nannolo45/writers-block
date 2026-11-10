@@ -16,6 +16,9 @@
   import Palette from "./kit/Palette.svelte";
   import Switcher from "./kit/Switcher.svelte";
   import Links from "./views/Links.svelte";
+  import Bible from "./views/Bible.svelte";
+  import TagMove from "./views/TagMove.svelte";
+  import { bible } from "./state/bible.svelte";
   import { links } from "./state/links.svelte";
   import Files from "./views/Files.svelte";
   import Editor from "./views/Editor.svelte";
@@ -48,7 +51,7 @@
   const phone = document.body.classList.contains("is-mobile");
   // Laptop: what the middle shows (the note, the story or Settings), and the panel beside it.
   let screen: "note" | "settings" | "story" | "library" | "home" = $state("note");
-  type PanelTab = "versions" | "links" | "outline" | "check";
+  type PanelTab = "versions" | "links" | "bible" | "outline" | "check";
   let panelTab: PanelTab = $state("versions");
   let panelOpen = $state(false);
   /** Versions opens with "Every save on this device" unfolded (History of this note). */
@@ -349,13 +352,15 @@
   });
 
   // ── the right panel: what belongs to the open note ──────────────────────────────────────────────────────────
+  /** The Bible tab: novels, and other works once they have a Bible folder. */
+  const bibleShows = $derived((void ws.entries, void works.list, bible.shows(ws.active)));
   const headings = $derived.by(() => {
     void ws.stats.characters;
     void ws.active;
     return ws.active ? headingsOf(ws.hooks.text() ?? "") : [];
   });
   const PANEL_TABS = $derived(
-    ([["versions", "Versions"], ["links", "Links"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => t !== "outline" || headings.length > 0),
+    ([["versions", "Versions"], ["links", "Links"], ["bible", "Bible"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => (t !== "outline" || headings.length > 0) && (t !== "bible" || bibleShows)),
   );
   $effect(() => {
     if (!PANEL_TABS.some(([t]) => t === panelTab)) panelTab = "versions";
@@ -487,6 +492,7 @@
       { id: "view.panel", icon: "panel-right", name: "Show or hide the panel", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen, run: () => (panelOpen = !panelOpen) },
       { id: "view.outline", icon: "list-tree", name: "Outline", group: "View", when: () => hasNote() && headings.length > 0, run: () => openPanel("outline") },
       { id: "view.links", icon: "link", name: "Links of this note", group: "View", keys: "Mod+Shift+L", when: hasNote, run: () => openPanel("links") },
+      { id: "view.bible", icon: "users", name: "The story bible", group: "View", when: () => hasNote() && bibleShows, run: () => openPanel("bible") },
       // Work
       { id: "work.story", icon: "map", name: "Plan this story", group: "Work", when: hasNote, label: () => (works.workOf(ws.active) ? "Open its story" : "Plan this story…"), run: () => planThis() },
       { id: "work.new", icon: "book-plus", name: "New work…", group: "Work", when: () => ws.ready, run: () => (newWork = true) },
@@ -510,6 +516,7 @@
       { id: "tools.check", icon: "spell-check", name: "Check my note", group: "Tools", when: hasNote, run: () => openPanel("check") },
       { id: "tools.choice", icon: "git-merge", name: "Next place to choose", group: "Tools", when: () => hasNote() && ws.stats.choices > 0, label: () => `Next place to choose (${ws.stats.choices})`, run: () => ws.hooks.nextChoice() },
       { id: "tools.submissions", icon: "send", name: "Submissions", group: "Tools", when: () => ws.ready, run: () => showLeft("~subs") },
+      { id: "tools.tagMove", icon: "tags", name: "Turn #tags into tags…", group: "Tools", when: () => ws.ready && !!organizer.store, run: () => (ui.tagMove = true) },
       // Files
       { id: "files.newFolder", icon: "folder-plus", name: "New folder", group: "Files", when: () => ws.ready, run: async () => { showLeft("main"); await ws.newFolder(ws.active ? parentOf(ws.active) : ""); } },
       { id: "files.recent", icon: "clock", name: "Recent notes", group: "Files", when: () => ws.ready, run: () => showLeft("~recent") },
@@ -724,7 +731,7 @@
         {:else if screen === "home" && work}
           <WorkHome {work} part="home" onopen={openFrom} />
         {/if}
-        <div class="editor-wrap" class:gone={screen !== "note" && !storyEditor}><Editor /></div>
+        <div class="editor-wrap" class:gone={screen !== "note" && !storyEditor}><Editor onbible={() => openPanel("bible")} /></div>
         {#if screen === "story"}
           <div class="story-top"><StoryPane part="head" /></div>
           <div class="story-body"><StoryPane part="body" /></div>
@@ -768,6 +775,8 @@
     <Check />
   {:else if panelTab === "links"}
     <Links path={ws.active} />
+  {:else if panelTab === "bible"}
+    <Bible path={ws.active} />
   {:else if panelTab === "outline"}
     <Outline {headings} />
   {:else}
@@ -836,7 +845,7 @@
         <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
       </header>
     {/if}
-    <Editor phone />
+    <Editor phone onbible={() => openPanel("bible")} />
   {:else}
     {@render panelBody()}
   {/if}
@@ -851,6 +860,9 @@
 {/if}
 {#if switcher}
   <Switcher onclose={() => (switcher = false)} />
+{/if}
+{#if ui.tagMove}
+  <TagMove onclose={() => (ui.tagMove = false)} />
 {/if}
 
 {#if syncSheet}

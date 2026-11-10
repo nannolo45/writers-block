@@ -141,6 +141,13 @@ class Links {
     ws.hooks.select(at + from, at + to);
   }
 
+  /** Opens a note with `from`–`to` (offsets in the note) selected. */
+  async openOffset(path: string, from: number, to = from) {
+    ws.openNote(path);
+    this.showNote();
+    if ((await this.waitFor(path)) !== null) ws.hooks.select(from, to);
+  }
+
   /**
    * Before a rename or a move: which notes may need their links changed (those linking to what moves, and the
    * notes that move, for their own relative links). Asked before the move, while the index still knows the old

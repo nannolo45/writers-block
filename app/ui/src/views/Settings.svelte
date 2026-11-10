@@ -17,6 +17,8 @@
   import { works as W } from "@wb/core";
   import { works } from "../state/works.svelte";
   import { organizer } from "../state/organizer.svelte";
+  import { ui } from "../state/ui.svelte";
+  import { links } from "../state/links.svelte";
 
   let { info, at = null }: { info: AppInfo | null; at?: string | null } = $props();
 
@@ -139,6 +141,20 @@
   });
   const genreTags = $derived(allTags.filter((t) => !!t.kind) as { id: string; name: string; color: string; kind: string }[]);
   const plainTags = $derived(allTags.filter((t) => !t.kind));
+
+  // ── the index (Links and search) ────────────────────────────────────────────────────────────────────────────
+  let rebuilding = $state(false);
+  const indexText = $derived(
+    links.status ? `It holds ${links.status.notes.toLocaleString()} notes and ${(links.status.files - links.status.notes).toLocaleString()} other files.` : links.ready ? "" : "It is being read.",
+  );
+  async function rebuild() {
+    rebuilding = true;
+    try {
+      await host.indexRebuild();
+    } finally {
+      rebuilding = false;
+    }
+  }
 </script>
 
 <div class="settings">
@@ -268,6 +284,30 @@
       <div class="row">
         <button class="pill" aria-pressed={!settings.poemMode} onclick={() => set("poemMode", false)}>Only in poems</button>
         <button class="pill" aria-pressed={settings.poemMode} onclick={() => set("poemMode", true)}>In every note</button>
+      </div>
+      <p class="label-small">Story bible</p>
+      <p class="muted">A novel's bible is the notes in its Bible folder (People, Places, Things), each with its other names in the aliases property; Story Planner's characters and places are matched by name. Its tab is in the panel beside the note. Mark names from the bible: the names of its people and places underlined faintly in the text, with who they are when you point at one.</p>
+      <div class="row">
+        <button class="pill" aria-pressed={!settings.markNames} onclick={() => set("markNames", false)}>Off</button>
+        <button class="pill" aria-pressed={settings.markNames} onclick={() => set("markNames", true)}>Mark names from the bible</button>
+      </div>
+    </div>
+  </details>
+
+  <details class="section" id="set-links" open={isOpen("links", false)} ontoggle={(e) => toggled("links", e)}>
+    <summary>Links and search</summary>
+    <div class="body">
+      <p class="muted">Renaming or moving a note rewrites the links to it in your other notes, as Obsidian does. Each changed note's text from before is kept in its History.</p>
+      <div class="row">
+        <button class="pill" aria-pressed={settings.updateLinks} onclick={() => set("updateLinks", true)}>Update links</button>
+        <button class="pill" aria-pressed={!settings.updateLinks} onclick={() => set("updateLinks", false)}>Leave them</button>
+      </div>
+      <p class="muted">Pictures and files pasted or dropped into a note go to this folder (empty: beside the note).</p>
+      <input type="text" value={settings.attachments} onchange={(e) => set("attachments", (e.currentTarget as HTMLInputElement).value.trim().replace(/^\/+|\/+$/g, ""))} aria-label="Folder for pasted pictures" placeholder="Beside the note" />
+      <p class="muted">Search, links and the bible read an index of your notes kept on this device. {indexText}</p>
+      <div class="row">
+        <button class="ghost" onclick={rebuild} disabled={rebuilding}>{rebuilding ? "Building…" : "Build the index again"}</button>
+        <button class="ghost" onclick={() => (ui.tagMove = true)} disabled={!organizer.store}>Turn #tags into tags…</button>
       </div>
     </div>
   </details>

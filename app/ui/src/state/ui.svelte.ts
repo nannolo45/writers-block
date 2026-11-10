@@ -12,4 +12,6 @@ export const ui = $state({
   pageBg: "#f6f0e6",
   /** The command "Empty the trash…" asks the file list to confirm it. */
   wantEmptyTrash: false,
+  /** Tools › Turn #tags into tags: its dialog is open. */
+  tagMove: false,
 });

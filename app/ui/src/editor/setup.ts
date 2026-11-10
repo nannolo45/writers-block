@@ -1,5 +1,6 @@
 // The writing view's CodeMirror set-up: Markdown, undo, the keys, the look, live preview or source.
 import { linkTools, type LinkHost } from "./links";
+import { bibleMarks, type BibleHost } from "./bible";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap, placeholder, drawSelection } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -93,6 +94,8 @@ export interface EditorHandlers {
   ownSpelling(): boolean;
   /** `[[` autocomplete, pictures shown and pasted (editor/links.ts). */
   links: LinkHost;
+  /** Names from the story bible (editor/bible.ts). */
+  bible: BibleHost;
 }
 
 /** Where a reader's text starts: past the properties and any hidden marks at the top, so they stay folded. */
@@ -137,6 +140,7 @@ function extensions(live: boolean, h: EditorHandlers): Extension {
     poemSlot.of([]),
     linkClicks(h.openLink),
     linkTools(h.links),
+    bibleMarks(h.bible),
     EditorView.updateListener.of((u) => {
       if (u.docChanged) h.onText(u.state.doc.toString());
       if (u.selectionSet || u.docChanged) h.onSelection();
