@@ -1,6 +1,6 @@
 # Writer’s Block: how the app is organised
 
-Nov 10, 2026 · @Tom · **Agreed 10 Nov.** His answers to the ten decisions are in section 11, and the sections below follow them.
+Nov 10, 2026 · @Tom · **Agreed 10 Nov; Phase 4B built the same day (0.9.0).** His answers to the ten decisions are in section 11, and the sections below follow them.
 
 This doc decides **where every feature lives and how the features fit together**: the model (Library, works, notes), the screen and its regions, the modes of each kind of work, what stays in sight and what moves to menus and shortcuts, the comfier look, and the order of the remaining work. It comes from three rounds of mockups (the canvas "Writer’s Block — layouts", 9–10 Nov) and his notes on them:
 
@@ -15,7 +15,7 @@ This doc decides **where every feature lives and how the features fit together**
 How it relates to the other docs:
 
 - **`DESIGN.md`** stays the reference for **what each module does** (File Organizer, sync, versions, comments, export…) and for the UI rules learned from the plugins. Where it says where something sits on screen, this doc wins.
-- **`PLAN.md`** stays the plan of work. Its remaining phases are rewritten from this doc (section 10).
+- **`PLAN.md`** stays the plan of work, with its phases in **`PHASES.md`**. The remaining phases are rewritten from this doc (section 10).
 - **`APP_BRIEF.md`** and **`specs/STORY_PLANNER_2.md`** are unchanged. Story Planner's screens move into the modes described here; their behaviour stays as specified.
 
 ## 1. In one page
@@ -39,7 +39,7 @@ How it relates to the other docs:
   - Story Planner's own header gives way to the app's modes.
 - **The comfier look:** warm Paper (light) and Evening (dark) themes, a soft serif for titles, rounder cards, more room, fewer lines.
 - **Remaining work, in order:**
-  1. The frame: bugs, commands, look, Files cleaned up, settings.
+  1. The frame: bugs, commands, look, Files cleaned up, settings (built, 0.9.0).
   2. The Library and works.
   3. Links, search and the bible.
   4. Long works, with Publish.
@@ -257,7 +257,7 @@ Submissions opens as a full page from here, with its tabs Submissions / Pieces /
 
 ## 6. Commands, menus and shortcuts
 
-Today the menus are built by hand in `App.svelte` and `Files.svelte`. That is fine for a few, but not for "few buttons in sight, everything reachable, shortcuts he can change". The frame (Phase 4B) adds **one list of commands**.
+Until 0.8.0 the menus were built by hand in `App.svelte` and `Files.svelte`. That is fine for a few, but not for "few buttons in sight, everything reachable, shortcuts he can change". The frame (Phase 4B, built in 0.9.0: `app/ui/src/state/commands.svelte.ts`) adds **one list of commands**.
 
 - **A command** has an id, his name for it ("Make block", "Export as…"), a group, when it applies (a note is open, the note is part of a story, a work of kind X, Edit mode…), a default shortcut, and what it does.
 - **Built from that one list:**
@@ -302,18 +302,18 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 | --- | --- | --- | --- |
 | Library: shelves, pick up, New work, Import | Centre page | ⌂ in the top bar, Ctrl/Cmd+0; phone row Library | Ph 4C |
 | Kinds and `_works` files; "This is a novel…" | Library, file menus | New work, file menu | Ph 4C |
-| Files (File Organizer): order, sort per folder, tags and looks, stars, select, Move to, Archive, Trash, Recent, views, filters, saved view, undo | Left › Files | Tab; View menu | 0.8.0 (cleaned up in Ph 4B) |
-| File Organizer settings: tags tree, views editor, what counts as modified, global sorting | Settings › Files and tags | Settings | Ph 4B |
-| Toolbar editor, note header, screen rows, shortcuts | Settings › Buttons, Settings › Shortcuts | Settings | Screens 0.6.0; the rest Ph 4B |
-| Search in all notes, Replace | → Left › Search | Ctrl/Cmd+Shift+F | 0.4.0 (moved in Ph 4B) |
+| Files (File Organizer): order, sort per folder, tags and looks, stars, select, Move to, Archive, Trash, Recent, views, filters, saved view, undo | Left › Files | Tab; View menu | 0.8.0 (cleaned up 0.9.0) |
+| File Organizer settings: tags tree, views editor, what counts as modified, global sorting | Settings › Files and tags | Settings | 0.9.0 |
+| Toolbar editor, note header, screen rows, shortcuts | Settings › Buttons, Settings › Shortcuts | Settings | Screens 0.6.0; toolbar, note header, shortcuts 0.9.0; keyboard toolbar Ph 8 |
+| Search in all notes, Replace | → Left › Search | Ctrl/Cmd+Shift+F | 0.4.0 (moved 0.9.0) |
 | Quick switcher (notes and works) | Over the screen | Ctrl/Cmd+O | Ph 5 |
-| Command palette | Over the screen | Ctrl/Cmd+K | Ph 4B |
+| Command palette | Over the screen | Ctrl/Cmd+K | 0.9.0 |
 | Submissions: Pieces, Magazines, waits, word limits, version sent, banner | → Library › Submissions page; Submit mode | Library; ⋯ › Submit to a magazine… | 0.5.0 (moved in Ph 4C) |
 | Goals: daily goal, streak, heatmap, sprints | Status line; Library and home "This week" | Tap the words | Daily 0.4.0; the rest Ph 4C |
 | Note Board (pinned notes as cards) | Library section "Pinned", or a left tab | Note menu › Add to Note Board | Ph 6 |
-| Sync: status, merge choices, repair, ask rules, backup | Status line dot → small sheet; Settings › Sync and backup | Tap the dot | 0.2.0–0.3.1; backup and the rules screen Ph 4B |
-| Trash, Empty the trash | Files › Trash | Tab | View 0.8.0; emptying Ph 4B |
-| Settings | Over the screen; grouped (section 9.3) | ⚙, Ctrl/Cmd+, | 0.1.0 and up (regrouped Ph 4B) |
+| Sync: status, merge choices, repair, ask rules, backup | Status line dot → small sheet; Settings › Sync and backup | Tap the dot | 0.2.0–0.3.1; backup, restore, the rules screen and tag rules 0.9.0; backups on a timer not yet |
+| Trash, Empty the trash | Files › Trash | Tab | View 0.8.0; emptying 0.9.0 |
+| Settings | Over the screen; grouped (section 9.3) | ⚙, Ctrl/Cmd+, | 0.1.0 and up (regrouped 0.9.0) |
 | Housekeeping: Tidy Archive, Tag Sorter | Library ⋯ › Tools | Palette | Ph 9 |
 | Import: Scrivener, Word | Library › Import… (makes a work) | Library | Ph 6 |
 | Quick capture, share sheet | → Library › Inbox | Home-screen shortcut, Share | Ph 8 |
@@ -356,8 +356,8 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 | Find and replace in the note | Over the text | Ctrl/Cmd+F | 0.4.0 |
 | Focus mode, typewriter mode | View group of ⋯ | Ctrl/Cmd+Shift+Enter | 0.3.1 |
 | Word count, note goal | Status line | Tap: Goal… | 0.4.0 |
-| Note versions: save, name, compare, restore, automatic after a break | Right › Versions | Status line version; ⋯ | Shown 0.6.0; the full panel Ph 6 |
-| History (every save on this device) | → Right › Versions, last section | ⋯ › History of this note | 0.1.0 (moved in Ph 4B) |
+| Note versions: save, name, compare, restore, automatic after a break | Right › Versions | Status line version; ⋯ | Shown 0.6.0; save, read and put back in the right panel 0.9.0; compare and automatic versions Ph 6 |
+| History (every save on this device) | → Right › Versions, last section | ⋯ › History of this note | 0.1.0 (moved 0.9.0) |
 | Comments in the margin | Right › Comments; marks in the text | Status line count; select text › Comment | Ph 6 |
 | Links: to, from, mentions | Right › Links | Tab | Ph 5 |
 | Wikilinks with autocomplete; renames update links | In the text | `[[` | Ph 5 |
@@ -366,9 +366,9 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 | Notes side by side (tiling), Tiles on the phone | Centre, split | ⋯ › Open beside; drag a tab | Ph 6 |
 | Export as… (Word, PDF, Markdown, with comments) | Dialog | ⋯ › Export as… | Ph 6 |
 | Places sync could not merge (Keep, n to choose) | In the text; status line | Status line | 0.3.1 |
-| Outline of the note's headings | Right › Outline (shown only when the note has headings); in a work, the binder | Tab | Ph 5 |
-| Back and forward | Top bar (laptop); Back (phone) | Alt+← / Alt+→ | Back on the phone 0.1.0; laptop Ph 4B |
-| Full screen | View group of ⋯ | F11 | Ph 4B |
+| Outline of the note's headings | Right › Outline (shown only when the note has headings); in a work, the binder | Tab | 0.9.0 (the binder's: Ph 4C) |
+| Back and forward | Top bar (laptop); Back (phone) | Alt+← / Alt+→ | Back on the phone 0.1.0; laptop 0.9.0 (also Ctrl/Cmd+[ and ]) |
+| Full screen | View group of ⋯ | F11 | 0.9.0 |
 | Definitions, thesaurus | Right-click on a word | Right-click | Ph 9 |
 | Read aloud; PDFs shown inside the app | ⋯ › View; Files | ⋯ | Ph 9 |
 
@@ -398,15 +398,15 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 
 | Gap | Why it matters | Goes in |
 | --- | --- | --- |
-| One list of commands, palette, shortcuts he sets | Without it, "few buttons in sight" hides features | Ph 4B |
-| Backup and restore (`_sync-backup`), the ask-rules screen, tag rules in sync | Left undone in Phase 2 and never rescheduled; tags now exist (0.8.0) | Ph 4B |
-| A delete command on the Platform | Needed for Empty the trash | Ph 4B |
-| The rule builder as a screen | Needed by "what counts as modified", sync asks and Check my note's checks | Ph 4B |
+| One list of commands, palette, shortcuts he sets | Without it, "few buttons in sight" hides features | Done 0.9.0 |
+| Backup and restore (`_sync-backup`), the ask-rules screen, tag rules in sync | Left undone in Phase 2 and never rescheduled; tags now exist (0.8.0) | Done 0.9.0 (backups on a timer: not yet) |
+| A delete command on the Platform | Needed for Empty the trash | Done 0.9.0 (`Platform.erase`, only inside `_trash`) |
+| The rule builder as a screen | Needed by "what counts as modified", sync asks and Check my note's checks | Done 0.9.0 (`kit/RuleBuilder`; used by what counts as modified; sync's ask rules have their own screen) |
 | Words written per day, kept per device in a synced file | The streak and heatmap need history from both devices; today's count lives in one device's settings | Ph 4C (`_stats/<device>.md`, one file per device) |
 | Attachments before covers, canvas images and bible pictures | All three need pictures | Ph 5, before Ph 6B |
-| Fonts bundled with the app | The comfier look must not depend on the web | Ph 4B |
-| Accessibility (DESIGN "must"): scalable text, screen-reader labels, high contrast | Never scheduled | Ph 4B (labels, contrast); Ph 8 (phone) |
-| The typed boundary generated with `tauri-specta` | Open since Phase 1; more commands are coming | Ph 4B |
+| Fonts bundled with the app | The comfier look must not depend on the web | Done 0.9.0 |
+| Accessibility (DESIGN "must"): scalable text, screen-reader labels, high contrast | Never scheduled | 0.9.0 (labels on the new controls, contrast of tag colours); Ph 8 (the full pass) |
+| The typed boundary generated with `tauri-specta` | Open since Phase 1; more commands are coming | Moved to the start of Ph 4C |
 | Templates for new works (folders, a Bible, a first chapter) and for bible entries | New work needs a starting shape | Ph 4C (works), Ph 9 (his own) |
 | The two old sync issues (`_versions` from the phone, views to the laptop) | Not reproduced yet; need his file lists | When he sends them |
 | A daily or journal note | In DESIGN's "later", in no phase | Ph 9 |
@@ -435,7 +435,7 @@ The phase numbers that exist stay, so references in other docs still hold.
 
 **The order of work becomes: 4B, 4C, 5, 6, 6B, 8, 9.** It replaces "the rest of 4, then 5, 6, 8, 9".
 
-**Phase 4B. The frame** (replaces the rest of Phase 4).
+**Phase 4B. The frame** (replaces the rest of Phase 4). **Built 10 Nov (0.8.1, 0.9.0)**, except the typed boundary, moved to the start of 4C (`progress/phase-4B.md`).
 
 1. His 0.8.0 bugs first, from his screenshot of 9 Nov (the file list at sidebar width, compared with his Obsidian):
    - **The toolbar isn't his.** It shows two rows of small icons, with Search squeezed in. In Obsidian he has three rows of big buttons: seven buttons; Search across the whole width; Undo, Redo, More and Settings. The rows and sizes in `_categories.md` aren't followed.

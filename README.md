@@ -1,11 +1,12 @@
-# Writer's Block
+# Writer’s Block
 
 A writing app for novels, short stories and poems, built from the author's Obsidian plugins: a calm editor, versions,
 sync between laptop and phone that never loses a word, and tools to plan, write and revise. Windows, Linux and
 Android, from one code base. Android id: `com.writers.block`.
 
-**Status: Phase 2** (sync with GitHub, with a real merge) on top of Phase 1 (vault, history and recovery, file list,
-writing view). What is done and what is not: `docs/PLAN.md`, "Phase 1 status" and "Phase 2 status".
+**Status (10 Nov 2026): release 0.9.0.** Phases 0, 1, 2, 3, 7 and 4B are built (vault and history, sync with a real
+merge, writing tools, Submissions and Story Planner 2, the file list and the frame); next is Phase 4C, the Library and
+works. Where each phase stands: `docs/PHASES.md`; what was built and tested in each: `docs/progress/phase-<n>.md`.
 
 ## How it is built
 
@@ -14,15 +15,15 @@ A Tauri 2 shell, a thin Rust layer, and a TypeScript core carried over from the 
 
 | Folder | What it holds |
 | --- | --- |
-| `crates/` | Rust: `vault` (safe writes, the trash, watching, names Windows cannot store), `history` (local history, recovery journal, saved file list), `sync` (planner, merges, engine, GitHub), `sim` (the sync simulator and its property tests), `typeset` (PDF); `index`, `spell` come in later phases |
-| `packages/core/` | The TypeScript core: no DOM, no Tauri. `platform.ts` is the one door to the device; `memory.ts` a vault in memory for tests; `session.ts` one open note (autosave, journal, outside changes); `readers.ts` what readers see and counts; `formats/` the plugins' data files; `export/` Note Export's Word and Markdown exporter |
-| `app/ui/` | The screen: Svelte 5, CodeMirror 6 (`editor/`: live preview), the views (`views/`), the app's state (`state/`), the shared look (`kit/`) |
+| `crates/` | Rust: `vault` (safe writes, the trash, watching, names Windows cannot store, find in all notes), `history` (local history, recovery journal, saved file list), `sync` (planner, merges, engine, GitHub, backup), `sim` (the sync simulator and its property tests), `spell` (spelling), `typeset` (PDF); `index` comes in Phase 5 |
+| `packages/core/` | The TypeScript core: no DOM, no Tauri. `platform.ts` is the one door to the device; `memory.ts` a vault in memory for tests; `session.ts` one open note (autosave, journal, outside changes); `readers.ts` what readers see and counts; `formats/` the plugins' data files; `organizer/` File Organizer; `story/` Story Planner 2; `versions/` Note Versions' format; `writing/` grammar, typography, goals, poems; `tools/` Submissions; `export/` Note Export's Word and Markdown exporter |
+| `app/ui/` | The screen: Svelte 5, CodeMirror 6 (`editor/`), the frame (`App.svelte`), the views (`views/`), the story screens (`story/`), the app's state and its list of commands (`state/`), the shared look and parts (`kit/`) |
 | `app/src-tauri/` | The Tauri app: Rust commands, config (`tauri.conf.json`), capabilities, the placeholder icon |
 | `tests/` | Fixtures shared by Rust and TypeScript, the fixture vault, screen and real-app tests (from Phase 1) |
 | `spikes/` | Phase 0 experiments; `SPIKES.md` says what to try on the devices |
 | `scripts/` | Test runner for the core, spike runner, the Android manifest patch |
-| `docs/` | `PLAN.md`, `APP_BRIEF.md`, `HANDOVER.md`, `DESIGN.md`, `STORY_PLANNER_2.md` |
-| `.github/workflows/build.yml` | Tests, then Windows, Linux and Android builds; a release with the installers for tags `v*` |
+| `docs/` | `HANDOVER.md` (start here), `APP_DESIGN.md`, `PLAN.md`, `PHASES.md`, `progress/phase-<n>.md`, `APP_BRIEF.md`, `DESIGN.md`, `STORY_PLANNER_2.md` |
+| `.github/workflows/build.yml` | Tests, then Windows, Linux and Android builds; on every push to `main`, the release of the version in `app/src-tauri/tauri.conf.json` with the installers |
 
 ## Running things
 
