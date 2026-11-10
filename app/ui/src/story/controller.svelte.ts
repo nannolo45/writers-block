@@ -56,7 +56,7 @@ import { setHeadInfo, type HeadInfo } from "../editor/live";
 
 export type ViewName = "plan" | "map" | "edit";
 /** Where a story screen is drawn: the laptop's head and body, or one of the phone's screens. */
-export type Part = "head" | "body" | "plan" | "map" | "board" | "revision" | "versions";
+export type Part = "head" | "body" | "plan" | "map" | "board" | "revision" | "pane" | "versions";
 
 export interface Ui {
   view: ViewName;
@@ -111,6 +111,8 @@ export class PlannerView {
   phoneAt = "";
   /** Bumped when any plan changed, so the frame works out again which story a note belongs to. */
   plansTick = $state(0);
+  /** The story is open as a work (Phase 4C): the app's modes replace its own header's Story, kinds and Plan ⇄ Map ⇄ Edit. */
+  inWork = false;
 
   ui: Ui;
   story: sp.Story | null = null;
@@ -344,7 +346,7 @@ export class PlannerView {
       return;
     }
     const body = root.createDiv({ cls: "sp-main" });
-    const view: ViewName | "board" | "revision" = part === "body" ? this.ui.view : part;
+    const view: ViewName | "board" | "revision" | "pane" = part === "body" ? this.ui.view : part;
     if (view === "plan") drawPlan(this, body, d);
     else if (view === "map") drawMap(this, body, d);
     else drawEdit(this, body, d, view === "edit" ? "edit" : view);
@@ -386,7 +388,16 @@ export class PlannerView {
   /** The head: which story, Novel / Short story / Poem, Plan ⇄ Map ⇄ Edit (laptop), and the versions. */
   private drawHead(root: HTMLElement, d: Data, compact: boolean) {
     const p = d.plan;
-    const head = root.createDiv({ cls: "sp-head" + (compact ? " is-compact" : "") });
+    const head = root.createDiv({ cls: "sp-head" + (compact ? " is-compact" : "") + (this.inWork ? " is-work" : "") });
+    if (this.inWork) {
+      // Inside a work the app's modes say where you are; the head keeps the versions only.
+      head.createSpan({ cls: "sp-grow" });
+      const last = this.lastVersion;
+      const label = this.viewing ? `Viewing v${this.viewing.n ?? this.viewing.id}` : last ? `v${last.n ?? last.id} · ${last.name}` : "Versions";
+      const vb = btn(head, "sp-verbtn" + (this.viewing ? " is-viewing" : this.ui.drawer ? " is-on" : ""), label, () => (compact ? this.goPhone("versions") : this.setUi({ drawer: !this.ui.drawer })), "history");
+      if (!this.viewing && this.dirty()) vb.createSpan({ cls: "sp-dirty", attr: { title: last ? "Changed since this version" : "No version saved yet" } });
+      return;
+    }
     const who = el(head, "button", "sp-who");
     if (!compact) who.createSpan({ cls: "sp-label", text: "Story" });
     const nm = who.createSpan({ cls: "sp-storyname" });
@@ -687,14 +698,14 @@ export class PlannerView {
 
   // ---------- the panel for one block: the same in Plan, Map and Edit ----------
 
-  private drawInspector(root: HTMLElement, d: Data, view: ViewName | "board" | "revision") {
+  private drawInspector(root: HTMLElement, d: Data, view: ViewName | "board" | "revision" | "pane") {
     const id = this.ui.selItem;
     const b = this.block(id);
-    if (!b || view === "revision" || (view === "edit" && this.ui.editPane === "revision")) return;
+    if (!b || view === "revision" || ((view === "edit" || view === "pane") && this.ui.editPane === "revision")) return;
     const p = d.plan;
     const fw = frameworkById(p.framework);
     const ro = d.readOnly;
-    const kind = view === "board" || view === "edit" ? "edit" : view;
+    const kind = view === "board" || view === "edit" || view === "pane" ? "edit" : view;
     const box = root.createDiv({ cls: "sp-ins sp-ins-" + kind + (view === "plan" && this.ui.planMode === "curve" ? " is-curve" : "") });
     box.addEventListener("pointerdown", (e) => e.stopPropagation());
     const top = box.createDiv({ cls: "sp-row" });

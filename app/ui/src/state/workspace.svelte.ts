@@ -422,6 +422,13 @@ class Workspace {
     return path;
   }
 
+  /** A folder with this name, or "name (2)" if it is taken. */
+  async newFolderNamed(path: string): Promise<string> {
+    const made = await this.platform!.mkdir(this.freeName(parentOf(path), nameOf(path), ""));
+    if (!this.entries.some((e) => e.path === made)) this.entries = [...this.entries, { path: made, kind: "folder", size: 0, mtime: Date.now() }];
+    return made;
+  }
+
   /** Renames a note or folder to `name` (a note keeps its .md). Returns the new path, or null if nothing changed. */
   async rename(path: string, name: string): Promise<string | null> {
     const entry = this.entries.find((e) => e.path === path);

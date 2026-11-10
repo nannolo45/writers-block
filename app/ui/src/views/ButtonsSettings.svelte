@@ -7,13 +7,19 @@
   // - The screens' rows on the phone (Settings › Screens before).
   import { org } from "@wb/core";
   import { organizer } from "../state/organizer.svelte";
-  import { settings, saveSettings, NOTE_ROW, STORY_ROW } from "../state/settings.svelte";
+  import { settings, saveSettings, NOTE_ROW, MODE_ROWS } from "../state/settings.svelte";
   import { commands } from "../state/commands.svelte";
   import { iface, HEADER_MAX } from "../state/interface.svelte";
   import RowOrder from "../kit/RowOrder.svelte";
   import { icon } from "../kit/icon";
 
-  const SCREEN_NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", revision: "Revision", versions: "Versions" };
+  const SCREEN_NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", revision: "Revision", versions: "Versions", binder: "Binder", order: "Order", submissions: "Submissions" };
+  const MODES: [string, string][] = [["plan", "Plan"], ["write", "Write"], ["edit", "Edit"], ["order", "Order"], ["submit", "Submit"]];
+  const usualRows = $derived(settings.noteRow.join() === NOTE_ROW.join() && Object.entries(MODE_ROWS).every(([m, r]) => settings.modeRows[m]?.join() === r.join()));
+  function setMode(m: string, o: string[]) {
+    settings.modeRows = { ...settings.modeRows, [m]: o };
+    saveSettings();
+  }
   const WIDTHS: [string, number][] = [["Laptop sidebar", 270], ["Tablet", 320], ["Phone", 390]];
   let width = $state(270);
 
@@ -129,12 +135,14 @@
 
 <p class="label-small">The screens on the phone</p>
 <p class="muted">The order of the screens you swipe between. Drag a name, or use its arrows. The laptop shows the same screens side by side.</p>
-<p class="muted small">A note</p>
+<p class="muted small">A note (the Library comes first)</p>
 <RowOrder names={SCREEN_NAMES} order={settings.noteRow} onchange={(o) => set("noteRow", o)} />
-<p class="muted small">A story</p>
-<RowOrder names={SCREEN_NAMES} order={settings.storyRow} onchange={(o) => set("storyRow", o)} />
-{#if settings.noteRow.join() !== NOTE_ROW.join() || settings.storyRow.join() !== STORY_ROW.join()}
-  <div class="row"><button onclick={() => { set("noteRow", [...NOTE_ROW]); set("storyRow", [...STORY_ROW]); }}>Back to the usual order</button></div>
+{#each MODES as [m, name] (m)}
+  <p class="muted small">A work, {name}</p>
+  <RowOrder names={SCREEN_NAMES} order={settings.modeRows[m]} onchange={(o) => setMode(m, o)} />
+{/each}
+{#if !usualRows}
+  <div class="row"><button onclick={() => { set("noteRow", [...NOTE_ROW]); settings.modeRows = structuredClone(MODE_ROWS); saveSettings(); }}>Back to the usual order</button></div>
 {/if}
 
 <style>

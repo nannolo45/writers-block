@@ -11,6 +11,11 @@ async function start(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
+  // The phone opens on the Library (Phase 4C); these tests start from Files, one swipe away.
+  if ((page.viewportSize()?.width ?? 1000) < 500) {
+    await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
+    await expect(page.locator(".screen.animate")).toHaveCount(0);
+  }
   await expect(page.locator(".files .item").first()).toBeVisible();
   return errors;
 }
@@ -61,7 +66,7 @@ async function openIdee(page: Page) {
 test("phone: swiping moves one screen at a time, and Back walks back along them", async ({ page }) => {
   test.skip(!isPhone(page), "phone only");
   const errors = await start(page);
-  await expect(page.locator(".strip .names .name")).toHaveText(["Files", "Note", "Panels"]);
+  await expect(page.locator(".strip .names .name")).toHaveText(["Library", "Files", "Note", "Panels"]);
   await expect(onScreen(page)).toHaveText("Files");
   await shot(page, "strip-files");
 

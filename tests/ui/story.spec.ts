@@ -18,6 +18,11 @@ async function start(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
+  // The phone opens on the Library (Phase 4C); these tests start from Files, one swipe away.
+  if ((page.viewportSize()?.width ?? 1000) < 500) {
+    await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
+    await expect(page.locator(".screen.animate")).toHaveCount(0);
+  }
   await expect(page.locator(".files .item").first()).toBeVisible();
   return errors;
 }
@@ -34,23 +39,42 @@ async function menu(page: Page, item: string | RegExp) {
   await still(page);
 }
 /** The screen of the phone's row shown now, or the laptop's story. */
-const here = (page: Page) => (isPhone(page) ? page.locator(".screen:not([aria-hidden=true])") : page.locator("section.story"));
-async function go(page: Page, name: "Plan" | "Map" | "Manuscript" | "Board" | "Revision" | "Versions") {
+// On the phone the story's versions open over the row (since 0.10), like Settings: then they are what is shown.
+const here = (page: Page) => (isPhone(page) ? page.locator(".screen:not([aria-hidden=true]), .frame > .over").last() : page.locator("section.story"));
+/** Since 0.10 (Phase 4C) a story is a work: its screens are reached through the work's modes (Plan: Plan and Map;
+ *  Edit: the manuscript, the board and the revision), and on the phone each mode has its own row. */
+async function mode(page: Page, m: "plan" | "edit") {
   if (isPhone(page)) {
-    // A name slid out of the row is tapped as the row brings it in; here it is clicked where it is.
-    await page.locator("[data-strip-names] button", { hasText: new RegExp(`^${name}$`) }).dispatchEvent("click");
+    await page.evaluate((m) => (window as any).wbWorks.setMode(m), m);
+    await still(page);
+  } else await page.locator(".tabs-bar .modes").first().locator(".mode", { hasText: m === "plan" ? "Plan" : "Edit" }).click();
+}
+async function go(page: Page, name: "Plan" | "Map" | "Manuscript" | "Board" | "Revision" | "Versions") {
+  if (name === "Versions") {
+    await here(page).locator(".sp-verbtn").first().click();
     await still(page);
     return;
   }
-  if (name === "Plan" || name === "Map") return page.locator(".sp-viewtab", { hasText: name }).click();
-  if (name === "Versions") return page.locator(".sp-verbtn").click();
-  await page.locator(".sp-viewtab", { hasText: "Edit" }).click();
+  if (isPhone(page) && (await page.locator(".frame > .over").count())) {
+    await page.locator(".frame > .over").getByRole("button", { name: "‹ Back" }).click();
+    await still(page);
+  }
+  await mode(page, name === "Plan" || name === "Map" ? "plan" : "edit");
+  if (isPhone(page)) {
+    // A name slid out of the row is tapped as the row brings it in; here it is clicked where it is.
+    await page.locator("[data-strip-names] button", { hasText: new RegExp(`^${name === "Revision" ? "Board" : name}$`) }).dispatchEvent("click");
+    await still(page);
+    if (name === "Board" || name === "Revision") await here(page).locator(".sp-segbtn", { hasText: name }).first().click();
+    return;
+  }
+  if (name === "Plan" || name === "Map") return page.locator(".modes.sub .mode", { hasText: name }).click();
   if (name === "Board" || name === "Revision") await page.locator(".story-body .sp-segbtn", { hasText: name }).click();
 }
 async function planFaro(page: Page) {
   const errors = await start(page);
   await openNote(page, "Racconti", "Il faro", "Il faro");
-  await menu(page, "Plan this story");
+  // Il faro sits in Racconti, whose tag means short stories: it is a work already, and opens in Plan
+  await menu(page, "Open its story");
   await expect(here(page).locator(".sp-head").first()).toBeVisible();
   return errors;
 }
@@ -161,7 +185,7 @@ test("Map: blocks move, the story bar reorders the note, a branch and a link are
 test("Edit: the manuscript is the real editor with block heads; Make block, set aside, cross out", async ({ page }) => {
   const errors = await guardiano(page);
   if (isPhone(page)) await go(page, "Manuscript");
-  else await page.locator(".sp-viewtab", { hasText: "Edit" }).click();
+  else await mode(page, "edit");
   // the note is in the editor, each block's mark drawn as its head
   const ed = isPhone(page) ? here(page) : page.locator("section.story .editor-wrap");
   await expect(ed.locator(".cm-head").first()).toBeVisible();
@@ -262,51 +286,31 @@ test("The time line: three ways behind a switch; a block dragged to a new time; 
   expect(errors).toEqual([]);
 });
 
-test("The story's row: eight screens on the phone; Settings › Screens changes the order, with arrows or a drag", async ({ page }) => {
+test("The story's rows per mode on the phone (at most four names); Settings › Screens changes a mode's row", async ({ page }) => {
   const errors = await guardiano(page);
   if (isPhone(page)) {
-    await expect(page.locator("[data-strip-names] .name")).toHaveText(["Files", "Plan", "Map", "Manuscript", "Board", "Revision", "Versions", "Panels"]);
-    // opening a note outside the story brings back the note's row
-    await go(page, "Plan");
+    await expect(page.locator("[data-strip-names] .name")).toHaveText(["Binder", "Plan", "Map", "Panels"]);
+    await mode(page, "edit");
+    await expect(page.locator("[data-strip-names] .name")).toHaveText(["Binder", "Manuscript", "Board", "Panels"]);
   }
-  // Settings › Screens
+  // Settings › Screens: the Edit row, Board moved left
   if (isPhone(page)) {
-    await page.locator("[data-strip-names] .name", { hasText: /^Files$/ }).dispatchEvent("click");
+    await page.locator("[data-strip-names] .name", { hasText: /^Binder$/ }).dispatchEvent("click");
     await still(page);
-    { await page.locator("[data-screen=files] header button[aria-label=More]").click(); await page.getByRole("menuitem", { name: "Settings" }).click(); }
+    await page.locator("[data-screen=binder] header button[aria-label=More]").click();
+    await page.getByRole("menuitem", { name: "Settings" }).click();
   } else {
     await page.locator(".tabs-bar button[aria-label=More]").click();
     await page.getByRole("menuitem", { name: "Settings" }).click();
   }
-  await page.locator("#set-buttons > summary").click(); // Settings › Buttons holds the screens' rows now
-  const story = page.locator(".order").nth(1);
-  await story.getByRole("button", { name: "Move Board left" }).click();
-  await story.getByRole("button", { name: "Move Board left" }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).wbSettings.storyRow.join())).toBe("files,plan,board,map,manuscript,revision,versions,panels");
-  // a drag: Versions to the front of the story's row
-  const v = story.locator(".chip", { hasText: "Versions" });
-  const f = story.locator(".chip", { hasText: "Files" });
-  const vb = (await v.boundingBox())!;
-  const fb = (await f.boundingBox())!;
-  if (isPhone(page)) {
-    await v.evaluate((e, [x, y, tx, ty]) => {
-      const ev = (t: string, cx: number, cy: number) => new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 9, pointerType: "touch", isPrimary: true, clientX: cx, clientY: cy });
-      e.dispatchEvent(ev("pointerdown", x, y));
-      for (let i = 1; i <= 6; i++) e.dispatchEvent(ev("pointermove", x + ((tx - x) * i) / 6, y + ((ty - y) * i) / 6));
-      e.dispatchEvent(ev("pointerup", tx, ty));
-    }, [vb.x + vb.width / 2, vb.y + vb.height / 2, fb.x + 4, fb.y + fb.height / 2]);
-  } else {
-    await page.mouse.move(vb.x + vb.width / 2, vb.y + vb.height / 2);
-    await page.mouse.down();
-    for (let i = 1; i <= 8; i++) await page.mouse.move(vb.x + vb.width / 2 + ((fb.x + 4 - vb.x - vb.width / 2) * i) / 8, vb.y + vb.height / 2 + ((fb.y - vb.y) * i) / 8);
-    await page.mouse.up();
-  }
-  await expect.poll(() => page.evaluate(() => (window as any).wbSettings.storyRow[0])).toBe("versions");
-  await expect(page.locator(".preview .phone").nth(1).locator(".names span").first()).toHaveText("Versions");
+  await page.locator("#set-buttons > summary").click(); // Settings › Buttons holds the screens' rows
+  const edit = page.locator(".order").nth(3); // a note, Plan, Write, Edit…
+  await edit.getByRole("button", { name: "Move Board left" }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).wbSettings.modeRows.edit.join())).toBe("binder,pane,manuscript,panels");
   await shot(page, "9-screens");
   if (isPhone(page)) {
     await page.getByRole("button", { name: "‹ Back" }).click();
-    await expect(page.locator("[data-strip-names] .name").first()).toHaveText("Versions");
+    await expect(page.locator("[data-strip-names] .name")).toHaveText(["Binder", "Board", "Manuscript", "Panels"]);
   }
   expect(errors).toEqual([]);
 });
@@ -321,12 +325,19 @@ test("One Versions place: the story's versions and the note's versions together,
   await expect(place.locator(".sp-vrow .sp-vkind")).toHaveText(["Note", "Story"]);
   const NV = "_versions/Racconti__Il guardiano.md";
   expect((await list(page, NV)).length).toBe(1);
-  // a note version, read only, then restored after a change
+  // a note version, read only, then restored after a change (on the phone the text is typed in the Manuscript,
+  // Edit's screen: Plan's row has no editor)
+  if (isPhone(page)) await go(page, "Manuscript");
   await page.evaluate(() => {
     const h = (window as any).wbHooks();
     h.apply([{ from: 0, to: 0, insert: "Riga nuova.\n\n" }], "input");
   });
+  await expect.poll(() => note(page)).toContain("Riga nuova.");
   await page.evaluate(() => (window as any).wbPlanner.loadNoteVersions());
+  if (isPhone(page)) {
+    await go(page, "Board"); // the story's head, with its Versions button
+    await go(page, "Versions");
+  }
   await place.locator(".sp-vrow.is-note").getByRole("button", { name: "View" }).click();
   await expect(here(page).locator(".sp-bannername").first()).toContainText("Viewing “Saved by hand”");
   await here(page).locator(".sp-bannerok").first().click();
@@ -356,7 +367,7 @@ test("A novel's chapter cut into sections: Make block in a chapter, § opens it 
   await menu(page, "Open its story");
   // Make block in the chapter's note: the selection becomes a section of Capitolo 2
   if (isPhone(page)) await go(page, "Manuscript");
-  else await page.locator(".sp-viewtab", { hasText: "Edit" }).click();
+  else await mode(page, "edit");
   await page.evaluate(() => {
     const h = (window as any).wbHooks();
     const t: string = h.text();

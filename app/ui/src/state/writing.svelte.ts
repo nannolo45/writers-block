@@ -86,6 +86,9 @@ class Writing {
     return host.spellSuggest(word, langs);
   }
 
+  /** Called when today's words changed (the works keep them per day in `_stats`). */
+  onWords: () => void = () => {};
+
   /** A note's word count, for the words written today. */
   count(path: string, words: number) {
     settings.today = seen(settings.today, path, words, dayOf());
@@ -93,6 +96,7 @@ class Writing {
     if (n !== this.today) {
       this.today = n;
       saveSettings();
+      this.onWords();
     }
   }
 

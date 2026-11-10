@@ -26,6 +26,11 @@ async function open(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
+  // The phone opens on the Library (Phase 4C); these tests start from Files, one swipe away.
+  if ((page.viewportSize()?.width ?? 1000) < 500) {
+    await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
+    await expect(page.locator(".screen.animate")).toHaveCount(0);
+  }
   await expect(page.locator(".files .item").first()).toBeVisible();
   await page.evaluate((t) => (window as any).wbVault.write("Poesie/Inferno I.md", t), DANTE);
   await row(page, "Poesie", ".folder").click();
@@ -66,16 +71,15 @@ test("Poem mode: line numbers, syllables and rhyme letters, rhymes in colour", a
   expect(errors).toEqual([]);
 });
 
-test("A note of a poem story is always in poem mode", async ({ page }) => {
+test("A poem is always in poem mode: Plan this story… asks the kind, and a poem opens in Write", async ({ page }) => {
   const errors = await open(page);
-  await menu(page, "Plan this story");
-  const head = isPhone(page) ? page.locator(".screen:not([aria-hidden=true])") : page.locator("section.story");
-  await head.locator(".sp-kind", { hasText: "Poem" }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).wbPlanner.store.get("Poesie/Inferno I.md")?.kind)).toBe("poem");
-  if (isPhone(page)) {
-    await page.locator("[data-strip-names] button", { hasText: /^Manuscript$/ }).dispatchEvent("click");
-    await still(page);
-  } else await page.locator(".tab:not(.story-tab)", { hasText: "Inferno I" }).click();
+  await menu(page, "Plan this story…");
+  await page.getByRole("menuitem", { name: "Poem" }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).wbWorks.find("Poesie/Inferno I.md")?.kind)).toBe("poem");
+  await expect.poll(async () => /"kind": "poem"/.test((await page.evaluate(() => (window as any).wbVault.read("_works/Poesie__Inferno I · note.md"))) ?? "")).toBe(true);
+  await still(page);
   await expect(ed(page).locator(".cm-poem-count")).toHaveCount(6);
+  // poem mode cannot be switched off for a poem: the command is not offered
+  expect(await page.evaluate(() => (window as any).wbCommands.applies((window as any).wbCommands.get("view.poem")))).toBe(false);
   expect(errors).toEqual([]);
 });

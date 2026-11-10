@@ -8,3 +8,4 @@ export * from "./versions";
 export * as subs from "./tools/submissions";
 export * as story from "./story";
 export * as org from "./organizer";
+export * as works from "./works";

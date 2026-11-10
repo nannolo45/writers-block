@@ -10,6 +10,11 @@ async function start(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
+  // The phone opens on the Library (Phase 4C); these tests start from Files, one swipe away.
+  if ((page.viewportSize()?.width ?? 1000) < 500) {
+    await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
+    await expect(page.locator(".screen.animate")).toHaveCount(0);
+  }
   await expect(page.locator(".files .item").first()).toBeVisible();
   return errors;
 }

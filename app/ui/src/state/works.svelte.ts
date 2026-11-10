@@ -1,0 +1,247 @@
+// Works on the screen (Phase 4C; APP_DESIGN, sections 3–5): every work in the vault (from `_works`, Story Planner's
+// plans and the tags that mean a kind, decision 13), the open work and its mode, New work and "This is a novel…",
+// and the words written per day in `_stats/<device>.md` (the streak, the week, the heatmap, sprints).
+import { works as W, parentOf, type Change, type Platform } from "@wb/core";
+import { ws, titleOf, isNote } from "./workspace.svelte";
+import { organizer } from "./organizer.svelte";
+import { settings, saveSettings } from "./settings.svelte";
+import { planner } from "../story/controller.svelte";
+
+export type Work = W.Work;
+export type Mode = W.Mode;
+
+/** Modes the app can do today; Publish comes with Phase 6 and is not shown before. */
+const AVAILABLE: Mode[] = ["plan", "write", "edit", "submit", "order"];
+
+class Works {
+  store: W.WorkStore | null = null;
+  /** Bumped when anything a work depends on changed. */
+  rev = $state(0);
+  stats: W.DeviceStats[] = $state.raw([]);
+  /** The open work (its path), and what he is doing with it. */
+  open: string | null = $state(null);
+  mode: Mode = $state("write");
+  /** Asks the frame to show the Library, a work's home, or a mode's screen. */
+  want = $state({ what: "" as "" | "library" | "home" | "mode", n: 0 });
+  sprint: { ends: number; start: number; minutes: number } | null = $state(null);
+  private platform: Platform | null = null;
+  private statsTimer: ReturnType<typeof setTimeout> | null = null;
+
+  async opened(p: Platform) {
+    this.platform = p;
+    this.store = new W.WorkStore(p);
+    this.store.onChange(() => this.rev++);
+    await this.store.load();
+    this.stats = await W.loadStats(p);
+    const last = settings.work;
+    this.open = last && this.find(last) ? last : null;
+    this.mode = (settings.workMode as Mode) ?? "write";
+    this.rev++;
+  }
+
+  changed(c: Change) {
+    void this.store?.changed(c);
+    if (c.path.startsWith(W.STATS + "/") && this.platform) void W.loadStats(this.platform).then((s) => (this.stats = s));
+    if (c.type === "renamed" && this.open && (this.open === c.from || this.open.startsWith(c.from + "/"))) this.open = c.path + this.open.slice(c.from.length);
+    if (c.type !== "modified") this.rev++;
+  }
+
+  // ── which works there are ──────────────────────────────────────────────────────────────────────────────────
+
+  /** Every work, worked out again when files, plans, tags or works change. */
+  get list(): Work[] {
+    void this.rev;
+    void organizer.rev;
+    void planner.plansTick;
+    void ws.entries;
+    const store = organizer.store;
+    const tagName = (id: string) => store?.category(id)?.name ?? "";
+    return W.resolveWorks({
+      items: ws.entries.map((e) => ({ path: e.path, folder: e.kind === "folder" })),
+      files: [...(this.store?.files.values() ?? [])],
+      plans: planner.all().map((p) => ({ folder: p.folder, kind: p.keptKind ?? p.kind })),
+      tagsOf: (p) => store?.tagsOf(p) ?? [],
+      // his own answer wins, "not a kind" included: only without a store is the name guessed
+      kindOfTag: (id) => (this.store ? this.store.kindOfTag(id, tagName(id)) : W.guessKind(tagName(id))),
+    });
+  }
+  find(path: string): Work | null {
+    return this.list.find((w) => w.path === path) ?? null;
+  }
+  /** The work a note belongs to. */
+  workOf(path: string | null): Work | null {
+    return path ? W.workOf(this.list, path) : null;
+  }
+  get current(): Work | null {
+    return this.open ? this.find(this.open) : null;
+  }
+  modesOf(w: Work | null): Mode[] {
+    if (!w) return [];
+    return W.modesOf(w.kind, w.data?.modes).filter((m) => AVAILABLE.includes(m));
+  }
+  /** The note a work opens on in Write: a note work is its note; a folder, the note last worked on inside it, the
+   *  plan's first chapter, or its first note. */
+  mainNote(w: Work): string | null {
+    if (!w.folder) return w.path;
+    const inside = (p: string) => p.startsWith(w.path + "/") && isNote(p) && !p.split("/").some((x) => x.startsWith("_"));
+    const recent = organizer.recent?.list(1, [{ kind: "open", join: "or" }, { kind: "edit", join: "or" }], inside)[0]?.path;
+    if (recent) return recent;
+    const plan = planner.all().find((p) => p.folder === w.path);
+    const first = plan?.order.map((id) => plan.blocks.find((b) => b.id === id)?.note).find((n) => n && ws.entries.some((e) => e.path === n));
+    if (first) return first;
+    return ws.entries.filter((e) => e.kind === "file" && inside(e.path)).map((e) => e.path).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))[0] ?? null;
+  }
+  /** The notes of a folder work, for the binder: chapters in the plan's order first, then the rest by name. */
+  notesOf(w: Work): { path: string; depth: number; folder: boolean }[] {
+    if (!w.folder) return [];
+    const plan = planner.all().find((p) => p.folder === w.path);
+    const order = plan ? plan.order.map((id) => plan.blocks.find((b) => b.id === id)?.note).filter((n): n is string => !!n) : [];
+    const rank = (p: string) => {
+      const i = order.indexOf(p);
+      return i < 0 ? 1e6 : i;
+    };
+    const items = ws.entries.filter((e) => e.path.startsWith(w.path + "/") && !e.path.slice(w.path.length + 1).split("/").some((x) => x.startsWith("_") || x.startsWith(".")) && (e.kind === "folder" || isNote(e.path)));
+    const byDir = new Map<string, typeof items>();
+    for (const e of items) {
+      const d = parentOf(e.path);
+      if (!byDir.has(d)) byDir.set(d, []);
+      byDir.get(d)!.push(e);
+    }
+    const out: { path: string; depth: number; folder: boolean }[] = [];
+    const walk = (dir: string, depth: number) => {
+      const kids = (byDir.get(dir) ?? []).sort((a, b) => (a.kind === b.kind ? rank(a.path) - rank(b.path) || a.path.localeCompare(b.path, undefined, { numeric: true }) : a.kind === "file" ? -1 : 1));
+      for (const k of kids) {
+        out.push({ path: k.path, depth, folder: k.kind === "folder" });
+        if (k.kind === "folder") walk(k.path, depth + 1);
+      }
+    };
+    walk(w.path, 0);
+    return out;
+  }
+
+  // ── opening a work, and its modes ─────────────────────────────────────────────────────────────────────────
+
+  /** Opens a work on its home, or straight into a mode. */
+  async enter(path: string, mode?: Mode) {
+    const w = this.find(path);
+    if (!w) return;
+    this.open = path;
+    settings.work = path;
+    saveSettings();
+    if (mode) await this.setMode(mode);
+    else this.want = { what: "home", n: this.want.n + 1 };
+  }
+  leave() {
+    this.open = null;
+    settings.work = null;
+    saveSettings();
+  }
+  showLibrary() {
+    this.want = { what: "library", n: this.want.n + 1 };
+  }
+
+  /** Switches the open work's mode: the story's screens move into Plan, Edit and Order; Write and Submit open the note. */
+  private modeSeq = 0;
+  async setMode(m: Mode) {
+    const w = this.current;
+    if (!w) return;
+    const mine = ++this.modeSeq;
+    this.mode = m;
+    settings.workMode = m;
+    saveSettings();
+    const storyKey = w.path;
+    if (m === "plan" || m === "edit" || m === "order") {
+      if (planner.key !== storyKey) await planner.showStory(storyKey, false);
+      // a later choice (a tap while the story was opening) wins
+      if (mine !== this.modeSeq) return;
+      if (m === "plan") planner.setUi({ view: "plan" });
+      else if (m === "edit") planner.setUi({ view: "edit", showMs: true });
+      else planner.setUi({ view: "edit", showMs: false, editPane: "board" });
+    } else {
+      const note = this.mainNote(w);
+      if (note) ws.openNote(note);
+    }
+    this.want = { what: "mode", n: this.want.n + 1 };
+  }
+
+  // ── marking works ──────────────────────────────────────────────────────────────────────────────────────────
+
+  /** "This is a novel…": gives a folder or note a kind; a story plan's kind follows for the kinds it knows. */
+  async mark(path: string, kind: W.KnownKind) {
+    await this.store?.setKind(path, kind);
+    const info = W.kindInfo(kind);
+    const plan = planner.store?.get(path);
+    if (plan && info?.planner && plan.kind !== info.planner) await planner.store!.save({ ...plan, kind: info.planner });
+    this.rev++;
+  }
+  /** "Not a work any more": only the app's file goes (or says "none", when a plan or a tag would still make it one). */
+  async unmark(path: string) {
+    const w = this.find(path);
+    const still = !!w && (w.from === "plan" || w.from === "tag" || w.from === "folder-tag" || !!planner.store?.get(path));
+    await this.store?.unmark(path, still);
+    if (this.open === path) this.leave();
+    this.rev++;
+  }
+  async setGoal(w: Work, words: number | null, date: string | null) {
+    await this.store?.update(w.path, w.kind, { goal: words ? { words, ...(date ? { date } : {}) } : undefined });
+  }
+  async setModes(w: Work, modes: Mode[] | null) {
+    await this.store?.update(w.path, w.kind, { modes: modes ?? undefined });
+  }
+
+  /** New work…: makes the folder or note from the kind's template, marks it, and opens it. */
+  async create(kind: W.KnownKind, name: string, where: string): Promise<string | null> {
+    const p = ws.platform;
+    if (!p) return null;
+    const t = W.templateFor(kind, name, settings.languages[0] ?? "en");
+    const target = where ? `${where}/${t.path}` : t.path;
+    let made: string;
+    if (t.folder) {
+      made = await ws.newFolderNamed(target);
+      for (const f of t.folders) await p.mkdir(`${made}/${f}`).catch(() => {});
+      for (const n of t.notes) await p.create(`${made}/${n.path}`, n.text).catch(() => {});
+    } else made = await p.create(target, "");
+    await ws.refresh();
+    await this.mark(made, kind);
+    return made;
+  }
+
+  // ── words per day ──────────────────────────────────────────────────────────────────────────────────────────
+
+  /** Today's words for this device (all notes, and per work), written to `_stats/<device>.md` a moment later. */
+  recordSoon() {
+    if (this.statsTimer) clearTimeout(this.statsTimer);
+    this.statsTimer = setTimeout(() => void this.recordNow(), 4000);
+  }
+  async recordNow() {
+    this.statsTimer = null;
+    const p = this.platform;
+    const t = settings.today;
+    if (!p || !t?.day) return;
+    let all = 0;
+    const per: Record<string, number> = {};
+    for (const path of Object.keys(t.now)) {
+      const n = Math.max(0, t.now[path] - (t.start[path] ?? t.now[path]));
+      if (!n) continue;
+      all += n;
+      const w = this.workOf(path);
+      if (w) per[w.path] = (per[w.path] ?? 0) + n;
+    }
+    const file = W.statsFile(p.device);
+    const mine = this.stats.find((s) => s.device === p.device) ?? { device: p.device, days: {} };
+    if ((mine.days[t.day] ?? 0) === all && Object.entries(per).every(([w, n]) => mine.works?.[w]?.[t.day] === n)) return;
+    const next = W.record(mine, t.day, all, per);
+    await p.write(file, W.writeStats(next));
+    this.stats = [...this.stats.filter((s) => s.device !== p.device), next];
+  }
+  days(work?: string): Record<string, number> {
+    return W.total(this.stats, work);
+  }
+
+  startSprint(minutes: number, today: number) {
+    this.sprint = { ends: Date.now() + minutes * 60_000, start: today, minutes };
+  }
+}
+
+export const works = new Works();
+export { titleOf };

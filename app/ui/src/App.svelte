@@ -34,10 +34,17 @@
   import { storyName } from "@wb/core/src/story/index";
   import { icon } from "./kit/icon";
   import { iface } from "./state/interface.svelte";
+  import { works } from "./state/works.svelte";
+  import Library from "./views/Library.svelte";
+  import WorkHome from "./views/WorkHome.svelte";
+  import Submissions from "./views/Submissions.svelte";
+  import NewWork from "./views/NewWork.svelte";
+  import { kindItems, modeItems, makeItItems, chipText } from "./views/workMenus";
+  import { MODE_NAMES, kindName, type Mode } from "@wb/core/src/works/kinds";
 
   const phone = document.body.classList.contains("is-mobile");
   // Laptop: what the middle shows (the note, the story or Settings), and the panel beside it.
-  let screen: "note" | "settings" | "story" = $state("note");
+  let screen: "note" | "settings" | "story" | "library" | "home" = $state("note");
   type PanelTab = "versions" | "outline" | "check";
   let panelTab: PanelTab = $state("versions");
   let panelOpen = $state(false);
@@ -48,17 +55,31 @@
   // A note's row, or a story's when the open note is part of the open story (PLAN, section 7, "The rows"); the
   // order of each is his, in Settings › Screens.
   type Place = string;
-  const NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", revision: "Revision", versions: "Versions" };
-  const inStory = $derived(!!planner.key && (planner.plansTick, !ws.active || planner.storyOfNote(ws.active) === planner.key));
-  const ROW: StripScreen[] = $derived((inStory ? settings.storyRow : settings.noteRow).map((id) => ({ id, name: NAMES[id] ?? id })));
-  /** The note's screen in the row shown: Note, or Manuscript in a story's row. */
-  const noteScreen = $derived(inStory ? "manuscript" : "note");
+  const NAMES: Record<string, string> = { library: "Library", files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", order: "Order", revision: "Revision", versions: "Versions", binder: "Binder", submissions: "Submissions" };
+  /** The open work (Phase 4C): its mode decides the phone's row and, on the laptop, what the centre shows. */
+  const work = $derived(works.current);
+  // Plain values, so a plan changing (a drag on the map) does not redraw the story or rebuild the row mid-gesture.
+  const workPath = $derived(work?.path ?? null);
+  const workHasModes = $derived(!!work && works.modesOf(work).length > 0);
+  const storyIsWork = $derived(!!workPath && planner.key === workPath);
+  const inStory = $derived(storyIsWork && (works.mode === "plan" || works.mode === "edit" || works.mode === "order"));
+  $effect(() => {
+    planner.inWork = storyIsWork;
+    untrack(() => planner.drawSoon());
+  });
+  /** One row per mode, at most four names (APP_DESIGN 5.2, decision 2); outside a work, the Library and the note's row. */
+  const MODE_ROWS = $derived(settings.modeRows as Record<Mode, string[]>);
+  const ROW: StripScreen[] = $derived(
+    (workPath ? (workHasModes ? MODE_ROWS[works.mode] : ["binder", "note", "panels"]) : ["library", ...settings.noteRow]).map((id) => ({ id, name: NAMES[id] ?? id })),
+  );
+  /** The note's screen in the row shown: Note, or Manuscript in Edit. */
+  const noteScreen = $derived(work && works.mode === "edit" ? "manuscript" : "note");
   let visited: Place[] = $state(["files"]);
   let skipPop = false;
   const here = $derived(visited[visited.length - 1]);
-  const stripAtRaw = $derived(visited.filter((p) => p !== "settings").pop() ?? "files");
+  const stripAtRaw = $derived(visited.filter((p) => p !== "settings" && p !== "versions").pop() ?? "files");
   /** The screen of the row shown now: the note's screen keeps its place when the row changes. */
-  const stripAt = $derived(ROW.some((r) => r.id === stripAtRaw) ? stripAtRaw : stripAtRaw === "note" || stripAtRaw === "manuscript" ? noteScreen : "files");
+  const stripAt = $derived(ROW.some((r) => r.id === stripAtRaw) ? stripAtRaw : stripAtRaw === "note" || stripAtRaw === "manuscript" ? noteScreen : ROW[0].id);
   let info: AppInfo | null = $state(null);
   let started = $state(false);
   let welcome = $state(false);
@@ -100,6 +121,9 @@
       await ws.open(path);
       welcome = false;
       await planner.opened();
+      await works.opened(ws.platform!);
+      if (!phone && (!ws.active || settings.centre === "library") && !works.open) screen = "library";
+      if (phone && !ws.active && !works.open) visited = ["library"];
       // The vault's sync: what GitHub has comes in first, before anything typed here goes out.
       await sync.load();
       sync.auto({ recheck: true });
@@ -113,8 +137,12 @@
     await loadSettings();
     info = await host.info();
     start = settings.vault ?? (await host.defaultVault());
-    ws.follow((c) => planner.changed(c));
-    if (!host.inApp) Object.assign(window, { wbPlanner: planner, wbHooks: () => ws.hooks, wbSettings: settings, wbCommands: commands, wbSync: sync }); // for screen tests
+    ws.follow((c) => {
+      planner.changed(c);
+      works.changed(c);
+    });
+    writing.onWords = () => works.recordSoon();
+    if (!host.inApp) Object.assign(window, { wbPlanner: planner, wbHooks: () => ws.hooks, wbSettings: settings, wbCommands: commands, wbSync: sync, wbWorks: works }); // for screen tests
     registerCommands();
     if (settings.vault) await openVault(settings.vault);
     else if (!host.inApp) await openVault(start); // the browser's pretend vault
@@ -168,6 +196,59 @@
   function toNote() {
     if (phone) show(noteScreen);
     else if (screen !== "story" || planner.shownView !== "edit" || !planner.shownMs || !inStory) screen = "note";
+    settings.centre = "note";
+  }
+  /** A note opened from the Library or a work's binder: inside a work it opens in Write (or Edit, if he is there). */
+  function openFrom(path: string) {
+    const of = works.workOf(path);
+    if (of && of.path === works.open && works.modesOf(of).length && works.mode !== "write" && works.mode !== "edit" && works.mode !== "submit") works.mode = "write";
+    ws.openNote(path);
+    if (!phone && works.mode === "edit" && of?.path === works.open) {
+      screen = "story";
+      return;
+    }
+    toNote();
+  }
+  /** The Library, the home or a mode's screen, when the works ask for it. */
+  $effect(() => {
+    const w = works.want;
+    if (!w.n) return;
+    untrack(() => {
+      if (w.what === "library") {
+        works.leave();
+        settings.centre = "library";
+        saveSettings();
+        if (phone) {
+          visited = ["library"];
+          history.pushState({ p: "library" }, "");
+        } else screen = "library";
+      } else if (w.what === "home") {
+        if (phone) show("binder");
+        else {
+          screen = "home";
+          if (settings.sidebar) ui.left = "~work";
+        }
+      } else if (w.what === "mode") {
+        const m = works.mode;
+        if (phone) show((MODE_ROWS[m].find((x) => x !== "binder") ?? "binder") as Place);
+        else {
+          screen = m === "plan" || m === "order" || m === "edit" ? "story" : "note";
+          if (m === "submit") showLeft("~subs");
+        }
+      }
+    });
+  });
+  function chipMenu(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const note = ws.active;
+    const c = chipText(note);
+    const at = { x: r.left, y: r.bottom + 4 };
+    if (c.inWork && work) menu = { title: `${work.title}`, ...at, items: modeItems(work, () => setTimeout(() => (menu = { title: "Kind", ...at, items: kindItems(work.path, work.folder) }))) };
+    else {
+      const of = works.workOf(note);
+      if (of) void works.enter(of.path, works.modesOf(of).includes("write") ? "write" : works.modesOf(of)[0]);
+      else if (note) menu = { title: "Make it a story", ...at, items: makeItItems(note) };
+    }
   }
   /** The left side comes forward: laptop, the file list opens; phone, the Files screen. */
   function showLeft(tab?: string) {
@@ -222,7 +303,7 @@
   /** "Plan this story", "Open its story": the story comes forward (laptop: its screen; phone: Plan). */
   $effect(() => {
     if (!planner.wantShow) return;
-    if (phone) untrack(() => show("plan"));
+    if (phone) untrack(() => show(ROW.some((r) => r.id === "plan") ? "plan" : ROW[1]?.id ?? "files"));
     else screen = "story";
   });
   /** Phone: the story moves the strip (Write it → Manuscript, the Versions button → Versions). */
@@ -235,7 +316,7 @@
     planner.drawSoon();
   });
   /** Laptop: the story's screen shows the editor beside Edit when the manuscript is on. */
-  const storyEditor = $derived((screen as string) === "story" && planner.shownView === "edit" && planner.shownMs && !planner.isViewing && inStory);
+  const storyEditor = $derived((screen as string) === "story" && planner.shownView === "edit" && planner.shownMs && !planner.isViewing && (inStory || !work));
   function closeStory() {
     planner.close();
     if (screen === "story") screen = "note";
@@ -395,13 +476,27 @@
       { id: "view.mode", icon: "code", name: "Live preview or Source", group: "View", keys: "Mod+E", when: () => ws.ready, label: () => (settings.mode === "live" ? "Show Markdown (Source)" : "Live preview"), run: toggleMode },
       { id: "view.focus", icon: "maximize-2", name: "Focus mode", group: "View", keys: "Mod+Shift+Enter", when: () => ws.ready, on: () => ui.focus, label: () => (ui.focus ? "Leave focus mode" : "Focus mode"), run: toggleFocus },
       { id: "view.typewriter", icon: "type", name: "Typewriter mode", group: "View", on: () => settings.typewriter, run: toggleTypewriter },
-      { id: "view.poem", icon: "feather", name: "Poem mode", group: "View", when: () => !ws.active || !planner.isPoem(ws.active), on: () => settings.poemMode, run: () => { settings.poemMode = !settings.poemMode; saveSettings(); } },
+      { id: "view.poem", icon: "feather", name: "Poem mode", group: "View", when: () => !ws.active || !(planner.isPoem(ws.active) || works.workOf(ws.active)?.kind === "poem"), on: () => settings.poemMode, run: () => { settings.poemMode = !settings.poemMode; saveSettings(); } },
       { id: "view.full", icon: "fullscreen", name: "Full screen", group: "View", keys: "F11", on: () => ui.full, run: () => void toggleFull() },
       { id: "view.files", icon: "panel-left", name: "Show or hide the file list", group: "View", keys: "Mod+\\", when: () => !phone, on: () => settings.sidebar, run: () => { settings.sidebar = !settings.sidebar; saveSettings(); } },
       { id: "view.panel", icon: "panel-right", name: "Show or hide the panel", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen, run: () => (panelOpen = !panelOpen) },
       { id: "view.outline", icon: "list-tree", name: "Outline", group: "View", when: () => hasNote() && headings.length > 0, run: () => openPanel("outline") },
       // Work
-      { id: "work.story", icon: "map", name: "Plan this story", group: "Work", when: hasNote, label: () => (storyOf() ? "Open its story" : "Plan this story"), run: () => void planner.showStory(storyOf() ?? ws.active!) },
+      { id: "work.story", icon: "map", name: "Plan this story", group: "Work", when: hasNote, label: () => (works.workOf(ws.active) ? "Open its story" : "Plan this story…"), run: () => planThis() },
+      { id: "work.new", icon: "book-plus", name: "New work…", group: "Work", when: () => ws.ready, run: () => (newWork = true) },
+      { id: "work.kind", icon: "shapes", name: "Kind…", group: "Work", when: () => !!work || hasNote(), run: () => kindMenu() },
+      { id: "work.home", icon: "home", name: "The work's home", group: "Work", when: () => !!work, run: () => void works.enter(work!.path) },
+      { id: "work.leave", icon: "log-out", name: "Leave the work", group: "Work", when: () => !!work, run: () => works.leave() },
+      ...([1, 2, 3, 4] as const).map((n) => ({
+        id: `work.mode${n}`,
+        name: `Mode ${n}`,
+        group: "Work" as const,
+        keys: `Mod+${n}`,
+        noMenu: true,
+        when: () => !!work && works.modesOf(work).length >= n,
+        label: () => (work ? MODE_NAMES[works.modesOf(work)[n - 1]] ?? `Mode ${n}` : `Mode ${n}`),
+        run: () => void works.setMode(works.modesOf(work!)[n - 1]),
+      })),
       { id: "work.makeBlock", icon: "scissors", name: "Make block", group: "Work", keys: "Mod+Shift+B", when: () => hasNote() && !!storyOf(), run: () => void planner.makeBlock() },
       // Tools
       { id: "tools.find", icon: "search", name: "Find in this note", group: "Tools", keys: "Mod+F", when: hasNote, run: () => ws.hooks.find() },
@@ -420,6 +515,8 @@
       { id: "go.back", icon: "arrow-left", name: "Back", group: "Go", keys: "Mod+[", alsoKeys: ["Alt+ArrowLeft"], noMenu: true, when: () => backList.length > 0, run: goBack },
       { id: "go.forward", icon: "arrow-right", name: "Forward", group: "Go", keys: "Mod+]", alsoKeys: ["Alt+ArrowRight"], noMenu: true, when: () => fwdList.length > 0, run: goForward },
       { id: "go.files", icon: "folder", name: "Files", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("main") },
+      { id: "go.library", icon: "library", name: "Library", group: "Go", keys: "Mod+0", when: () => ws.ready, run: () => works.showLibrary() },
+      { id: "go.plan", icon: "map", name: "Plan tab", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("~plan") },
       { id: "go.prevColumn", name: "The screen to the left", group: "Go", keys: "Mod+Alt+ArrowLeft", noMenu: true, when: () => ws.ready, run: () => step(-1) },
       { id: "go.nextColumn", name: "The screen to the right", group: "Go", keys: "Mod+Alt+ArrowRight", noMenu: true, when: () => ws.ready, run: () => step(1) },
       { id: "go.nextTab", name: "Next open note", group: "Go", keys: "Mod+Tab", noMenu: true, when: () => ws.tabs.length > 1, run: () => nextTab(1) },
@@ -433,6 +530,21 @@
     ];
     commands.register(list);
   }
+  /** Plan this story…: into its work if it is one; otherwise asks the kind first (decision 12). */
+  function planThis() {
+    const a = ws.active;
+    if (!a) return;
+    const of = works.workOf(a);
+    if (of) return void works.enter(of.path, works.modesOf(of).includes("plan") ? "plan" : works.modesOf(of)[0]);
+    menu = { title: "Make it a story", x: window.innerWidth - 280, y: 48, items: makeItItems(a) };
+  }
+  function kindMenu() {
+    const path = work?.path ?? ws.active;
+    if (!path) return;
+    const folder = work ? work.folder : false;
+    menu = { title: work ? work.title : "What is it?", x: window.innerWidth - 280, y: 48, items: kindItems(path, folder) };
+  }
+  let newWork = $state(false);
   function nextTab(d: 1 | -1) {
     const i = ws.tabs.findIndex((t) => t.path === ws.active);
     const n = (i + d + ws.tabs.length) % ws.tabs.length;
@@ -531,6 +643,12 @@
         <header class="bar"><button class="ghost" onclick={back}>‹ Back</button><strong class="grow">Settings</strong></header>
         <div class="pane"><Settings {info} at={settingsAt} /></div>
       </div>
+    {:else if here === "versions"}
+      <!-- the story's versions (the head's Versions button): over the row, as Settings -->
+      <div class="over">
+        <header class="bar"><button class="ghost" onclick={back}>‹ Back</button><strong class="grow">Versions</strong></header>
+        <StoryPane part="versions" />
+      </div>
     {/if}
   </div>
 {:else}
@@ -540,7 +658,24 @@
       <button class="ghost icon" onclick={() => commands.run("view.files")} aria-label="Show or hide the file list" title="File list ({pretty(commands.keysOf('view.files'))})"><span use:icon={"panel-left"}></span></button>
       <button class="ghost icon" onclick={goBack} disabled={!backList.length} aria-label="Back" title="Back ({pretty(commands.keysOf('go.back'))})"><span use:icon={"arrow-left"}></span></button>
       <button class="ghost icon" onclick={goForward} disabled={!fwdList.length} aria-label="Forward" title="Forward ({pretty(commands.keysOf('go.forward'))})"><span use:icon={"arrow-right"}></span></button>
-      {#if planner.key}
+      <button class="ghost crumb" class:on={screen === "library"} onclick={() => works.showLibrary()} aria-label="Library" title="Library ({pretty(commands.keysOf('go.library'))})"><span use:icon={"library"}></span>{#if !work}<span>Library</span>{/if}</button>
+      {#if work}
+        <span class="muted">›</span>
+        <button class="ghost crumb wname" class:on={screen === "home"} onclick={() => void works.enter(work.path)} title="The work's home">{work.title}</button>
+        {#if works.modesOf(work).length}
+          <div class="modes" role="tablist" aria-label="Modes">
+            {#each works.modesOf(work) as m, i (m)}
+              <button class="mode" role="tab" class:on={works.mode === m && screen !== "home"} aria-selected={works.mode === m && screen !== "home"} title="{MODE_NAMES[m]} ({pretty(commands.keysOf(`work.mode${i + 1}`))})" onclick={() => void works.setMode(m)}>{MODE_NAMES[m]}</button>
+            {/each}
+          </div>
+          {#if works.mode === "plan" && screen === "story"}
+            <div class="modes sub" role="tablist" aria-label="Plan or Map">
+              {#each [["plan", "Plan"], ["map", "Map"]] as [v, t] (v)}<button class="mode" class:on={planner.shownView === v} onclick={() => planner.setUi({ view: v as "plan" | "map" })}>{t}</button>{/each}
+            </div>
+          {/if}
+        {/if}
+      {/if}
+      {#if planner.key && !(work && planner.key === work.path)}
         <div class="tab story-tab" class:on={screen === "story"} role="tab" tabindex="0" aria-selected={screen === "story"} title="Story: {planner.key}"
           onclick={() => (screen = "story")} onkeydown={(e) => e.key === "Enter" && (screen = "story")}>
           <span class="name">Story · {storyName(planner.key)}</span>
@@ -568,7 +703,7 @@
     </header>
     <div class="main">
       {#if settings.sidebar && !ui.focus}
-        <aside data-col="files" tabindex="-1"><Files onopen={toNote} onsettings={() => openSettings("files")} /></aside>
+        <aside data-col="files" tabindex="-1"><Files onopen={toNote} onsettings={() => openSettings("files")} onwork={() => {}} /></aside>
       {/if}
       <section data-col="note" class:story={screen === "story"} class:with-editor={storyEditor}>
         {#if screen === "settings"}
@@ -576,6 +711,11 @@
             <div class="pane-head row"><strong class="grow">Settings</strong><button onclick={back}>Close</button></div>
             <Settings {info} at={settingsAt} />
           </div>
+        {/if}
+        {#if screen === "library"}
+          <Library onopen={(p) => { ws.openNote(p); toNote(); }} onfiles={() => { showLeft("main"); screen = "note"; }} onsubs={() => showLeft("~subs")} />
+        {:else if screen === "home" && work}
+          <WorkHome {work} part="home" onopen={openFrom} />
         {/if}
         <div class="editor-wrap" class:gone={screen !== "note" && !storyEditor}><Editor /></div>
         {#if screen === "story"}
@@ -626,6 +766,22 @@
   {/if}
 {/snippet}
 
+{#snippet titleChip(title: string)}
+  {@const c = chipText(ws.active)}
+  <div class="tc grow">
+    <span class="tct">{title}</span>
+    <button class="chip" onclick={chipMenu} aria-label="{c.kind}{c.action ? ` · ${c.action}` : ''}"><span>{c.kind}</span>{#if c.action}<span class="muted">· {c.action}</span>{/if}{#if c.inWork}<span class="muted">⌄</span>{/if}</button>
+  </div>
+{/snippet}
+
+{#snippet workHeader()}
+  <header class="bar onehead">
+    <button class="ghost back" onclick={() => { works.leave(); show("files"); }} aria-label="Out of the work">‹</button>
+    {@render titleChip(work?.title ?? "")}
+    <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
+  </header>
+{/snippet}
+
 {#snippet headerButtons(ids: string[])}
   {#each ids as id (id)}
     {@const c = commands.get(id)}
@@ -636,7 +792,18 @@
 {/snippet}
 
 {#snippet phoneScreen(id: string)}
-  {#if id === "files"}
+  {#if id === "library"}
+    <header class="bar"><strong class="grow">Writer’s Block</strong><button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => (syncSheet = true)} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button><button class="ghost" onclick={noteMenu} aria-label="More">⋮</button></header>
+    <Library onopen={(p) => { ws.openNote(p); show(noteScreen); }} onfiles={() => show("files")} onsubs={() => { ui.left = "~subs"; show("files"); }} />
+  {:else if id === "binder" && work}
+    {@render workHeader()}
+    <WorkHome {work} onopen={(p) => { openFrom(p); }} />
+  {:else if id === "submissions"}
+    {@render workHeader()}
+    <div class="phone-subs"><Submissions onopen={() => show(noteScreen)} /></div>
+  {:else if id === "order"}
+    <StoryPane part="board" />
+  {:else if id === "files"}
     <header class="bar">
       <strong class="grow">Writer’s Block</strong>
       {#if ws.tabs.length}<button class="ghost" onclick={() => show(noteScreen)} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
@@ -644,15 +811,15 @@
       <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
     </header>
     <Files onopen={() => show(noteScreen)} onsettings={() => openSettings("files")} />
-  {:else if id === "plan" || id === "map" || id === "board" || id === "revision" || id === "versions"}
+  {:else if id === "plan" || id === "map" || id === "board" || id === "revision" || id === "pane" || id === "versions"}
     <StoryPane part={id} />
   {:else if id === "note" || id === "manuscript"}
     {#if ui.focus}
       <button class="ghost leave-focus" onclick={toggleFocus}>Leave focus mode</button>
     {:else}
-      <header class="bar">
-        <button class="ghost" onclick={() => show("files")} aria-label="Files">‹ Files</button>
-        <span class="grow"></span>
+      <header class="bar onehead">
+        {#if work}<button class="ghost back" onclick={() => { works.leave(); show("files"); }} aria-label="Out of the work">‹</button>{/if}
+        {@render titleChip(ws.active ? titleOf(ws.active) : (work?.title ?? ""))}
         {#if id === "manuscript"}<button class="ghost make" onclick={() => void planner.makeBlock()} aria-label="Make block">✂ Make block</button>{/if}
         {#if ws.stats.choices}<button class="ghost choose" onclick={() => ws.hooks.nextChoice()} aria-label="Places to choose">{ws.stats.choices} to choose</button>{/if}
         {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
@@ -695,6 +862,10 @@
       </div>
     </div>
   </div>
+{/if}
+
+{#if newWork}
+  <NewWork onclose={() => (newWork = false)} />
 {/if}
 
 {#if tabsSheet}
@@ -764,6 +935,93 @@
   }
   .ghost:hover {
     background: var(--line);
+  }
+  .crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    max-width: 22vw;
+  }
+  .crumb.on,
+  .crumb:hover {
+    color: var(--text);
+  }
+  .wname {
+    font-family: var(--title-font);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .modes {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    margin: 0 6px;
+    border-radius: var(--pill);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    flex: none;
+  }
+  .modes.sub {
+    margin-left: 0;
+  }
+  .mode {
+    height: 26px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--pill);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .mode.on {
+    background: var(--accent-soft);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .onehead {
+    min-height: 54px;
+  }
+  .back {
+    font-size: 22px;
+    padding: 0 8px;
+  }
+  .tc {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    padding-left: 6px;
+  }
+  .tct {
+    font-family: var(--title-font);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .chip {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--pill);
+    background: var(--raised);
+    color: var(--text);
+    font-size: 12px;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .phone-subs {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
   .count {
     border: 1px solid var(--muted);

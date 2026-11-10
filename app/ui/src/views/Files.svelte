@@ -24,8 +24,13 @@
   import { ui } from "../state/ui.svelte";
   import Find from "./Find.svelte";
   import Submissions from "./Submissions.svelte";
+  import PlanTab from "./PlanTab.svelte";
+  import WorkHome from "./WorkHome.svelte";
+  import { works } from "../state/works.svelte";
+  import { kindItems } from "./workMenus";
+  import { kindName } from "@wb/core/src/works/kinds";
 
-  let { onopen = () => {}, onsettings = () => {} }: { onopen?: (path: string) => void; onsettings?: (at?: string) => void } = $props();
+  let { onopen = () => {}, onsettings = () => {}, onwork = () => {} }: { onopen?: (path: string) => void; onsettings?: (at?: string) => void; onwork?: () => void } = $props();
 
   type Kind = "item" | "trash" | "archive";
   interface Row {
@@ -48,18 +53,29 @@
 
   // ── which list: Files, one of his views, or Recent / Trash / Archive ─────────────────────────────────────────
   /** The tabs in his order. Recent, Trash and Archive show even if his data has no such view (nothing is written). */
-  const tabs = $derived.by(() => {
+  type Tab = { id: string; name: string; icon: string; color?: string; def?: org.ViewDef };
+  const tabs = $derived.by((): Tab[] => {
     void organizer.rev;
     const store = organizer.store;
-    const out: { id: string; name: string; icon: string; color?: string; def?: org.ViewDef }[] = [];
+    const out: Tab[] = [];
     const SEARCH = { id: "~search", name: "Search", icon: "search" };
     const SUBS = { id: "~subs", name: "Submissions", icon: "send" };
-    if (!store) return [{ id: "main", name: "Files", icon: "folder" }, SEARCH, SUBS];
+    const PLAN = { id: "~plan", name: "Plan", icon: "map" };
+    // Laptop: the open work's binder is the first tab (APP_DESIGN 5.1: Work · Files · Search); the phone has it as a screen.
+    const WORK: Tab[] = !phone && works.current ? [{ id: "~work", name: "Work", icon: "notebook-pen" }] : [];
+    if (!store) return [...WORK, { id: "main", name: "Files", icon: "folder" }, SEARCH, SUBS, PLAN];
     // His order of the sidebar's tabs, as File Organizer keeps it: Files, his views, and Obsidian's Search and the
     // Submissions tab where he put them (hidden ones left out).
     const hidden = new Set(store.layout.hidden ?? []);
-    const others: Record<string, typeof SEARCH> = { "type:search": SEARCH, "type:submissions-view": SUBS };
-    for (const id of store.tabIds(Object.keys(others))) {
+    const others: Record<string, typeof SEARCH> = { "type:search": SEARCH, "type:submissions-view": SUBS, "type:plan-view": PLAN };
+    // Plan sits beside Submissions until he moves it (decision 12).
+    let ids = store.tabIds(Object.keys(others));
+    if (!store.layout.order.includes("type:plan-view") && ids.includes("type:submissions-view")) {
+      ids = ids.filter((x) => x !== "type:plan-view");
+      ids.splice(ids.indexOf("type:submissions-view") + 1, 0, "type:plan-view");
+    }
+    out.push(...WORK);
+    for (const id of ids) {
       if (hidden.has(id)) continue;
       if (id === "main") out.push({ id: "main", name: "Files", icon: "folder" });
       else if (others[id]) out.push(others[id]);
@@ -76,7 +92,7 @@
     return out;
   });
   /** Search or Submissions: the tab shows that instead of a list. */
-  const special = $derived(ui.left === "~search" || ui.left === "~subs" ? ui.left : null);
+  const special = $derived(ui.left === "~search" || ui.left === "~subs" || ui.left === "~plan" || ui.left === "~work" ? ui.left : null);
   $effect(() => {
     if (!tabs.some((t) => t.id === ui.left)) ui.left = "main";
   });
@@ -511,6 +527,11 @@
     }
     if (r && store) {
       const look = store.look(r.path);
+      if (r.folder || r.note) {
+        const w = works.find(r.path);
+        items.push({ label: w ? `${kindName(w.kind)} · Kind…` : "This is a work…", run: () => setTimeout(() => (menu = { title: w ? w.title : "What is it?", x, y, items: kindItems(r.path, r.folder) })) });
+        if (w) items.push({ label: "Open the work", run: () => void works.enter(w.path).then(onwork) });
+      }
       items.push({ label: "Appearance…", run: () => (dialog = { kind: "appearance", paths: [r.path] }) });
       items.push({ label: look.star ? "Unstar" : "Star", run: () => store.setLook(r.path, { star: look.star ? undefined : true }) });
       if (r.folder) items.push({ label: "Sort this folder…", run: () => setTimeout(() => sortMenu(r.path, x, y)) });
@@ -917,6 +938,10 @@
     <div class="special"><Find onopen={() => onopen(ws.active ?? "")} /></div>
   {:else if special === "~subs"}
     <div class="special"><Submissions onopen={() => onopen(ws.active ?? "")} /></div>
+  {:else if special === "~plan"}
+    <div class="special"><PlanTab onopen={() => onwork()} /></div>
+  {:else if special === "~work" && works.current}
+    <div class="special"><WorkHome work={works.current} part="binder" onopen={(p) => { ws.openNote(p); onopen(p); }} /></div>
   {:else}
   <div class="head">
     {#if builtin === "trash"}

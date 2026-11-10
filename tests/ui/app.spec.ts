@@ -12,6 +12,11 @@ async function start(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
+  // The phone opens on the Library (Phase 4C); these tests start from Files, one swipe away.
+  if ((page.viewportSize()?.width ?? 1000) < 500) {
+    await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
+    await expect(page.locator(".screen.animate")).toHaveCount(0);
+  }
   await expect(page.locator(".files .item").first()).toBeVisible();
   return errors;
 }
@@ -118,7 +123,7 @@ test("renaming by the title renames the file", async ({ page }) => {
   await title.press("Enter");
   await expect.poll(() => disk(page, "Idee per racconti.md")).toBe("Un'idea al giorno.");
   expect(await disk(page, "Idee.md")).toBeNull();
-  if (isPhone(page)) await page.getByRole("button", { name: "Files" }).click();
+  if (isPhone(page)) await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
   await expect(row(page, "Idee per racconti")).toBeVisible();
 });
 
@@ -140,7 +145,7 @@ test("moving to the trash, and Undo", async ({ page }) => {
   if (isPhone(page)) {
     const box = (await idee.boundingBox())!;
     await page.touchscreen.tap(box.x + 40, box.y + 10); // opens it: back to the list
-    await page.getByRole("button", { name: "Files" }).click();
+    await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
     // Long-press for the menu.
     await idee.dispatchEvent("pointerdown", { pointerType: "touch", clientX: box.x + 40, clientY: box.y + 10, isPrimary: true });
     await page.waitForTimeout(600);

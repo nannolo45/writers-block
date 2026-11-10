@@ -56,7 +56,10 @@ export interface Settings {
   storyUi: StoryUi;
   /** The order of the screens on the phone (Settings › Screens): a note's row and a story's row. */
   noteRow: string[];
+  /** Before 0.10: one row for a story; replaced by a row per mode (`modeRows`). Kept so nothing he set is lost. */
   storyRow: string[];
+  /** The phone's row in each mode of a work (Phase 4C, decision 2): at most four screens. */
+  modeRows: Record<string, string[]>;
   /** Poem mode: line numbers, syllables per line, rhymes (also on for every note of a poem story). */
   poemMode: boolean;
   /** A novel's versions keep only the chapters that changed (off while Obsidian still opens the vault). */
@@ -66,6 +69,11 @@ export interface Settings {
   foAdopted: boolean;
   /** His own shortcuts (Settings › Shortcuts), by command id; "" means none. Missing: the command's default. */
   shortcuts: Record<string, string>;
+  /** The work open last (Phase 4C), and what he was doing with it. */
+  work: string | null;
+  workMode: string;
+  /** Where the laptop opened last: the Library or a note. */
+  centre: "library" | "note";
 }
 
 /** What a row of the file list shows beside the name (File Organizer's "Show info"). */
@@ -105,6 +113,14 @@ export interface StoryUi {
 }
 export const NOTE_ROW = ["files", "note", "panels"];
 export const STORY_ROW = ["files", "plan", "map", "manuscript", "board", "revision", "versions", "panels"];
+export const MODE_ROWS: Record<string, string[]> = {
+  plan: ["binder", "plan", "map", "panels"],
+  write: ["binder", "note", "panels"],
+  edit: ["binder", "manuscript", "pane", "panels"],
+  order: ["binder", "order", "panels"],
+  submit: ["binder", "note", "submissions"],
+  publish: ["binder", "note", "panels"],
+};
 
 export const DEFAULTS: Settings = {
   vault: null,
@@ -135,11 +151,15 @@ export const DEFAULTS: Settings = {
   storyUi: { showMs: true, lane: "top", tl: "line", vui: "list", fold: false },
   noteRow: NOTE_ROW,
   storyRow: STORY_ROW,
+  modeRows: structuredClone(MODE_ROWS),
   poemMode: false,
   storyChangedOnly: false,
   fo: structuredClone(FO_DEFAULTS),
   foAdopted: false,
   shortcuts: {},
+  work: null,
+  workMode: "write",
+  centre: "note",
 };
 
 export const settings: Settings = $state({ ...DEFAULTS });
@@ -168,6 +188,7 @@ export async function loadSettings() {
     const fix = (row: string[], all: string[]) => [...row.filter((x, i) => all.includes(x) && row.indexOf(x) === i), ...all.filter((x) => !row.includes(x))];
     settings.noteRow = fix(settings.noteRow, NOTE_ROW);
     settings.storyRow = fix(settings.storyRow, STORY_ROW);
+    settings.modeRows = Object.fromEntries(Object.entries(MODE_ROWS).map(([m, row]) => [m, fix(settings.modeRows?.[m] ?? row, row)]));
   } catch {
     // A broken settings file: start from the defaults (the vault is not touched).
   }

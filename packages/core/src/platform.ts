@@ -84,7 +84,7 @@ export interface Platform {
 }
 
 /** Hidden data folders of the app and the plugins. Folders starting with `_` or `.` are hidden from the file list. */
-export const DATA_FOLDERS = ["_organizer", "_versions", "_comments", "_note-board", "_trash", "_archive", "_dictionary", "_submissions", "_planner"] as const;
+export const DATA_FOLDERS = ["_organizer", "_versions", "_comments", "_note-board", "_trash", "_archive", "_dictionary", "_submissions", "_planner", "_works", "_stats", "_app"] as const;
 
 export const TRASH = "_trash";
 

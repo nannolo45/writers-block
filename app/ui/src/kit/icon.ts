@@ -16,8 +16,12 @@ export function iconNode(name: string, size = 16): SVGElement | null {
 
 /** `use:icon={"clock"}`, or with a size: `use:icon={["clock", 24]}`. */
 export function icon(el: HTMLElement, name: string | [string, number]) {
+  let last = "";
   const draw = (v: string | [string, number]) => {
     const [n, size] = Array.isArray(v) ? v : [v, 16];
+    // Never redraw the same icon: an SVG swapped under a finger ends its touch (a drag on the phone stopped dead).
+    if (`${n}|${size}` === last) return;
+    last = `${n}|${size}`;
     el.replaceChildren();
     const svg = n ? iconNode(n, size) : null;
     if (svg) el.appendChild(svg);

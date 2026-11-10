@@ -14,6 +14,9 @@
   import Shortcuts from "./Shortcuts.svelte";
   import SyncMore from "./SyncMore.svelte";
   import { tick } from "svelte";
+  import { works as W } from "@wb/core";
+  import { works } from "../state/works.svelte";
+  import { organizer } from "../state/organizer.svelte";
 
   let { info, at = null }: { info: AppInfo | null; at?: string | null } = $props();
 
@@ -125,6 +128,17 @@
   const dims: ["off" | "paragraph" | "sentence", string][] = [["off", "Nothing"], ["paragraph", "The paragraph"], ["sentence", "The sentence"]];
 
   const keeps: [number, string][] = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"]];
+  // Settings › Works: his genre tags (decision 13, B). Only these change the interface; every other tag is a plain tag.
+  // A tag whose name says a genre (Racconti, Poesie, Romanzo…) starts as one until he says otherwise.
+  const allTags = $derived.by(() => {
+    void organizer.rev;
+    void works.rev;
+    const store = organizer.store;
+    if (!store) return [];
+    return store.tagTree().map(({ cat }) => ({ id: cat.id, name: store.tagPath(cat.id), color: cat.color, kind: works.store ? works.store.kindOfTag(cat.id, cat.name) : W.guessKind(cat.name) }));
+  });
+  const genreTags = $derived(allTags.filter((t) => !!t.kind) as { id: string; name: string; color: string; kind: string }[]);
+  const plainTags = $derived(allTags.filter((t) => !t.kind));
 </script>
 
 <div class="settings">
@@ -223,6 +237,28 @@
   <details class="section" id="set-works" open={isOpen("works", false)} ontoggle={(e) => toggled("works", e)}>
     <summary>Works</summary>
     <div class="body">
+      <p class="label-small">Genre tags</p>
+      <p class="muted">A genre tag says what kind of writing something is, and the app adapts to it: a genre tag for short stories or poems makes each note right inside its folder a work of that kind; one for a novel or a collection makes the tagged folder that work. All your other tags stay plain tags: they sort and colour your files and never change the screens.</p>
+      <div class="tagkinds">
+        {#each genreTags as t (t.id)}
+          <div class="tk">
+            <span class="dot" style="background:{t.color || 'transparent'}"></span>
+            <span class="grow">{t.name}</span>
+            <select value={t.kind} onchange={(e) => void works.store?.setTagKind(t.id, e.currentTarget.value)} aria-label="What “{t.name}” holds">
+              {#each W.KINDS as k (k.id)}<option value={k.id}>{k.plural}</option>{/each}
+            </select>
+            <button class="ghost small" onclick={() => void works.store?.setTagKind(t.id, null)} aria-label="Make “{t.name}” a plain tag">Just a tag</button>
+          </div>
+        {:else}
+          <p class="muted">No genre tags yet.</p>
+        {/each}
+        {#if plainTags.length}
+          <select class="add" value="" onchange={(e) => { const id = e.currentTarget.value; e.currentTarget.value = ""; if (id) void works.store?.setTagKind(id, "short"); }} aria-label="Make a tag a genre tag">
+            <option value="">Make a tag a genre tag…</option>
+            {#each plainTags as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+          </select>
+        {/if}
+      </div>
       <p class="muted">A novel's versions: keep only the chapters that changed since the version before, so they stay small. Leave this off while Obsidian still opens this vault: the Story Planner plugin cannot read such versions. A short story is always kept whole.</p>
       <div class="row">
         <button class="pill" aria-pressed={!settings.storyChangedOnly} onclick={() => set("storyChangedOnly", false)}>Every chapter</button>
@@ -342,5 +378,30 @@
     min-width: 28px;
     text-align: center;
     font-variant-numeric: tabular-nums;
+  }
+  .tagkinds {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .tk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tk .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    flex: none;
+  }
+  .tk .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .tk .small {
+    font-size: 11px;
   }
 </style>

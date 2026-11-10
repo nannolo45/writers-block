@@ -18,11 +18,13 @@ export function povOptions(p: Plan): string[] {
  * screen on the phone), so Make block works on the editor's selection. `which` is the laptop's whole Edit view, or
  * the phone's Board or Revision screen.
  */
-export function drawEdit(v: PlannerView, body: HTMLElement, d: Data, which: "edit" | "board" | "revision") {
+export function drawEdit(v: PlannerView, body: HTMLElement, d: Data, which: "edit" | "board" | "revision" | "pane") {
   const ui = v.ui;
   const p = d.plan;
-  const pane = which === "edit" ? ui.editPane : which;
+  // "pane": the phone's Edit row, where the board and the revision share one screen (the manuscript has its own).
+  const pane = which === "edit" || which === "pane" ? ui.editPane : which;
   const sub = body.createDiv({ cls: "sp-sub" });
+  if (which === "pane") seg(sub, [["board", "Board"], ["revision", "Revision"]], ui.editPane, (m) => v.setUi({ editPane: m }));
   if (which === "edit") {
     const ms = btn(sub, "sp-btn sp-small sp-toggle" + (ui.showMs ? " is-on" : ""), "Manuscript", () => v.setUi({ showMs: !ui.showMs }), "book-open");
     ms.setAttribute("aria-pressed", String(ui.showMs));

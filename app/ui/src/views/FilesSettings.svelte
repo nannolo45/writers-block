@@ -74,7 +74,7 @@
   let confirmDelete: string | null = $state(null);
 
   // ── the tabs above the list ───────────────────────────────────────────────────────────────────────────────
-  const OTHERS: Record<string, [string, string]> = { "type:search": ["Search", "search"], "type:submissions-view": ["Submissions", "send"] };
+  const OTHERS: Record<string, [string, string]> = { "type:search": ["Search", "search"], "type:submissions-view": ["Submissions", "send"], "type:plan-view": ["Plan", "map"] };
   const tabs = $derived.by(() => {
     void rev();
     if (!store) return [];

@@ -14,7 +14,7 @@ export default defineConfig({
   timeout: 30_000,
   fullyParallel: true,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:4173", trace: "off" },
+  use: { baseURL: "http://localhost:4173", trace: "off", screenshot: "only-on-failure" },
   webServer: {
     command: "npm run build --workspace app && cd app && npx vite preview --port 4173 --strictPort",
     url: "http://localhost:4173",

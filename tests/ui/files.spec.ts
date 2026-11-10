@@ -19,6 +19,11 @@ async function start(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
+  // The phone opens on the Library (Phase 4C); these tests start from Files, one swipe away.
+  if ((page.viewportSize()?.width ?? 1000) < 500) {
+    await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
+    await expect(page.locator(".screen.animate")).toHaveCount(0);
+  }
   await expect(page.locator(".files .item").first()).toBeVisible();
   return errors;
 }
@@ -101,7 +106,7 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   await expect(row(page, "La barca").locator(".emo")).toHaveText("⛵");
   // the tabs: Files, then Recent, Trash and Archive
   // (Search and Submissions sit beside Files, as in his Obsidian sidebar; names show whole or not at all)
-  expect(await page.locator(".vtab").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).toEqual(["Files", "Racconti", "Search", "Submissions", "Recent", "Trash", "Archive"]);
+  expect(await page.locator(".vtab").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).toEqual(["Files", "Racconti", "Search", "Submissions", "Plan", "Recent", "Trash", "Archive"]);
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-organizer.png` });
   expect(errors).toEqual([]);
 });
@@ -247,7 +252,7 @@ test("Recent: the notes worked on, from every device's log, newest first", async
   await page.locator(".cm-content").click();
   await page.keyboard.type(" Ancora.");
   await expect.poll(() => disk(page, "Corso/Lezione 2.md"), { timeout: 8000 }).toContain("Ancora.");
-  if (isPhone(page)) await page.getByRole("button", { name: "Files" }).click();
+  if (isPhone(page)) await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
   await page.locator(".vtab", { hasText: "Recent" }).click();
   await expect(page.locator(".files .item .name")).toHaveText(["Lezione 2", "Capitolo 1"]);
   await expect(page.locator(".files .item .sub").first()).toContainText("just now · Corso");

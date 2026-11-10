@@ -21,6 +21,7 @@
   import { poemLang, poemSlot, poemTools } from "../editor/poem";
   import { poemSummary } from "@wb/core";
   import { planner } from "../story/controller.svelte";
+  import { works } from "../state/works.svelte";
 
   let { phone = false }: { phone?: boolean } = $props();
 
@@ -160,7 +161,8 @@
 
   // ── poem mode: on by choice (⋯ › Poem mode), and always for a note of a poem story ─────────────────────────
   let poemText = "";
-  const poemOn = (path = shown) => settings.poemMode || (!!path && (planner.plansTick, planner.isPoem(path)));
+  // poem mode is always on in a poem: a poem story, or a note that is a poem work (Phase 4C)
+  const poemOn = (path = shown) => settings.poemMode || (!!path && (planner.plansTick, planner.isPoem(path) || works.workOf(path)?.kind === "poem"));
   function poemFor(path: string, text: string) {
     if (!poemOn(path)) return [];
     return poemTools(poemLang(writing.langsFor(text).length ? writing.langsFor(text) : settings.languages), (p) => {

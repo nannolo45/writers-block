@@ -78,6 +78,8 @@ export interface Plan {
   folder: string; // the story: a folder path, or a note path ending in .md
   manuscript: string; // note stories: the note; folder stories: ""
   kind: Kind;
+  /** A kind this version does not know (written by a newer app), kept exactly as written; `kind` acts as a novel. */
+  keptKind?: string;
   framework: string;
   premise: string;
   characters: Character[];
@@ -147,7 +149,9 @@ export const planFileName = (folder: string) => (isNoteStory(folder) ? `${folder
 
 // ---------- file: one line of text, then one JSON block (backticks inside the data escaped) ----------
 
-export function toFile(p: Plan): string {
+export function toFile(plan: Plan): string {
+  const { keptKind, ...rest } = plan;
+  const p = keptKind ? { ...rest, kind: keptKind } : rest;
   const json = JSON.stringify(p, null, 1).replace(/`/g, "\\u0060");
   return `The plan of “${storyName(p.folder)}”. Kept by the Story Planner plugin: change it there.\n\n\`\`\`json\n${json}\n\`\`\`\n`;
 }
@@ -230,6 +234,7 @@ export function fromData(raw: any): Plan | null {
     folder: raw.folder,
     manuscript: str(raw.manuscript) || (isNoteStory(raw.folder) ? raw.folder : ""),
     kind,
+    ...(typeof raw.kind === "string" && raw.kind && raw.kind !== kind ? { keptKind: raw.kind } : {}),
     framework: fwOk ? raw.framework : defaultFramework(kind),
     premise: str(raw.premise),
     characters: arr(raw.characters).filter((x) => typeof x.id === "string").map((x) => ({ id: x.id, name: str(x.name), wants: str(x.wants), because: str(x.because), but: str(x.but), change: str(x.change) })),
