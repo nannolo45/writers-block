@@ -20,9 +20,10 @@ In the repository they are in `docs/` (`docs/progress/` for the records) and are
 
 ## Where things stand (10 Nov)
 
-- **Built:** Phases 0, 1, 2, 3, 7, 4B and the first delivery of 4C (releases 0.0.1 to 0.10.0). Sync passed all its tests on his devices (0.3.0), and he tried the story tools on his devices (0.7.0); the file list, the frame and the works (0.8.1 to 0.10.0) are not yet on his devices.
-- **Next: Phase 5, links, search and the bible**, starting with the typed boundary generated with `tauri-specta` (section 4, rule 6), which moved from 4C: 4C added no Rust commands.
-- **Order of work from here:** 5, 6, 6B, 8, 9 (`PHASES.md`).
+- **Built:** Phases 0, 1, 2, 3, 7, 4B, and the first deliveries of 4C and 5 (releases 0.0.1 to 0.11.0). Sync passed all its tests on his devices (0.3.0), and he tried the story tools on his devices (0.7.0); the file list, the frame, the works and the links (0.8.1 to 0.11.0) are not yet on his devices.
+- **Phase 5 (0.11.0):** the typed boundary is generated with `tauri-specta` (section 4, rule 6, done); the Rust index (SQLite FTS5) answers search, links, names and the bible's mentions.
+- **Next:** his tests of 0.10.0 and 0.11.0, and the leftovers of 4C and 5; then Phase 6, long works and Publish.
+- **Order of work from here:** 6, 6B, 8, 9 (`PHASES.md`).
 - **Test builds stay signed with the test key** until he is happy with the app (his decision, 9 Nov); the real Android key waits until then.
 
 ## How the plan changed
@@ -123,7 +124,7 @@ What makes the app feel fast is how quickly it starts, how little memory it uses
 3. **The TypeScript core has no DOM and no Tauri.** It talks to the device only through the `Platform` interface: the Tauri implementation in the app, an in-memory one in tests, and a Capacitor one if the Android way out is ever needed. Its tests run in plain Node.
 4. **The Rust crates have no Tauri** except `app`, and are tested with `cargo test` on any machine.
 5. **Nothing freezes the screen.** Heavy TypeScript work (a vault-wide tidy preview, grammar on a long chapter, a Scrivener import) runs in a Web Worker and reports progress; heavy Rust work runs on its own threads.
-6. **One typed boundary.** The `Platform` commands and events are declared once in Rust; TypeScript types are generated from them (`tauri-specta`), so a renamed field fails the build instead of failing silently, the problem the plugins had with `app.plugins.plugins[...]`. **Not done yet:** the boundary is still written by hand on both sides (`app/src-tauri/src/lib.rs`, `app/ui/src/host.ts`); generating it is the first job of Phase 5 (moved from 4C, which added no Rust commands).
+6. **One typed boundary.** The `Platform` commands and events are declared once in Rust; TypeScript types are generated from them (`tauri-specta`), so a renamed field fails the build instead of failing silently, the problem the plugins had with `app.plugins.plugins[...]`. **Done in 0.11.0:** `app/src-tauri/src/lib.rs` declares every command and event (`fn bindings`); the test `bindings_are_current` writes `app/ui/src/bindings.ts`, and CI fails if the file in the repository differs. The crates outside the app derive the types behind a `specta` feature.
 7. **One owner per file format.** TypeScript owns every data file. Rust touches them only where sync must: it reads each file's tags (for tag rules), writes conflict versions in Note Versions' format, and, to merge stories, splits notes by their `sp:` marks and merges plan files by their items (section 8, points 9–10). Shared fixture files in `tests/fixtures/formats/` are read and written by both sides in CI, so the two can never drift.
 8. **What readers see is one function.** `core/readers` turns a note into the text a reader sees (no `sp:` marks, no hidden `%%` or `<!-- -->` bodies). Word counts, goals, export, spelling, grammar, Submissions' word counts and the Links panel all use it; Rust's search index applies the same rule, checked against the same fixture files. Hidden text is still searchable on request ("include crossed-out text"), never by default.
 9. **No private APIs, no matching by labels.** The app owns its whole interface, so header buttons, sidebar tabs and menus are data, not DOM found by English labels.
@@ -183,7 +184,7 @@ writers-block/
 | Grammar, typography, Check my note | spell-dict `grammar.ts`, `checker.ts` | TS `core/writing` | Carry over | – | 3 |
 | File list, tags and looks, views, Recent, Archive, toolbars, multi-select (built 0.8.0; settings pages 0.9.0) | file-organizer 2.30.1: `store.ts`, `format.ts`, `explorerOrder.ts`, `tagTree.ts`, `filter.ts`, `folderView.ts`, `recent.ts`, `modifiedRules.ts`, `archive.ts`, `toolbar*.ts`, `select.ts`, `dnd.ts` | TS `core/organizer`; screen `views/files`, `kit/` | Carry over the logic; list rebuilt | – | 4 |
 | Sidebar tabs, note header | file-organizer `sidebar.ts`, `viewsEditor.ts`, `headerActions.ts`, `headerEditor.ts` | TS `core/organizer` (layout); the note header in `_app/interface.md`; screen | Rules carry over; screens rebuilt (no more DOM matching) | – | 4B (built 0.9.0) |
-| Index, links, search, quick switcher | note-links `links.ts` | Rust `index`; Links panel on screen | Port the link parsing; FTS new | `rusqlite` with FTS5 (accent-insensitive) | 5 |
+| Index, links, search, quick switcher (built 0.11.0) | note-links `links.ts` (it read Obsidian's own index; the parsing is new) | Rust `index` (SQLite, FTS5); the reading of a note owned by TS `core/links`, Rust following it through shared fixtures; Links panel on screen | New; the panel rebuilt | `rusqlite` with FTS5 (`remove_diacritics 2`), `unicode-normalization` | 5 |
 | Versions | note-versions 1.8.0: `store.ts`, `format.ts`, `diff.ts` (43 tests) | TS `core/versions` | Carry over; panel, pill and diff in the text rebuilt | – | 2 (format), 6 |
 | Comments | note-comments 1.2.0: `anchor.ts`, `format.ts`, `store.ts`, `export.ts` (28 tests) | TS `core/comments` | Carry over; margin view rebuilt | – | 6 |
 | Notes tiling, Note Board, Tiles | split-notes 1.20.4, note-board 1.3.11 | TS `core/tools` (layouts, board); screen | Rebuild, keep the behaviour | – | 6 |

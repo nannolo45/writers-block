@@ -6,7 +6,7 @@ The phases of work on the app: what each one builds and its exit test, where eac
 
 Each phase ends with something he can install and an exit test. The order keeps the editor and data safety first. Each phase is roughly one or two working conversations; Phases 1, 2 and 8 also need time on his devices.
 
-## Where things stand (10 Nov)
+## Where things stand (10 Nov, evening)
 
 | Phase | What | State | Releases | Record |
 | --- | --- | --- | --- | --- |
@@ -17,8 +17,8 @@ Each phase ends with something he can install and an exit test. The order keeps 
 | 7 | Literature tools | Built; tried on his devices | 0.5.0, 0.6.0, 0.7.0 | `progress/phase-7.md` |
 | 4 | The file list | Started; the rest became 4B and 4C | 0.8.0 | `progress/phase-4.md` |
 | 4B | The frame | Built, with the consistency fixes | 0.8.1, 0.9.0, 0.9.1 | `progress/phase-4B.md` |
-| **4C** | **The Library and works** | **Built (first delivery); to try on his devices** | 0.10.0 | `progress/phase-4C.md` |
-| 5 | Links, search and the bible | Next | | |
+| 4C | The Library and works | Built (first delivery); to try on his devices | 0.10.0 | `progress/phase-4C.md` |
+| **5** | **Links, search and the bible** | **Built (first delivery); to try on his devices** | 0.11.0 | `progress/phase-5.md` |
 | 6 | Long works and Publish | Planned | | |
 | 6B | Canvas and boards | Planned | | |
 | 8 | The phone | Planned | | |
@@ -103,7 +103,7 @@ Then: one list of commands behind every menu, button and shortcut, with the pale
 
 *Exit:* every 0.8.0 feature reachable in at most two taps or one shortcut on laptop and phone; his `_organizer` data looks as in Obsidian; nothing he set is lost. For 0.9.1: his Racconti, Poesie and Giovanni e Annie views list their folders' notes on his phone.
 
-*Status:* **Built, 10 Nov (0.8.1 his bugs, 0.9.0 the frame, 0.9.1 the consistency fixes).** The empty views were a view made from a tag with no folders chosen, which looked nowhere; it now looks through the vault, as File Organizer does. Not done: the typed boundary with `tauri-specta` (moved to Phase 5), backups on a timer. Record: `progress/phase-4B.md`.
+*Status:* **Built, 10 Nov (0.8.1 his bugs, 0.9.0 the frame, 0.9.1 the consistency fixes).** The empty views were a view made from a tag with no folders chosen, which looked nowhere; it now looks through the vault, as File Organizer does. Not done: backups on a timer. The typed boundary with `tauri-specta` moved to Phase 5 and was built in 0.11.0. Record: `progress/phase-4B.md`.
 
 ### Phase 4C. The Library and works
 
@@ -113,7 +113,7 @@ Then: one list of commands behind every menu, button and shortcut, with the pale
 
 *Exit:* his planned stories appear as works on the first open and in the Plan tab; a short story and a novel each go from Plan to Edit on both devices, every screen name in sight at phone width; Obsidian's Story Planner still opens the same stories.
 
-*Status:* **Built, 10 Nov (0.10.0, first delivery).** Works from `_works`, plans and genre tags (Settings › Works lists only the genre tags); the Library; a work's home and binder; the modes on the laptop and one row per mode on the phone, with the chip; the Plan tab; New work; words per day per device. The phone now opens on the Library. Not done: Publish (Phase 6), the sync dot on the phone (fix 10), one pill shape per job in full (fix 11), covers, the Archived shelf, a collection's modes for a piece opened from it. The typed boundary moves to Phase 5: 4C needed no Rust commands. To try on his devices. Record: `progress/phase-4C.md`.
+*Status:* **Built, 10 Nov (0.10.0, first delivery).** Works from `_works`, plans and genre tags (Settings › Works lists only the genre tags); the Library; a work's home and binder; the modes on the laptop and one row per mode on the phone, with the chip; the Plan tab; New work; words per day per device. The phone now opens on the Library. Not done: Publish (Phase 6), the sync dot on the phone (fix 10), one pill shape per job in full (fix 11), covers, the Archived shelf, a collection's modes for a piece opened from it. The typed boundary moved to Phase 5 (built in 0.11.0): 4C needed no Rust commands. To try on his devices. Record: `progress/phase-4C.md`.
 
 ## Phases to come
 
@@ -124,7 +124,7 @@ Rust `index`: wikilinks, backlinks, tags, properties, accent-insensitive full-te
 - the index builds no second tag tree; tags are File Organizer's;
 - Tools › Turn #tags into tags moves the `#tags` in his notes over once, with a preview.
 
-*Status:* Next.
+*Status:* **Built, 10 Nov (0.11.0, first delivery).** The typed boundary (`bindings.ts` generated from Rust, checked in CI); the Rust index (SQLite FTS5, accent-insensitive; 2,900 notes in 0.19 s, a search in 11 ms here); search, the quick switcher, `[[` autocomplete, links that open or make their note, renames that update links, the Links panel, pictures pasted and shown; the bible (the Bible tab, Make its entry, names marked); Turn #tags into tags. One reading of a note shared by TypeScript and Rust through fixtures. Not done: the binder's Bible section and the Bible on the phone's Plan row, "Link it", picture sizes, tapping Markdown links. To try on his devices. Record: `progress/phase-5.md`.
 
 ### Phase 6. Long works and Publish
 

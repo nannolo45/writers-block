@@ -9,9 +9,9 @@ Everything needed to carry on the author's work in a new chat: **Writer’s Bloc
 ## The app today
 
 - **The code** is in his private repository `nannolo45/writers-block`. Every push to `main` makes CI test everything and publish the installers of the version in `app/src-tauri/tauri.conf.json` on the Releases page; each delivery bumps that version.
-- **Built** (`PHASES.md`, "Where things stand"): Phases 0, 1, 2, 3, 7, 4B and the first delivery of 4C. The latest release is **0.10.0** (10 Nov): works and the Library. A work's kind comes from his **genre tags** (decision 13: Racconti holds short stories, Poesie poems, Romanzo is a novel; every other tag stays a plain tag), a Story Planner plan, or `_works`. The Library, a work's home and binder, the modes (Plan, Write, Edit, Submit, Order), one row per mode on the phone with the chip under the title, the Plan tab, New work, words per day in `_stats`. 0.9.1 before it fixed his empty Racconti and Poesie views and five other consistency points.
-- **Tried on his devices:** sync (all the sync tests in `RELEASE.md` passed, 0.3.0) and the story tools (almost everything, 0.7.0). **Not yet:** the writing tools of 0.4.0, the file list of 0.8.x, the frame of 0.9.x, the works of 0.10.0.
-- **Next: try 0.10.0 on his devices; then Phase 5, links, search and the bible** (`PHASES.md`), starting with the typed boundary generated with `tauri-specta`.
+- **Built** (`PHASES.md`, "Where things stand"): Phases 0, 1, 2, 3, 7, 4B and the first deliveries of 4C and 5. The latest release is **0.11.0** (10 Nov): links, search and the story bible (`progress/phase-5.md`): the typed boundary generated from Rust, the Rust index (SQLite FTS5, accents aside), Search on the index, the quick switcher (Ctrl+O), `[[` autocomplete, renames that update links, the Links panel, pictures pasted and shown, the Bible tab with names marked, Turn #tags into tags. Before it, **0.10.0**: works and the Library. A work's kind comes from his **genre tags** (decision 13: Racconti holds short stories, Poesie poems, Romanzo is a novel; every other tag stays a plain tag), a Story Planner plan, or `_works`. The Library, a work's home and binder, the modes (Plan, Write, Edit, Submit, Order), one row per mode on the phone with the chip under the title, the Plan tab, New work, words per day in `_stats`. 0.9.1 before it fixed his empty Racconti and Poesie views and five other consistency points.
+- **Tried on his devices:** sync (all the sync tests in `RELEASE.md` passed, 0.3.0) and the story tools (almost everything, 0.7.0). **Not yet:** the writing tools of 0.4.0, the file list of 0.8.x, the frame of 0.9.x, the works of 0.10.0, the links of 0.11.0.
+- **Next: try 0.11.0 (with 0.10.0 in it) on his devices; then the leftovers of 4C and 5, and Phase 6, long works and Publish** (`PHASES.md`).
 
 ## The plugin package (8 Nov)
 
@@ -252,14 +252,16 @@ Nothing below has been confirmed on his devices unless it says so. Ask him about
 **The app**
 
 1. **Phase 4C's leftovers, from what he finds in 0.10.0** (`progress/phase-4C.md`): whether his genre tags are guessed right (Settings › Works), whether the folder-note rule fits his story folders, the phone opening on the Library; then a collection's modes for a piece opened from it, covers, the Archived shelf.
-2. **Phase 5, links, search and the bible** (`PHASES.md`; `APP_DESIGN.md`, section 10). First the typed boundary with `tauri-specta` (PLAN, section 4, rule 6), then the Rust index.
-3. **Waiting on him:**
-   - trying 0.10.0 on a copy of his vault (`RELEASE.md`): his Racconti, Poesie and Giovanni e Annie views (0.9.1), the Library's shelves from his genre tags, a short story and a novel from Plan to Edit on both devices (4C's exit test), the file list beside Obsidian's; if his toolbar still differs, his `_organizer/_categories.md`;
+2. **Phase 5's leftovers** (`progress/phase-5.md`): the binder's Bible section and the Bible on the phone's Plan row, "Link it" for a name without a link, picture sizes (`![[a.png|300]]`) and Markdown pictures, tapping Markdown links; then whatever his tests of 0.11.0 show (above all the first index on his phone).
+3. **Phase 6, long works and Publish** (`PHASES.md`): versions, comments, export, Publish mode.
+4. **Waiting on him:**
+   - trying 0.11.0 on a copy of his vault (`RELEASE.md`): search without accents on the phone, a chapter renamed with its links kept (also in Obsidian), a novel's Bible tab, Turn #tags into tags with its preview;
+   - trying 0.10.0's part of it: his Racconti, Poesie and Giovanni e Annie views (0.9.1), the Library's shelves from his genre tags, a short story and a novel from Plan to Edit on both devices (4C's exit test), the file list beside Obsidian's; if his toolbar still differs, his `_organizer/_categories.md`;
    - the writing tools of 0.4.0 (spelling on his real notes, typography with Gboard, paste from Word); the exit test of Phase 3 is writing a chapter in the app;
    - two chapters of a novel syncing between his devices (covered in the simulator);
    - a week of real use of the app's sync, with Simple GitHub Sync off on that device (Phase 2's exit test);
    - the file lists of his phone, laptop and GitHub, to find the two old sync issues.
-4. **Decided, waiting:** test builds keep the test signing key until he is happy with the app; then the real Android key (two GitHub secrets he adds, and a copy he keeps).
+5. **Decided, waiting:** test builds keep the test signing key until he is happy with the app; then the real Android key (two GitHub secrets he adds, and a copy he keeps).
 
 **The plugins, while Obsidian is still in use**
 

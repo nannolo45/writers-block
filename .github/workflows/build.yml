@@ -108,6 +108,13 @@ jobs:
       - name: Icons from the placeholder
         working-directory: app
         run: npx tauri icon src-tauri/icons/source.png
+      # PLAN, section 4, rule 6: the screen's types are generated from the Rust commands. Fails when Rust changed and
+      # app/ui/src/bindings.ts was not generated again (cargo test bindings_are_current, then commit the file).
+      - name: The typed boundary is current
+        if: runner.os == 'Linux'
+        run: |
+          cargo test --manifest-path app/src-tauri/Cargo.toml --lib bindings_are_current
+          git diff --exit-code app/ui/src/bindings.ts
       - name: Build the installers
         working-directory: app
         run: npx tauri build --bundles ${{ matrix.bundles }}

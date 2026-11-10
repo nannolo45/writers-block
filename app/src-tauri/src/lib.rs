@@ -262,7 +262,11 @@ async fn vault_open(app: tauri::AppHandle, st: St<'_>, root: String) -> Result<O
     .await?;
     let emitter = app.clone();
     *st.index.lock().unwrap() = None;
-    let idx = index::start(app.clone(), index::file_for(&st.data_dir, vault.root()), vault.clone());
+    let idx = index::start(
+        app.clone(),
+        index::file_for(&st.data_dir, vault.root()),
+        vault.clone(),
+    );
     *st.index.lock().unwrap() = idx.clone();
     let watched = vault.clone();
     // On Android shared storage the watcher may be refused or miss changes; the screen also checks again when the

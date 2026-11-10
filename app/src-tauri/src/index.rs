@@ -29,8 +29,10 @@ pub struct IndexProgress {
 pub struct IndexReady(pub IndexStatus);
 
 pub fn file_for(data: &Path, vault: &Path) -> PathBuf {
-    data.join("index")
-        .join(format!("{}.db", crate::sync::hash(&vault.to_string_lossy())))
+    data.join("index").join(format!(
+        "{}.db",
+        crate::sync::hash(&vault.to_string_lossy())
+    ))
 }
 
 fn listed(e: &Entry) -> Listed {
