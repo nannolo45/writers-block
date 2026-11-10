@@ -4,7 +4,7 @@ import { host } from "../host";
 import { isPhone } from "../device";
 import type { Kind, QuoteStyle, Today } from "@wb/core";
 
-export type Theme = "system" | "light" | "dark" | "sepia";
+export type Theme = "system" | "paper" | "evening" | "night";
 export type LineWidth = "narrow" | "medium" | "wide" | "full";
 export type Font = "serif" | "sans" | "mono";
 export type Mode = "live" | "source";
@@ -64,6 +64,8 @@ export interface Settings {
   /** File Organizer's own settings on this device (its `data.json` in Obsidian), taken over once. */
   fo: FoSettings;
   foAdopted: boolean;
+  /** His own shortcuts (Settings › Shortcuts), by command id; "" means none. Missing: the command's default. */
+  shortcuts: Record<string, string>;
 }
 
 /** What a row of the file list shows beside the name (File Organizer's "Show info"). */
@@ -137,6 +139,7 @@ export const DEFAULTS: Settings = {
   storyChangedOnly: false,
   fo: structuredClone(FO_DEFAULTS),
   foAdopted: false,
+  shortcuts: {},
 };
 
 export const settings: Settings = $state({ ...DEFAULTS });
@@ -156,6 +159,10 @@ export async function loadSettings() {
       if (ok) (settings as unknown as Record<string, unknown>)[k] = v;
     }
     settings.storyUi = { ...DEFAULTS.storyUi, ...settings.storyUi };
+    // The themes of 0.8 and before: Light and Sepia are Paper now, Dark is Night (his choice is kept, renamed).
+    const oldTheme = (raw as { theme?: string }).theme;
+    if (oldTheme === "light" || oldTheme === "sepia") settings.theme = "paper";
+    else if (oldTheme === "dark") settings.theme = "night";
     settings.fo = { ...structuredClone(FO_DEFAULTS), ...settings.fo, rowInfo: { ...FO_DEFAULTS.rowInfo, ...settings.fo?.rowInfo } };
     // A row always holds every screen once (a newer version may add one).
     const fix = (row: string[], all: string[]) => [...row.filter((x, i) => all.includes(x) && row.indexOf(x) === i), ...all.filter((x) => !row.includes(x))];

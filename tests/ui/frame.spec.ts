@@ -1,0 +1,218 @@
+// Phase 4B, the frame (APP_DESIGN, sections 5–7), at laptop and phone size: one list of commands behind the ⋯ menu,
+// the palette and the shortcuts; Settings › Shortcuts; back and forward; the right panel (Versions with History in
+// it, Outline); Settings › Buttons (the toolbar editor, the note header in `_app/interface.md`, the slim toolbar
+// with its View menu); Settings › Files and tags; Empty the trash; backup and restore; the ask rules.
+import { expect, test, type Page } from "@playwright/test";
+
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
+const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
+const data = async (page: Page, path: string) => {
+  const t: string | null = await disk(page, path);
+  const m = t && /```json\n([\s\S]*?)\n```/.exec(t);
+  return m ? JSON.parse(m[1]) : null;
+};
+const shot = (page: Page, name: string) => page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-${name}.png` });
+const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
+
+async function start(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("/");
+  await expect(page.locator(".files .item").first()).toBeVisible();
+  return errors;
+}
+const row = (page: Page, name: string) => page.locator(".files .item:not(.pinned)").filter({ has: page.locator(".name", { hasText: new RegExp(`^${name}$`) }) }).first();
+async function openNote(page: Page, folder: string | null, name: string) {
+  if (folder) {
+    const f = row(page, folder);
+    if ((await f.getAttribute("aria-expanded")) !== "true") await f.click();
+  }
+  await row(page, name).click();
+  await expect(page.locator(".cm-content")).toBeVisible();
+}
+/** ⋯ on the laptop, ⋮ on the phone (on the screen shown). */
+async function more(page: Page) {
+  if (isPhone(page)) await page.locator(".screen:not([inert]) header button[aria-label=More]").first().click();
+  else await page.locator(".tabs-bar button[aria-label=More]").click();
+  await expect(page.getByRole("menu")).toBeVisible();
+}
+async function openSettings(page: Page, section: string) {
+  if (isPhone(page)) {
+    await page.getByRole("tablist", { name: "Screens" }).getByRole("tab", { name: "Files" }).click();
+    await still(page);
+  }
+  await more(page);
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  const s = page.locator(`#set-${section}`);
+  if ((await s.getAttribute("open")) === null) await s.locator("> summary").click();
+  return s;
+}
+
+test("commands: the ⋯ menu in groups with shortcuts; the palette finds and runs a command", async ({ page }) => {
+  const errors = await start(page);
+  await openNote(page, null, "Idee");
+  await more(page);
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem", { name: /Find in all notes/ })).toBeVisible();
+  await expect(menu.locator("[role=separator]").first()).toBeAttached();
+  if (!isPhone(page)) await expect(menu.getByRole("menuitem", { name: /Find in all notes/ })).toContainText("Ctrl+Shift+F");
+  await shot(page, "menu-groups");
+  // the palette: from ⋯ (the phone) or Ctrl+K
+  if (isPhone(page)) await menu.getByRole("menuitem", { name: /Search commands/ }).click();
+  else {
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+k");
+  }
+  const pal = page.getByRole("dialog", { name: "Commands" });
+  await expect(pal).toBeVisible();
+  await page.keyboard.type("typew");
+  await expect(pal.getByRole("option").first()).toContainText("Typewriter mode");
+  await shot(page, "palette");
+  await page.keyboard.press("Enter");
+  await expect(pal).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).wbSettings.typewriter)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("Settings › Shortcuts: press new keys; a taken one moves, and the usual comes back", async ({ page }) => {
+  test.skip(isPhone(page), "keyboard shortcuts: laptop");
+  const errors = await start(page);
+  const s = await openSettings(page, "shortcuts");
+  await s.getByRole("button", { name: "Change the shortcut of Find in all notes" }).click();
+  await page.keyboard.press("Control+Alt+g");
+  await expect(s.getByRole("status")).toContainText("“Find in all notes”: Ctrl+Alt+G");
+  // a shortcut another command has: it moves here, and says so
+  await s.getByRole("button", { name: "Change the shortcut of Full screen" }).click();
+  await page.keyboard.press("Control+Alt+g");
+  await expect(s.getByRole("status")).toContainText("was “Find in all notes”'s");
+  await s.getByRole("button", { name: "Change the shortcut of Find in all notes" }).click();
+  await page.keyboard.press("Control+Alt+h");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await openNote(page, null, "Idee");
+  await page.locator(".files").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Control+Alt+h");
+  await expect(page.locator(".vtab.on")).toHaveAttribute("aria-label", "Search");
+  // back to the usual
+  const again = await openSettings(page, "shortcuts");
+  await again.getByRole("button", { name: "Back to the usual shortcuts" }).click();
+  expect(await page.evaluate(() => (window as any).wbSettings.shortcuts)).toEqual({});
+  expect(errors).toEqual([]);
+});
+
+test("back and forward along the notes opened", async ({ page }) => {
+  test.skip(isPhone(page), "the phone goes back along its screens");
+  await start(page);
+  await openNote(page, null, "Idee");
+  await openNote(page, "Romanzo", "Capitolo 1");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.locator(".tab.on")).toContainText("Idee");
+  await page.getByRole("button", { name: "Forward", exact: true }).click();
+  await expect(page.locator(".tab.on")).toContainText("Capitolo 1");
+  await page.locator(".files").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("ControlOrMeta+BracketLeft");
+  await expect(page.locator(".tab.on")).toContainText("Idee");
+});
+
+test("the right panel: Versions (save one, read it, put it back; every save at the end) and Outline", async ({ page }) => {
+  const errors = await start(page);
+  await openNote(page, "Racconti", "La barca");
+  await more(page);
+  await page.getByRole("menuitem", { name: "Versions of this note" }).click();
+  await expect(page.getByRole("tab", { name: "Outline" })).toBeVisible(); // the note has headings
+  await page.getByRole("button", { name: "Save a version…" }).click();
+  await page.getByRole("dialog", { name: "Save a version" }).locator("input").fill("Prima");
+  await page.getByRole("dialog", { name: "Save a version" }).getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".versions .card", { hasText: "Prima" })).toBeVisible();
+  const files = await page.evaluate(async () => (await (window as any).wbVault.list("_versions/Racconti__La barca.md", false)).map((e: any) => e.path));
+  expect(files.length).toBe(1);
+  // change the note, then put the version back: the text before is kept as a version too
+  await page.evaluate(() => (window as any).wbHooks().apply([{ from: 0, to: 0, insert: "NUOVO " }], "input"));
+  await page.locator(".versions .card", { hasText: "Prima" }).click();
+  await page.getByRole("button", { name: "Put this version back" }).click();
+  await expect.poll(() => disk(page, "Racconti/La barca.md")).not.toContain("NUOVO");
+  await expect(page.locator(".versions .card", { hasText: "Before restoring Prima" })).toBeVisible();
+  await shot(page, "versions");
+  // Outline: the headings, a tap goes there
+  await page.getByRole("tab", { name: "Outline" }).click();
+  await expect(page.locator(".outline button")).toHaveText(["La barca"]);
+  expect(errors).toEqual([]);
+});
+
+test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar and View; a note header button synced", async ({ page }) => {
+  const errors = await start(page);
+  const s = await openSettings(page, "buttons");
+  await expect(s.locator(".preview .tb")).toHaveCount(3);
+  // Filter by name: from Big to Small
+  await s.getByLabel("Size of Filter by name").selectOption("s");
+  await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.toolbars?.main?.find((x: any) => x.id === "search")?.size).toBe("s");
+  // a header button
+  await s.getByLabel(/Add a button to the (laptop|phone)'s header/).first().selectOption({ label: "View · Typewriter mode" });
+  if (isPhone(page)) await s.getByLabel("Add a button to the phone's header").selectOption({ label: "View · Typewriter mode" });
+  await expect.poll(async () => (await data(page, "_app/interface.md"))?.header?.laptop).toEqual(["view.typewriter"]);
+  await shot(page, "buttons");
+  // the usual toolbar: one slim row with the filter box and View
+  await s.getByRole("button", { name: "Back to the usual toolbar" }).click();
+  if (isPhone(page)) await page.goBack();
+  else await page.getByRole("button", { name: "Close", exact: true }).click();
+  if (!isPhone(page)) await expect(page.locator(".tabs-bar button[aria-label='Typewriter mode']")).toBeVisible();
+  await expect(page.locator(".files .slim")).toBeVisible();
+  await page.locator(".files .slim input").fill("Lezione");
+  await expect(page.locator(".files .item .name", { hasText: "Lezione 2" })).toBeVisible();
+  await page.locator(".files .slim input").fill("");
+  await page.getByRole("button", { name: "View" }).click();
+  await page.getByRole("menuitem", { name: "Sort…" }).click();
+  await expect(page.locator(".files .panel")).toBeVisible();
+  await shot(page, "slim");
+  expect(errors).toEqual([]);
+});
+
+test("Settings › Files and tags: rename a tag, its colour, a view; what a row shows", async ({ page }) => {
+  const errors = await start(page);
+  const s = await openSettings(page, "files");
+  const name = s.getByLabel("Name of the tag").nth(1);
+  await expect(name).toHaveValue("In progress");
+  await name.fill("Writing");
+  await name.press("Enter");
+  await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.categories?.find((c: any) => c.id === "active")?.name).toBe("Writing");
+  await s.getByRole("button", { name: "+ New view" }).click();
+  await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.views?.length).toBe(1);
+  await s.getByText("Tag pills beside the name").click();
+  expect(await page.evaluate(() => (window as any).wbSettings.fo.rowInfo.tags)).toBe(false);
+  await shot(page, "files-settings");
+  expect(errors).toEqual([]);
+});
+
+test("Empty the trash: asks first, then only the trash is gone", async ({ page }) => {
+  const errors = await start(page);
+  await page.locator(".vtab[aria-label=Trash]").click();
+  await expect(page.locator(".files .item .name", { hasText: "Vecchia nota" })).toBeVisible();
+  await page.getByRole("button", { name: "Empty the trash…" }).click();
+  const d = page.getByRole("dialog", { name: "Empty the trash?" });
+  await expect(d).toContainText("deleted for good");
+  await d.getByRole("button", { name: "Empty the trash" }).click();
+  await expect.poll(() => disk(page, "_trash/Vecchia nota.md")).toBe(null);
+  expect(await disk(page, "Idee.md")).toBe("Un'idea al giorno.");
+  expect(errors).toEqual([]);
+});
+
+test("backup and restore; the ask rules with a tag", async ({ page }) => {
+  const errors = await start(page);
+  let s = await openSettings(page, "sync");
+  await s.getByRole("button", { name: "Use the settings from Obsidian" }).click();
+  await s.getByRole("button", { name: "Back up now" }).click();
+  await expect(s.getByRole("status")).toContainText(/Backup made: \d+ files/);
+  await expect(s.getByText(/Last backup: /)).toBeVisible();
+  await page.evaluate(() => (window as any).wbVault.write("Idee.md", "Changed after the backup."));
+  await s.getByRole("button", { name: "Restore from the last backup…" }).click();
+  await expect(s.locator(".restore")).toContainText("Idee.md");
+  await s.getByRole("button", { name: /^Restore \d+ file/ }).click();
+  await expect.poll(() => disk(page, "Idee.md")).toBe("Un'idea al giorno.");
+  expect(await disk(page, "_trash/Idee.md")).toBe("Changed after the backup.");
+  // the ask rules: when rules say so, a tag
+  await s.getByRole("button", { name: "When rules say so" }).click();
+  await s.getByLabel("Add a rule").selectOption({ label: "A tag" });
+  await s.locator(".rule").last().getByText("In progress").click();
+  await expect.poll(() => page.evaluate(() => (window as any).wbSync.info.settings.ask_rules.some((r: any) => r.kind === "tag" && r.values.includes("active")))).toBe(true);
+  await shot(page, "sync-more");
+  expect(errors).toEqual([]);
+});

@@ -4,6 +4,7 @@
 import { org, isHidden, type Change, type Entry, type Platform } from "@wb/core";
 import { ws } from "./workspace.svelte";
 import { settings } from "./settings.svelte";
+import { sync } from "./sync.svelte";
 
 class OrganizerState {
   store: org.OrganizerStore | null = null;
@@ -62,6 +63,16 @@ class OrganizerState {
       store.handleRename(to, from, folder);
       recent.onRename(to, from);
     };
+    // The sync's ask rules on tags: every file's tags, its own and its folders' (as Simple GitHub Sync asked the plugin).
+    sync.tagsOf = () => {
+      const out: Record<string, string[]> = {};
+      for (const e of ws.entries) {
+        if (e.kind !== "file") continue;
+        const t = store.memberTags(e.path);
+        if (t.size) out[e.path] = [...t];
+      }
+      return out;
+    };
     await store.load();
     await recent.load();
     history.reset();
@@ -92,6 +103,12 @@ class OrganizerState {
         this.recent?.onDelete(c.path);
       }
     }
+  }
+
+  /** What counts as modified changed (Settings › Files and tags): dates and "Edited" sorting follow at once. */
+  rulesChanged() {
+    this.store?.invalidateDates();
+    this.rev++;
   }
 
   /** Before the app closes or goes to the background. */

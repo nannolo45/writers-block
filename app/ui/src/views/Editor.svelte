@@ -409,7 +409,7 @@
     border: 0;
     background: transparent;
     color: var(--text);
-    font: 650 calc(var(--text-size) * 1.55) / 1.25 var(--editor-font);
+    font: 560 calc(var(--text-size) * 1.6) / 1.25 var(--title-font);
     outline: none;
   }
   .title:focus {

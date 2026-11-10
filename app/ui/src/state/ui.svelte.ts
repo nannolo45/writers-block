@@ -1,5 +1,15 @@
-// What the screen is showing right now, shared between the frame and the editor; not saved.
+// What the screen is showing right now, shared between the frame, the panels and the commands; not saved.
 export const ui = $state({
   /** Focus mode: only the text, nothing around it (Ctrl/Cmd+Shift+Enter, or the note's menu). */
   focus: false,
+  /** The left side's open tab: "main" (Files), a view's id, "~search", "~subs", "~recent", "~trash", "~archive". */
+  left: "main",
+  /** Asks the left side to show (laptop: the sidebar opens; phone: the Files screen). Bumped by commands. */
+  wantLeft: 0,
+  /** Full screen (the window, not focus mode). */
+  full: false,
+  /** The page colour of the theme shown now (for the contrast of his tag colours). */
+  pageBg: "#f6f0e6",
+  /** The command "Empty the trash…" asks the file list to confirm it. */
+  wantEmptyTrash: false,
 });

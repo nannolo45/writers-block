@@ -3,6 +3,7 @@
 import { writing } from "./writing.svelte";
 import { submissions } from "./submissions.svelte";
 import { organizer } from "./organizer.svelte";
+import { iface } from "./interface.svelte";
 import { NoteSession, nameOf, parentOf, isHidden, type Change, type Entry, type Platform, type SaveState } from "@wb/core";
 import { host } from "../host";
 import { settings, saveSettings, type RowInfo, type FoSettings } from "./settings.svelte";
@@ -112,6 +113,7 @@ class Workspace {
     void writing.opened(platform).then(() => this.adoptSpelling());
     void submissions.opened(platform);
     void organizer.opened(platform);
+    void iface.load();
     if (settings.vault !== opened.root) {
       // Another vault: its notes, not the last one's.
       settings.vault = opened.root;
@@ -217,6 +219,7 @@ class Workspace {
     writing.changed(c);
     submissions.changed(c);
     organizer.changed(c);
+    iface.changed(c);
     for (const fn of this.followers) fn(c);
     for (const s of [...this.sessions.values()]) void s.onChange(c);
     // The list follows at once where it can, and is checked against the vault a moment later.

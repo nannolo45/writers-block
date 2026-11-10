@@ -95,11 +95,13 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   const n = await names(page);
   expect(n.indexOf("La barca")).toBeLessThan(n.indexOf("Il faro"));
   // the folder "Il faro" has the tag "In progress": its name in the tag's colour, with the bar
-  await expect(row(page, "Il faro").locator(".name")).toHaveCSS("color", "rgb(224, 160, 48)");
+  // (#e0a030, darkened just enough to read on the Paper page: his colour stays, the contrast check only adjusts it)
+  await expect(row(page, "Il faro").locator(".name")).toHaveCSS("color", "rgb(134, 96, 29)");
   await expect(row(page, "Il faro").locator(".bar")).toHaveCount(1);
   await expect(row(page, "La barca").locator(".emo")).toHaveText("⛵");
   // the tabs: Files, then Recent, Trash and Archive
-  await expect(page.locator(".vtab .vn")).toHaveText(["Files", "Recent", "Trash", "Archive"]);
+  // (Search and Submissions sit beside Files, as in his Obsidian sidebar; names show whole or not at all)
+  expect(await page.locator(".vtab").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).toEqual(["Files", "Search", "Submissions", "Recent", "Trash", "Archive"]);
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-organizer.png` });
   expect(errors).toEqual([]);
 });
@@ -124,7 +126,7 @@ test("0.8.0's bugs: his toolbar in three rows, tabs with whole names and an outl
   // folder and note icons; the folder with a tag gets the tag's colour on its icon, and a pill with the tag's name
   await openFolder(page, "Racconti");
   await expect(row(page, "Racconti").locator(".ico svg")).toHaveCount(1);
-  await expect(row(page, "Il faro").locator(".ico")).toHaveCSS("color", "rgb(224, 160, 48)");
+  await expect(row(page, "Il faro").locator(".ico")).toHaveCSS("color", "rgb(179, 128, 38)"); // the tag's colour, readable for an icon
   await expect(row(page, "Il faro").locator(".tagpill")).toHaveText("In progress");
   // a long name wraps onto a second line instead of being cut with …
   const long = row(page, "Una storia dal titolo molto lungo che non entra in una sola riga").locator(".name");
@@ -183,7 +185,7 @@ test("Appearance: a tag, a colour, bold; starred items pinned on top", async ({ 
   await dlg.getByLabel("Bold").check();
   await dlg.getByRole("button", { name: "#7c6fe0" }).first().click();
   await dlg.getByRole("button", { name: "Done" }).click();
-  await expect(row(page, "Idee").locator(".name")).toHaveCSS("color", "rgb(124, 111, 224)");
+  await expect(row(page, "Idee").locator(".name")).toHaveCSS("color", "rgb(105, 94, 190)");
   await expect(row(page, "Idee").locator(".name")).toHaveCSS("font-weight", "700");
   await expect(page.locator(".files .item.pinned .name")).toHaveText(["Idee"]);
   await expect.poll(async () => (await data(page, "_organizer/dirs/~root.md"))?.items?.["Idee.md"]).toEqual({ color: "#7c6fe0", tags: ["draft"], cat: "draft", star: true, bold: true });
@@ -203,7 +205,7 @@ test("filters: by tag (a parent finds its children) and by name; saved as a view
   await page.getByRole("menuitem", { name: "Save as a new view…" }).click();
   await page.getByRole("dialog", { name: "A new view" }).locator("input").fill("Lezioni");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator(".vtab.on .vn")).toHaveText("Lezioni");
+  await expect(page.locator(".vtab.on")).toHaveAttribute("aria-label", "Lezioni");
   await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.views?.[0]).toMatchObject({ name: "Lezioni", filter: { text: "lezione" } });
   // Files keeps its own filter while the app is open, as in the plugin, until it is saved or taken back
   await page.locator(".vtab", { hasText: "Files" }).click();

@@ -67,10 +67,10 @@ test("phone: swiping moves one screen at a time, and Back walks back along them"
 
   await swipeLeft(page);
   await expect(onScreen(page)).toHaveText("Note");
-  await expect(page.getByText("No note open.")).toBeVisible();
+  await expect(page.getByText("No note open.", { exact: true })).toBeVisible();
   await swipeLeft(page);
   await expect(onScreen(page)).toHaveText("Panels");
-  await expect(page.getByRole("tab", { name: "Sync" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Versions" })).toBeVisible();
   await shot(page, "strip-panels");
   // The last screen: a swipe further only stretches, and comes back.
   await swipeLeft(page);
@@ -95,7 +95,8 @@ test("phone: tapping a name jumps there; the note keeps its text and cursor", as
   await page.keyboard.type(" Uno.");
   await page.getByRole("tab", { name: "Panels" }).click();
   await expect(onScreen(page)).toHaveText("Panels");
-  await page.getByRole("tab", { name: "History" }).click();
+  await page.getByRole("tab", { name: "Versions" }).click();
+  await page.getByText("Every save on this device").click();
   await expect(page.locator(".history")).toContainText("History of “Idee”");
   await page.getByRole("tab", { name: "Files" }).click();
   await expect(page.locator(".files")).toBeVisible();
@@ -163,7 +164,7 @@ test("phone: a drag that belongs to the screen wins over the strip", async ({ pa
 test("phone: Settings opens over the row and Back returns to the same screen", async ({ page }) => {
   test.skip(!isPhone(page), "phone only");
   await start(page);
-  await page.getByRole("button", { name: "Settings" }).click();
+  { await page.locator("[data-screen=files] header button[aria-label=More]").click(); await page.getByRole("menuitem", { name: "Settings" }).click(); }
   await expect(page.locator(".over")).toBeVisible();
   await page.goBack();
   await expect(page.locator(".over")).toHaveCount(0);
@@ -178,14 +179,14 @@ test("laptop: Files, the note and the panel side by side; Ctrl+Alt+arrows move b
   await page.locator(".cm-content").click();
   await page.keyboard.press("Control+Alt+ArrowRight");
   await expect(page.locator('[data-col="panels"]')).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Sync" })).toBeFocused();
-  // ← / → on the panel's tabs switch them.
+  await expect(page.getByRole("tab", { name: "Versions" })).toBeFocused();
+  // ← / → on the panel's tabs switch them (Versions, Check: Idee has no headings, so no Outline).
   await page.keyboard.press("ArrowLeft");
-  await expect(page.getByRole("tab", { name: "History" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Check" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Sync" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Versions" })).toBeFocused();
   await expect(page.locator(".cm-content")).toBeVisible(); // the note stays beside it
-  await page.getByRole("tab", { name: "History" }).click();
+  await page.getByText("Every save on this device").click();
   await expect(page.locator(".history")).toContainText("History of “Idee”");
   await shot(page, "panel");
   await page.keyboard.press("Control+Alt+ArrowLeft");
@@ -197,10 +198,10 @@ test("laptop: Files, the note and the panel side by side; Ctrl+Alt+arrows move b
   await expect(page.locator(".files .item:focus .name")).not.toHaveText("Idee");
   await page.keyboard.press("ArrowDown");
   await expect(page.locator(".files .item:focus .name")).toHaveText("Idee");
-  // The sync button opens and closes the panel at Sync.
-  await page.getByRole("button", { name: /^Sync: / }).first().click();
-  await expect(page.locator(".panel")).toBeVisible();
-  await page.getByRole("button", { name: /^Sync: / }).first().click();
-  await expect(page.locator('[data-col="panels"]')).toHaveCount(0);
+  // Sync is an item of the status line: it opens the sync sheet, Esc closes it.
+  await page.locator(".status .syncitem").click();
+  await expect(page.getByRole("dialog", { name: "Sync" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Sync" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

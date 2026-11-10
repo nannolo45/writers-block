@@ -1,40 +1,48 @@
 <script lang="ts">
-  // The app's frame. Laptop: tabs on top, the file list, the note and a panel (History, Sync) side by side, a status
-  // line at the bottom. Phone: the screen strip (kit/ScreenStrip): Files · Note · Panels in a row, one swipe per
-  // screen, Settings over them; Android's back button goes back along the screens visited.
-  // The frame never scrolls as a page: only the list or the note scrolls inside it, and a solid band sits under the
-  // phone's status bar, so text never passes under the clock and the camera.
+  // The app's frame (APP_DESIGN, section 5). Laptop: the top bar (the file list switch, back and forward, the note
+  // tabs, the panel switch, ⋯), on the left where you are (Files, his views, Search, Submissions…), in the centre the
+  // note or the story, on the right what belongs to the open note (Versions, Outline, Check), and the status line
+  // (words, goals, Live/Source, sync). Phone: the screen strip (kit/ScreenStrip): Files · Note · Panels in a row, one
+  // swipe per screen, Settings over them; Android's back button goes back along the screens visited.
+  // Every action is a command (state/commands): the ⋯ menu, the palette (Ctrl/Cmd+K) and the shortcuts come from
+  // that one list. The frame never scrolls as a page, and a solid band sits under the phone's status bar.
   import { onMount, untrack } from "svelte";
   import { host, type AppInfo } from "./host";
   import { settings, loadSettings, saveSettings, saveSettingsNow } from "./state/settings.svelte";
   import { ws, titleOf } from "./state/workspace.svelte";
   import FolderPicker from "./kit/FolderPicker.svelte";
   import Menu, { type MenuItem } from "./kit/Menu.svelte";
+  import Dialog from "./kit/Dialog.svelte";
+  import Palette from "./kit/Palette.svelte";
   import Files from "./views/Files.svelte";
   import Editor from "./views/Editor.svelte";
   import Settings from "./views/Settings.svelte";
-  import History from "./views/History.svelte";
+  import Versions from "./views/Versions.svelte";
+  import Outline, { headingsOf } from "./views/Outline.svelte";
   import SyncPanel from "./views/SyncPanel.svelte";
   import Check from "./views/Check.svelte";
-  import Submissions from "./views/Submissions.svelte";
   import { submissions } from "./state/submissions.svelte";
-  import Find from "./views/Find.svelte";
   import { writing } from "./state/writing.svelte";
-  import { withGoal } from "@wb/core";
+  import { organizer } from "./state/organizer.svelte";
+  import { withGoal, parentOf } from "@wb/core";
   import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
   import { ui } from "./state/ui.svelte";
   import { sync } from "./state/sync.svelte";
+  import { commands, pretty, GROUPS, type Command } from "./state/commands.svelte";
   import { planner } from "./story/controller.svelte";
   import StoryPane from "./story/StoryPane.svelte";
   import { storyName } from "@wb/core/src/story/index";
+  import { icon } from "./kit/icon";
+  import { iface } from "./state/interface.svelte";
 
   const phone = document.body.classList.contains("is-mobile");
-  // Laptop: what the middle shows (the note or Settings), and the panel beside it.
+  // Laptop: what the middle shows (the note, the story or Settings), and the panel beside it.
   let screen: "note" | "settings" | "story" = $state("note");
-  type PanelTab = "history" | "sync" | "check" | "find" | "submissions";
-  const PANEL_TABS: [PanelTab, string][] = [["history", "History"], ["sync", "Sync"], ["check", "Check"], ["find", "Find"], ["submissions", "Submissions"]];
-  let panelTab: PanelTab = $state("sync");
+  type PanelTab = "versions" | "outline" | "check";
+  let panelTab: PanelTab = $state("versions");
   let panelOpen = $state(false);
+  /** Versions opens with "Every save on this device" unfolded (History of this note). */
+  let historyFirst = $state(false);
   // Phone: the screens visited, newest last; one browser history entry per screen above the first, so Android's
   // back gesture walks back along them.
   // A note's row, or a story's when the open note is part of the open story (PLAN, section 7, "The rows"); the
@@ -57,20 +65,32 @@
   let welcomeError = $state("");
   let choosing = $state(false);
   let start = $state("");
-  let menu: { items: MenuItem[]; x: number; y: number } | null = $state(null);
+  let menu: { items: MenuItem[]; x: number; y: number; title?: string } | null = $state(null);
   let tabsSheet = $state(false);
+  let palette = $state(false);
+  let syncSheet = $state(false);
+  /** Settings opens at this section (Shortcuts…). */
+  let settingsAt: string | null = $state(null);
 
   // ── look ────────────────────────────────────────────────────────────────────────────────────────────────────
   // Line widths in the note's own text size, so the title (larger) lines up with the text.
   const WIDTH = { narrow: 34, medium: 40, wide: 50, full: 0 };
-  const FONT = { serif: "var(--serif)", sans: "var(--font)", mono: "var(--mono)" };
+  const FONT: Record<string, string> = { serif: "var(--serif)", sans: "var(--font)", mono: "var(--mono)", literata: "var(--literata)" };
   $effect(() => {
     const r = document.documentElement;
     r.dataset.theme = settings.theme;
     r.style.setProperty("--text-size", `${settings.textSize}px`);
     const w = WIDTH[settings.lineWidth];
     r.style.setProperty("--line-width", w ? `${w * settings.textSize}px` : "100%");
-    r.style.setProperty("--editor-font", FONT[settings.font]);
+    r.style.setProperty("--editor-font", FONT[settings.font] ?? "var(--serif)");
+    ui.pageBg = getComputedStyle(r).getPropertyValue("--bg").trim() || ui.pageBg;
+  });
+  // "Same as the device": the page colour follows the device switching between light and dark.
+  onMount(() => {
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    const f = () => (ui.pageBg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || ui.pageBg);
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
   });
 
   // ── start ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -94,7 +114,8 @@
     info = await host.info();
     start = settings.vault ?? (await host.defaultVault());
     ws.follow((c) => planner.changed(c));
-    if (!host.inApp) Object.assign(window, { wbPlanner: planner, wbHooks: () => ws.hooks, wbSettings: settings }); // for screen tests
+    if (!host.inApp) Object.assign(window, { wbPlanner: planner, wbHooks: () => ws.hooks, wbSettings: settings, wbCommands: commands, wbSync: sync }); // for screen tests
+    registerCommands();
     if (settings.vault) await openVault(settings.vault);
     else if (!host.inApp) await openVault(start); // the browser's pretend vault
     else welcome = true;
@@ -123,6 +144,7 @@
       else if (skipPop) skipPop = false;
       else if (visited.length > 1) visited = visited.slice(0, -1);
     });
+    document.addEventListener("fullscreenchange", () => (ui.full = !!document.fullscreenElement || ui.full));
   });
 
   // ── moving between screens ──────────────────────────────────────────────────────────────────────────────────
@@ -147,6 +169,54 @@
     if (phone) show(noteScreen);
     else if (screen !== "story" || planner.shownView !== "edit" || !planner.shownMs || !inStory) screen = "note";
   }
+  /** The left side comes forward: laptop, the file list opens; phone, the Files screen. */
+  function showLeft(tab?: string) {
+    if (tab) ui.left = tab;
+    if (phone) show("files");
+    else if (!settings.sidebar) {
+      settings.sidebar = true;
+      saveSettings();
+    }
+  }
+  $effect(() => {
+    if (ui.wantLeft) untrack(() => showLeft());
+  });
+
+  // ── back and forward: the notes opened, in order ────────────────────────────────────────────────────────────
+  let backList: string[] = $state([]);
+  let fwdList: string[] = $state([]);
+  let lastActive: string | null = null;
+  let navigating = false;
+  $effect(() => {
+    const a = ws.active;
+    untrack(() => {
+      if (a === lastActive) return;
+      if (!navigating && lastActive && a) {
+        backList = [...backList.filter((p) => p !== lastActive), lastActive].slice(-50);
+        fwdList = [];
+      }
+      navigating = false;
+      lastActive = a;
+    });
+  });
+  function goBack() {
+    const to = backList.at(-1);
+    if (!to) return;
+    navigating = true;
+    backList = backList.slice(0, -1);
+    if (ws.active) fwdList = [...fwdList, ws.active];
+    ws.openNote(to);
+    toNote();
+  }
+  function goForward() {
+    const to = fwdList.at(-1);
+    if (!to) return;
+    navigating = true;
+    fwdList = fwdList.slice(0, -1);
+    if (ws.active) backList = [...backList, ws.active];
+    ws.openNote(to);
+    toNote();
+  }
 
   // ── stories ─────────────────────────────────────────────────────────────────────────────────────────────────
   /** "Plan this story", "Open its story": the story comes forward (laptop: its screen; phone: Plan). */
@@ -170,7 +240,8 @@
     planner.close();
     if (screen === "story") screen = "note";
   }
-  function openSettings() {
+  function openSettings(at: string | null = null) {
+    settingsAt = at;
     if (phone) show("settings");
     else if (screen !== "settings") {
       history.pushState({ p: "settings" }, "");
@@ -186,23 +257,29 @@
     if (phone) back();
     else panelOpen = false;
   }
-  /** "Submit to a magazine…" (the note's menu, the file list): the panel opens at Submissions, with its dialog. */
+  /** "Submit to a magazine…" (the note's menu, the file list): Submissions opens on the left, with its dialog. */
   $effect(() => {
-    if (submissions.pending !== null) openPanel("submissions");
+    if (submissions.pending !== null) untrack(() => showLeft("~subs"));
   });
 
-  /** The open panel tab is always in sight (five tabs scroll sideways in a narrow panel). */
+  // ── the right panel: what belongs to the open note ──────────────────────────────────────────────────────────
+  const headings = $derived.by(() => {
+    void ws.stats.characters;
+    void ws.active;
+    return ws.active ? headingsOf(ws.hooks.text() ?? "") : [];
+  });
+  const PANEL_TABS = $derived(
+    ([["versions", "Versions"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => t !== "outline" || headings.length > 0),
+  );
+  $effect(() => {
+    if (!PANEL_TABS.some(([t]) => t === panelTab)) panelTab = "versions";
+  });
+  /** The open panel tab is always in sight. */
   $effect(() => {
     void panelTab;
     void panelOpen;
     requestAnimationFrame(() => document.querySelector(".ptabs .pill.on")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
   });
-
-  /** Laptop: the sync button opens and closes the panel at Sync. */
-  function syncButton() {
-    if (panelOpen && panelTab === "sync") panelOpen = false;
-    else openPanel("sync");
-  }
 
   /** Ctrl/Cmd+Alt+← / →: the next screen of the row (phone), or the next column, opened if hidden (laptop). */
   function step(d: 1 | -1) {
@@ -233,7 +310,7 @@
     });
   }
 
-  /** ← / → on the panel's tabs: History ⇄ Sync. */
+  /** ← / → on the panel's tabs. */
   function ptabKey(e: KeyboardEvent) {
     if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
@@ -256,6 +333,11 @@
   }
   const FOCUS_ROW: StripScreen[] = $derived([{ id: noteScreen, name: NAMES[noteScreen] }]);
 
+  /** Full screen: the window fills the screen (not focus mode, which hides what is around the text). */
+  async function toggleFull() {
+    ui.full = await host.fullScreen(!ui.full);
+  }
+
   // ── word goal: the note's property "goal" ───────────────────────────────────────────────────────────────────
   let goalDraft: string | null = $state(null);
   function setGoal(n: number | null) {
@@ -274,6 +356,107 @@
   function toggleTypewriter() {
     settings.typewriter = !settings.typewriter;
     saveSettings();
+  }
+  function toggleMode() {
+    settings.mode = settings.mode === "live" ? "source" : "live";
+    saveSettings();
+  }
+  async function closeNote(path: string) {
+    await ws.closeTab(path);
+    if (phone && !ws.active) back();
+  }
+  /** The open note's row in Files: its folders opened, scrolled to. */
+  function reveal(path: string) {
+    const dirs: string[] = [];
+    for (let d = parentOf(path); d; d = parentOf(d)) dirs.push(d);
+    settings.expanded = [...new Set([...settings.expanded, ...dirs])];
+    saveSettings();
+    showLeft("main");
+    requestAnimationFrame(() => setTimeout(() => document.querySelector<HTMLElement>(`.files .item[data-path="${CSS.escape(path)}"]`)?.scrollIntoView({ block: "center" }), 50));
+  }
+
+  // ── the commands: one list behind the menus, the palette and the shortcuts ──────────────────────────────────
+  const hasNote = () => !!ws.active && ws.ready;
+  const storyOf = () => (ws.active ? planner.storyOfNote(ws.active) : null);
+  function registerCommands() {
+    const list: Command[] = [
+      // Note
+      { id: "note.new", icon: "file-plus", name: "New note", group: "Note", keys: "Mod+N", when: () => ws.ready, run: async () => { await ws.newNote(); toNote(); } },
+      { id: "note.rename", icon: "pencil", name: "Rename", group: "Note", when: hasNote, run: () => ws.hooks.focusTitle() },
+      { id: "note.reveal", icon: "locate-fixed", name: "Show in Files", group: "Note", when: hasNote, run: () => reveal(ws.active!) },
+      { id: "note.versions", icon: "history", name: "Versions of this note", group: "Note", when: hasNote, run: () => { historyFirst = false; openPanel("versions"); } },
+      { id: "note.history", icon: "clock", name: "History of this note", group: "Note", when: hasNote, run: () => { historyFirst = true; openPanel("versions"); } },
+      { id: "note.goal", icon: "target", name: "Word goal…", group: "Note", when: hasNote, label: () => (ws.stats.goal ? `Word goal: ${ws.stats.goal.toLocaleString()}…` : "Word goal…"), run: () => (goalDraft = String(ws.stats.goal ?? "")) },
+      { id: "note.submit", icon: "send", name: "Submit to a magazine…", group: "Note", when: hasNote, run: () => submissions.request(ws.active!) },
+      { id: "note.save", name: "Save now", group: "Note", keys: "Mod+S", noMenu: true, when: () => ws.ready, run: () => void ws.flushAll() },
+      { id: "note.close", icon: "x", name: "Close note", group: "Note", keys: "Mod+W", when: hasNote, run: () => void closeNote(ws.active!) },
+      { id: "note.trash", icon: "trash-2", name: "Move to the trash", group: "Note", danger: true, when: hasNote, run: () => void ws.trash(ws.active!) },
+      // View
+      { id: "view.mode", icon: "code", name: "Live preview or Source", group: "View", keys: "Mod+E", when: () => ws.ready, label: () => (settings.mode === "live" ? "Show Markdown (Source)" : "Live preview"), run: toggleMode },
+      { id: "view.focus", icon: "maximize-2", name: "Focus mode", group: "View", keys: "Mod+Shift+Enter", when: () => ws.ready, on: () => ui.focus, label: () => (ui.focus ? "Leave focus mode" : "Focus mode"), run: toggleFocus },
+      { id: "view.typewriter", icon: "type", name: "Typewriter mode", group: "View", on: () => settings.typewriter, run: toggleTypewriter },
+      { id: "view.poem", icon: "feather", name: "Poem mode", group: "View", when: () => !ws.active || !planner.isPoem(ws.active), on: () => settings.poemMode, run: () => { settings.poemMode = !settings.poemMode; saveSettings(); } },
+      { id: "view.full", icon: "fullscreen", name: "Full screen", group: "View", keys: "F11", on: () => ui.full, run: () => void toggleFull() },
+      { id: "view.files", icon: "panel-left", name: "Show or hide the file list", group: "View", keys: "Mod+\\", when: () => !phone, on: () => settings.sidebar, run: () => { settings.sidebar = !settings.sidebar; saveSettings(); } },
+      { id: "view.panel", icon: "panel-right", name: "Show or hide the panel", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen, run: () => (panelOpen = !panelOpen) },
+      { id: "view.outline", icon: "list-tree", name: "Outline", group: "View", when: () => hasNote() && headings.length > 0, run: () => openPanel("outline") },
+      // Work
+      { id: "work.story", icon: "map", name: "Plan this story", group: "Work", when: hasNote, label: () => (storyOf() ? "Open its story" : "Plan this story"), run: () => void planner.showStory(storyOf() ?? ws.active!) },
+      { id: "work.makeBlock", icon: "scissors", name: "Make block", group: "Work", keys: "Mod+Shift+B", when: () => hasNote() && !!storyOf(), run: () => void planner.makeBlock() },
+      // Tools
+      { id: "tools.find", icon: "search", name: "Find in this note", group: "Tools", keys: "Mod+F", when: hasNote, run: () => ws.hooks.find() },
+      { id: "tools.findAll", icon: "text-search", name: "Find in all notes", group: "Tools", keys: "Mod+Shift+F", when: () => ws.ready, run: () => { showLeft("~search"); requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".find input")?.focus()); } },
+      { id: "tools.check", icon: "spell-check", name: "Check my note", group: "Tools", when: hasNote, run: () => openPanel("check") },
+      { id: "tools.choice", icon: "git-merge", name: "Next place to choose", group: "Tools", when: () => hasNote() && ws.stats.choices > 0, label: () => `Next place to choose (${ws.stats.choices})`, run: () => ws.hooks.nextChoice() },
+      { id: "tools.submissions", icon: "send", name: "Submissions", group: "Tools", when: () => ws.ready, run: () => showLeft("~subs") },
+      // Files
+      { id: "files.newFolder", icon: "folder-plus", name: "New folder", group: "Files", when: () => ws.ready, run: async () => { showLeft("main"); await ws.newFolder(ws.active ? parentOf(ws.active) : ""); } },
+      { id: "files.recent", icon: "clock", name: "Recent notes", group: "Files", when: () => ws.ready, run: () => showLeft("~recent") },
+      { id: "files.trash", icon: "trash", name: "The trash", group: "Files", when: () => ws.ready, run: () => showLeft("~trash") },
+      { id: "files.emptyTrash", icon: "trash", name: "Empty the trash…", group: "Files", when: () => ws.ready, run: () => { showLeft("~trash"); ui.wantEmptyTrash = true; } },
+      { id: "files.undo", icon: "undo-2", name: "Undo in the file list", group: "Files", when: () => organizer.canUndo, run: () => void organizer.history?.undo() },
+      { id: "files.redo", icon: "redo-2", name: "Redo in the file list", group: "Files", when: () => organizer.canRedo, run: () => void organizer.history?.redo() },
+      // Go
+      { id: "go.back", icon: "arrow-left", name: "Back", group: "Go", keys: "Mod+[", alsoKeys: ["Alt+ArrowLeft"], noMenu: true, when: () => backList.length > 0, run: goBack },
+      { id: "go.forward", icon: "arrow-right", name: "Forward", group: "Go", keys: "Mod+]", alsoKeys: ["Alt+ArrowRight"], noMenu: true, when: () => fwdList.length > 0, run: goForward },
+      { id: "go.files", icon: "folder", name: "Files", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("main") },
+      { id: "go.prevColumn", name: "The screen to the left", group: "Go", keys: "Mod+Alt+ArrowLeft", noMenu: true, when: () => ws.ready, run: () => step(-1) },
+      { id: "go.nextColumn", name: "The screen to the right", group: "Go", keys: "Mod+Alt+ArrowRight", noMenu: true, when: () => ws.ready, run: () => step(1) },
+      { id: "go.nextTab", name: "Next open note", group: "Go", keys: "Mod+Tab", noMenu: true, when: () => ws.tabs.length > 1, run: () => nextTab(1) },
+      { id: "go.prevTab", name: "Previous open note", group: "Go", keys: "Mod+Shift+Tab", noMenu: true, when: () => ws.tabs.length > 1, run: () => nextTab(-1) },
+      // App
+      { id: "app.palette", icon: "command", name: "Commands…", group: "App", keys: "Mod+K", alsoKeys: ["Mod+P"], anywhere: true, run: () => (palette = true) },
+      { id: "app.sync", icon: "refresh-cw", name: "Sync now", group: "App", when: () => sync.configured, run: () => void sync.run() },
+      { id: "app.syncPanel", icon: "refresh-cw", name: "Sync…", group: "App", run: () => (syncSheet = true) },
+      { id: "app.shortcuts", icon: "keyboard", name: "Shortcuts…", group: "App", run: () => openSettings("shortcuts") },
+      { id: "app.settings", icon: "settings", name: "Settings", group: "App", keys: "Mod+,", run: () => openSettings() },
+    ];
+    commands.register(list);
+  }
+  function nextTab(d: 1 | -1) {
+    const i = ws.tabs.findIndex((t) => t.path === ws.active);
+    const n = (i + d + ws.tabs.length) % ws.tabs.length;
+    ws.openNote(ws.tabs[n].path);
+  }
+
+  /** The ⋯ menu: every command that applies, grouped Note · View · Work · Tools · App, with its shortcut. */
+  function menuItems(withPalette = false): MenuItem[] {
+    const items: MenuItem[] = [];
+    if (withPalette) items.push({ label: "Search commands…", keys: pretty(commands.keysOf("app.palette")), run: () => (palette = true) });
+    for (const g of GROUPS) {
+      if (g === "Files" || g === "Go") continue;
+      let first = true;
+      for (const c of commands.list) {
+        if (c.group !== g || c.noMenu || !commands.applies(c) || c.id === "app.palette") continue;
+        items.push({ label: commands.nameOf(c), run: () => void c.run(), keys: pretty(commands.keysOf(c)), on: c.on?.(), danger: c.danger, sep: first });
+        first = false;
+      }
+    }
+    return items;
+  }
+  function noteMenu(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { items: menuItems(true), x: r.right - 260, y: r.bottom + 4 };
   }
 
   // ── the laptop's tab bar: tabs shrink, then scroll; the open one is always in sight ─────────────────────────
@@ -297,109 +480,30 @@
   });
   function tabsList(e: MouseEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { items: ws.tabs.map((t) => ({ label: (t.path === ws.active ? "● " : "") + titleOf(t.path), run: () => ws.openNote(t.path) })), x: r.right - 240, y: r.bottom + 4 };
-  }
-
-  function noteMenu(e: MouseEvent) {
-    const path = ws.active;
-    const items: MenuItem[] = [
-      { label: settings.mode === "live" ? "Show Markdown (Source)" : "Live preview", run: toggleMode },
-    ];
-    if (path) {
-      items.push({ label: "Find in this note", run: () => ws.hooks.find() });
-      items.push({ label: "Check my note", run: () => openPanel("check") });
-      items.push({ label: "Submit to a magazine…", run: () => submissions.request(path) });
-      items.push({ label: ws.stats.goal ? `Word goal: ${ws.stats.goal.toLocaleString()}…` : "Word goal…", run: () => (goalDraft = String(ws.stats.goal ?? "")) });
-    }
-    const of = path ? planner.storyOfNote(path) : null;
-    if (path) items.push({ label: of ? "Open its story" : "Plan this story", run: () => void planner.showStory(of ?? path) });
-    if (of) items.push({ label: "Make block (Ctrl+Shift+B)", run: () => void planner.makeBlock() });
-    items.push({ label: "Find in all notes", run: () => openPanel("find") });
-    items.push({ label: "Submissions", run: () => openPanel("submissions") });
-    items.push({ label: ui.focus ? "Leave focus mode" : "Focus mode", run: toggleFocus });
-    items.push({ label: (settings.typewriter ? "✓ " : "") + "Typewriter mode", run: toggleTypewriter });
-    if (!path || !planner.isPoem(path)) items.push({ label: (settings.poemMode ? "✓ " : "") + "Poem mode", run: () => { settings.poemMode = !settings.poemMode; saveSettings(); } });
-    if (ws.stats.choices) items.push({ label: `Next place to choose (${ws.stats.choices})`, run: () => ws.hooks.nextChoice() });
-    if (path) {
-      items.push({ label: "History of this note", run: () => openPanel("history") });
-      items.push({ label: "Rename", run: () => ws.hooks.focusTitle() });
-      items.push({ label: "New note", run: () => ws.newNote() });
-      items.push({ label: "Close note", run: () => closeNote(path) });
-      items.push({ label: "Move to the trash", run: () => ws.trash(path), danger: true });
-    }
-    if (!phone) items.push({ label: "Settings", run: openSettings });
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { items, x: r.right - 200, y: r.bottom + 4 };
-  }
-
-  async function closeNote(path: string) {
-    await ws.closeTab(path);
-    if (phone && !ws.active) back();
-  }
-
-  function toggleMode() {
-    settings.mode = settings.mode === "live" ? "source" : "live";
-    saveSettings();
+    menu = { items: ws.tabs.map((t) => ({ label: titleOf(t.path), on: t.path === ws.active, run: () => ws.openNote(t.path) })), x: r.right - 240, y: r.bottom + 4 };
   }
 
   function keys(e: KeyboardEvent) {
-    const mod = e.ctrlKey || e.metaKey;
-    if (ui.focus && e.key === "Escape" && !document.querySelector(".cm-panels, .veil")) {
+    if (ui.focus && e.key === "Escape" && !document.querySelector(".cm-panels, .veil, .dialog-veil")) {
       e.preventDefault();
       toggleFocus();
       return;
     }
-    if (mod && e.shiftKey && e.key === "Enter" && ws.ready) {
-      e.preventDefault();
-      toggleFocus();
+    if (!ws.ready && !(e.ctrlKey || e.metaKey)) return;
+    if (palette || document.querySelector(".dialog-veil, .veil")) {
+      // a dialog or a menu is open: only the palette's own keys
       return;
     }
-    if (!mod || !ws.ready) return;
-    if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-      e.preventDefault();
-      step(e.key === "ArrowLeft" ? -1 : 1);
-      return;
-    }
-    const k = e.key.toLowerCase();
-    if (k === "b" && e.shiftKey && ws.active && planner.storyOfNote(ws.active)) {
-      e.preventDefault();
-      void planner.makeBlock();
-      return;
-    }
-    if (k === "f" && e.shiftKey) {
-      e.preventDefault();
-      openPanel("find");
-      requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".find input")?.focus());
-      return;
-    }
-    if (k === "n" && !e.shiftKey) {
-      e.preventDefault();
-      void ws.newNote();
-      toNote();
-    } else if (k === "w" && ws.active) {
-      e.preventDefault();
-      void ws.closeTab(ws.active);
-    } else if (k === "s") {
-      e.preventDefault();
-      void ws.flushAll();
-    } else if (k === "e") {
-      e.preventDefault();
-      toggleMode();
-    } else if (e.key === "Tab" && ws.tabs.length > 1) {
-      e.preventDefault();
-      const i = ws.tabs.findIndex((t) => t.path === ws.active);
-      const n = (i + (e.shiftKey ? -1 : 1) + ws.tabs.length) % ws.tabs.length;
-      ws.openNote(ws.tabs[n].path);
-    } else if (k === ",") {
-      e.preventDefault();
-      openSettings();
-    }
+    commands.handle(e);
   }
 
   const activeTab = $derived(ws.tabs.find((t) => t.path === ws.active));
   const saveText = $derived(
     !activeTab ? "" : activeTab.state === "saved" ? "Saved" : activeTab.state === "saving" ? "Saving…" : activeTab.state === "failed" ? `Not saved yet: ${activeTab.error}` : "Unsaved",
   );
+  /** The sync item of the status line: a dot and a word. */
+  const syncState = $derived(!sync.info ? "" : sync.running ? "busy" : sync.error || sync.waiting ? "needs" : !sync.configured ? "off" : "ok");
+  const syncWord = $derived(syncState === "busy" ? sync.label : syncState === "needs" ? (sync.error ? "Sync failed" : "Needs you") : syncState === "off" ? "Sync: not set up" : sync.label);
 </script>
 
 <svelte:window onkeydown={keys} />
@@ -425,7 +529,7 @@
     {#if here === "settings"}
       <div class="over">
         <header class="bar"><button class="ghost" onclick={back}>‹ Back</button><strong class="grow">Settings</strong></header>
-        <div class="pane"><Settings {info} /></div>
+        <div class="pane"><Settings {info} at={settingsAt} /></div>
       </div>
     {/if}
   </div>
@@ -433,7 +537,9 @@
   <div class="frame" class:focus={ui.focus}>
     {#if ui.focus}<button class="ghost leave-focus" onclick={toggleFocus} title="Ctrl+Shift+Enter or Esc">Leave focus mode</button>{/if}
     <header class="bar tabs-bar">
-      <button class="ghost" onclick={() => { settings.sidebar = !settings.sidebar; saveSettings(); }} aria-label="Show or hide the file list" title="File list">☰</button>
+      <button class="ghost icon" onclick={() => commands.run("view.files")} aria-label="Show or hide the file list" title="File list ({pretty(commands.keysOf('view.files'))})"><span use:icon={"panel-left"}></span></button>
+      <button class="ghost icon" onclick={goBack} disabled={!backList.length} aria-label="Back" title="Back ({pretty(commands.keysOf('go.back'))})"><span use:icon={"arrow-left"}></span></button>
+      <button class="ghost icon" onclick={goForward} disabled={!fwdList.length} aria-label="Forward" title="Forward ({pretty(commands.keysOf('go.forward'))})"><span use:icon={"arrow-right"}></span></button>
       {#if planner.key}
         <div class="tab story-tab" class:on={screen === "story"} role="tab" tabindex="0" aria-selected={screen === "story"} title="Story: {planner.key}"
           onclick={() => (screen = "story")} onkeydown={(e) => e.key === "Enter" && (screen = "story")}>
@@ -456,18 +562,19 @@
         {/each}
       </div>
       {#if tabsOverflow}<button class="ghost" onclick={tabsList} aria-label="All open notes" title="All open notes">⌄</button>{/if}
-      <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={syncButton} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
+      {@render headerButtons(iface.data.header.laptop)}
+      <button class="ghost icon" class:on={panelOpen} onclick={() => commands.run("view.panel")} aria-label="Show or hide the panel" title="Versions, Outline, Check ({pretty(commands.keysOf('view.panel'))})"><span use:icon={"panel-right"}></span></button>
       <button class="ghost" onclick={noteMenu} aria-label="More" title="More">⋯</button>
     </header>
     <div class="main">
       {#if settings.sidebar && !ui.focus}
-        <aside data-col="files" tabindex="-1"><Files onopen={toNote} onsettings={openSettings} /></aside>
+        <aside data-col="files" tabindex="-1"><Files onopen={toNote} onsettings={() => openSettings("files")} /></aside>
       {/if}
       <section data-col="note" class:story={screen === "story"} class:with-editor={storyEditor}>
         {#if screen === "settings"}
           <div class="pane">
             <div class="pane-head row"><strong class="grow">Settings</strong><button onclick={back}>Close</button></div>
-            <Settings {info} />
+            <Settings {info} at={settingsAt} />
           </div>
         {/if}
         <div class="editor-wrap" class:gone={screen !== "note" && !storyEditor}><Editor /></div>
@@ -483,8 +590,6 @@
     <footer class="status row">
       <span class:bad={activeTab?.state === "failed"}>{saveText}</span>
       <span class="grow"></span>
-      {#if sync.info}<button class="ghost small" class:bad={!!sync.error} onclick={() => openPanel("sync")}>{sync.label}</button>{/if}
-      {#if ws.stats.choices && ws.active}<button class="ghost small choose" onclick={() => ws.hooks.nextChoice()} title="Both devices changed the same words here">{ws.stats.choices} to choose</button>{/if}
       {#if ws.active}
         {#if settings.dailyGoal}<span class="today" title="Words written today, all notes">{writing.today.toLocaleString()} of {settings.dailyGoal.toLocaleString()} today</span>{/if}
         {#if ws.stats.goal}
@@ -492,7 +597,11 @@
         {/if}
         {#if ws.stats.poem}<span class="poem-count" title="Poem mode: lines and stanzas, as a reader sees them">{ws.stats.poem}</span>{/if}
         <span>{ws.stats.selected ? `${ws.stats.selected.toLocaleString()} of ` : ""}{ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words · {ws.stats.characters.toLocaleString()} characters</span>
-        <button class="ghost small" onclick={toggleMode} title="Ctrl+E">{settings.mode === "live" ? "Live preview" : "Source"}</button>
+        {#if ws.stats.choices}<button class="ghost small choose" onclick={() => ws.hooks.nextChoice()} title="Both devices changed the same words here">{ws.stats.choices} to choose</button>{/if}
+        <button class="ghost small" onclick={toggleMode} title={pretty(commands.keysOf("view.mode"))}>{settings.mode === "live" ? "Live preview" : "Source"}</button>
+      {/if}
+      {#if syncState}
+        <button class="ghost small syncitem" class:busy={syncState === "busy"} onclick={() => (syncSheet = true)} aria-label="Sync: {syncWord}" title={sync.label}><span class="sdot {syncState}"></span>{syncWord}</button>
       {/if}
     </footer>
   </div>
@@ -506,21 +615,24 @@
       <button class="pill" class:on={panelTab === t} role="tab" aria-selected={panelTab === t} tabindex={panelTab === t ? 0 : -1} onclick={() => (panelTab = t)}>{label}</button>
     {/each}
   </div>
-  {#if panelTab === "check"}
+  {#if !ws.active}
+    <p class="muted empty">No note open. What belongs to the open note shows here: its versions, its outline, Check my note.</p>
+  {:else if panelTab === "check"}
     <Check />
-  {:else if panelTab === "submissions"}
-    <Submissions onopen={() => phone && show(noteScreen)} />
-  {:else if panelTab === "find"}
-    <Find onopen={() => phone && show(noteScreen)} />
-  {:else if panelTab === "history"}
-    {#if ws.active}
-      {#key ws.active}<History path={ws.active} onclose={closePanel} />{/key}
-    {:else}
-      <p class="muted empty">No note open. The history of the open note shows here.</p>
-    {/if}
+  {:else if panelTab === "outline"}
+    <Outline {headings} />
   {:else}
-    <div class="pane"><SyncPanel onclose={closePanel} onsetup={openSettings} /></div>
+    {#key ws.active + historyFirst}<Versions path={ws.active} history={historyFirst} onclose={closePanel} />{/key}
   {/if}
+{/snippet}
+
+{#snippet headerButtons(ids: string[])}
+  {#each ids as id (id)}
+    {@const c = commands.get(id)}
+    {#if c && commands.applies(c)}
+      <button class="ghost icon" class:on={c.on?.()} onclick={() => void c.run()} aria-label={commands.nameOf(c)} title="{commands.nameOf(c)}{commands.keysOf(c) ? ` (${pretty(commands.keysOf(c))})` : ''}"><span use:icon={c.icon ?? "circle"}></span></button>
+    {/if}
+  {/each}
 {/snippet}
 
 {#snippet phoneScreen(id: string)}
@@ -528,10 +640,10 @@
     <header class="bar">
       <strong class="grow">Writer’s Block</strong>
       {#if ws.tabs.length}<button class="ghost" onclick={() => show(noteScreen)} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
-      <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => openPanel("sync")} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
-      <button class="ghost" onclick={openSettings} aria-label="Settings">⚙</button>
+      <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => (syncSheet = true)} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
+      <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
     </header>
-    <Files onopen={() => show(noteScreen)} onsettings={openSettings} />
+    <Files onopen={() => show(noteScreen)} onsettings={() => openSettings("files")} />
   {:else if id === "plan" || id === "map" || id === "board" || id === "revision" || id === "versions"}
     <StoryPane part={id} />
   {:else if id === "note" || id === "manuscript"}
@@ -544,6 +656,7 @@
         {#if id === "manuscript"}<button class="ghost make" onclick={() => void planner.makeBlock()} aria-label="Make block">✂ Make block</button>{/if}
         {#if ws.stats.choices}<button class="ghost choose" onclick={() => ws.hooks.nextChoice()} aria-label="Places to choose">{ws.stats.choices} to choose</button>{/if}
         {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
+        {@render headerButtons(iface.data.header.phone)}
         <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
       </header>
     {/if}
@@ -554,7 +667,17 @@
 {/snippet}
 
 {#if menu}
-  <Menu items={menu.items} x={menu.x} y={menu.y} onclose={() => (menu = null)} />
+  <Menu items={menu.items} x={menu.x} y={menu.y} title={menu.title} onclose={() => (menu = null)} />
+{/if}
+
+{#if palette}
+  <Palette onclose={() => (palette = false)} />
+{/if}
+
+{#if syncSheet}
+  <Dialog title="Sync" sub={sync.label} onclose={() => (syncSheet = false)}>
+    <div class="syncsheet"><SyncPanel onclose={() => (syncSheet = false)} onsetup={() => { syncSheet = false; openSettings("sync"); }} /></div>
+  </Dialog>
 {/if}
 
 {#if goalDraft !== null}
@@ -577,7 +700,7 @@
 {#if tabsSheet}
   <Menu
     title="Open notes"
-    items={ws.tabs.map((t) => ({ label: (t.path === ws.active ? "● " : "") + titleOf(t.path), run: () => ws.openNote(t.path) }))}
+    items={ws.tabs.map((t) => ({ label: titleOf(t.path), on: t.path === ws.active, run: () => ws.openNote(t.path) }))}
     onclose={() => (tabsSheet = false)}
   />
 {/if}
@@ -667,6 +790,57 @@
   .small {
     height: 24px;
     font-size: 12px;
+  }
+  .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    width: 34px;
+    min-width: 34px;
+    color: var(--muted);
+  }
+  .icon:hover:not(:disabled),
+  .icon.on {
+    color: var(--text);
+  }
+  .icon:disabled {
+    opacity: 0.3;
+  }
+  .syncitem {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+  }
+  .sdot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--muted);
+  }
+  .sdot.ok {
+    background: var(--ok);
+  }
+  .sdot.busy {
+    background: var(--accent);
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+  .sdot.needs {
+    background: var(--bad);
+  }
+  @keyframes pulse {
+    to {
+      opacity: 0.3;
+    }
+  }
+  .syncsheet {
+    width: min(520px, 86vw);
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
   }
   .main {
     flex: 1;
@@ -924,7 +1098,7 @@
     padding: calc(12vh + env(safe-area-inset-top)) 20px 20px;
   }
   .welcome h1 {
-    font: 600 28px var(--serif);
+    font: 560 30px var(--title-font);
   }
   .toasts {
     position: fixed;

@@ -363,6 +363,31 @@ impl Vault {
         Ok(to)
     }
 
+    /// Destroys something that is already in the trash ("Empty the trash"); `_trash` itself empties it and keeps
+    /// the folder. Nothing outside the trash can ever be destroyed this way.
+    pub fn erase(&self, path: &str) -> Result<()> {
+        check(path)?;
+        if path == TRASH {
+            for e in std::fs::read_dir(self.abs(TRASH)?).map_err(|e| io(TRASH, e))?.flatten() {
+                let p = e.path();
+                let r = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+                r.map_err(|e| io(TRASH, e))?;
+            }
+            return Ok(());
+        }
+        if !path.starts_with(&format!("{TRASH}/")) {
+            return Err(err(format!("Only what is in the trash can be emptied: {path}")));
+        }
+        let a = self.abs(path)?;
+        if a.is_dir() {
+            std::fs::remove_dir_all(&a).map_err(|e| io(path, e))
+        } else if a.exists() {
+            std::fs::remove_file(&a).map_err(|e| io(path, e))
+        } else {
+            Ok(())
+        }
+    }
+
     /// Everything inside `folder` ("" for the whole vault), at any depth unless `deep` is false.
     /// Names starting with `.` are left out. Sorted by path.
     pub fn list(&self, folder: &str, deep: bool) -> Result<Vec<Entry>> {
@@ -624,6 +649,26 @@ mod tests {
         assert!(v.trash("_trash/Racconti/x.md").is_err());
         assert!(v.trash("nothing.md").is_err());
         assert!(v.read("Racconti/x.md").unwrap().is_none());
+    }
+
+    #[test]
+    fn emptying_the_trash_destroys_only_what_is_in_it() {
+        let t = Tmp::new("erase");
+        let v = Vault::open(&t.0).unwrap();
+        v.write("Racconti/x.md", b"first").unwrap();
+        v.write("Racconti/y.md", b"second").unwrap();
+        v.write("keep.md", b"kept").unwrap();
+        v.trash("Racconti/x.md").unwrap();
+        v.trash("Racconti/y.md").unwrap();
+        assert!(v.erase("keep.md").is_err(), "never outside the trash");
+        assert!(v.erase("Racconti").is_err());
+        v.erase("_trash/Racconti/x.md").unwrap();
+        assert!(v.read("_trash/Racconti/x.md").unwrap().is_none());
+        assert!(v.read("_trash/Racconti/y.md").unwrap().is_some());
+        v.erase("_trash").unwrap();
+        assert!(v.read("_trash/Racconti/y.md").unwrap().is_none());
+        assert!(t.0.join("_trash").is_dir(), "the folder stays");
+        assert_eq!(v.read_text("keep.md").unwrap().as_deref(), Some("kept"));
     }
 
     #[test]

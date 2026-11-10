@@ -83,7 +83,7 @@ class Sync {
     let stats: SyncStats | null = null;
     try {
       await ws.flushAll();
-      stats = await host.syncRun({ ...opts, offset_min: -new Date().getTimezoneOffset() });
+      stats = await host.syncRun({ ...opts, offset_min: -new Date().getTimezoneOffset(), tags: this.tagsForRules() });
       this.report(stats);
     } catch (e) {
       this.error = String(e instanceof Error ? e.message : e).replace(/^Error: /, "");
@@ -100,6 +100,17 @@ class Sync {
       }
     }
     return stats;
+  }
+
+  /** Gives File Organizer's tags of every file (own and from its folders), set by the organizer. */
+  tagsOf: (() => Record<string, string[]>) | null = null;
+  /** The tags, only when an ask rule on tags is on (they are not needed otherwise). */
+  private tagsForRules(): Record<string, string[]> | undefined {
+    const s = this.info?.settings;
+    if (!s || s.ask_mode !== "rules") return undefined;
+    const rules = s.ask_rules as { kind?: string; on?: boolean }[];
+    if (!rules.some((r) => r.kind === "tag" && r.on !== false)) return undefined;
+    return this.tagsOf?.() ?? undefined;
   }
 
   /** What a repair would change, for the author to look at first. */

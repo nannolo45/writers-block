@@ -52,8 +52,8 @@ test("sync: not set up, then set up from Obsidian's settings, then Sync now", as
   await expect(page.getByText(/Merged with Laptop: Racconti\/Il faro\.md \(1 place marked ⟦…⟧; their whole text is the version “Edit on Laptop, 9 Nov”\)/)).toBeVisible();
   await shot(page, "sync-panel");
   // The note that arrived is in the file list.
-  if (isPhone(page)) await page.getByRole("tab", { name: "Files" }).click();
-  else await page.locator(".panel").getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape"); // the sync sheet closes
+  if (isPhone(page)) await page.getByRole("tablist", { name: "Screens" }).getByRole("tab", { name: "Files" }).click();
   await expect(page.locator(".files .item .name", { hasText: /^Received from GitHub$/ })).toBeVisible();
   expect(errors).toEqual([]);
 });

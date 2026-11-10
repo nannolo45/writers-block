@@ -173,10 +173,9 @@ test("check my note: repeated words and wrong forms found; Correct my grammar fi
 
 test("find in all notes: hits in every note; a hit opens its note; Replace all keeps the old text in History", async ({ page }) => {
   const errors = await start(page);
-  if (isPhone(page)) {
-    await page.getByRole("tab", { name: "Panels" }).click();
-    await page.getByRole("tab", { name: "Find" }).click();
-  } else await page.keyboard.press("ControlOrMeta+Shift+f");
+  // Search is a tab of the left side now, beside Files (the phone: on the Files screen).
+  if (isPhone(page)) await page.locator(".vtab[aria-label=Search]").click();
+  else await page.keyboard.press("ControlOrMeta+Shift+f");
   const input = page.getByRole("searchbox", { name: "Find in all notes" });
   await input.fill("notte");
   await expect(page.locator(".find .count")).toContainText(/^\d+ in \d+ note/);

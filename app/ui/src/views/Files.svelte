@@ -17,11 +17,15 @@
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
   import Dialog from "../kit/Dialog.svelte";
   import { icon } from "../kit/icon";
+  import { readable } from "../kit/contrast";
   import Appearance from "./Appearance.svelte";
   import MoveTo from "./MoveTo.svelte";
   import { planner } from "../story/controller.svelte";
+  import { ui } from "../state/ui.svelte";
+  import Find from "./Find.svelte";
+  import Submissions from "./Submissions.svelte";
 
-  let { onopen = () => {}, onsettings = () => {} }: { onopen?: (path: string) => void; onsettings?: () => void } = $props();
+  let { onopen = () => {}, onsettings = () => {} }: { onopen?: (path: string) => void; onsettings?: (at?: string) => void } = $props();
 
   type Kind = "item" | "trash" | "archive";
   interface Row {
@@ -41,16 +45,26 @@
   const phone = typeof document !== "undefined" && document.body.classList.contains("is-mobile");
 
   // ── which list: Files, one of his views, or Recent / Trash / Archive ─────────────────────────────────────────
-  let viewId = $state("main");
   /** The tabs in his order. Recent, Trash and Archive show even if his data has no such view (nothing is written). */
   const tabs = $derived.by(() => {
     void organizer.rev;
     const store = organizer.store;
     const out: { id: string; name: string; icon: string; color?: string; def?: org.ViewDef }[] = [];
-    if (!store) return [{ id: "main", name: "Files", icon: "folder" }];
-    for (const e of store.entries()) {
-      if (e === "main") out.push({ id: "main", name: "Files", icon: "folder" });
-      else out.push({ id: e.id, name: e.name, icon: e.icon, color: e.color, def: e });
+    const SEARCH = { id: "~search", name: "Search", icon: "search" };
+    const SUBS = { id: "~subs", name: "Submissions", icon: "send" };
+    if (!store) return [{ id: "main", name: "Files", icon: "folder" }, SEARCH, SUBS];
+    // His order of the sidebar's tabs, as File Organizer keeps it: Files, his views, and Obsidian's Search and the
+    // Submissions tab where he put them (hidden ones left out).
+    const hidden = new Set(store.layout.hidden ?? []);
+    const others: Record<string, typeof SEARCH> = { "type:search": SEARCH, "type:submissions-view": SUBS };
+    for (const id of store.tabIds(Object.keys(others))) {
+      if (hidden.has(id)) continue;
+      if (id === "main") out.push({ id: "main", name: "Files", icon: "folder" });
+      else if (others[id]) out.push(others[id]);
+      else {
+        const v = store.views.find((x) => x.id === id);
+        if (v) out.push({ id: v.id, name: v.name, icon: v.icon, color: v.color, def: v });
+      }
     }
     if (!out.some((t) => t.id === "main")) out.unshift({ id: "main", name: "Files", icon: "folder" });
     const has = (b: string) => store.views.some((v) => v.builtin === b);
@@ -59,7 +73,12 @@
     if (!has("archive")) out.push({ id: "~archive", name: "Archive", icon: "archive", def: { id: "~archive", name: "Archive", icon: "archive", roots: [ARCHIVE], builtin: "archive" } });
     return out;
   });
-  const def = $derived(tabs.find((t) => t.id === viewId)?.def);
+  /** Search or Submissions: the tab shows that instead of a list. */
+  const special = $derived(ui.left === "~search" || ui.left === "~subs" ? ui.left : null);
+  $effect(() => {
+    if (!tabs.some((t) => t.id === ui.left)) ui.left = "main";
+  });
+  const def = $derived(tabs.find((t) => t.id === ui.left)?.def);
   const builtin = $derived(def?.builtin ?? (def?.roots.length === 1 && def.roots[0] === TRASH ? "trash" : def?.roots.length === 1 && def.roots[0] === ARCHIVE ? "archive" : undefined));
   const isRecent = $derived(!!def?.recent);
 
@@ -68,7 +87,7 @@
   let filter: org.ViewFilter = $state.raw(org.emptyFilter());
   let lastView = "";
   $effect(() => {
-    const id = viewId;
+    const id = ui.left;
     void organizer.rev;
     if (id === lastView) return;
     lastView = id;
@@ -78,10 +97,10 @@
   function setFilter(patch: Partial<org.ViewFilter>) {
     filter = { ...filter, ...patch };
     if (!filter.sorts?.length) delete filter.sorts;
-    temp.set(viewId, org.cloneFilter(filter));
+    temp.set(ui.left, org.cloneFilter(filter));
   }
   const filtering = $derived(org.filtering(filter));
-  const savedFilter = $derived(org.cloneFilter(viewId === "main" ? organizer.store?.layout.mainFilter : def?.filter));
+  const savedFilter = $derived(org.cloneFilter(ui.left === "main" ? organizer.store?.layout.mainFilter : def?.filter));
   const changedFilter = $derived(JSON.stringify(org.cloneFilter(filter)) !== JSON.stringify(savedFilter));
   let panel: "tags" | "sort" | "search" | null = $state(null);
 
@@ -142,7 +161,7 @@
     }
 
     // starred items that belong to this list, pinned on top
-    const roots = viewId === "main" ? null : (def?.roots ?? []);
+    const roots = ui.left === "main" ? null : (def?.roots ?? []);
     const inList = (p: string) => !roots || roots.some((r) => (r === "/" ? !p.includes("/") : p === r || p.startsWith(r + "/")));
     for (const p of store.starred().sort((a, b) => titleOf(a).localeCompare(titleOf(b)))) {
       const n = tree.get(p);
@@ -174,8 +193,9 @@
     const e = store.effective(r.path);
     const l = store.look(r.path);
     const info = settings.fo.rowInfo;
+    const bg = ui.pageBg;
     const style = [
-      e.text ? `--name:${e.text}` : "",
+      e.text ? `--name:${readable(e.text, bg)}` : "",
       e.bg ? `--rowbg:${e.bg}` : "",
       e.bold ? "--weight:700" : "",
       e.italic ? "--style:italic" : "",
@@ -190,7 +210,8 @@
       return { name: c?.name ?? id, color: c?.color ?? "" };
     });
     if (!info.wrap && own.length > 2) pills.push({ name: `+${own.length - 2}`, color: "" });
-    const icoColor = e.icon === false ? "" : (e.text ?? e.accent ?? e.cat?.color ?? "");
+    const icoRaw = e.icon === false ? "" : (e.text ?? e.accent ?? e.cat?.color ?? "");
+    const icoColor = icoRaw ? readable(icoRaw, bg, 3) : "";
     return {
       style,
       emoji: l.icon ?? "",
@@ -201,7 +222,7 @@
       pills,
     };
   }
-  const pillStyle = (c: string) => (c ? `color:${c};background:${rgba(c, 0.16)}` : "");
+  const pillStyle = (c: string) => (c ? `color:${readable(c, ui.pageBg)};background:${rgba(c, 0.16)}` : "");
   function rgba(hex: string, a: number) {
     const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
     if (!m) return "var(--bg-2)";
@@ -210,7 +231,31 @@
     const n = parseInt(h, 16);
     return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
   }
-  const openTab = $derived(tabs.find((t) => t.id === viewId) ?? tabs[0]);
+  /** Names under the tabs show whole or not at all: when one would be cut ("Racc"), the title line names the tab. */
+  let cramped = $state(false);
+  function fitNames(el: HTMLElement) {
+    const check = () => {
+      const names = [...el.querySelectorAll<HTMLElement>(".vn")];
+      if (!names.length) return;
+      // measured as if every name showed
+      el.classList.add("measure");
+      const over = names.some((n) => n.scrollWidth > n.clientWidth + 1) || el.scrollWidth > el.clientWidth + 1;
+      el.classList.remove("measure");
+      cramped = over;
+    };
+    recheckNames = check;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    requestAnimationFrame(check);
+    return { destroy: () => ro.disconnect() };
+  }
+  let recheckNames: (() => void) | null = null;
+  $effect(() => {
+    void tabs.length;
+    void settings.fo.tabNames;
+    requestAnimationFrame(() => recheckNames?.());
+  });
+  const openTab = $derived(tabs.find((t) => t.id === ui.left) ?? tabs[0]);
 
   // ── opening and the keyboard ───────────────────────────────────────────────────────────────────────────────
   let selecting = $state(false);
@@ -354,6 +399,35 @@
     const n = await moveAll(from === TRASH ? "restore from the trash" : "restore from the archive", top.map((p) => [p, p.slice(from.length + 1)]));
     ws.say(`Restored ${n} item${n === 1 ? "" : "s"}.`);
   }
+  // ── emptying the trash (the only way anything is destroyed) ────────────────────────────────────────────────
+  let confirmEmpty = $state(false);
+  const trashCount = $derived(organizer.allTree().get(TRASH)?.children.length ?? 0);
+  async function emptyTrash() {
+    confirmEmpty = false;
+    try {
+      await ws.platform!.erase(TRASH);
+      ws.say("The trash is empty. The next sync empties it on GitHub too.");
+      void ws.refresh();
+    } catch (e) {
+      ws.say(`Could not empty the trash: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+  async function eraseOne(path: string) {
+    try {
+      await ws.platform!.erase(path);
+      void ws.refresh();
+    } catch (e) {
+      ws.say(`Could not delete it: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+  $effect(() => {
+    if (ui.wantEmptyTrash) {
+      ui.left = "~trash";
+      confirmEmpty = true;
+      ui.wantEmptyTrash = false;
+    }
+  });
+
   async function trash(paths: string[]) {
     for (const p of outermost(paths)) await ws.trash(p);
   }
@@ -397,6 +471,7 @@
           { label: "Restore", run: () => void restore([r.path], from) },
           ...(r.note ? [{ label: "Open", run: () => activate(r) }] : []),
           ...(r.kind === "archive" ? [{ label: "Move to the trash", run: () => void trash([r.path]), danger: true }] : []),
+          ...(r.kind === "trash" ? [{ label: "Delete for good", run: () => void eraseOne(r.path), danger: true }] : []),
         ],
       };
       return;
@@ -465,9 +540,9 @@
   const iconSize = (size: "s" | "m" | "l") => (size === "l" ? (phone ? 34 : 30) : size === "m" ? (phone ? 27 : 24) : phone ? 18 : 16);
   const anyOpen = $derived(rows.some((r) => r.folder && open.has(r.path)));
 
-  function press(id: string, e: MouseEvent) {
+  function press(id: string, e: MouseEvent | null) {
     const store = organizer.store;
-    const b = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const b = e ? (e.currentTarget as HTMLElement).getBoundingClientRect() : { left: 40, bottom: 120 };
     switch (id) {
       case "note":
         return void newNote(here());
@@ -502,7 +577,7 @@
       case "more":
         return moreMenu(b.left, b.bottom);
       case "settings":
-        return onsettings();
+        return onsettings("files");
     }
     void store;
   }
@@ -510,7 +585,7 @@
   function saveMenu(x: number, y: number) {
     const store = organizer.store!;
     const items: MenuItem[] = [];
-    if (viewId === "main") {
+    if (ui.left === "main") {
       items.push({ label: "Keep this as how Files opens", run: () => store.setMainFilter(org.hasFilter(filter) ? org.cloneFilter(filter) : undefined) });
     } else if (def && !def.id.startsWith("~") && !def.builtin) {
       items.push({
@@ -520,7 +595,7 @@
           if (!v) return;
           if (org.hasFilter(filter)) v.filter = org.cloneFilter(filter);
           else delete v.filter;
-          temp.delete(viewId);
+          temp.delete(ui.left);
           void store.saveCategories();
         },
       });
@@ -535,25 +610,46 @@
           ok: "Save",
           run: (name) => {
             const id = "v" + Date.now().toString(36);
-            store.views.push({ id, name: name.trim() || "View", icon: "filter", roots: viewId === "main" || !def ? [] : [...def.roots], ...(org.hasFilter(filter) ? { filter: org.cloneFilter(filter) } : {}) });
+            store.views.push({ id, name: name.trim() || "View", icon: "filter", roots: ui.left === "main" || !def ? [] : [...def.roots], ...(org.hasFilter(filter) ? { filter: org.cloneFilter(filter) } : {}) });
             void store.saveCategories();
-            viewId = id;
+            ui.left = id;
           },
         }),
     });
-    if (changedFilter) items.push({ label: "Back to the saved filter", run: () => ((filter = savedFilter), temp.delete(viewId)) });
+    if (changedFilter) items.push({ label: "Back to the saved filter", run: () => ((filter = savedFilter), temp.delete(ui.left)) });
     menu = { title: "Save the filter", x, y, items };
   }
 
   function moreMenu(x: number, y: number) {
-    const items: MenuItem[] = [
-      { label: "New note", run: () => void newNote(here()) },
-      { label: "New folder", run: () => void newFolder(here()) },
-      { label: "Sort the top of the vault…", run: () => setTimeout(() => sortMenu("/", x, y)) },
-      { label: "Look for changes in the vault", run: () => void ws.refresh() },
-    ];
-    menu = { title: "More", x, y, items };
+    menu = { title: "More", x, y, items: viewItems(x, y) };
   }
+
+  /** The View menu (the slim toolbar's), and More in his own toolbar: everything the toolbar buttons do. */
+  function viewItems(x: number, y: number): MenuItem[] {
+    const h = organizer.history;
+    return [
+      { label: "Sort…", on: !!filter.sorts?.length, run: () => (panel = "sort"), sep: true },
+      { label: "Filter by tags…", on: filter.tags.length > 0, run: () => (panel = "tags") },
+      { label: "Filter by name", on: !!filter.text.trim(), run: () => (panel = "search") },
+      ...(filtering || filter.sorts?.length ? [{ label: "Clear tags, name and sorting", run: () => setFilter({ tags: [], text: "", sorts: undefined }) }] : []),
+      { label: "Save the filter as a view…", run: () => setTimeout(() => saveMenu(x, y)) },
+      { label: "Select several items", on: selecting, run: () => ((selecting = !selecting), selecting || (chosen = new Set())), sep: true },
+      { label: anyOpen ? "Close all folders" : "Open all folders", run: () => press("collapse", null) },
+      { label: "Sort the top of the vault…", run: () => setTimeout(() => sortMenu("/", x, y)) },
+      { label: organizer.canUndo ? "Undo the last change" : "Nothing to undo", disabled: !organizer.canUndo, run: () => void h?.undo(), sep: true },
+      { label: organizer.canRedo ? "Redo" : "Nothing to redo", disabled: !organizer.canRedo, run: () => void h?.redo() },
+      { label: "New note", run: () => void newNote(here()), sep: true },
+      { label: "New folder", run: () => void newFolder(here()) },
+      { label: "Look for changes in the vault", run: () => void ws.refresh() },
+      { label: "Toolbar and buttons…", run: () => onsettings("buttons"), sep: true },
+      { label: "Tags, colours and views…", run: () => onsettings("files") },
+    ];
+  }
+  /** His own toolbar, if he arranged one in File Organizer; otherwise the slim row and the View menu. */
+  const ownToolbar = $derived.by(() => {
+    void organizer.rev;
+    return !!organizer.store?.toolbars.main;
+  });
 
   // ── the tag and sort panels ────────────────────────────────────────────────────────────────────────────────
   const tagTree = $derived.by(() => {
@@ -780,24 +876,42 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="files" oncontextmenu={(e) => contextmenu(e, null)}>
   {#if tabs.length > 1}
-    <div class="vtabs" class:withnames={settings.fo.tabNames} role="tablist" data-no-swipe>
+    <div class="vtabs" class:withnames={settings.fo.tabNames && !cramped} role="tablist" data-no-swipe use:fitNames>
       {#each tabs as t (t.id)}
-        <button role="tab" class="vtab" class:on={viewId === t.id} aria-selected={viewId === t.id} title={t.name} aria-label={t.name} style={t.color ? `--vcolor:${t.color}` : ""} onclick={() => ((viewId = t.id), (panel = null))}>
+        <button role="tab" class="vtab" class:on={ui.left === t.id} aria-selected={ui.left === t.id} title={t.name} aria-label={t.name} style={t.color ? `--vcolor:${t.color}` : ""} onclick={() => ((ui.left = t.id), (panel = null))}>
           <span class="vi" use:icon={[t.icon, 20]}></span>
-          {#if settings.fo.tabNames}<span class="vn">{t.name}</span>{/if}
+          {#if settings.fo.tabNames}<span class="vn" class:gone={cramped}>{t.name}</span>{/if}
         </button>
       {/each}
     </div>
   {/if}
 
-  <div class="vtitle" title={viewId === "main" ? ws.root : openTab.name}>
+  <div class="vtitle" title={ui.left === "main" ? ws.root : openTab.name}>
     <span class="vti" style={openTab.color ? `color:${openTab.color}` : ""} use:icon={openTab.icon}></span>
     <span class="vtn">{openTab.name}</span>
     {#if ws.checking}<span class="muted small" title="Looking for changes in the vault">checking…</span>{/if}
   </div>
 
+  {#if special === "~search"}
+    <div class="special"><Find onopen={() => onopen(ws.active ?? "")} /></div>
+  {:else if special === "~subs"}
+    <div class="special"><Submissions onopen={() => onopen(ws.active ?? "")} /></div>
+  {:else}
   <div class="head">
-    {#if !builtin && !isRecent}
+    {#if builtin === "trash"}
+      <div class="row trashbar">
+        <span class="grow muted small">{trashCount ? `${trashCount} item${trashCount === 1 ? "" : "s"} in the trash` : ""}</span>
+        <button class="small" disabled={!trashCount} onclick={() => (confirmEmpty = true)}>Empty the trash…</button>
+      </div>
+    {/if}
+    {#if !builtin && !isRecent && !ownToolbar}
+      <div class="slim">
+        <button class="sbtn" onclick={() => void newNote(here())} aria-label="New note" title="New note"><span use:icon={"file-plus"}></span></button>
+        <button class="sbtn" onclick={() => void newFolder(here())} aria-label="New folder" title="New folder"><span use:icon={"folder-plus"}></span></button>
+        <label class="sfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="ghost" onclick={() => setFilter({ text: "" })} aria-label="Clear">✕</button>{/if}</label>
+        <button class="sbtn view" class:on={filtering || !!filter.sorts?.length || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort, filter, select, open or close all, undo">View ⌄</button>
+      </div>
+    {:else if !builtin && !isRecent}
       {#each bar as line, li (li)}
         <div class="tb">
           {#each line as b (b.id)}
@@ -820,7 +934,7 @@
         </div>
       {/each}
     {/if}
-    {#if panel === "search"}
+    {#if panel === "search" && ownToolbar}
       <div class="panel row">
         <!-- svelte-ignore a11y_autofocus -->
         <input class="grow" autofocus placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} />
@@ -939,6 +1053,7 @@
       <button onclick={endSelect}>Done</button>
     </div>
   {/if}
+  {/if}
 </div>
 
 {#if drag}
@@ -954,6 +1069,15 @@
   <Appearance paths={dialog.paths} onclose={() => (dialog = null)} />
 {:else if dialog?.kind === "move"}
   <MoveTo paths={dialog.paths} onclose={() => ((dialog = null), endSelect())} />
+{/if}
+{#if confirmEmpty}
+  <Dialog title="Empty the trash?" onclose={() => (confirmEmpty = false)}>
+    <p class="confirm">The {trashCount} item{trashCount === 1 ? "" : "s"} in the trash will be deleted for good, here and, at the next sync, on GitHub and your other devices. Older texts of notes stay in each device's History.</p>
+    {#snippet actions()}
+      <button onclick={() => (confirmEmpty = false)}>Cancel</button>
+      <button class="primary danger" onclick={() => void emptyTrash()}>Empty the trash</button>
+    {/snippet}
+  </Dialog>
 {/if}
 {#if ask}
   <Dialog title={ask.title} onclose={() => (ask = null)}>
@@ -1022,7 +1146,25 @@
   .vi {
     display: flex;
   }
+  .vn.gone {
+    display: none;
+  }
+  .vtabs:global(.measure) .vn {
+    display: block !important;
+  }
+  .vtabs:global(.measure) .vtab {
+    flex: 1 1 auto;
+  }
+  .special {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
   .vtitle {
+    font-family: var(--title-font);
+    font-size: 15px;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1102,6 +1244,73 @@
     border-radius: 7px;
     background: var(--accent);
     color: var(--paper);
+  }
+  .trashbar {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .confirm {
+    max-width: 380px;
+    margin: 0;
+  }
+  .danger {
+    background: var(--bad) !important;
+    border-color: var(--bad) !important;
+  }
+  .slim {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .sbtn {
+    flex: none;
+    height: 34px;
+    min-width: 34px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 8px;
+  }
+  .sbtn.view {
+    font-size: 13px;
+  }
+  .sbtn:hover,
+  .sbtn.on {
+    color: var(--text);
+    background: var(--accent-soft);
+  }
+  .sfind {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 6px 0 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--pill);
+    background: var(--paper);
+    color: var(--muted);
+  }
+  .sfind input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    height: 28px;
+    padding: 0;
+  }
+  .sfind input:focus {
+    outline: none;
+  }
+  .sfind .ghost {
+    min-height: 0;
+    height: 24px;
+    padding: 0 4px;
   }
   .tbtn:hover:not(:disabled),
   .tbtn.on {

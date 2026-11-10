@@ -3,12 +3,22 @@
     label: string;
     run: () => void;
     danger?: boolean;
+    /** The shortcut, shown at the right ("Ctrl+Shift+F"). */
+    keys?: string;
+    /** A tick before the name (a mode that is on). */
+    on?: boolean;
+    /** A thin line before this item: the start of a group. */
+    sep?: boolean;
+    disabled?: boolean;
   }
 </script>
 
 <script lang="ts">
-  // One menu for the whole app: beside the pointer on the laptop, a sheet from the bottom on the phone.
-  let { items, x = 0, y = 0, title = "", onclose }: { items: MenuItem[]; x?: number; y?: number; title?: string; onclose: () => void } = $props();
+  // One menu for the whole app: beside the pointer on the laptop, a sheet from the bottom on the phone. Groups are
+  // separated by a thin line, the shortcut sits beside each item (APP_DESIGN, section 5.3). ↑ ↓ move, Enter picks.
+  import { onMount, tick } from "svelte";
+
+  let { items, x = 0, y = 0, title = "", onclose, top: topSlot }: { items: MenuItem[]; x?: number; y?: number; title?: string; onclose: () => void; top?: import("svelte").Snippet } = $props();
   const phone = document.body.classList.contains("is-mobile");
   let el: HTMLDivElement | undefined = $state();
   let left = $state(0);
@@ -22,13 +32,31 @@
     top = Math.max(4, Math.min(y, window.innerHeight - r.height - 4));
   });
 
+  onMount(async () => {
+    await tick();
+    if (!phone && !topSlot) el?.focus();
+  });
+
   function pick(i: MenuItem) {
+    if (i.disabled) return;
     onclose();
     i.run();
   }
 
   function key(e: KeyboardEvent) {
-    if (e.key === "Escape") onclose();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      onclose();
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const all = [...(el?.querySelectorAll<HTMLButtonElement>("button[role=menuitem]:not(:disabled)") ?? [])];
+    if (!all.length) return;
+    e.preventDefault();
+    const i = all.indexOf(document.activeElement as HTMLButtonElement);
+    const j = i < 0 ? (e.key === "ArrowDown" ? 0 : all.length - 1) : (i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length;
+    all[j].focus();
   }
 </script>
 
@@ -36,10 +64,16 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="veil" class:phone onclick={onclose} oncontextmenu={(e) => { e.preventDefault(); onclose(); }}>
-  <div class="menu" role="menu" tabindex="-1" bind:this={el} style={phone ? "" : `left:${left}px;top:${top}px`} onclick={(e) => e.stopPropagation()}>
+  <div class="menu" role="menu" tabindex="-1" aria-label={title || "Menu"} bind:this={el} style={phone ? "" : `left:${left}px;top:${top}px`} onclick={(e) => e.stopPropagation()}>
     {#if title}<div class="head">{title}</div>{/if}
-    {#each items as i}
-      <button role="menuitem" class:danger={i.danger} onclick={() => pick(i)}>{i.label}</button>
+    {#if topSlot}{@render topSlot()}{/if}
+    {#each items as i, n (n)}
+      {#if i.sep && n > 0}<div class="sep" role="separator"></div>{/if}
+      <button role="menuitem" class:danger={i.danger} disabled={i.disabled} onclick={() => pick(i)}>
+        <span class="tick" aria-hidden="true">{i.on ? "✓" : ""}</span>
+        <span class="lbl">{i.label}</span>
+        {#if i.keys && !phone}<span class="keys">{i.keys}</span>{/if}
+      </button>
     {/each}
     {#if phone}<button class="cancel" onclick={onclose}>Cancel</button>{/if}
   </div>
@@ -58,47 +92,84 @@
   }
   .menu {
     position: fixed;
-    min-width: 190px;
+    min-width: 210px;
+    max-width: min(380px, 94vw);
+    max-height: calc(100vh - 8px);
+    overflow-y: auto;
     padding: 4px;
-    background: var(--paper);
+    background: var(--raised, var(--paper));
     border: 1px solid var(--line);
     border-radius: var(--radius);
     box-shadow: 0 6px 24px rgb(0 0 0 / 0.14);
     display: flex;
     flex-direction: column;
+    outline: none;
   }
   .phone .menu {
     position: static;
     width: 100%;
+    max-width: none;
+    max-height: 80vh;
     border-radius: 14px 14px 0 0;
     padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
   }
   .head {
     padding: 8px 10px 6px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .sep {
+    height: 1px;
+    background: var(--line);
+    margin: 4px 6px;
+    flex: none;
+  }
   button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
     border: 0;
     background: transparent;
     text-align: left;
     border-radius: 6px;
+    padding: 0 10px 0 4px;
   }
-  button:hover {
+  button:hover:not(:disabled),
+  button:focus-visible {
     background: var(--bg-2);
+    outline: none;
+  }
+  .tick {
+    width: 14px;
+    flex: none;
+    text-align: center;
+    color: var(--accent);
+    font-size: 12px;
+  }
+  .lbl {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .keys {
+    flex: none;
+    color: var(--muted);
+    font-size: 11.5px;
+    padding-left: 16px;
   }
   .danger {
     color: var(--bad);
   }
   .cancel {
     margin-top: 4px;
-    text-align: center;
+    justify-content: center;
     border-top: 1px solid var(--line);
     border-radius: 0;
   }

@@ -273,11 +273,12 @@ test("The story's row: eight screens on the phone; Settings › Screens changes 
   if (isPhone(page)) {
     await page.locator("[data-strip-names] .name", { hasText: /^Files$/ }).dispatchEvent("click");
     await still(page);
-    await page.getByRole("button", { name: "Settings" }).click();
+    { await page.locator("[data-screen=files] header button[aria-label=More]").click(); await page.getByRole("menuitem", { name: "Settings" }).click(); }
   } else {
     await page.locator(".tabs-bar button[aria-label=More]").click();
     await page.getByRole("menuitem", { name: "Settings" }).click();
   }
+  await page.locator("#set-buttons > summary").click(); // Settings › Buttons holds the screens' rows now
   const story = page.locator(".order").nth(1);
   await story.getByRole("button", { name: "Move Board left" }).click();
   await story.getByRole("button", { name: "Move Board left" }).click();

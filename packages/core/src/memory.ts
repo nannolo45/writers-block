@@ -138,6 +138,20 @@ export class MemoryPlatform implements Platform {
     return to;
   }
 
+  async erase(path: string): Promise<void> {
+    checkPath(path);
+    if (path !== TRASH && !path.startsWith(TRASH + "/")) throw new Error(`Only what is in the trash can be emptied: ${path}`);
+    const under = (p: string) => (path === TRASH ? p.startsWith(TRASH + "/") : p === path || p.startsWith(path + "/"));
+    for (const p of [...this.files.keys()].filter(under)) {
+      this.files.delete(p);
+      this.emit({ type: "deleted", path: p });
+    }
+    for (const f of [...this.folders].filter(under)) {
+      this.folders.delete(f);
+      this.emit({ type: "deleted", path: f });
+    }
+  }
+
   async list(folder = "", deep = true): Promise<Entry[]> {
     if (folder) checkPath(folder);
     const inside = (p: string) => (folder === "" ? true : p.startsWith(folder + "/")) && p !== folder;

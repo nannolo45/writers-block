@@ -355,6 +355,13 @@ async fn vault_trash(st: St<'_>, path: String) -> Result<String, String> {
     blocking(move || v.trash(&path).map_err(|e| e.0)).await
 }
 
+/// Destroys something in the trash (Empty the trash); nothing outside the trash.
+#[tauri::command]
+async fn vault_erase(st: St<'_>, path: String) -> Result<(), String> {
+    let v = st.vault()?;
+    blocking(move || v.erase(&path).map_err(|e| e.0)).await
+}
+
 #[tauri::command]
 async fn vault_stat(st: St<'_>, path: String) -> Result<Option<EntryOut>, String> {
     let v = st.vault()?;
@@ -531,6 +538,38 @@ async fn sync_run(
     blocking(move || sync::run(&shared, v, keeper, app, input)).await
 }
 
+/// When the last backup was made (read from the backup on GitHub), or none yet.
+#[tauri::command]
+async fn backup_info(st: St<'_>) -> Result<Option<wb_sync::backup::BackupInfo>, String> {
+    let shared = st.sync.clone();
+    blocking(move || sync::backup_info(&shared)).await
+}
+
+/// A backup of everything that is synced, in `_sync-backup/` on GitHub.
+#[tauri::command]
+async fn backup_now(st: St<'_>, offset_min: i32) -> Result<wb_sync::backup::BackupDone, String> {
+    let v = st.vault()?;
+    let shared = st.sync.clone();
+    blocking(move || sync::backup_now(&shared, &v, offset_min)).await
+}
+
+/// What restoring the last backup would put back.
+#[tauri::command]
+async fn backup_restore_plan(st: St<'_>) -> Result<Vec<wb_sync::backup::RestoreItem>, String> {
+    let v = st.vault()?;
+    let shared = st.sync.clone();
+    blocking(move || sync::restore_plan(&shared, &v)).await
+}
+
+/// Puts these files back from the last backup.
+#[tauri::command]
+async fn backup_restore(st: St<'_>, paths: Vec<String>) -> Result<sync::Restored, String> {
+    let v = st.vault()?;
+    let shared = st.sync.clone();
+    let keeper: Arc<dyn wb_vault::Keeper> = st.history.clone();
+    blocking(move || sync::restore(&shared, &v, keeper, paths)).await
+}
+
 // ── this device's settings (not synced: theme, text size, the vault's folder, open notes) ───────────────────
 
 #[tauri::command]
@@ -620,6 +659,7 @@ pub fn run() {
             vault_mkdir,
             vault_rename,
             vault_trash,
+            vault_erase,
             vault_stat,
             journal,
             history_list,
@@ -636,6 +676,10 @@ pub fn run() {
             sync_check,
             sync_from_obsidian,
             sync_run,
+            backup_info,
+            backup_now,
+            backup_restore_plan,
+            backup_restore,
             app_quit
         ])
         .run(tauri::generate_context!())

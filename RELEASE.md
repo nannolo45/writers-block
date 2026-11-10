@@ -1,22 +1,23 @@
-Test build 0.8.1: **your 0.8.0 notes on the file list** (Phase 4B begins).
+Test build 0.9.0: **the frame** (Phase 4B): every action in one list of commands, a cleaner screen, the comfier look, and the settings regrouped. It includes 0.8.1 (your notes on the file list).
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
 Try it on a copy of your vault, as before.
 
-**What changed, from your screenshot of 9 Nov:**
+**What to try:**
 
-- **The toolbar is yours:** each row as you made it in File Organizer, across the whole width, the buttons sharing it, medium and big buttons with bigger icons (Filter by name alone on its row fills it).
-- **The tabs above the list:** whole names under the icons, the open tab outlined all round, and under the tabs the open tab's title (icon and "Files", or the view's name) with its line, instead of the vault's name in capitals.
-- **Folder and note icons**, in the tag's colour where an item has one.
-- **Tag pills** beside the names.
-- **Long names wrap** onto more lines instead of being cut with "…".
-- **Sort labels** beside folders that sort themselves ("Edited ↓", "A–Z", "Tags").
-- **Thin scrollbars** without arrows, everywhere.
-- **The first time**, the app takes File Organizer's own settings from this vault's Obsidian (what a row shows, wrapping, indent, sort labels, names under the tabs, what counts as modified).
-- **On the laptop,** a ⋯ on the row under the mouse opens its menu.
-- **Fixed:** on the phone, after holding a row for its menu, the next tap on a row did nothing.
+- **The file list next to Obsidian's:** your toolbar's rows and sizes, the tabs (whole names, the open one outlined), the title line under them, icons in the tag's colour, tag pills, long names wrapping, sort labels.
+- **⋯ (⋮ on the phone):** every command, in groups, with its shortcut. **Ctrl+K** (or Ctrl+P) opens the palette: type part of a name ("typew", "find al").
+- **Settings › Shortcuts:** press Change, then the new keys.
+- **The laptop's top bar:** ← and → go back and forward along the notes you opened (also Ctrl+[ and Ctrl+]). The panel switch on the right opens **Versions** (save a version, read one, put it back; "Every save on this device" at the bottom is the old History), **Outline** (when the note has headings) and **Check**.
+- **Search and Submissions** are tabs beside Files now, as in your Obsidian sidebar (their order is the one in File Organizer's Sidebar views).
+- **Sync** is the dot and word at the right of the status line (the ⟳ on the phone): a tap opens the sync sheet.
+- **The look:** Settings › Look: Paper, Evening, Night. The fonts come with the app.
+- **Settings › Files and tags:** what a row shows, your tags (names, colours, one inside another), your views, what counts as modified.
+- **Settings › Buttons:** the toolbar editor with a preview at laptop, tablet and phone width; buttons for the note header (up to 8 on the laptop, 4 on the phone), which follow you to your other devices; the screens' order on the phone.
+- **Settings › Sync and backup:** Back up now, Restore from the last backup (it lists what it would put back first), and when a sync waits for your OK (rules can now use your tags).
+- **Trash tab › Empty the trash…** asks first. In the trash, an item's menu has "Delete for good".
 
-If the toolbar still differs from Obsidian, please send your `_organizer/_categories.md` (it holds the toolbar), or a screenshot of Settings › File Organizer › Toolbars.
+Not in this build: the Library and works (next, Phase 4C), backups on a timer, and Comments and Links in the panel (later phases).
 
 A screenshot with a red circle on anything odd is perfect.

@@ -126,6 +126,24 @@ export interface SyncRun {
   preview?: boolean;
   approved?: { paths: string[]; excluded: string[] };
   offset_min?: number;
+  /** File Organizer's tags of each file, for the ask rules on tags (only when one needs them). */
+  tags?: Record<string, string[]>;
+}
+export interface BackupInfo {
+  at: number;
+  device: string;
+  files: number;
+}
+export interface BackupDone {
+  files: number;
+  updated: number;
+  removed: number;
+  at: number;
+  skipped: string | null;
+}
+export interface RestoreItem {
+  path: string;
+  kind: "new" | "changed";
 }
 export interface PlanView {
   send: [string, "new" | "changed" | "copy"][];
@@ -180,6 +198,8 @@ export interface Host {
   /** The window is closing: save, then call `quit`. */
   onCloseRequested(fn: () => void): void;
   quit(): Promise<void>;
+  /** The window fills the screen (true) or not; returns what it is now. */
+  fullScreen(on: boolean): Promise<boolean>;
   syncGet(): Promise<SyncInfo>;
   /** `token` only when a new one was typed: it is never sent back to the screen. */
   syncSet(settings: SyncSettings, token?: string): Promise<SyncInfo>;
@@ -193,6 +213,11 @@ export interface Host {
   vaultFind(query: FindQuery): Promise<Found>;
   syncRun(input: SyncRun): Promise<SyncStats>;
   onSyncProgress(fn: (p: SyncProgress) => void): void;
+  /** Backup and restore: a copy of what is synced, in `_sync-backup/` on GitHub. */
+  backupInfo(): Promise<BackupInfo | null>;
+  backupNow(): Promise<BackupDone>;
+  backupRestorePlan(): Promise<RestoreItem[]>;
+  backupRestore(paths: string[]): Promise<{ restored: number; failed: [string, string][] }>;
 }
 
 // ── inside the app ──────────────────────────────────────────────────────────────────────────────────────────
@@ -226,6 +251,9 @@ class TauriPlatform implements Platform {
   }
   trash(path: string) {
     return invoke<string>("vault_trash", { path });
+  }
+  erase(path: string) {
+    return invoke<void>("vault_erase", { path });
   }
   list(folder = "", deep = true) {
     return invoke<Entry[]>("vault_list", { folder, deep });
@@ -272,6 +300,12 @@ const tauriHost: Host = {
     void listen("close-requested", () => fn());
   },
   quit: () => invoke<void>("app_quit"),
+  async fullScreen(on) {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    const w = getCurrentWindow();
+    await w.setFullscreen(on);
+    return w.isFullscreen();
+  },
   syncGet: () => invoke<SyncInfo>("sync_get"),
   syncSet: (settings, token) => invoke<SyncInfo>("sync_set", { settings, token: token ?? null }),
   syncCheck: (settings, token) => invoke<RepoInfo>("sync_check", { settings, token: token ?? null }),
@@ -281,6 +315,10 @@ const tauriHost: Host = {
   spellSuggest: (word, langs) => invoke<string[]>("spell_suggest", { word, langs }),
   vaultFind: (query) => invoke<Found>("vault_find", { query }),
   syncRun: (input) => invoke<SyncStats>("sync_run", { input }),
+  backupInfo: () => invoke<BackupInfo | null>("backup_info"),
+  backupNow: () => invoke<BackupDone>("backup_now", { offsetMin: -new Date().getTimezoneOffset() }),
+  backupRestorePlan: () => invoke<RestoreItem[]>("backup_restore_plan"),
+  backupRestore: (paths) => invoke<{ restored: number; failed: [string, string][] }>("backup_restore", { paths }),
   onSyncProgress(fn) {
     void listen<SyncProgress>("sync-progress", (e) => fn(e.payload));
   },
@@ -360,6 +398,15 @@ function browserHost(): Host {
     },
     onCloseRequested() {},
     quit: async () => {},
+    async fullScreen(on) {
+      try {
+        if (on) await document.documentElement.requestFullscreen();
+        else if (document.fullscreenElement) await document.exitFullscreen();
+      } catch {
+        // the browser may refuse (no user gesture): nothing changes
+      }
+      return !!document.fullscreenElement;
+    },
     // A pretend GitHub for the screen tests: settings kept in memory, a sync that receives one note the first time.
     syncGet: async () => ({ ...pretendSync, settings: { ...pretendSync.settings } }),
     async syncSet(settings, token) {
@@ -399,6 +446,41 @@ function browserHost(): Host {
     onSyncProgress(fn) {
       progress = fn;
     },
+    // A pretend backup on the pretend GitHub: what the vault held when it was made.
+    async backupInfo() {
+      return pretendBackup ? { at: pretendBackup.at, device: pretendSync.settings.device || "phone", files: pretendBackup.files.size } : null;
+    },
+    async backupNow() {
+      if (!pretendSync.configured) throw new Error("Sync is not set up yet: add the repository and the token in Settings › Sync.");
+      const files = new Map<string, string>();
+      for (const e of mem ? await mem.list() : []) if (e.kind === "file" && !e.path.startsWith(".")) files.set(e.path, (await mem!.read(e.path)) ?? "");
+      const updated = [...files].filter(([p, t]) => pretendBackup?.files.get(p) !== t).length;
+      const removed = pretendBackup ? [...pretendBackup.files.keys()].filter((p) => !files.has(p)).length : 0;
+      pretendBackup = { at: Date.now(), files };
+      return { files: files.size, updated, removed, at: pretendBackup.at, skipped: null };
+    },
+    async backupRestorePlan() {
+      if (!pretendBackup) throw new Error("There is no backup on GitHub yet.");
+      const out: RestoreItem[] = [];
+      for (const [p, t] of pretendBackup.files) {
+        const here = mem ? await mem.read(p) : null;
+        if (here === null) out.push({ path: p, kind: "new" });
+        else if (here !== t) out.push({ path: p, kind: "changed" });
+      }
+      return out;
+    },
+    async backupRestore(paths) {
+      let restored = 0;
+      for (const p of paths) {
+        const t = pretendBackup?.files.get(p);
+        if (t === undefined || !mem) continue;
+        const here = await mem.read(p);
+        if (here !== null && here !== t) await mem.write(`_trash/${p}`, here);
+        await mem.write(p, t);
+        restored++;
+      }
+      return { restored, failed: [] };
+    },
     // A pretend speller: a few known slips, for the screen tests.
     async spellWarm() {},
     async spellCheck(words) {
@@ -436,6 +518,7 @@ const PRETEND_WRONG: Record<string, string[]> = { teh: ["the", "tea", "ten"], re
 
 let progress: ((p: SyncProgress) => void) | null = null;
 let pretendRuns = 0;
+let pretendBackup: { at: number; files: Map<string, string> } | null = null;
 const pretendSync: SyncInfo = {
   settings: { repo: "", branch: "main", device: "", exclude: "", include: "", use_trash: true, ask_mode: "never", ask_match: "any", ask_rules: [], paused: false },
   has_token: false,

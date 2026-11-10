@@ -61,6 +61,12 @@ export interface Platform {
   /** Moves the file or folder to `_trash/` under its own path, never destroys it. Returns where it went. */
   trash(path: string): Promise<string>;
 
+  /**
+   * Destroys something that is already in the trash ("Empty the trash"); `_trash` itself empties all of it. Refuses
+   * anything outside the trash, so nothing else can ever be destroyed.
+   */
+  erase(path: string): Promise<void>;
+
   /** Everything inside `folder` ("" for the whole vault), at any depth unless `deep` is false. */
   list(folder?: string, deep?: boolean): Promise<Entry[]>;
 

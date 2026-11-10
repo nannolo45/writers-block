@@ -207,19 +207,24 @@ test("tabs keep their own text; the open notes come back after a restart", async
 
 test("settings: theme, text size", async ({ page }) => {
   await start(page);
-  if (isPhone(page)) await page.getByRole("button", { name: "Settings" }).click();
+  if (isPhone(page)) { await page.locator("[data-screen=files] header button[aria-label=More]").click(); await page.getByRole("menuitem", { name: "Settings" }).click(); }
   else {
     await page.getByRole("button", { name: "More" }).first().click();
     await page.getByRole("menuitem", { name: "Settings" }).click();
   }
-  await page.getByRole("button", { name: "Sepia" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "sepia");
+  await page.getByRole("button", { name: "Evening" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "evening");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(31, 27, 24)");
   await page.getByRole("button", { name: "Larger text" }).click();
   await shot(page, "settings");
   const size = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--text-size"));
   expect(size).toBe(isPhone(page) ? "18px" : "19px");
-  await page.getByRole("button", { name: "Dark" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Night" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+  await page.getByRole("button", { name: "Paper" }).click();
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(246, 240, 230)");
+  // the fonts are the app's own (bundled), not the device's
+  expect(await page.evaluate(() => document.fonts.check("16px 'Nunito Sans Variable'"))).toBe(true);
 });
 
 test("phone: the page never scrolls under the status bar; Back goes to the list", async ({ page }) => {

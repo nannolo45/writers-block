@@ -10,6 +10,7 @@
 //! - `github`: the real GitHub, over HTTPS.
 
 pub mod ask;
+pub mod backup;
 pub mod engine;
 #[cfg(feature = "github")]
 pub mod github;

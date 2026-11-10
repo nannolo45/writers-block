@@ -148,6 +148,10 @@ pub struct RunIn {
     /// Minutes east of UTC (the screen knows the device's time zone).
     #[serde(default)]
     pub offset_min: i32,
+    /// File Organizer's tags each file counts as having (its own and its folders'), for the ask rules on tags.
+    /// Only sent when a rule needs them.
+    #[serde(default)]
+    pub tags: Option<std::collections::HashMap<String, Vec<String>>>,
 }
 
 fn now_ms() -> i64 {
@@ -217,7 +221,14 @@ pub fn run(
     let env = wb_sync::Env {
         now: &now_ms,
         offset_min: input.offset_min,
-        tags_of: &|_| BTreeSet::new(),
+        tags_of: &|p: &str| -> BTreeSet<String> {
+            input
+                .tags
+                .as_ref()
+                .and_then(|t| t.get(p))
+                .map(|v| v.iter().cloned().collect())
+                .unwrap_or_default()
+        },
         progress: &emit,
         save: &save,
         sleep_ms: &|ms| std::thread::sleep(std::time::Duration::from_millis(ms)),
@@ -279,4 +290,49 @@ pub fn check(settings: &Settings, token: &str) -> Result<RepoInfo, String> {
     GitHub::new(token, &settings.repo, &settings.branch)
         .repo_info()
         .map_err(|e| e.to_string())
+}
+
+// ── backup and restore (crates/sync/src/backup.rs) ───────────────────────────────────────────────────────────
+
+/// The settings and token, or why a backup cannot run now.
+fn ready(shared: &Shared) -> Result<(Settings, String), String> {
+    let g = shared.lock().unwrap();
+    let b = g.as_ref().ok_or("No vault is open.")?;
+    if b.running {
+        return Err("A sync is running. Try again in a moment.".into());
+    }
+    if !b.data.settings.configured() || b.data.token.is_empty() {
+        return Err("Sync is not set up yet: add the repository and the token in Settings › Sync.".into());
+    }
+    Ok((b.data.settings.clone(), b.data.token.clone()))
+}
+
+pub fn backup_info(shared: &Shared) -> Result<Option<wb_sync::backup::BackupInfo>, String> {
+    let (settings, token) = ready(shared)?;
+    wb_sync::backup::info(&GitHub::new(&token, &settings.repo, &settings.branch))
+}
+
+pub fn backup_now(shared: &Shared, vault: &Vault, offset_min: i32) -> Result<wb_sync::backup::BackupDone, String> {
+    let (settings, token) = ready(shared)?;
+    let local = VaultLocal { vault, keeper: None };
+    wb_sync::backup::backup_now(&local, &GitHub::new(&token, &settings.repo, &settings.branch), &settings, now_ms(), offset_min, true)
+}
+
+pub fn restore_plan(shared: &Shared, vault: &Vault) -> Result<Vec<wb_sync::backup::RestoreItem>, String> {
+    let (settings, token) = ready(shared)?;
+    let local = VaultLocal { vault, keeper: None };
+    wb_sync::backup::restore_plan(&local, &GitHub::new(&token, &settings.repo, &settings.branch), &settings)
+}
+
+#[derive(Serialize)]
+pub struct Restored {
+    pub restored: usize,
+    pub failed: Vec<(String, String)>,
+}
+
+pub fn restore(shared: &Shared, vault: &Vault, keeper: Arc<dyn Keeper>, paths: Vec<String>) -> Result<Restored, String> {
+    let (settings, token) = ready(shared)?;
+    let local = VaultLocal { vault, keeper: Some(keeper) };
+    let (restored, failed) = wb_sync::backup::restore(&local, &GitHub::new(&token, &settings.repo, &settings.branch), &settings, &paths)?;
+    Ok(Restored { restored, failed })
 }

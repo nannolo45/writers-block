@@ -9,12 +9,26 @@
   import type { RepoInfo, SyncSettings } from "../host";
   import { writing } from "../state/writing.svelte";
   import { LANGUAGES } from "@wb/core";
-  import RowOrder from "../kit/RowOrder.svelte";
-  import { NOTE_ROW, STORY_ROW } from "../state/settings.svelte";
+  import FilesSettings from "./FilesSettings.svelte";
+  import ButtonsSettings from "./ButtonsSettings.svelte";
+  import Shortcuts from "./Shortcuts.svelte";
+  import SyncMore from "./SyncMore.svelte";
+  import { tick } from "svelte";
 
-  const SCREEN_NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", revision: "Revision", versions: "Versions" };
+  let { info, at = null }: { info: AppInfo | null; at?: string | null } = $props();
 
-  let { info }: { info: AppInfo | null } = $props();
+  // The sections he opened stay open (on this device); "at" opens one and scrolls to it (⋯ › Shortcuts…).
+  let opened: Record<string, boolean> = $state({});
+  const isOpen = (id: string, def: boolean) => opened[id] ?? (at === id || def);
+  function toggled(id: string, e: Event) {
+    opened[id] = (e.currentTarget as HTMLDetailsElement).open;
+  }
+  $effect(() => {
+    const id = at;
+    if (!id) return;
+    opened[id] = true;
+    void tick().then(() => document.getElementById(`set-${id}`)?.scrollIntoView({ block: "start" }));
+  });
   let choosing = $state(false);
 
   function set<K extends keyof typeof settings>(k: K, v: (typeof settings)[K]) {
@@ -27,9 +41,9 @@
     if (path !== ws.root) await ws.open(path);
   }
 
-  const themes: [Theme, string][] = [["system", "Same as the device"], ["light", "Light"], ["dark", "Dark"], ["sepia", "Sepia"]];
+  const themes: [Theme, string][] = [["system", "Same as the device"], ["paper", "Paper"], ["evening", "Evening"], ["night", "Night"]];
   const widths: [LineWidth, string][] = [["narrow", "Narrow"], ["medium", "Medium"], ["wide", "Wide"], ["full", "Full"]];
-  const fonts: [Font, string][] = [["serif", "Serif"], ["sans", "Sans"], ["mono", "Mono"]];
+  const fonts: [Font, string][] = [["serif", "Literata (serif)"], ["sans", "Nunito Sans"], ["mono", "Mono"]];
   const modes: [Mode, string][] = [["live", "Live preview"], ["source", "Source"]];
   // Sync: edited here, saved with Save (the token is never shown again once saved).
   let draft = $state<SyncSettings | null>(null);
@@ -114,8 +128,8 @@
 </script>
 
 <div class="settings">
-  <details class="section" open>
-    <summary>Vault</summary>
+  <details class="section" id="set-general" open={isOpen("general", true)} ontoggle={(e) => toggled("general", e)}>
+    <summary>General</summary>
     <div class="body">
       <p class="muted">The folder of notes this app opens. Obsidian can keep using the same folder.</p>
       <button class="folder" onclick={() => (choosing = true)} aria-label="Vault folder: tap to choose another">
@@ -123,43 +137,52 @@
       </button>
       <p class="muted">The list of notes opens from what this device saw last time, then checks the vault for changes.</p>
       <button onclick={() => ws.refresh()} disabled={ws.checking}>{ws.checking ? "Checking…" : "Check for changes now"}</button>
+    
+      <p class="muted">Writer’s Block {info?.version ?? ""} · {info?.os ?? ""} {info?.arch ?? ""}</p>
     </div>
   </details>
 
-  <details class="section" open>
-    <summary>Sync</summary>
+  <details class="section" id="set-look" open={isOpen("look", true)} ontoggle={(e) => toggled("look", e)}>
+    <summary>Look</summary>
     <div class="body">
-      <p class="muted">Keeps this vault the same on your devices through a GitHub repository. Deleted files go to the trash, here and on GitHub; a note changed on two devices is merged, and nothing is ever lost.</p>
-      {#if sync.info?.obsidian && !sync.info.configured}
-        <p class="muted">Simple GitHub Sync is set up in this vault's Obsidian. Take its repository, token, device name and its record of the last sync, so this app goes on from where Obsidian was.</p>
-        <button class="primary" onclick={fromObsidian} disabled={busy}>Use the settings from Obsidian</button>
-      {/if}
-      {#if draft}
-        <p class="muted">Repository, as owner/name.</p>
-        <input type="text" class="wide" bind:value={draft.repo} placeholder="tom/notes" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Repository" />
-        <p class="muted">Branch.</p>
-        <input type="text" class="wide" bind:value={draft.branch} placeholder="main" autocapitalize="off" spellcheck="false" aria-label="Branch" />
-        <p class="muted">A GitHub token with “Contents: read and write” on that repository. It stays on this device.</p>
-        <input type="password" class="wide" bind:value={token} placeholder={sync.info?.has_token ? "Saved (type a new one to replace it)" : "github_pat_…"} autocomplete="off" aria-label="Token" />
-        <p class="muted">This device's name, shown on GitHub and on versions made when two devices changed the same note.</p>
-        <input type="text" class="wide" bind:value={draft.device} placeholder={host.inApp ? "Laptop" : "Phone"} aria-label="This device's name" />
-        <div class="row gap">
-          <button class="primary" onclick={saveSync} disabled={busy}>Save</button>
-          <button onclick={checkSync} disabled={busy || !repoOk}>Check</button>
-        </div>
-        {#if syncMsg}<p class:bad={syncBad}>{syncMsg}</p>{/if}
-        <p class="muted">Auto sync: when the app opens, a few seconds after you stop typing, when you leave the app, and every 5 minutes. Off: only Sync now.</p>
-        <div class="row">
-          <button class="pill" aria-pressed={!draft.paused} onclick={() => setPaused(false)}>On</button>
-          <button class="pill" aria-pressed={draft.paused} onclick={() => setPaused(true)}>Off</button>
-        </div>
-      {/if}
+      <p class="muted">Colours of the whole app: Paper (light, warm), Evening (dark, warm), Night (dark, neutral). “Same as the device” is Paper or Evening, following its light or dark setting.</p>
+      <div class="row">
+        {#each themes as [v, label]}
+          <button class="pill" aria-pressed={settings.theme === v} onclick={() => set("theme", v)}>{label}</button>
+        {/each}
+      </div>
+      <p class="muted">Size of the text in notes.</p>
+      <div class="row">
+        <button onclick={() => set("textSize", Math.max(13, settings.textSize - 1))} aria-label="Smaller text">A−</button>
+        <span class="size">{settings.textSize}</span>
+        <button onclick={() => set("textSize", Math.min(28, settings.textSize + 1))} aria-label="Larger text">A+</button>
+      </div>
+      <p class="muted">How wide a line of text may grow on a large screen.</p>
+      <div class="row">
+        {#each widths as [v, label]}
+          <button class="pill" aria-pressed={settings.lineWidth === v} onclick={() => set("lineWidth", v)}>{label}</button>
+        {/each}
+      </div>
+      <p class="muted">The typeface of notes.</p>
+      <div class="row">
+        {#each fonts as [v, label]}
+          <button class="pill" aria-pressed={settings.font === v} onclick={() => set("font", v)}>{label}</button>
+        {/each}
+      </div>
     </div>
   </details>
 
-  <details class="section" open>
+  <details class="section" id="set-writing" open={isOpen("writing", true)} ontoggle={(e) => toggled("writing", e)}>
     <summary>Writing</summary>
     <div class="body">
+      <p class="muted">Live preview hides Markdown marks and hidden text except where you are typing; Source shows every character.</p>
+      <div class="row">
+        {#each modes as [v, label]}
+          <button class="pill" aria-pressed={settings.mode === v} onclick={() => set("mode", v)}>{label}</button>
+        {/each}
+      </div>
+      <p class="muted">Notes save by themselves a second after you stop typing, and when you leave the app.</p>
+    
       <p class="muted">Check spelling as you write: words not in the dictionary get a wavy line. Right-click one (on the phone, tap it) for suggestions or to add it to your dictionary, which is a note in the vault (_dictionary/personal.md) shared with Obsidian.</p>
       <div class="row">
         <button class="pill" aria-pressed={settings.spelling} onclick={() => setSpelling(true)}>On</button>
@@ -197,51 +220,8 @@
     </div>
   </details>
 
-  <details class="section" open>
-    <summary>Look</summary>
-    <div class="body">
-      <p class="muted">Colours of the whole app. “Same as the device” follows its light or dark setting.</p>
-      <div class="row">
-        {#each themes as [v, label]}
-          <button class="pill" aria-pressed={settings.theme === v} onclick={() => set("theme", v)}>{label}</button>
-        {/each}
-      </div>
-      <p class="muted">Size of the text in notes.</p>
-      <div class="row">
-        <button onclick={() => set("textSize", Math.max(13, settings.textSize - 1))} aria-label="Smaller text">A−</button>
-        <span class="size">{settings.textSize}</span>
-        <button onclick={() => set("textSize", Math.min(28, settings.textSize + 1))} aria-label="Larger text">A+</button>
-      </div>
-      <p class="muted">How wide a line of text may grow on a large screen.</p>
-      <div class="row">
-        {#each widths as [v, label]}
-          <button class="pill" aria-pressed={settings.lineWidth === v} onclick={() => set("lineWidth", v)}>{label}</button>
-        {/each}
-      </div>
-      <p class="muted">The typeface of notes.</p>
-      <div class="row">
-        {#each fonts as [v, label]}
-          <button class="pill" aria-pressed={settings.font === v} onclick={() => set("font", v)}>{label}</button>
-        {/each}
-      </div>
-    </div>
-  </details>
-
-  <details class="section" open>
-    <summary>Editor</summary>
-    <div class="body">
-      <p class="muted">Live preview hides Markdown marks and hidden text except where you are typing; Source shows every character.</p>
-      <div class="row">
-        {#each modes as [v, label]}
-          <button class="pill" aria-pressed={settings.mode === v} onclick={() => set("mode", v)}>{label}</button>
-        {/each}
-      </div>
-      <p class="muted">Notes save by themselves a second after you stop typing, and when you leave the app.</p>
-    </div>
-  </details>
-
-  <details class="section" open>
-    <summary>Stories</summary>
+  <details class="section" id="set-works" open={isOpen("works", false)} ontoggle={(e) => toggled("works", e)}>
+    <summary>Works</summary>
     <div class="body">
       <p class="muted">A novel's versions: keep only the chapters that changed since the version before, so they stay small. Leave this off while Obsidian still opens this vault: the Story Planner plugin cannot read such versions. A short story is always kept whole.</p>
       <div class="row">
@@ -256,21 +236,62 @@
     </div>
   </details>
 
-  <details class="section" open>
-    <summary>Screens</summary>
+  <details class="section" id="set-files" open={isOpen("files", false)} ontoggle={(e) => toggled("files", e)}>
+    <summary>Files and tags</summary>
     <div class="body">
-      <p class="muted">The order of the screens on the phone, where you swipe left and right between them. Drag a name, or use its arrows. The laptop shows the same screens side by side.</p>
-      <p class="label-small">A note</p>
-      <RowOrder names={SCREEN_NAMES} order={settings.noteRow} onchange={(o) => set("noteRow", o)} />
-      <p class="label-small">A story</p>
-      <RowOrder names={SCREEN_NAMES} order={settings.storyRow} onchange={(o) => set("storyRow", o)} />
-      {#if settings.noteRow.join() !== NOTE_ROW.join() || settings.storyRow.join() !== STORY_ROW.join()}
-        <div class="row"><button onclick={() => { set("noteRow", [...NOTE_ROW]); set("storyRow", [...STORY_ROW]); }}>Back to the usual order</button></div>
-      {/if}
+      <FilesSettings />
     </div>
   </details>
 
-  <details class="section" open>
+  <details class="section" id="set-buttons" open={isOpen("buttons", false)} ontoggle={(e) => toggled("buttons", e)}>
+    <summary>Buttons</summary>
+    <div class="body">
+      <ButtonsSettings />
+    </div>
+  </details>
+
+  <details class="section" id="set-shortcuts" open={isOpen("shortcuts", false)} ontoggle={(e) => toggled("shortcuts", e)}>
+    <summary>Shortcuts</summary>
+    <div class="body">
+      <p class="muted">Every command and its shortcut. The same commands are in ⋯ and in the palette (Ctrl+K, ⌘K on a Mac).</p>
+      <Shortcuts />
+    </div>
+  </details>
+
+  <details class="section" id="set-sync" open={isOpen("sync", true)} ontoggle={(e) => toggled("sync", e)}>
+    <summary>Sync and backup</summary>
+    <div class="body">
+      <p class="muted">Keeps this vault the same on your devices through a GitHub repository. Deleted files go to the trash, here and on GitHub; a note changed on two devices is merged, and nothing is ever lost.</p>
+      {#if sync.info?.obsidian && !sync.info.configured}
+        <p class="muted">Simple GitHub Sync is set up in this vault's Obsidian. Take its repository, token, device name and its record of the last sync, so this app goes on from where Obsidian was.</p>
+        <button class="primary" onclick={fromObsidian} disabled={busy}>Use the settings from Obsidian</button>
+      {/if}
+      {#if draft}
+        <p class="muted">Repository, as owner/name.</p>
+        <input type="text" class="wide" bind:value={draft.repo} placeholder="tom/notes" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Repository" />
+        <p class="muted">Branch.</p>
+        <input type="text" class="wide" bind:value={draft.branch} placeholder="main" autocapitalize="off" spellcheck="false" aria-label="Branch" />
+        <p class="muted">A GitHub token with “Contents: read and write” on that repository. It stays on this device.</p>
+        <input type="password" class="wide" bind:value={token} placeholder={sync.info?.has_token ? "Saved (type a new one to replace it)" : "github_pat_…"} autocomplete="off" aria-label="Token" />
+        <p class="muted">This device's name, shown on GitHub and on versions made when two devices changed the same note.</p>
+        <input type="text" class="wide" bind:value={draft.device} placeholder={host.inApp ? "Laptop" : "Phone"} aria-label="This device's name" />
+        <div class="row gap">
+          <button class="primary" onclick={saveSync} disabled={busy}>Save</button>
+          <button onclick={checkSync} disabled={busy || !repoOk}>Check</button>
+        </div>
+        {#if syncMsg}<p class:bad={syncBad}>{syncMsg}</p>{/if}
+        <p class="muted">Auto sync: when the app opens, a few seconds after you stop typing, when you leave the app, and every 5 minutes. Off: only Sync now.</p>
+        <div class="row">
+          <button class="pill" aria-pressed={!draft.paused} onclick={() => setPaused(false)}>On</button>
+          <button class="pill" aria-pressed={draft.paused} onclick={() => setPaused(true)}>Off</button>
+        </div>
+      {/if}
+    
+      <SyncMore />
+    </div>
+  </details>
+
+  <details class="section" id="set-history" open={isOpen("history", false)} ontoggle={(e) => toggled("history", e)}>
     <summary>History</summary>
     <div class="body">
       <p class="muted">Each time a note is saved, the text before is kept on this device for this long (fewer copies as they age).</p>
@@ -282,12 +303,6 @@
     </div>
   </details>
 
-  <details class="section">
-    <summary>About</summary>
-    <div class="body">
-      <p>Writer’s Block {info?.version ?? ""} <span class="muted">· {info?.os ?? ""} {info?.arch ?? ""}</span></p>
-    </div>
-  </details>
 </div>
 
 {#if choosing}
@@ -295,14 +310,6 @@
 {/if}
 
 <style>
-  .label-small {
-    margin: 10px 0 4px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
   .settings {
     max-width: 640px;
     margin: 0 auto;
