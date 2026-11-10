@@ -80,7 +80,13 @@ test("[[ suggests notes as you type; a link to a note not written yet makes it",
   await expect(pop.locator("li", { hasText: "new note" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(pop).toHaveCount(0);
-  await page.keyboard.insertText("]]\n\nFine.");
+  // the rest added as text (keyboards differ between engines), then the cursor moved off the link's line
+  await page.evaluate(() => {
+    const h = (window as any).wbHooks();
+    const end = h.text().length;
+    h.apply([{ from: end, to: end, insert: "]]\n\nFine." }], "input");
+  });
+  await page.keyboard.press("ControlOrMeta+End");
   await page.locator(".cm-wikilink", { hasText: "Nuova idea" }).click();
   await expect.poll(() => disk(page, "Nuova idea.md")).toBe("");
   expect(errors).toEqual([]);

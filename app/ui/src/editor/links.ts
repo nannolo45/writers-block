@@ -51,7 +51,8 @@ function linkSource(h: LinkHost) {
     const open = before.lastIndexOf("[[");
     if (open < 0 || before.slice(open).includes("]]")) return null;
     const typed = before.slice(open + 2);
-    if (typed.includes("|")) return null;
+    // a name never holds | or ]: past them the link is being closed, not named
+    if (typed.includes("|") || typed.includes("]")) return null;
     const after = line.text.slice(ctx.pos - line.from);
     const closes = after.startsWith("]]");
     const from = line.from + open + 2;
