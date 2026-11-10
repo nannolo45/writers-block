@@ -368,15 +368,24 @@ impl Vault {
     pub fn erase(&self, path: &str) -> Result<()> {
         check(path)?;
         if path == TRASH {
-            for e in std::fs::read_dir(self.abs(TRASH)?).map_err(|e| io(TRASH, e))?.flatten() {
+            for e in std::fs::read_dir(self.abs(TRASH)?)
+                .map_err(|e| io(TRASH, e))?
+                .flatten()
+            {
                 let p = e.path();
-                let r = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+                let r = if p.is_dir() {
+                    std::fs::remove_dir_all(&p)
+                } else {
+                    std::fs::remove_file(&p)
+                };
                 r.map_err(|e| io(TRASH, e))?;
             }
             return Ok(());
         }
         if !path.starts_with(&format!("{TRASH}/")) {
-            return Err(err(format!("Only what is in the trash can be emptied: {path}")));
+            return Err(err(format!(
+                "Only what is in the trash can be emptied: {path}"
+            )));
         }
         let a = self.abs(path)?;
         if a.is_dir() {

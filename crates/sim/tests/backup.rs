@@ -16,7 +16,10 @@ fn a_backup_holds_what_is_synced_and_restore_puts_it_back() {
     laptop.sync(&gh).unwrap();
 
     let done = backup::backup_now(&laptop, &gh, &laptop.settings, c.tick(), 60, true).unwrap();
-    assert_eq!(done.files, 2, "the hidden .obsidian file is not synced, so not backed up");
+    assert_eq!(
+        done.files, 2,
+        "the hidden .obsidian file is not synced, so not backed up"
+    );
     assert!(gh.text("_sync-backup/Racconti/Il faro.md").is_some());
     let info = backup::info(&gh).unwrap().unwrap();
     assert_eq!((info.device.as_str(), info.files), ("Laptop", 2));
@@ -30,7 +33,11 @@ fn a_backup_holds_what_is_synced_and_restore_puts_it_back() {
     laptop.type_text("Idee.md", "Due idee al giorno.");
     laptop.delete("Racconti/Il faro.md");
     let again = backup::backup_now(&laptop, &gh, &laptop.settings, c.tick(), 60, true).unwrap();
-    assert_eq!((again.updated, again.removed), (2, 1), "Idee changed, and the deleted note's copy in the trash is new");
+    assert_eq!(
+        (again.updated, again.removed),
+        (2, 1),
+        "Idee changed, and the deleted note's copy in the trash is new"
+    );
     assert!(gh.text("_sync-backup/Racconti/Il faro.md").is_none());
 
     // An automatic backup never wipes most of a large backup.
@@ -41,7 +48,8 @@ fn a_backup_holds_what_is_synced_and_restore_puts_it_back() {
     backup::backup_now(&many, &gh, &many.settings, c.tick(), 60, true).unwrap();
     let empty_ish = Device::new("Broken", false, &c);
     empty_ish.type_text("only.md", "y");
-    let skipped = backup::backup_now(&empty_ish, &gh, &empty_ish.settings, c.tick(), 60, false).unwrap();
+    let skipped =
+        backup::backup_now(&empty_ish, &gh, &empty_ish.settings, c.tick(), 60, false).unwrap();
     assert!(skipped.skipped.is_some());
     assert!(gh.text("_sync-backup/n0.md").is_some());
 
@@ -50,7 +58,9 @@ fn a_backup_holds_what_is_synced_and_restore_puts_it_back() {
     r.type_text("n1.md", "changed here");
     let plan = backup::restore_plan(&r, &gh, &r.settings).unwrap();
     assert_eq!(plan.len(), 12);
-    assert!(plan.iter().any(|i| i.path == "n1.md" && i.kind == "changed"));
+    assert!(plan
+        .iter()
+        .any(|i| i.path == "n1.md" && i.kind == "changed"));
     let paths: Vec<String> = plan.iter().map(|i| i.path.clone()).collect();
     let (ok, failed) = backup::restore(&r, &gh, &r.settings, &paths).unwrap();
     assert_eq!((ok, failed.len()), (12, 0));
