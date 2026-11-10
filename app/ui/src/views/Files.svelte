@@ -241,13 +241,19 @@
       el.classList.add("measure");
       const over = names.some((n) => n.scrollWidth > n.clientWidth + 1) || el.scrollWidth > el.clientWidth + 1;
       el.classList.remove("measure");
-      cramped = over;
+      if (cramped !== over) cramped = over;
     };
     recheckNames = check;
-    const ro = new ResizeObserver(check);
+    // Measured on the next frame, never inside the observer's own callback: showing or hiding the names changes the
+    // row's size, and doing that there makes a "ResizeObserver loop" (WebKit reports it as an error).
+    let queued = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(queued);
+      queued = requestAnimationFrame(check);
+    });
     ro.observe(el);
     requestAnimationFrame(check);
-    return { destroy: () => ro.disconnect() };
+    return { destroy: () => (ro.disconnect(), cancelAnimationFrame(queued)) };
   }
   let recheckNames: (() => void) | null = null;
   $effect(() => {
