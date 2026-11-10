@@ -1,4 +1,4 @@
-Test build 0.9.0: **the frame** (Phase 4B): every action in one list of commands, a cleaner screen, the comfier look, and the settings regrouped. It includes 0.8.1 (your notes on the file list).
+Test build 0.10.0: **the Library and works** (Phase 4C). Your genre tags say what kind of writing something is; the app adapts to it. It includes 0.9.1 (your notes on 0.9.0).
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
@@ -6,18 +6,19 @@ Try it on a copy of your vault, as before.
 
 **What to try:**
 
-- **The file list next to Obsidian's:** your toolbar's rows and sizes, the tabs (whole names, the open one outlined), the title line under them, icons in the tag's colour, tag pills, long names wrapping, sort labels.
-- **⋯ (⋮ on the phone):** every command, in groups, with its shortcut. **Ctrl+K** (or Ctrl+P) opens the palette: type part of a name ("typew", "find al").
-- **Settings › Shortcuts:** press Change, then the new keys.
-- **The laptop's top bar:** ← and → go back and forward along the notes you opened (also Ctrl+[ and Ctrl+]). The panel switch on the right opens **Versions** (save a version, read one, put it back; "Every save on this device" at the bottom is the old History), **Outline** (when the note has headings) and **Check**.
-- **Search and Submissions** are tabs beside Files now, as in your Obsidian sidebar (their order is the one in File Organizer's Sidebar views).
-- **Sync** is the dot and word at the right of the status line (the ⟳ on the phone): a tap opens the sync sheet.
-- **The look:** Settings › Look: Paper, Evening, Night. The fonts come with the app.
-- **Settings › Files and tags:** what a row shows, your tags (names, colours, one inside another), your views, what counts as modified.
-- **Settings › Buttons:** the toolbar editor with a preview at laptop, tablet and phone width; buttons for the note header (up to 8 on the laptop, 4 on the phone), which follow you to your other devices; the screens' order on the phone.
-- **Settings › Sync and backup:** Back up now, Restore from the last backup (it lists what it would put back first), and when a sync waits for your OK (rules can now use your tags).
-- **Trash tab › Empty the trash…** asks first. In the trash, an item's menu has "Delete for good".
+- **0.9.1:** your **Racconti**, **Poesie** and **Giovanni e Annie** views list their notes again. The title line under the tabs has no icon; no "Racconti" pill on the Racconti folder; a view's own rule is not a chip; the row of screens is in normal case; a canvas shows with its own icon.
+- **Genre tags:** Racconti (short stories), Poesie (poems), Romanzo (a novel) are recognised by their names. **Settings › Works** shows them: change what one holds, make one **Just a tag**, or make another tag a genre tag. Every other tag stays a plain tag and changes nothing.
+- **The Library** (⌂ at the top left on the laptop, Ctrl+0; the first screen on the phone): pick up where you left off, a shelf per kind, out in the world (your submissions), this week, everything else.
+- **A work:** tap it on a shelf. Its home shows Continue writing, progress (set a goal and a date), this week with a sprint. On the laptop the binder is the first tab on the left.
+- **Modes:** Plan, Write, Edit, Submit at the top (Ctrl+1…4). Plan has Plan and Map; Edit has the manuscript beside the board. On the phone, each mode has its own row of at most four screens, and **the chip under the title** switches modes ("Short story · Write ⌄").
+- **A plain note:** its chip says "Just a note · Make it a story…": pick Short story, Poem or Novel.
+- **The Plan tab**, beside Submissions: Plan a story, and your works to plan.
+- **In Files**, a folder's or note's menu: **This is a work…**, **Not a work any more** (your text and plan stay).
+- **New work…** in the Library: a novel comes with a first chapter and a Bible folder.
+- **Settings › Buttons:** the phone's screens, one row per mode.
 
-Not in this build: the Library and works (next, Phase 4C), backups on a timer, and Comments and Links in the panel (later phases).
+**Exit test of this phase:** your planned stories show as works; a short story and a novel each go from Plan to Edit on both devices; Obsidian's Story Planner still opens them.
+
+Not in this build: Publish (Phase 6), covers, Links, the bible and the quick switcher (Phase 5).
 
 A screenshot with a red circle on anything odd is perfect.
