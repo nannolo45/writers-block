@@ -4,9 +4,9 @@ A writing app for novels, short stories and poems, built from the author's Obsid
 sync between laptop and phone that never loses a word, and tools to plan, write and revise. Windows, Linux and
 Android, from one code base. Android id: `com.writers.block`.
 
-**Status (10 Nov 2026): release 0.9.0.** Phases 0, 1, 2, 3, 7 and 4B are built (vault and history, sync with a real
-merge, writing tools, Submissions and Story Planner 2, the file list and the frame); next is Phase 4C, the Library and
-works. Where each phase stands: `docs/PHASES.md`; what was built and tested in each: `docs/progress/phase-<n>.md`.
+**Status (10 Nov 2026): release 0.10.0.** Phases 0, 1, 2, 3, 7, 4B and the first delivery of 4C are built (vault and
+history, sync with a real merge, writing tools, Submissions and Story Planner 2, the file list and the frame, the Library
+and works); next is Phase 5, links, search and the bible. Where each phase stands: `docs/PHASES.md`; what was built and tested in each: `docs/progress/phase-<n>.md`.
 
 ## How it is built
 

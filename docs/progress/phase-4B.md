@@ -46,3 +46,21 @@ The record of Phase 4B: what was built, how it was tested, and what was left. Wh
 - **The keyboard toolbar** (Settings › Buttons) is Phase 8; **automatic backups on a timer** (the plugin's `backupEverySec`) are not built: backups are made by hand.
 - **Screen-reader labels** were added to the new controls; a full accessibility pass (contrast of every theme, labels everywhere) waits for the phone pass in Phase 8.
 - The screens' rows stay this device's setting (`settings.noteRow`, `storyRow`), not yet in `_app/interface.md`.
+
+## 0.9.1 (10 Nov): the consistency fixes 1–6
+
+From his four phone screenshots of 0.9.0 (`APP_DESIGN.md`, section 9.4).
+
+### Built
+
+- **His Racconti and Poesie views were empty**: a view made from a tag with no folders chosen showed nothing. Now it looks through the whole vault, as File Organizer's `topItems` does; a chosen folder inside another chosen one is left out (it shows there already).
+- The title line under the tabs names the open tab in words, with no icon (decision 11).
+- No tag pill on a folder when the tag is the folder's own name; its colour and bar still show.
+- A view's own rule is not a removable chip; View (or his toolbar's Tags, Filter by name and Sort buttons) lights up only for a filter he added.
+- The row of screens in sentence case.
+- A `.canvas` file: its name without the extension, a canvas icon, not greyed out; a tap says it opens in Obsidian for now.
+- **Tests run here:** 1 new screen test at laptop and phone size (`files.spec.ts`), all 112 others in Chromium. CI passed on all three platforms, WebKit included.
+
+### Not done or not tested
+
+- Not yet on his phone: his Racconti, Poesie and Giovanni e Annie views.

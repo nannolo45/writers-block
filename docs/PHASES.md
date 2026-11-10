@@ -16,9 +16,9 @@ Each phase ends with something he can install and an exit test. The order keeps 
 | 3 | Writing tools | Built | 0.3.0, 0.3.1, 0.4.0 | `progress/phase-3.md` |
 | 7 | Literature tools | Built; tried on his devices | 0.5.0, 0.6.0, 0.7.0 | `progress/phase-7.md` |
 | 4 | The file list | Started; the rest became 4B and 4C | 0.8.0 | `progress/phase-4.md` |
-| 4B | The frame | Built; not yet on his devices | 0.8.1, 0.9.0 | `progress/phase-4B.md` |
-| **4C** | **The Library and works** | **Next** | | |
-| 5 | Links, search and the bible | Planned | | |
+| 4B | The frame | Built, with the consistency fixes | 0.8.1, 0.9.0, 0.9.1 | `progress/phase-4B.md` |
+| **4C** | **The Library and works** | **Built (first delivery); to try on his devices** | 0.10.0 | `progress/phase-4C.md` |
+| 5 | Links, search and the bible | Next | | |
 | 6 | Long works and Publish | Planned | | |
 | 6B | Canvas and boards | Planned | | |
 | 8 | The phone | Planned | | |
@@ -75,7 +75,7 @@ Then Rust `spell` (dictionaries, suggestions, personal dictionary). Carried over
 2. *Story Planner 2, logic and Plan:* `core/story` carried over with its 29 tests, and shared fixture files read by both `core/story` and Rust's `story.rs` (PLAN, section 4, rule 7); version files with a unique part in their name (PLAN, section 8, point 11); the shared header (Novel / Short story / Poem, Plan ⇄ Map ⇄ Edit, Versions); Plan's Curve, guide, protagonist, places and Plotlines.
 3. *Map:* the free canvas with blocks, the order line, branches, links, pen, crossed-out traces, the story bar.
 4. *Edit:* the manuscript in the real editor with block heads and Make block, the board (story bar on top or at the side, the table, passes), the revision steps with their tools and **all three time lines behind a switch**. **Chapters cut into blocks** in novels (question 17): the plan's `parent`, chapter cards that open into their sections, Make block inside a chapter note.
-5. *The story's row on the screen strip:* Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels on the phone, one swipe per screen; on the phone it replaces the spec's turns between the manuscript and the board/revision. Swipes on the Map, the board, the Curve and the time lines move blocks, not screens. **Settings › Screens** changes the order of the story's row and the note's row, with a live preview at phone width (dragging with mouse and touch, arrows as well), same words on the laptop.
+5. *The story's row on the screen strip:* Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels on the phone, one swipe per screen; on the phone it replaces the spec's turns between the manuscript and the board/revision. Swipes on the Map, the board, the Curve and the time lines move blocks, not screens. **Settings › Screens** changes the order of the story's row and the note's row, with a live preview at phone width (dragging with mouse and touch, arrows as well), same words on the laptop. (Replaced in 0.10.0 by one row per mode.)
 6. *Versions:* **one Versions place** for a note and its story (question 19), with **both displays behind a switch** (the List drawer and the Strip), viewing a version read-only, restoring with "Before restoring vN". Story versions of a novel store only the changed chapters once he has moved from Obsidian (question 18; a switch in Settings, off while Obsidian still opens the vault).
 7. *Poems and collections:* all four poem tools (poem mode, line and stanza counts with line numbers, rhymes highlighted, syllables per line in Italian and English), the poem steps as proposed, and a collection planner on the Board.
 
@@ -99,30 +99,32 @@ First his 0.8.0 bugs, from his screenshot of 9 Nov (listed in `progress/phase-4B
 
 Then: one list of commands behind every menu, button and shortcut, with the palette (Ctrl/Cmd+K) and Settings › Shortcuts; the screen's four regions on laptop and phone (left: Work, Files, Search; centre; right: Versions with History as its last section, Comments, Links, Outline; the status line), Search moved left, Sync as a status-line item; the comfier look (Paper, Evening, Night; Fraunces, Nunito Sans and Literata bundled with the app; contrast checks for his tag colours); Files cleaned up (one row of tabs, a View menu; his toolbar kept as he set it); Settings regrouped, with File Organizer's settings pages (tags tree, views, what counts as modified, global sorting) and one Settings › Buttons for the toolbar, the note header (4 on the phone, 8 on the laptop), the keyboard toolbar and the screen rows, kept in `_app/interface.md`; the rule builder; sync's leftovers (backup and restore, the ask-rules screen, tag rules); Empty the trash (a delete command on the Platform); back and forward, full screen; accessibility labels and contrast; the typed boundary generated with `tauri-specta`.
 
-*Exit:* every 0.8.0 feature reachable in at most two taps or one shortcut on laptop and phone; his `_organizer` data looks as in Obsidian; nothing he set is lost.
+**0.9.1 (added 10 Nov, from his 0.9.0 phone screenshots):** the consistency fixes 1–6 of `APP_DESIGN.md`, section 9.4: the title line in words; a view by tag includes everything inside a folder that carries the tag (his Racconti and Poesie views were empty); no tag pill repeating its folder's name; a view's own rule is not a chip; the row of screens in sentence case; a `.canvas` file with its icon and without its extension.
 
-*Status:* **Built, 10 Nov (0.8.1 his bugs, 0.9.0 the frame).** Not yet on his devices. Not done: the typed boundary with `tauri-specta` (moved to the start of 4C), backups on a timer. Record: `progress/phase-4B.md`.
+*Exit:* every 0.8.0 feature reachable in at most two taps or one shortcut on laptop and phone; his `_organizer` data looks as in Obsidian; nothing he set is lost. For 0.9.1: his Racconti, Poesie and Giovanni e Annie views list their folders' notes on his phone.
 
-## Phases to come
+*Status:* **Built, 10 Nov (0.8.1 his bugs, 0.9.0 the frame, 0.9.1 the consistency fixes).** The empty views were a view made from a tag with no folders chosen, which looked nowhere; it now looks through the vault, as File Organizer does. Not done: the typed boundary with `tauri-specta` (moved to Phase 5), backups on a timer. Record: `progress/phase-4B.md`.
 
 ### Phase 4C. The Library and works
 
-(10 Nov).
+(10 Nov). **Decision 13, his answer: B, genre tags.** His genre tags say what kind of writing something is (Racconti: short stories; Poesie: poems; Romanzo: a novel); every other tag stays a plain tag and never changes the screens.
 
-`_works/<key>.md` and the kinds (Novel, Short story, Poem, Collection, Notes); the Library page (pick up where you left off, shelves by kind, out in the world, this week, everything else); New work and "This is a novel…"; the modes bar, with Story Planner's screens moved into Plan, Write, Edit, Order and Submit and its own header retired; the binder (left › Work); the work's home; the phone's rows per mode; goals (the work's goal and date, words per day in `_stats/<device>.md`, streak, heatmap, sprints); Submissions' home moved to the Library; templates for new works; the minimal UI for works whose kind isn't set or isn't known (kept as written, never changed).
+`_works/<key>.md` and the kinds (Novel, Short story, Poem, Collection, Notes); the Library page (pick up where you left off, shelves by kind, out in the world, this week, everything else); New work and "This is a novel…"; the modes bar, with Story Planner's screens moved into Plan, Write, Edit, Order and Submit and its own header retired; on the phone, the chip under the title and ‹ out of a work (decision 12); a Plan tab beside Submissions, with Plan a story; the binder; the work's home; the phone's rows per mode, at most four names each; goals (the work's goal and date, words per day in `_stats/<device>.md`, streak, heatmap, sprints); Submissions' summary in the Library, its tab kept; templates for new works; the minimal UI for works whose kind isn't set or isn't known; the consistency fixes 7–12.
 
-*Exit:* his planned stories appear as works on the first open; a short story and a novel each go from Plan to Edit on both devices; Obsidian's Story Planner still opens the same stories.
+*Exit:* his planned stories appear as works on the first open and in the Plan tab; a short story and a novel each go from Plan to Edit on both devices, every screen name in sight at phone width; Obsidian's Story Planner still opens the same stories.
 
-*Status:* **Next.** It starts with the typed boundary generated with `tauri-specta` (left over from 4B), before its new commands.
+*Status:* **Built, 10 Nov (0.10.0, first delivery).** Works from `_works`, plans and genre tags (Settings › Works lists only the genre tags); the Library; a work's home and binder; the modes on the laptop and one row per mode on the phone, with the chip; the Plan tab; New work; words per day per device. The phone now opens on the Library. Not done: Publish (Phase 6), the sync dot on the phone (fix 10), one pill shape per job in full (fix 11), covers, the Archived shelf, a collection's modes for a piece opened from it. The typed boundary moves to Phase 5: 4C needed no Rust commands. To try on his devices. Record: `progress/phase-4C.md`.
+
+## Phases to come
 
 ### Phase 5. Links, search and the bible
 
-Rust `index`: wikilinks, backlinks, tags, properties, accent-insensitive full-text search. Screen: wikilink autocomplete, renames that update links, the Links panel, the Outline, quick switcher, attachments. **Added 10 Nov:** the story bible (entries as notes in the work's `Bible` folder with `aliases`, matched by name with Story Planner's characters and places; mentions from the index; the right panel's Bible tab; names marked in the text, off by default). **One kind of tags (his answer, 10 Nov):**
+Rust `index`: wikilinks, backlinks, tags, properties, accent-insensitive full-text search. Screen: wikilink autocomplete, renames that update links, the Links panel, the Outline, quick switcher, attachments. **First, the typed boundary generated with `tauri-specta`** (moved here from 4C: the index brings the first new Rust commands since Phase 2). **Added 10 Nov:** the story bible (entries as notes in the work's `Bible` folder with `aliases`, matched by name with Story Planner's characters and places; mentions from the index; the right panel's Bible tab; names marked in the text, off by default). **One kind of tags (his answer, 10 Nov):**
 
 - the index builds no second tag tree; tags are File Organizer's;
 - Tools › Turn #tags into tags moves the `#tags` in his notes over once, with a preview.
 
-*Status:* Planned.
+*Status:* Next.
 
 ### Phase 6. Long works and Publish
 
@@ -175,6 +177,7 @@ Tidy Archive and Tag Sorter (under Tools), optional MEGA, definitions and thesau
 | Chapters cut into blocks | A new level in the plan that the plugin cannot read | `parent` is optional; the plugin ignores fields it does not know and keeps the chapter as one block; tested with the plugin's own reader |
 | Map and board in WebKitGTK | Slow drags on Linux | Speed targets for 150 blocks, measured in WebKit |
 | A swipe between screens taken for a drag, or the other way | A block moved by mistake, or a screen that will not change | The screen's own drags always win; the row of names is always there to swipe or tap; Android's edges are left alone; tested at 390 px with touch |
+| Genre tags guessed wrong, or a story folder read the wrong way | A shelf with the wrong works, or a story planned as a folder | Guesses only from a few genre names; Settings › Works shows and changes them; the folder-note rule; nothing written until he changes something |
 | Tauri 3 is coming (alpha since autumn 2026) | A major update changes APIs | Pin 2.x; keep Tauri code thin behind `Platform`; move when 3 is stable and only in its own session |
 | Builds outside his reach | He is not a programmer | CI builds everything; he only installs releases |
 | Losing the Android signing key | No more updates over the installed app | Key in GitHub secrets plus his own copy, stated in HANDOVER |
@@ -191,7 +194,7 @@ Tidy Archive and Tag Sorter (under Tools), optional MEGA, definitions and thesau
 | B | The app's real Android signing key | His decision (9 Nov): test builds keep the test key until he is happy with the app; then two GitHub secrets he adds, and one copy he keeps |
 | C | The two old sync issues of the plugin (`_versions` not pushed from the phone, views not reaching the laptop) | Not reproduced; needs the file lists of his phone, laptop and GitHub |
 
-**Answered on 10 Nov:** ten decisions on how the app is organised (where a work's kind lives, the phone's rows per mode, the scene board, stars and the Note Board, the file list toolbar, bible entries, two kinds of tags, themes, a piece inside a collection, a reading link): `APP_DESIGN.md`, section 11.
+**Answered on 10 Nov:** ten decisions on how the app is organised (where a work's kind lives, the phone's rows per mode, the scene board, stars and the Note Board, the file list toolbar, bible entries, two kinds of tags, themes, a piece inside a collection, a reading link), and after 0.9.0 three more (the strip's title line; planning's chip and Plan tab; **13: genre tags say the kind, other tags stay plain tags**): `APP_DESIGN.md`, section 11.
 
 **Answered on 9 Nov (Phase 0):**
 
@@ -223,7 +226,7 @@ Questions 5, 6, 10 and 12 took the recommended answer without asking, because th
 | 17 | Sections inside a chapter | **Yes**: a novel's chapter note can be cut into blocks with marks |
 | 18 | Versions of long novels | **Yes**: store only the chapters that changed, once he has moved from Obsidian |
 | 19 | One Versions place | **Yes**: a note's versions and its story's versions in one place |
-| 20 | The story's row on the phone | **Yes**: Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels, **and the order can be changed in Settings** (his wish; built in Phase 7). **Replaced on 10 Nov** by one row per mode with a mode chip (APP_DESIGN, decision 2), coming in Phase 4C |
+| 20 | The story's row on the phone | **Yes**: Files · Plan · Map · Manuscript · Board · Revision · Versions · Panels, **and the order can be changed in Settings** (his wish; built in Phase 7). **Replaced on 10 Nov** by one row per mode with a mode chip (APP_DESIGN, decision 2), built in 0.10.0; the chip also shows on plain notes and a Plan tab sits beside Submissions (APP_DESIGN, decision 12) |
 
 ## Sources
 
@@ -234,3 +237,4 @@ Questions 5, 6, 10 and 12 took the recommended answer without asking, because th
 - Spellbook, a Hunspell-compatible spell checker in Rust (Nuspell rewrite, alpha): https://docs.rs/crate/spellbook/latest
 - diffy, diffs and three-way merge in Rust: https://docs.rs/diffy/
 - Text input with Android keyboards in Rust-native UI toolkits: https://frontpage-app.vercel.app/news/46350641
+- The consistency mockups of 10 Nov: https://claude.ai/artifact/BWjTL4x68WTipXX1fLCH46

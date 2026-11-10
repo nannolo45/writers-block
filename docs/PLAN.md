@@ -20,16 +20,16 @@ In the repository they are in `docs/` (`docs/progress/` for the records) and are
 
 ## Where things stand (10 Nov)
 
-- **Built:** Phases 0, 1, 2, 3, 7 and 4B, and the first part of 4 (releases 0.0.1 to 0.9.0). Sync passed all its tests on his devices (0.3.0), and he tried the story tools on his devices (0.7.0); the file list and the frame (0.8.1, 0.9.0) are not yet on his devices.
-- **Next: Phase 4C, the Library and works**, starting with the typed boundary generated with `tauri-specta` (section 4, rule 6).
-- **Order of work from here:** 4C, 5, 6, 6B, 8, 9 (`PHASES.md`).
+- **Built:** Phases 0, 1, 2, 3, 7, 4B and the first delivery of 4C (releases 0.0.1 to 0.10.0). Sync passed all its tests on his devices (0.3.0), and he tried the story tools on his devices (0.7.0); the file list, the frame and the works (0.8.1 to 0.10.0) are not yet on his devices.
+- **Next: Phase 5, links, search and the bible**, starting with the typed boundary generated with `tauri-specta` (section 4, rule 6), which moved from 4C: 4C added no Rust commands.
+- **Order of work from here:** 5, 6, 6B, 8, 9 (`PHASES.md`).
 - **Test builds stay signed with the test key** until he is happy with the app (his decision, 9 Nov); the real Android key waits until then.
 
 ## How the plan changed
 
 - **8 Nov.** First draft, then revised the same day at his request: Rust only where it changes something (files, sync, search, spelling, PDF), the plugins' tested TypeScript carried over for the rest, and a way out on Android (section 3).
 - **9 Nov.** Story Planner 2.0.0 became the module "Story planning and editing" (end of section 6; section 8, points 9–11). On the phone you swipe between screens, in rows longer than three for a story (section 7). The literature tools (Phase 7) moved right after the writing tools. Story Planner's questions 13–20 answered (`PHASES.md`, Open questions).
-- **10 Nov.** After three rounds of mockups, `APP_DESIGN.md` organised the app (one Library of works with kinds, modes per kind, a story bible, Canvas and boards, a comfier look) and his ten answers. The rest of Phase 4 became Phases 4B and 4C; Phase 6 gained Publish; Phase 6B is new.
+- **10 Nov.** After three rounds of mockups, `APP_DESIGN.md` organised the app (one Library of works with kinds, modes per kind, a story bible, Canvas and boards, a comfier look) and his ten answers. The rest of Phase 4 became Phases 4B and 4C; Phase 6 gained Publish; Phase 6B is new. Later the same day: decision 13, his genre tags say a work's kind and every other tag stays a plain tag (`APP_DESIGN.md`, section 4); the typed boundary moved to the start of Phase 5.
 
 ## 1. Decisions in one page
 
