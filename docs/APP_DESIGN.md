@@ -358,7 +358,7 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 | Story versions, Versions List and Strip | Right › Versions | Status line version | 0.6.0 |
 | Poem tools (line numbers, syllables, rhymes, counts) | Write mode for poems; ⋯ › Poem mode elsewhere | Automatic | 0.7.0 (every poem work 0.10.0) |
 | Collection order | Order mode | Mode | 0.7.0 (as a poem folder story; Order mode 0.10.0) |
-| Publish: book page, styles, size, front and back matter, PDF, EPUB, Word | Publish mode | Mode | Ph 6 |
+| Publish: book page, styles, size, front and back matter, PDF, EPUB, Word | Publish mode (laptop: Book and Book settings beside the text; phone: Binder · Book · Book settings) | Mode | 0.15.0 |
 | Status and synopsis of chapters | Binder (and its table view) | Binder | Ph 6 |
 | Work goal and deadline | Home; Work ⋯ › Goal… | Home | 0.10.0 |
 | Canvas | Binder › Boards, or any `.canvas` file | Binder, Files | Ph 6B |
