@@ -1,10 +1,18 @@
-Test build 0.12.0: **the start of Phase 6: comments, versions you can compare, and Export as…**. It includes 0.11.1, 0.11.0 and 0.10.0, still waiting for your tests: their lists are further down.
+Test build 0.13.0: **Phase 6 goes on: Import (Word and Scrivener), and a chapter's status and synopsis**. It includes 0.12.0 to 0.10.0, still waiting for your tests: their lists are further down.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
 Try it on a copy of your vault, as before. The first open reads every note once to build the index (a few seconds on the laptop, longer on the phone); after that only what changed is read.
 
-**New in 0.12.0:**
+**New in 0.13.0:**
+
+- **Import…** (⋯ › Import a Word file or Scrivener project…). A **Word file** becomes one note, or a note per chapter (each Heading 1 starts one, numbered so they keep their order); its comments become comments here, with their replies, and tracked changes come in accepted. A **Scrivener project** comes in as Scrivener Importer did (folders, documents, properties and synopses, document notes; copies made in Scrivener and snapshots become versions). Choose the file from the device (a `.docx`; a `.zip` of the `.scriv` folder; on the laptop the `.scriv` folder itself) or from your vault: on the phone, put the file in the vault's folder with the Files app and it is listed there. The result goes in the Library as a novel (or the kind you choose) and its home opens.
+- **Status and synopsis of chapters.** In a work's binder (the Work tab, or the binder on the phone), each chapter has a pill: tap it for **To do, First draft, To edit, Done**, or **Write a synopsis…**. The synopsis shows under the chapter's name; the home's Progress counts the chapters by status. Both are kept in the note's properties (`status`, `synopsis`), so Obsidian shows them too.
+- **The phone's test app is smaller again**: the PDF engine is now built optimised even in test builds.
+
+**Try:** a Word file of yours with comments, imported as a novel and opened on the phone; a Scrivener project (zipped) imported on the phone from the vault; statuses set on a few chapters, then the home's Progress.
+
+**From 0.12.0, still to try:**
 
 - **Comments.** Select some words and choose ⋯ › **Comment on the selection** (Ctrl+Alt+M on the laptop; on the phone, long-press to select, then ⋮). The words are tinted in the category's colour; a tap on them opens the comment in **Panels › Comments**. Each comment has Reply, Edit, Resolve and Delete; tap its category to change it; **Open** or **All** at the top. The status line says how many are open. They are Obsidian's Note Comments files (`_comments/`), so Obsidian shows the same comments and sync carries them. **Settings › Writing › Your name** goes on what you write (taken from Note Comments' settings if it is there).
 - **Versions you can compare.** Open a version in Panels › Versions: **Changes to now** shows what changed since, word by word; **Its text** shows it as it was; **Show in the note** marks the changes in the note itself (added in green, gone struck through in red, moved in blue) until you choose **Stop showing**. Each version's **⋯** renames it, describes it, stars it or deletes it.

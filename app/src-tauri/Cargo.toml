@@ -1,7 +1,7 @@
 [package]
 name = "writers-block"
 description = "Writer's Block: the Tauri app (commands, events, platform glue). Logic lives in ../../crates and ../../packages/core."
-version = "0.12.0"
+version = "0.13.0"
 edition = "2021"
 license = "UNLICENSED"
 publish = false
@@ -40,3 +40,68 @@ strip = true
 [profile.dev]
 debug = false
 strip = "debuginfo"
+
+# Test builds of the phone app are debug builds. Typst (PDF export, Phase 6) unoptimised made the APK 196 MB and
+# would typeset slowly; its crates are built small and fast even there (opt-level only, so debugging is unchanged).
+[profile.dev.package.typst]
+opt-level = "s"
+[profile.dev.package.typst-eval]
+opt-level = "s"
+[profile.dev.package.typst-layout]
+opt-level = "s"
+[profile.dev.package.typst-library]
+opt-level = "s"
+[profile.dev.package.typst-pdf]
+opt-level = "s"
+[profile.dev.package.typst-realize]
+opt-level = "s"
+[profile.dev.package.typst-syntax]
+opt-level = "s"
+[profile.dev.package.typst-utils]
+opt-level = "s"
+[profile.dev.package.typst-html]
+opt-level = "s"
+[profile.dev.package.typst-svg]
+opt-level = "s"
+[profile.dev.package.krilla]
+opt-level = "s"
+[profile.dev.package.krilla-svg]
+opt-level = "s"
+[profile.dev.package.hayro-syntax]
+opt-level = "s"
+[profile.dev.package.hayro-write]
+opt-level = "s"
+[profile.dev.package.rustybuzz]
+opt-level = "s"
+[profile.dev.package.ttf-parser]
+opt-level = "s"
+[profile.dev.package.skrifa]
+opt-level = "s"
+[profile.dev.package.read-fonts]
+opt-level = "s"
+[profile.dev.package.subsetter]
+opt-level = "s"
+[profile.dev.package.usvg]
+opt-level = "s"
+[profile.dev.package.resvg]
+opt-level = "s"
+[profile.dev.package.image]
+opt-level = "s"
+[profile.dev.package.zune-jpeg]
+opt-level = "s"
+[profile.dev.package.comemo]
+opt-level = "s"
+[profile.dev.package.fontdb]
+opt-level = "s"
+[profile.dev.package.wasmi]
+opt-level = "s"
+[profile.dev.package.wasmi_core]
+opt-level = "s"
+[profile.dev.package.wasmi_ir]
+opt-level = "s"
+[profile.dev.package.citationberg]
+opt-level = "s"
+[profile.dev.package.hayagriva]
+opt-level = "s"
+[profile.dev.package.biblatex]
+opt-level = "s"

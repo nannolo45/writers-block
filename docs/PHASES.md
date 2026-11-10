@@ -19,7 +19,7 @@ Each phase ends with something he can install and an exit test. The order keeps 
 | 4B | The frame | Built, with the consistency fixes | 0.8.1, 0.9.0, 0.9.1 | `progress/phase-4B.md` |
 | 4C | The Library and works | Built, with covers and the Archived shelf; to try on his devices | 0.10.0, 0.11.1 | `progress/phase-4C.md`, `progress/phase-5.md` |
 | 5 | Links, search and the bible | Built, with its leftovers; to try on his devices | 0.11.0, 0.11.1 | `progress/phase-5.md` |
-| **6** | **Long works and Publish** | **Started: comments, versions compared, Export as…** | 0.12.0 | `progress/phase-6.md` |
+| **6** | **Long works and Publish** | **Started: comments, versions, Export as…, Import, status and synopses** | 0.12.0, 0.13.0 | `progress/phase-6.md` |
 | 6B | Canvas and boards | Planned | | |
 | 8 | The phone | Planned | | |
 | 9 | The long tail | Planned | | |
@@ -130,7 +130,7 @@ Rust `index`: wikilinks, backlinks, tags, properties, accent-insensitive full-te
 
 Carried over: versions (panel, pill, diff in the text, automatic versions after a break), comments, Word and Markdown export with comments, Scrivener import. Rebuilt: Notes tiling and Tiles, Note Board, the comments margin. New: PDF and EPUB through Typst, compile of chapters in order, Word import, status labels and synopses. **Added 10 Nov:** Publish mode (the book page beside the text, styles, sizes, front and back matter, compile in the plan's order, PDF, EPUB and Word); Scrivener and Word imports make works; the Note Board shown in the Library.
 
-*Status:* **Started, 10 Nov (0.12.0).** Comments (Note Comments' store and anchors carried over; the Comments tab, marks in the text, Ctrl/Cmd+Alt+M); versions compared (Note Versions' diff carried over: changes in the panel and in the note), renamed, described, starred, deleted, and kept by themselves after a break; a note's comments and versions follow it when the app renames it; Export as… Word, Markdown and PDF (Typst, from Note Export's model), with comments. Next: tiling and Tiles, the Note Board, chapter status and synopses, imports, compile and EPUB, Publish mode. To try on his devices. Record: `progress/phase-6.md`.
+*Status:* **Started, 10 Nov (0.12.0).** Comments (Note Comments' store and anchors carried over; the Comments tab, marks in the text, Ctrl/Cmd+Alt+M); versions compared (Note Versions' diff carried over: changes in the panel and in the note), renamed, described, starred, deleted, and kept by themselves after a break; a note's comments and versions follow it when the app renames it; Export as… Word, Markdown and PDF (Typst, from Note Export's model), with comments. **0.13.0:** Import… a Word file (one note or a note per chapter, its comments kept) or a Scrivener project (Scrivener Importer carried over with its tests), either making a work; chapters' status and synopsis in the binder (properties `status`, `synopsis`). Next: tiling and Tiles, the Note Board, compile in the plan's order, EPUB, Publish mode. To try on his devices. Record: `progress/phase-6.md`.
 
 ### Phase 6B. Canvas and boards
 

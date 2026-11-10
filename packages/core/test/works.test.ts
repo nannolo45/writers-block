@@ -152,3 +152,31 @@ test("the plan reader keeps a kind it does not know (a newer app's), instead of 
   // a known kind is written as it is
   assert.doesNotMatch(story.toFile(story.fromFile(story.toFile(plan))!), /keptKind/);
 });
+
+// ── status and synopsis (Phase 6) ──
+
+import { works as WM } from "../src/index";
+
+test("works: a chapter's status and synopsis, read and written as properties Obsidian keeps", () => {
+  const plain = "Il guardiano sale.";
+  const a = WM.withProperty(plain, "status", "first draft");
+  assert.equal(a, "---\nstatus: first draft\n---\nIl guardiano sale.");
+  assert.equal(WM.statusOf(a), "first draft");
+  const b = WM.withProperty(a, "synopsis", "Il guardiano vede la barca.\nNessuno risponde.");
+  assert.equal(WM.synopsisOf(b), "Il guardiano vede la barca.\nNessuno risponde.");
+  assert.match(b, /^synopsis: \|\n {2}Il guardiano vede la barca\.\n {2}Nessuno risponde\.$/m);
+  const c = WM.withProperty(b, "status", "done");
+  assert.equal(WM.statusOf(c), "done");
+  assert.equal(WM.synopsisOf(c), "Il guardiano vede la barca.\nNessuno risponde.");
+  assert.ok(c.endsWith("---\nIl guardiano sale."));
+  // removing both takes the properties block away
+  assert.equal(WM.withProperty(WM.withProperty(c, "synopsis", null), "status", ""), plain);
+  // other properties stay, values that need quotes get them
+  const d = WM.withProperty("---\naliases: [Faro]\ngoal: 3000\n---\nTesto", "synopsis", "Una notte: la barca");
+  assert.equal(d, '---\naliases: [Faro]\ngoal: 3000\nsynopsis: "Una notte: la barca"\n---\nTesto');
+  assert.equal(WM.synopsisOf(d), "Una notte: la barca");
+  assert.equal(WM.synopsisOf("---\nsynopsis: >\n  piegato\n  su due righe\n---\n"), "piegato su due righe");
+  assert.equal(WM.synopsisOf("---\nsynopsis: 'l''alba'\n---\n"), "l'alba");
+  assert.equal(WM.statusInfo("Done").name, "Done");
+  assert.equal(WM.statusInfo("revisione").name, "revisione"); // his own word, kept
+});

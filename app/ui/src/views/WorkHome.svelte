@@ -13,6 +13,7 @@
   import Week from "./Week.svelte";
   import CoverPicker from "./CoverPicker.svelte";
   import { picture } from "../kit/picture";
+  import Menu, { type MenuItem } from "../kit/Menu.svelte";
 
   let { work, part = "all", onopen = () => {} }: { work: Work; part?: "all" | "binder" | "home"; onopen?: (path: string) => void } = $props();
 
@@ -53,23 +54,41 @@
   // Words and statuses: read once when the home opens and when its notes change.
   let words = $state<number | null>(null);
   let status: Record<string, number> = $state({});
+  /** Each chapter's status and synopsis (its properties), for the binder. */
+  let meta: Record<string, { status: string; synopsis: string }> = $state({});
+  let recount = $state(0);
   $effect(() => {
+    void works.metaTick;
+    void recount;
     const paths = work.folder ? notes.filter((n) => !n.folder).map((n) => n.path) : [work.path];
     void count(paths.slice(0, 400));
   });
+  // A chapter changed elsewhere (Obsidian, a sync, its editor): read again a moment later.
+  let recountTimer: ReturnType<typeof setTimeout> | null = null;
+  $effect(() => ws.follow((c) => {
+    if (c.type !== "modified" || !(c.path === work.path || c.path.startsWith(work.path + "/"))) return;
+    if (recountTimer) clearTimeout(recountTimer);
+    recountTimer = setTimeout(() => recount++, 1500);
+  }));
   async function count(paths: string[]) {
     const p = ws.platform;
     if (!p) return;
     let n = 0;
     const st: Record<string, number> = {};
+    const mt: Record<string, { status: string; synopsis: string }> = {};
     for (const path of paths) {
       const t = (await p.read(path).catch(() => null)) ?? "";
       n += wordCount(t);
-      const m = t.startsWith("---") ? /^status\s*:\s*"?([^"\n]+)"?\s*$/im.exec(t.slice(0, t.indexOf("\n---", 3) + 1)) : null;
-      if (m) st[m[1].trim()] = (st[m[1].trim()] ?? 0) + 1;
+      const one = { status: W.statusOf(t), synopsis: W.synopsisOf(t) };
+      mt[path] = one;
+      if (one.status) {
+        const name = W.statusInfo(one.status).name;
+        st[name] = (st[name] ?? 0) + 1;
+      }
     }
     words = n;
     status = st;
+    meta = mt;
   }
 
   let choosingCover = $state(false);
@@ -85,6 +104,28 @@
     if (!p || !work.folder) return;
     const path = await ws.newNote(work.path);
     onopen(path);
+  }
+  // ── a chapter's status and synopsis ──
+  let menu: { items: MenuItem[]; x: number; y: number; title: string } | null = $state(null);
+  let synopsisDraft: { path: string; text: string } | null = $state(null);
+  function statusMenu(e: MouseEvent, path: string) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const now = W.statusInfo(meta[path]?.status ?? "").id;
+    menu = {
+      title: titleOf(path),
+      x: r.left,
+      y: r.bottom + 4,
+      items: [
+        ...W.STATUSES.map((s) => ({ label: s.name, on: s.id === now, run: () => void works.setMeta(path, "status", s.id) })),
+        { label: "No status", on: !now, sep: true, run: () => void works.setMeta(path, "status", null) },
+        { label: meta[path]?.synopsis ? "Change the synopsis…" : "Write a synopsis…", sep: true, run: () => (synopsisDraft = { path, text: meta[path]?.synopsis ?? "" }) },
+      ],
+    };
+  }
+  async function saveSynopsis() {
+    const d = synopsisDraft;
+    synopsisDraft = null;
+    if (d) await works.setMeta(d.path, "synopsis", d.text.trim() || null);
   }
   const ICON: Record<string, string> = { novel: "book", short: "file-text", poem: "feather", collection: "library", notes: "notebook" };
 </script>
@@ -151,9 +192,20 @@
         <button class="small" onclick={() => void newChapter()}>{work.kind === "novel" ? "New chapter" : "New note"}</button>
       </div>
       {#each notes as n (n.path)}
-        <button class="brow" class:folder={n.folder} class:on={ws.active === n.path} style="padding-left:{10 + n.depth * 16}px" disabled={n.folder} onclick={() => onopen(n.path)}>
-          <span use:icon={n.folder ? "folder" : "file-text"}></span><span class="grow">{titleOf(n.path)}</span>
-        </button>
+        {@const m = meta[n.path]}
+        {@const st = m?.status ? W.statusInfo(m.status) : null}
+        <div class="bitem" class:on={ws.active === n.path}>
+          <button class="brow" class:folder={n.folder} class:on={ws.active === n.path} style="padding-left:{10 + n.depth * 16}px" disabled={n.folder} onclick={() => onopen(n.path)}>
+            <span use:icon={n.folder ? "folder" : "file-text"}></span>
+            <span class="grow tt">
+              <span class="nm">{titleOf(n.path)}</span>
+              {#if m?.synopsis}<span class="syn muted">{m.synopsis.split("\n")[0]}</span>{/if}
+            </span>
+          </button>
+          {#if !n.folder}
+            <button class="stpill" class:none={!st} style={st ? `--c:${st.color}` : ""} onclick={(e) => statusMenu(e, n.path)} aria-label="Status of {titleOf(n.path)}: {st?.name ?? 'none'}" title="Status and synopsis">{st?.name ?? "·"}</button>
+          {/if}
+        </div>
       {:else}
         <p class="muted small">No notes in it yet.</p>
       {/each}
@@ -191,6 +243,22 @@
   {/if}
 </div>
 
+{#if menu}
+  <Menu items={menu.items} x={menu.x} y={menu.y} title={menu.title} onclose={() => (menu = null)} />
+{/if}
+{#if synopsisDraft}
+  <Dialog title="Synopsis of “{titleOf(synopsisDraft.path)}”" onclose={() => (synopsisDraft = null)}>
+    <div class="form">
+      <p class="muted small">A few lines on what happens. Kept in the note's properties as “synopsis”, so Obsidian shows it too.</p>
+      <!-- svelte-ignore a11y_autofocus -->
+      <textarea rows="5" bind:value={synopsisDraft.text} autofocus aria-label="Synopsis"></textarea>
+    </div>
+    {#snippet actions()}
+      <button class="primary" onclick={() => void saveSynopsis()}>Save</button>
+      <button class="ghost" onclick={() => (synopsisDraft = null)}>Cancel</button>
+    {/snippet}
+  </Dialog>
+{/if}
 {#if choosingCover}
   <CoverPicker {work} onclose={() => (choosingCover = false)} />
 {/if}
@@ -350,6 +418,58 @@
   .brow.folder {
     color: var(--muted);
     opacity: 1;
+  }
+  .bitem {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 8px;
+  }
+  .bitem .brow {
+    flex: 1;
+    min-width: 0;
+  }
+  .tt {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 3px 0;
+  }
+  .tt .nm,
+  .tt .syn {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .syn {
+    font-size: 12px;
+  }
+  .stpill {
+    flex: none;
+    height: 22px;
+    min-height: 22px;
+    padding: 0 9px;
+    border-radius: var(--pill, 999px);
+    border: 1px solid color-mix(in srgb, var(--c, var(--line)) 60%, var(--line));
+    background: color-mix(in srgb, var(--c, transparent) 18%, transparent);
+    color: var(--text);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .stpill.none {
+    color: var(--muted);
+    border-style: dashed;
+    padding: 0 8px;
+  }
+  .form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--text);
   }
   .tw {
     width: 22px;

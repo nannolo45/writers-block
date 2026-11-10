@@ -195,3 +195,64 @@ test("automatic versions: coming back to a note after a break keeps the text fro
   expect(kept).not.toContain("un'altra");
   expect(kept).toContain("V1");
 });
+
+test("import a Word file as a novel, chapter by chapter; a chapter's status and synopsis in the binder", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("/");
+  await page.evaluate(() => (window as any).wbVault.write("Libro.md", "# Uno\n\nLa prima parte, *breve*.\n\n# Due\n\nLa seconda parte.\n"));
+  if (isPhone(page)) {
+    await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
+    await still(page);
+  }
+  await row(page, "Libro").click();
+  await still(page);
+  await command(page, "Export as…");
+  await page.locator(".dialog .fmt", { hasText: "Word" }).click();
+  await page.locator(".dialog").getByRole("button", { name: "Export", exact: true }).click();
+  await expect.poll(async () => (await page.evaluate(() => (window as any).wbVault.stat("Exports/Libro.docx")))?.size ?? 0).toBeGreaterThan(1000);
+  // Import it back
+  await command(page, "Import a Word file or Scrivener project…");
+  await page.locator(".dialog .vrow", { hasText: "Exports/Libro.docx" }).click();
+  await expect(page.locator(".dialog")).toContainText("2 chapters");
+  await expect(page.locator(".dialog [role=radio][aria-checked=true]", { hasText: "A note per chapter" })).toBeVisible();
+  await expect(page.locator(".dialog [role=radio][aria-checked=true]", { hasText: "A novel" })).toBeVisible();
+  await shot(page, "import");
+  await page.locator(".dialog").getByRole("button", { name: "Import", exact: true }).click();
+  await expect.poll(() => disk(page, "Exports/Libro/01 Uno.md")).toContain("La prima parte, *breve*.");
+  expect(await disk(page, "Exports/Libro/02 Due.md")).toContain("La seconda parte.");
+  // the work's binder: a status pill per chapter
+  if (isPhone(page)) await still(page);
+  const item = page.locator(".binder .bitem", { hasText: "01 Uno" }).first();
+  await expect(item).toBeVisible();
+  await item.locator(".stpill").click();
+  await page.getByRole("menuitem", { name: "First draft" }).click();
+  await expect.poll(() => disk(page, "Exports/Libro/01 Uno.md")).toMatch(/^---\nstatus: first draft\n---\n/);
+  await expect(item.locator(".stpill")).toHaveText("First draft");
+  await item.locator(".stpill").click();
+  await page.getByRole("menuitem", { name: "Write a synopsis…" }).click();
+  await page.locator(".dialog textarea").fill("Si comincia.");
+  await page.locator(".dialog").getByRole("button", { name: "Save" }).click();
+  await expect(item.locator(".syn")).toHaveText("Si comincia.");
+  expect(await disk(page, "Exports/Libro/01 Uno.md")).toContain("synopsis: Si comincia.");
+  await shot(page, "binder-status");
+  expect(errors).toEqual([]);
+});
+
+test("import a Scrivener project from the vault as a novel", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const v = (window as any).wbVault;
+    const U = (k: string) => `${k.padStart(8, "0")}-0000-4000-8000-000000000000`.toUpperCase();
+    const HEAD = String.raw`{\rtf1\ansi\ansicpg1252{\fonttbl\f0\fswiss Helvetica;}\pard\f0\fs24 `;
+    await v.write("Mio.scriv/Mio.scrivx", `<?xml version="1.0"?><ScrivenerProject><Binder><BinderItem UUID="${U("a1")}" Type="DraftFolder"><Title>Bozza</Title><Children><BinderItem UUID="${U("a2")}" Type="Text"><Title>Uno</Title></BinderItem></Children></BinderItem></Binder></ScrivenerProject>`);
+    await v.write(`Mio.scriv/Files/Data/${U("a2")}/content.rtf`, HEAD + "Il primo capitolo.}");
+  });
+  await command(page, "Import a Word file or Scrivener project…");
+  await page.locator(".dialog [role=radio]", { hasText: "Scrivener project" }).click();
+  await page.locator(".dialog .vrow", { hasText: "Mio.scriv" }).click();
+  await expect(page.locator(".dialog")).toContainText("1 document in");
+  await page.locator(".dialog").getByRole("button", { name: "Import", exact: true }).click();
+  await expect.poll(() => disk(page, "Mio/Bozza/Uno.md")).toContain("Il primo capitolo.");
+  await expect(page.locator(".toast", { hasText: "Imported “Mio”" })).toBeVisible();
+});

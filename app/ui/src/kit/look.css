@@ -158,7 +158,7 @@ input[type="password"] {
   color: var(--text);
   font-size: 13px;
 }
-.pill[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.pill[aria-pressed="true"], .pill[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); }
 
 /* Collapsible section: chevron, a soft title in sentence case, room around it. */
 details.section { border-bottom: 1px solid var(--line); }

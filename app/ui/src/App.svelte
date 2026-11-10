@@ -26,6 +26,7 @@
   import Versions from "./views/Versions.svelte";
   import Comments from "./views/Comments.svelte";
   import ExportAs from "./views/ExportAs.svelte";
+  import Import from "./views/Import.svelte";
   import { comments } from "./state/comments.svelte";
   import Outline, { headingsOf } from "./views/Outline.svelte";
   import SyncPanel from "./views/SyncPanel.svelte";
@@ -400,6 +401,7 @@
     if (panelOpen || phone) openPanel("comments");
   }
   let exporting = $state(false);
+  let importing = $state(false);
   /** The open panel tab is always in sight. */
   $effect(() => {
     void panelTab;
@@ -556,6 +558,7 @@
       { id: "tools.check", icon: "spell-check", name: "Check my note", group: "Tools", when: hasNote, run: () => openPanel("check") },
       { id: "tools.choice", icon: "git-merge", name: "Next place to choose", group: "Tools", when: () => hasNote() && ws.stats.choices > 0, label: () => `Next place to choose (${ws.stats.choices})`, run: () => ws.hooks.nextChoice() },
       { id: "tools.submissions", icon: "send", name: "Submissions", group: "Tools", when: () => ws.ready, run: () => showLeft("~subs") },
+      { id: "tools.import", icon: "file-input", name: "Import a Word file or Scrivener project…", group: "Tools", when: () => ws.ready, run: () => (importing = true) },
       { id: "tools.tagMove", icon: "tags", name: "Turn #tags into tags…", group: "Tools", when: () => ws.ready && !!organizer.store, run: () => (ui.tagMove = true) },
       // Files
       { id: "files.newFolder", icon: "folder-plus", name: "New folder", group: "Files", when: () => ws.ready, run: async () => { showLeft("main"); await ws.newFolder(ws.active ? parentOf(ws.active) : ""); } },
@@ -936,6 +939,10 @@
 
 {#if newWork}
   <NewWork onclose={() => (newWork = false)} />
+{/if}
+
+{#if importing}
+  <Import onclose={() => (importing = false)} />
 {/if}
 
 {#if exporting && ws.active}

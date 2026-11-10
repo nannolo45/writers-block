@@ -198,6 +198,35 @@ class Works {
     await this.store?.update(w.path, w.kind, { modes: modes ?? undefined });
   }
 
+  /**
+   * A note's property (a chapter's `status` or `synopsis`), set in its text so Obsidian sees it; null removes it.
+   * The open note changes in the editor (so the cursor stays put and undo works); any other note is written.
+   */
+  metaTick = $state(0);
+  async setMeta(path: string, key: "status" | "synopsis", value: string | null) {
+    const p = ws.platform;
+    if (!p) return;
+    if (ws.active === path) {
+      const old = ws.hooks.text();
+      if (old !== null) {
+        const next = W.withProperty(old, key, value);
+        let a = 0;
+        while (a < old.length && a < next.length && old[a] === next[a]) a++;
+        let b = 0;
+        while (b < old.length - a && b < next.length - a && old[old.length - 1 - b] === next[next.length - 1 - b]) b++;
+        ws.hooks.apply([{ from: a, to: old.length - b, insert: next.slice(a, next.length - b) }], "input.property");
+        await ws.flushAll();
+        this.metaTick++;
+        return;
+      }
+    }
+    await ws.flushAll();
+    const text = await p.read(path);
+    if (text === null) return;
+    await p.write(path, W.withProperty(text, key, value));
+    this.metaTick++;
+  }
+
   /** New work…: makes the folder or note from the kind's template, marks it, and opens it. */
   async create(kind: W.KnownKind, name: string, where: string): Promise<string | null> {
     const p = ws.platform;

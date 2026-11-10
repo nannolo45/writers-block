@@ -11,3 +11,4 @@ export * as org from "./organizer";
 export * as works from "./works";
 export * as links from "./links";
 export * as comments from "./comments";
+export * as importer from "./import";
