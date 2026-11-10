@@ -101,7 +101,7 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   await expect(row(page, "La barca").locator(".emo")).toHaveText("⛵");
   // the tabs: Files, then Recent, Trash and Archive
   // (Search and Submissions sit beside Files, as in his Obsidian sidebar; names show whole or not at all)
-  expect(await page.locator(".vtab").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).toEqual(["Files", "Search", "Submissions", "Recent", "Trash", "Archive"]);
+  expect(await page.locator(".vtab").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).toEqual(["Files", "Racconti", "Search", "Submissions", "Recent", "Trash", "Archive"]);
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-organizer.png` });
   expect(errors).toEqual([]);
 });
@@ -206,7 +206,7 @@ test("filters: by tag (a parent finds its children) and by name; saved as a view
   await page.getByRole("dialog", { name: "A new view" }).locator("input").fill("Lezioni");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".vtab.on")).toHaveAttribute("aria-label", "Lezioni");
-  await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.views?.[0]).toMatchObject({ name: "Lezioni", filter: { text: "lezione" } });
+  await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.views?.find((v: { name: string }) => v.name === "Lezioni")).toMatchObject({ name: "Lezioni", filter: { text: "lezione" } });
   // Files keeps its own filter while the app is open, as in the plugin, until it is saved or taken back
   await page.locator(".vtab", { hasText: "Files" }).click();
   await expect(page.locator(".files .chips")).toContainText("“lezione”");
@@ -258,4 +258,38 @@ test("nothing sticks out of the list at phone width", async ({ page }) => {
   await start(page);
   const over = await page.evaluate(() => [...document.querySelectorAll(".files *")].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => e.className));
   expect(over).toEqual([]);
+});
+
+test("0.9.1: a view by a folder's tag lists what is inside; no pill repeating the folder; the view's rule is no chip; title in words; a canvas", async ({ page }) => {
+  const errors = await start(page);
+  // the title line names the open tab in words only
+  await expect(page.locator(".files .vtitle svg")).toHaveCount(0);
+  await expect(page.locator(".files .vtitle .vtn")).toHaveText("Files");
+  // the folder Racconti carries the tag Racconti: no pill saying it again, its colour still on the bar
+  await expect(row(page, "Racconti").locator(".tagpill")).toHaveCount(0);
+  await expect(row(page, "Racconti").locator(".bar")).toHaveCount(1);
+  // a canvas: its name without the extension, a canvas icon, not greyed out; a tap says where it opens for now
+  const canvas = row(page, "Canvas di prova");
+  await expect(canvas).toBeVisible();
+  await expect(canvas).not.toHaveClass(/other/);
+  await expect(canvas.locator(".ico")).toHaveAttribute("data-kind", "canvas");
+  await canvas.click();
+  await expect(page.getByText(/Canvases open in Obsidian for now/)).toBeVisible();
+  // his Racconti view (a tag, no folders chosen) lists the folder's notes, inside folders too
+  await page.locator(".vtab[aria-label='Racconti']").click();
+  await expect(page.locator(".files .vtitle .vtn")).toHaveText("Racconti");
+  await expect.poll(() => names(page)).toEqual(expect.arrayContaining(["Racconti", "La barca", "Il faro", "Appunti"]));
+  expect(await names(page)).not.toContain("Lezione 2");
+  // the view's own rule is not a removable chip, and View (or his toolbar's Tags button) does not light up
+  await expect(page.locator(".files .chips")).toHaveCount(0);
+  await expect(page.locator(".files .tbtn[data-id='tags']")).not.toHaveClass(/\bon\b/);
+  // a filter he adds himself shows as a chip
+  await page.getByRole("button", { name: "Filter by name" }).click();
+  await page.getByPlaceholder("Filter by name").fill("barca");
+  await page.getByRole("button", { name: "Filter by name" }).click();
+  await expect(page.locator(".files .chips .pill")).toHaveText(["“barca” ✕"]);
+  // the row of screens on the phone, in sentence case
+  if (isPhone(page)) await expect(page.locator(".strip .names .name").first()).toHaveCSS("text-transform", "none");
+  await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-files-091.png` });
+  expect(errors).toEqual([]);
 });

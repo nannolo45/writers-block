@@ -38,6 +38,7 @@ Il mare è **calmo**, troppo calmo. «Chi va per mare di notte» diceva suo padr
   "Romanzo/Capitolo 1.md": `# Capitolo 1\n\n${LONG}`,
   "Romanzo/Capitolo 2.md": "# Capitolo 2\n\n",
   "Idee.md": "Un'idea al giorno.",
+  "Canvas di prova.canvas": JSON.stringify({ nodes: [{ id: "a", type: "text", text: "Prova", x: 0, y: 0, width: 200, height: 80 }], edges: [] }),
   "Racconti/Una storia dal titolo molto lungo che non entra in una sola riga.md": "Un titolo lungo va a capo, non viene tagliato.",
   "_versions/Racconti/Il faro/v1.md": "hidden data",
   // File Organizer's data, as the plugin writes it: his tags (one inside another), his order of "Racconti" with a tag
@@ -50,10 +51,13 @@ Il mare è **calmo**, troppo calmo. «Chi va per mare di notte» diceva suo padr
       { id: "done", name: "Done", color: "#3fb27f" },
       { id: "status", name: "Status", color: "" },
       { id: "draft", name: "Draft", color: "#5b8def", parent: "status" },
+      // his genre tags on folders (0.9.1): the tag "Racconti" sits on the folder "Racconti"
+      { id: "racconti", name: "Racconti", color: "#8a5cc2", extend: "all" },
     ],
     colors: [],
     globalSort: "custom",
-    views: [],
+    // A view made from a filter with no folders chosen, as his Racconti view in Obsidian: it looks through the vault.
+    views: [{ id: "v-racconti", name: "Racconti", icon: "book-open", roots: [], filter: { tags: ["racconti"], mode: "any", text: "" } }],
     // His arrangement in Obsidian: seven buttons; Filter by name across the whole width; Undo, Redo, More, Settings.
     toolbars: {
       main: [
@@ -70,6 +74,13 @@ Il mare è **calmo**, troppo calmo. «Chi va per mare di notte» diceva suo padr
     path: "Racconti",
     order: ["La barca.md", "Il faro"],
     items: { "Il faro": { tags: ["active"], cat: "active" }, "La barca.md": { icon: "⛵" } },
+    v: 2,
+  }),
+  "_organizer/dirs/~root.md": organizerFile("Order and looks", "The order and appearance of the items at the top of the vault.", {
+    format: 1,
+    path: "/",
+    order: [],
+    items: { Racconti: { tags: ["racconti"], cat: "racconti" } },
     v: 2,
   }),
   "_organizer/recent/k3x9a1.md": organizerFile("Recent notes", "The notes you last worked on, on one device.", { format: 1, device: "k3x9a1", files: { "Romanzo/Capitolo 1.md": { e: Date.parse("2026-11-08T21:00:00Z") } } }),

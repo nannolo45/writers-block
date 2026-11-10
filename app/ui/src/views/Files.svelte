@@ -34,12 +34,14 @@
     folder: boolean;
     depth: number;
     note: boolean;
+    canvas?: boolean;
     kind: Kind;
     pinned?: boolean;
     sub?: string;
     dimmed?: boolean;
   }
 
+  const isCanvas = (p: string) => /\.canvas$/i.test(p);
   const TRASH = "_trash";
   const ARCHIVE = "_archive";
   const phone = typeof document !== "undefined" && document.body.classList.contains("is-mobile");
@@ -102,6 +104,13 @@
   const filtering = $derived(org.filtering(filter));
   const savedFilter = $derived(org.cloneFilter(ui.left === "main" ? organizer.store?.layout.mainFilter : def?.filter));
   const changedFilter = $derived(JSON.stringify(org.cloneFilter(filter)) !== JSON.stringify(savedFilter));
+  /** A view's own rule is not his filter: only what he added on top shows as chips and lights View up (0.9.1).
+   *  In Files the saved filter is his own setting, so everything counts. */
+  const ownRule = $derived(ui.left === "main" ? org.emptyFilter() : savedFilter);
+  const addedTags = $derived(filter.tags.filter((t) => !ownRule.tags.includes(t)));
+  const addedText = $derived(filter.text.trim() !== "" && filter.text.trim() !== ownRule.text.trim() ? filter.text.trim() : "");
+  const addedSorts = $derived(!!filter.sorts?.length && JSON.stringify(filter.sorts) !== JSON.stringify(ownRule.sorts ?? []));
+  const hisFilter = $derived(ui.left === "main" ? filtering || !!filter.sorts?.length : addedTags.length > 0 || !!addedText || addedSorts || changedFilter);
   let panel: "tags" | "sort" | "search" | null = $state(null);
 
   // ── rows ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -126,10 +135,11 @@
     };
     const row = (n: org.Node, depth: number, kind: Kind, extra: Partial<Row> = {}): Row => ({
       path: n.path,
-      name: n.folder ? n.name : titleOf(n.path),
+      name: n.folder ? n.name : isCanvas(n.path) ? n.name.replace(/\.canvas$/i, "") : titleOf(n.path),
       folder: n.folder,
       depth,
       note: !n.folder && isNote(n.path),
+      canvas: !n.folder && isCanvas(n.path),
       kind,
       ...extra,
     });
@@ -161,7 +171,10 @@
     }
 
     // starred items that belong to this list, pinned on top
-    const roots = ui.left === "main" ? null : (def?.roots ?? []);
+    // A view made from a filter, with no folders chosen, looks through the whole vault (File Organizer's
+    // `topItems`): his Racconti and Poesie views are such views, and showed nothing before 0.9.1.
+    const wholeVault = ui.left === "main" || (!!def && !def.roots.length && (org.hasFilter(def.filter) || org.hasFilter(filter)));
+    const roots = wholeVault ? null : (def?.roots ?? []).filter((r, _i, all) => r === "/" || !all.some((o) => o !== r && o !== "/" && r.startsWith(o + "/")));
     const inList = (p: string) => !roots || roots.some((r) => (r === "/" ? !p.includes("/") : p === r || p.startsWith(r + "/")));
     for (const p of store.starred().sort((a, b) => titleOf(a).localeCompare(titleOf(b)))) {
       const n = tree.get(p);
@@ -203,7 +216,9 @@
     ]
       .filter(Boolean)
       .join(";");
-    const own = info.tags ? store.tagsOf(r.path) : [];
+    const same = (a: string, b: string) => a.trim().localeCompare(b.trim(), undefined, { sensitivity: "base" }) === 0;
+    // Say a thing once: no pill when the tag is the folder's own name (its colour and bar still show it).
+    const own = info.tags ? store.tagsOf(r.path).filter((id) => !(r.folder && same(store.category(id)?.name ?? "", r.name))) : [];
     const shown = info.wrap ? own : own.slice(0, 2);
     const pills = shown.map((id) => {
       const c = store.category(id);
@@ -297,7 +312,8 @@
     else if (r.note) {
       ws.openNote(r.path, newTab);
       onopen(r.path);
-    } else ws.say("Only notes open in the app for now; pictures and other files come later.");
+    } else if (r.canvas) ws.say("Canvases open in Obsidian for now; the app's own Canvas comes later.");
+    else ws.say("Only notes open in the app for now; pictures and other files come later.");
   }
 
   function rowKey(e: KeyboardEvent, r: Row, i: number) {
@@ -893,7 +909,6 @@
   {/if}
 
   <div class="vtitle" title={ui.left === "main" ? ws.root : openTab.name}>
-    <span class="vti" style={openTab.color ? `color:${openTab.color}` : ""} use:icon={openTab.icon}></span>
     <span class="vtn">{openTab.name}</span>
     {#if ws.checking}<span class="muted small" title="Looking for changes in the vault">checking…</span>{/if}
   </div>
@@ -915,7 +930,7 @@
         <button class="sbtn" onclick={() => void newNote(here())} aria-label="New note" title="New note"><span use:icon={"file-plus"}></span></button>
         <button class="sbtn" onclick={() => void newFolder(here())} aria-label="New folder" title="New folder"><span use:icon={"folder-plus"}></span></button>
         <label class="sfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="ghost" onclick={() => setFilter({ text: "" })} aria-label="Clear">✕</button>{/if}</label>
-        <button class="sbtn view" class:on={filtering || !!filter.sorts?.length || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort, filter, select, open or close all, undo">View ⌄</button>
+        <button class="sbtn view" class:on={hisFilter || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort, filter, select, open or close all, undo">View ⌄</button>
       </div>
     {:else if !builtin && !isRecent}
       {#each bar as line, li (li)}
@@ -926,15 +941,15 @@
             <button
               class="tbtn size-{b.size}"
               data-id={b.id}
-              class:on={(b.id === "select" && selecting) || panel === b.id || (b.id === "tags" && filter.tags.length > 0) || (b.id === "search" && filter.text.trim() !== "") || (b.id === "sort" && !!filter.sorts?.length) || (b.id === "save" && changedFilter)}
+              class:on={(b.id === "select" && selecting) || panel === b.id || (b.id === "tags" && addedTags.length > 0) || (b.id === "search" && !!addedText) || (b.id === "sort" && addedSorts) || (b.id === "save" && changedFilter)}
               disabled={(b.id === "undo" && !organizer.canUndo) || (b.id === "redo" && !organizer.canRedo)}
               title={label}
               aria-label={label}
               onclick={(e) => (press(b.id, e), e.currentTarget.blur())}
             >
               <span class="ti" use:icon={[b.id === "collapse" ? (anyOpen ? "chevrons-down-up" : "chevrons-up-down") : info.icon, iconSize(b.size)]}></span>
-              {#if b.id === "tags" && filter.tags.length}<span class="count">{filter.tags.length}</span>{/if}
-              {#if b.id === "sort" && filter.sorts?.length}<span class="count">{filter.sorts.length}</span>{/if}
+              {#if b.id === "tags" && addedTags.length}<span class="count">{addedTags.length}</span>{/if}
+              {#if b.id === "sort" && addedSorts}<span class="count">{filter.sorts?.length}</span>{/if}
             </button>
           {/each}
         </div>
@@ -984,10 +999,10 @@
         </div>
       </div>
     {/if}
-    {#if filtering && panel === null}
+    {#if (addedTags.length || addedText) && panel === null}
       <div class="chips row">
-        {#each filter.tags as id (id)}<button class="pill" onclick={() => toggleFilterTag(id)}>{id === org.NO_TAG ? "No tag" : (organizer.store?.category(id)?.name ?? "?")} ✕</button>{/each}
-        {#if filter.text.trim()}<button class="pill" onclick={() => setFilter({ text: "" })}>“{filter.text.trim()}” ✕</button>{/if}
+        {#each addedTags as id (id)}<button class="pill" onclick={() => toggleFilterTag(id)}>{id === org.NO_TAG ? "No tag" : (organizer.store?.category(id)?.name ?? "?")} ✕</button>{/each}
+        {#if addedText}<button class="pill" onclick={() => setFilter({ text: ownRule.text })}>“{addedText}” ✕</button>{/if}
       </div>
     {/if}
   </div>
@@ -1000,7 +1015,7 @@
       <div
         class="item"
         class:active={ws.active === r.path}
-        class:other={!r.folder && !r.note}
+        class:other={!r.folder && !r.note && !r.canvas}
         class:pinned={r.pinned}
         class:chosen={chosen.has(r.path)}
         class:lifted={drag?.paths.includes(r.path)}
@@ -1024,7 +1039,7 @@
         {#if selecting}<input type="checkbox" class="pick" checked={chosen.has(r.path)} tabindex="-1" aria-label="Choose" onclick={(e) => e.preventDefault()} />{/if}
         <span class="chev" class:open={r.folder && !r.pinned && open.has(r.path)}>{#if r.folder && !r.pinned}<span use:icon={["chevron-right", 14]}></span>{/if}</span>
         {#if lk.emoji}<span class="ico emo">{lk.emoji}</span>
-        {:else}<span class="ico" style={lk.icoColor ? `color:${lk.icoColor}` : ""} use:icon={r.folder ? (open.has(r.path) && !r.pinned ? "folder-open" : "folder") : r.note ? "file-text" : "file"}></span>{/if}
+        {:else}<span class="ico" data-kind={r.folder ? "folder" : r.note ? "note" : r.canvas ? "canvas" : "file"} style={lk.icoColor ? `color:${lk.icoColor}` : ""} use:icon={r.folder ? (open.has(r.path) && !r.pinned ? "folder-open" : "folder") : r.note ? "file-text" : r.canvas ? "layout-dashboard" : "file"}></span>{/if}
         {#if renaming === r.path}
           <input class="rename" bind:value={newName} onblur={finishRename} onkeydown={renameKey} onclick={(e) => e.stopPropagation()} />
         {:else}
@@ -1181,10 +1196,6 @@
   }
   :global(body.is-mobile) .vtitle {
     min-height: 48px;
-  }
-  .vti {
-    display: flex;
-    color: var(--muted);
   }
   .vtn {
     flex: 1;

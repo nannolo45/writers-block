@@ -260,10 +260,8 @@
     border-radius: var(--pill);
     background: transparent;
     color: var(--muted);
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     white-space: nowrap;
   }
   .name.on {
