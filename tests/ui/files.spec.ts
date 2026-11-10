@@ -104,6 +104,42 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   expect(errors).toEqual([]);
 });
 
+test("0.8.0's bugs: his toolbar in three rows, tabs with whole names and an outline, the title line, icons, tag pills, long names wrap", async ({ page }) => {
+  const errors = await start(page);
+  // the toolbar as he arranged it: seven buttons; Filter by name alone across the whole width; Undo, Redo, More, Settings
+  const rows = page.locator(".files .tb");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0).locator(".tbtn")).toHaveCount(7);
+  await expect(rows.nth(1).locator(".tbtn")).toHaveCount(1);
+  await expect(rows.nth(2).locator(".tbtn")).toHaveCount(4);
+  const head = await page.locator(".files .head").boundingBox();
+  const search = await rows.nth(1).locator(".tbtn").boundingBox();
+  expect(search!.width).toBeGreaterThan(head!.width - 24);
+  // medium icons are 24 px (27 on the phone), the big one 30 (34)
+  expect(await rows.nth(1).locator("svg").getAttribute("width")).toBe(isPhone(page) ? "34" : "30");
+  // tabs: whole names, the open one outlined; under them the open tab's title, not the vault's name in capitals
+  for (const el of await page.locator(".vtab .vn").all()) expect(await el.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  await expect(page.locator(".vtab.on")).toHaveCSS("box-shadow", /inset/);
+  await expect(page.locator(".files .vtitle .vtn")).toHaveText("Files");
+  // folder and note icons; the folder with a tag gets the tag's colour on its icon, and a pill with the tag's name
+  await openFolder(page, "Racconti");
+  await expect(row(page, "Racconti").locator(".ico svg")).toHaveCount(1);
+  await expect(row(page, "Il faro").locator(".ico")).toHaveCSS("color", "rgb(224, 160, 48)");
+  await expect(row(page, "Il faro").locator(".tagpill")).toHaveText("In progress");
+  // a long name wraps onto a second line instead of being cut with …
+  const long = row(page, "Una storia dal titolo molto lungo che non entra in una sola riga").locator(".name");
+  const h = await long.evaluate((e) => e.getBoundingClientRect().height);
+  const lh = await long.evaluate((e) => parseFloat(getComputedStyle(e).lineHeight));
+  expect(h).toBeGreaterThan(lh * 1.5);
+  // a folder that sorts itself shows its badge
+  await menuOf(page, "Corso");
+  await page.getByRole("menuitem", { name: "Sort this folder…" }).click();
+  await page.getByRole("menuitem", { name: /Modified, newest first/ }).click();
+  await expect(row(page, "Corso").locator(".badge")).toHaveText("Edited ↓");
+  await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-files-080.png` });
+  expect(errors).toEqual([]);
+});
+
 test("dragging: his own order in a folder, and into another folder; the label says what will happen; Undo", async ({ page }) => {
   const errors = await start(page);
   await openFolder(page, "Romanzo");
@@ -148,7 +184,7 @@ test("Appearance: a tag, a colour, bold; starred items pinned on top", async ({ 
   await dlg.getByRole("button", { name: "#7c6fe0" }).first().click();
   await dlg.getByRole("button", { name: "Done" }).click();
   await expect(row(page, "Idee").locator(".name")).toHaveCSS("color", "rgb(124, 111, 224)");
-  await expect(row(page, "Idee").locator(".name")).toHaveCSS("font-weight", "650");
+  await expect(row(page, "Idee").locator(".name")).toHaveCSS("font-weight", "700");
   await expect(page.locator(".files .item.pinned .name")).toHaveText(["Idee"]);
   await expect.poll(async () => (await data(page, "_organizer/dirs/~root.md"))?.items?.["Idee.md"]).toEqual({ color: "#7c6fe0", tags: ["draft"], cat: "draft", star: true, bold: true });
   expect(errors).toEqual([]);

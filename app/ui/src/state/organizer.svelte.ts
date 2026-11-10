@@ -3,6 +3,7 @@
 // sorting, tags and looks. `rev` changes whenever anything the list shows changes, so the screen redraws.
 import { org, isHidden, type Change, type Entry, type Platform } from "@wb/core";
 import { ws } from "./workspace.svelte";
+import { settings } from "./settings.svelte";
 
 class OrganizerState {
   store: org.OrganizerStore | null = null;
@@ -48,7 +49,7 @@ class OrganizerState {
     };
     // "Last modified" means what the rules say (editing, by default), as the Recent log knows it from every device.
     store.editedAt = (path, mtime) => {
-      const rules = org.modifiedRules({});
+      const rules = org.modifiedRules({ modifiedRules: settings.fo.modifiedRules });
       const t = recent.atOf(path, rules);
       return t || (org.editOnly(rules) ? mtime : 0);
     };

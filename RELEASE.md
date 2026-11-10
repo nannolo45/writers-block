@@ -1,17 +1,22 @@
-Test build 0.8.0: **the file list with File Organizer** (Phase 4 begins): your own order, each folder's sorting, tags and looks, stars, filters, views, Recent, Trash and Archive, from the plugin's own files.
+Test build 0.8.1: **your 0.8.0 notes on the file list** (Phase 4B begins).
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
-Try it on a copy of your vault first: the app reads and writes File Organizer's own files (`_organizer/`), so Obsidian and the app show the same order, sorting, tags and looks.
+Try it on a copy of your vault, as before.
 
-**What to try:**
+**What changed, from your screenshot of 9 Nov:**
 
-- **Your order and looks:** the list should look as in Obsidian: your order in each folder, folders sorted by name or date with their badge (A–Z, Edited ↓…), tag colours, bars, icons, bold and italic. Starred items sit on top.
-- **Dragging:** laptop: grab a row and drag. Phone: hold a row a quarter of a second (it buzzes), then drag. The label beside the pointer says what will happen ("Put before “X” in “Folder”", "DROP INSIDE"). Hovering over a closed folder opens it; near the top or bottom the list scrolls; Esc cancels. Dragging inside a folder that sorts itself switches it to Custom and says so.
-- **A row's menu** (right-click, or hold without moving on the phone): Appearance… (tags, star, name colour, bar, background, icon, bold, italic), Star, Sort this folder…, Move to…, Archive, Rename, Move to the trash.
-- **The toolbar** as you arranged it in the plugin: New note, New folder, Select (several items: then Actions › Move to…, Tags and appearance…, Star, Archive, Trash), open or close all, Sort (levels), Filter by tags (has any / has all, No tag), Filter by name, Save the filter (as how Files opens, or as a new view with its own tab), Undo, Redo.
-- **The tabs above the list:** Files, your views, Recent (the notes worked on, from every device, also the plugin's), Trash and Archive (Restore puts an item back where it was).
+- **The toolbar is yours:** each row as you made it in File Organizer, across the whole width, the buttons sharing it, medium and big buttons with bigger icons (Filter by name alone on its row fills it).
+- **The tabs above the list:** whole names under the icons, the open tab outlined all round, and under the tabs the open tab's title (icon and "Files", or the view's name) with its line, instead of the vault's name in capitals.
+- **Folder and note icons**, in the tag's colour where an item has one.
+- **Tag pills** beside the names.
+- **Long names wrap** onto more lines instead of being cut with "…".
+- **Sort labels** beside folders that sort themselves ("Edited ↓", "A–Z", "Tags").
+- **Thin scrollbars** without arrows, everywhere.
+- **The first time**, the app takes File Organizer's own settings from this vault's Obsidian (what a row shows, wrapping, indent, sort labels, names under the tabs, what counts as modified).
+- **On the laptop,** a ⋯ on the row under the mouse opens its menu.
+- **Fixed:** on the phone, after holding a row for its menu, the next tap on a row did nothing.
 
-Not in this build: arranging the toolbar, the tags and the views themselves (the plugin's settings pages), the left sidebar's other tabs, the note header, "Empty the trash" and a folder's "box" border around everything inside it. They come next in Phase 4.
+If the toolbar still differs from Obsidian, please send your `_organizer/_categories.md` (it holds the toolbar), or a screenshot of Settings › File Organizer › Toolbars.
 
 A screenshot with a red circle on anything odd is perfect.

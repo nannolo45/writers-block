@@ -38,6 +38,7 @@ Il mare è **calmo**, troppo calmo. «Chi va per mare di notte» diceva suo padr
   "Romanzo/Capitolo 1.md": `# Capitolo 1\n\n${LONG}`,
   "Romanzo/Capitolo 2.md": "# Capitolo 2\n\n",
   "Idee.md": "Un'idea al giorno.",
+  "Racconti/Una storia dal titolo molto lungo che non entra in una sola riga.md": "Un titolo lungo va a capo, non viene tagliato.",
   "_versions/Racconti/Il faro/v1.md": "hidden data",
   // File Organizer's data, as the plugin writes it: his tags (one inside another), his order of "Racconti" with a tag
   // and a colour, and the Recent log of another device (the phone in Obsidian).
@@ -53,7 +54,15 @@ Il mare è **calmo**, troppo calmo. «Chi va per mare di notte» diceva suo padr
     colors: [],
     globalSort: "custom",
     views: [],
-    toolbars: {},
+    // His arrangement in Obsidian: seven buttons; Filter by name across the whole width; Undo, Redo, More, Settings.
+    toolbars: {
+      main: [
+        ...["note", "folder", "select", "collapse", "sort", "tags", "save"].map((id) => ({ id, on: true, size: "m" })),
+        { id: "search", on: true, size: "l", nl: true },
+        { id: "undo", on: true, size: "m", nl: true },
+        ...["redo", "more", "settings"].map((id) => ({ id, on: true, size: "m" })),
+      ],
+    },
     layout: { order: [], hideMain: false },
   }),
   "_organizer/dirs/Racconti.md": organizerFile("Order and looks", 'The order and appearance of the items in "Racconti".', {

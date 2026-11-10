@@ -118,6 +118,7 @@ test("phone: what is not a swipe: up and down, the screen edges, a long press, s
   // Held before moving: a long press.
   await finger(page, 320, 500, 60, 505, { hold: 500 });
   await expect(onScreen(page)).toHaveText("Files");
+  if (await page.getByRole("menu").isVisible()) await page.keyboard.press("Escape"); // the press may land on a row: its menu
 
   await openIdee(page);
   const line = (await page.locator(".cm-line").first().boundingBox())!;

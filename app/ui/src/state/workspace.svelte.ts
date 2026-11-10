@@ -5,7 +5,7 @@ import { submissions } from "./submissions.svelte";
 import { organizer } from "./organizer.svelte";
 import { NoteSession, nameOf, parentOf, isHidden, type Change, type Entry, type Platform, type SaveState } from "@wb/core";
 import { host } from "../host";
-import { settings, saveSettings } from "./settings.svelte";
+import { settings, saveSettings, type RowInfo, type FoSettings } from "./settings.svelte";
 
 export interface TabInfo {
   path: string;
@@ -118,7 +118,9 @@ class Workspace {
       settings.tabs = [];
       settings.active = null;
       settings.expanded = [];
+      settings.foAdopted = false;
     }
+    void this.adoptOrganizer();
     void host.keepDays(settings.keepDays);
     this.tabs = settings.tabs.map((path) => ({ path, state: "saved", error: "" }));
     this.active = settings.active && settings.tabs.includes(settings.active) ? settings.active : (settings.tabs[0] ?? null);
@@ -178,6 +180,28 @@ class Workspace {
       }
     } catch {
       // No plugin settings, or unreadable: the defaults stay.
+    }
+    saveSettings();
+  }
+
+  /** The first time: how File Organizer shows the list on this device (its settings in Obsidian), if it is there. */
+  async adoptOrganizer() {
+    if (settings.foAdopted || !this.platform) return;
+    settings.foAdopted = true;
+    try {
+      const raw = await this.platform.read(".obsidian/plugins/file-organizer/data.json");
+      if (raw) {
+        const d = JSON.parse(raw) as { rowInfo?: Partial<RowInfo>; indent?: number; showSortLabels?: boolean; tabNames?: boolean; modifiedRules?: FoSettings["modifiedRules"]; expanded?: string[] };
+        const fo = settings.fo;
+        if (d.rowInfo && typeof d.rowInfo === "object") for (const k of Object.keys(fo.rowInfo) as (keyof RowInfo)[]) if (typeof d.rowInfo[k] === "boolean") fo.rowInfo[k] = d.rowInfo[k]!;
+        if (typeof d.indent === "number" && d.indent >= 4 && d.indent <= 40) fo.indent = d.indent;
+        if (typeof d.showSortLabels === "boolean") fo.sortLabels = d.showSortLabels;
+        if (typeof d.tabNames === "boolean") fo.tabNames = d.tabNames;
+        if (Array.isArray(d.modifiedRules) && d.modifiedRules.length) fo.modifiedRules = d.modifiedRules.filter((r) => r && ["open", "edit", "comment", "version"].includes(r.kind)).map((r) => ({ kind: r.kind, join: r.join === "and" ? "and" : "or" }));
+        if (Array.isArray(d.expanded) && !settings.expanded.length) settings.expanded = d.expanded.filter((x) => typeof x === "string");
+      }
+    } catch {
+      // No plugin settings, or unreadable: the defaults stay (the plugin's own defaults).
     }
     saveSettings();
   }

@@ -164,24 +164,53 @@
     return out;
   });
 
-  /** How a row looks: its tag's colours or its own, the bar, the icon, bold and italic. */
+  /** How a row looks, as File Organizer draws it: its tag's colours or its own, the bar, the icon and its colour,
+   *  bold and italic, the tag pills, the ★ and the sort label beside a folder that sorts itself. */
   function lookOf(r: Row) {
     void organizer.rev;
     const store = organizer.store;
-    if (!store || r.kind !== "item") return { style: "", icon: "", star: false, bar: "", badge: null as string | null };
+    const none = { style: "", emoji: "", icoColor: "", star: false, bar: "", badge: null as string | null, pills: [] as { name: string; color: string }[] };
+    if (!store || r.kind !== "item") return none;
     const e = store.effective(r.path);
     const l = store.look(r.path);
+    const info = settings.fo.rowInfo;
     const style = [
       e.text ? `--name:${e.text}` : "",
       e.bg ? `--rowbg:${e.bg}` : "",
-      e.bold ? "--weight:650" : "",
+      e.bold ? "--weight:700" : "",
       e.italic ? "--style:italic" : "",
       e.border ? `--border:${e.border.width}px solid ${e.border.color}` : "",
     ]
       .filter(Boolean)
       .join(";");
-    return { style, icon: l.icon ?? "", star: !!l.star, bar: e.bar && e.accent ? e.accent : "", badge: r.folder ? org.badge(store.dirs.get(r.path)?.sort) : null };
+    const own = info.tags ? store.tagsOf(r.path) : [];
+    const shown = info.wrap ? own : own.slice(0, 2);
+    const pills = shown.map((id) => {
+      const c = store.category(id);
+      return { name: c?.name ?? id, color: c?.color ?? "" };
+    });
+    if (!info.wrap && own.length > 2) pills.push({ name: `+${own.length - 2}`, color: "" });
+    const icoColor = e.icon === false ? "" : (e.text ?? e.accent ?? e.cat?.color ?? "");
+    return {
+      style,
+      emoji: l.icon ?? "",
+      icoColor,
+      star: !!l.star && info.star,
+      bar: e.bar && e.accent ? e.accent : "",
+      badge: r.folder && settings.fo.sortLabels ? org.badge(store.autoSort(r.path)) : null,
+      pills,
+    };
   }
+  const pillStyle = (c: string) => (c ? `color:${c};background:${rgba(c, 0.16)}` : "");
+  function rgba(hex: string, a: number) {
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
+    if (!m) return "var(--bg-2)";
+    let h = m[1];
+    if (h.length === 3) h = [...h].map((x) => x + x).join("");
+    const n = parseInt(h, 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+  }
+  const openTab = $derived(tabs.find((t) => t.id === viewId) ?? tabs[0]);
 
   // ── opening and the keyboard ───────────────────────────────────────────────────────────────────────────────
   let selecting = $state(false);
@@ -432,6 +461,8 @@
     return organizer.store ? org.rowsOf(organizer.store.toolbar()) : [];
   });
   const btnInfo = (id: string) => org.BUTTONS.find((b) => b.id === id)!;
+  /** File Organizer's sizes: small 16 px, medium 24 (27 on the phone), big 30 (34 on the phone). */
+  const iconSize = (size: "s" | "m" | "l") => (size === "l" ? (phone ? 34 : 30) : size === "m" ? (phone ? 27 : 24) : phone ? 18 : 16);
   const anyOpen = $derived(rows.some((r) => r.folder && open.has(r.path)));
 
   function press(id: string, e: MouseEvent) {
@@ -562,6 +593,7 @@
   const canDrag = (r: Row) => r.kind === "item" && !isRecent && !renaming && !!organizer.store;
 
   function down(e: PointerEvent, r: Row) {
+    suppressClick = false; // a new press: whatever the last one held back (a long press's menu sends no click) is over
     if (e.button !== 0 || !canDrag(r)) {
       if (e.pointerType === "touch") startMenuPress(e, r);
       return;
@@ -748,36 +780,41 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="files" oncontextmenu={(e) => contextmenu(e, null)}>
   {#if tabs.length > 1}
-    <div class="vtabs" role="tablist" data-no-swipe>
+    <div class="vtabs" class:withnames={settings.fo.tabNames} role="tablist" data-no-swipe>
       {#each tabs as t (t.id)}
-        <button role="tab" class="vtab" class:on={viewId === t.id} aria-selected={viewId === t.id} title={t.name} style={t.color ? `--vcolor:${t.color}` : ""} onclick={() => ((viewId = t.id), (panel = null))}>
-          <span class="vi" use:icon={t.icon}></span>
-          <span class="vn">{t.name}</span>
+        <button role="tab" class="vtab" class:on={viewId === t.id} aria-selected={viewId === t.id} title={t.name} aria-label={t.name} style={t.color ? `--vcolor:${t.color}` : ""} onclick={() => ((viewId = t.id), (panel = null))}>
+          <span class="vi" use:icon={[t.icon, 20]}></span>
+          {#if settings.fo.tabNames}<span class="vn">{t.name}</span>{/if}
         </button>
       {/each}
     </div>
   {/if}
 
+  <div class="vtitle" title={viewId === "main" ? ws.root : openTab.name}>
+    <span class="vti" style={openTab.color ? `color:${openTab.color}` : ""} use:icon={openTab.icon}></span>
+    <span class="vtn">{openTab.name}</span>
+    {#if ws.checking}<span class="muted small" title="Looking for changes in the vault">checking…</span>{/if}
+  </div>
+
   <div class="head">
-    <div class="row vhead">
-      <span class="vault" title={ws.root}>{viewId === "main" ? ws.name : (def?.name ?? "")}</span>
-      {#if ws.checking}<span class="muted small" title="Looking for changes in the vault">checking…</span>{/if}
-    </div>
     {#if !builtin && !isRecent}
       {#each bar as line, li (li)}
         <div class="tb">
           {#each line as b (b.id)}
             {@const info = btnInfo(b.id)}
+            {@const label = b.id === "collapse" ? (anyOpen ? "Close all folders" : "Open all folders") : b.id === "undo" ? (organizer.canUndo ? "Undo the last change" : "Nothing to undo") : b.id === "redo" ? (organizer.canRedo ? "Redo" : "Nothing to redo") : info.label}
             <button
               class="tbtn size-{b.size}"
+              data-id={b.id}
               class:on={(b.id === "select" && selecting) || panel === b.id || (b.id === "tags" && filter.tags.length > 0) || (b.id === "search" && filter.text.trim() !== "") || (b.id === "sort" && !!filter.sorts?.length) || (b.id === "save" && changedFilter)}
               disabled={(b.id === "undo" && !organizer.canUndo) || (b.id === "redo" && !organizer.canRedo)}
-              title={b.id === "collapse" ? (anyOpen ? "Close all folders" : "Open all folders") : info.label}
-              aria-label={info.label}
-              onclick={(e) => press(b.id, e)}
+              title={label}
+              aria-label={label}
+              onclick={(e) => (press(b.id, e), e.currentTarget.blur())}
             >
-              <span use:icon={b.id === "collapse" ? (anyOpen ? "chevrons-down-up" : "chevrons-up-down") : info.icon}></span>
-              {#if b.size === "l"}<span class="tl">{info.label}</span>{/if}
+              <span class="ti" use:icon={[b.id === "collapse" ? (anyOpen ? "chevrons-down-up" : "chevrons-up-down") : info.icon, iconSize(b.size)]}></span>
+              {#if b.id === "tags" && filter.tags.length}<span class="count">{filter.tags.length}</span>{/if}
+              {#if b.id === "sort" && filter.sorts?.length}<span class="count">{filter.sorts.length}</span>{/if}
             </button>
           {/each}
         </div>
@@ -855,7 +892,7 @@
         tabindex="0"
         aria-selected={ws.active === r.path}
         aria-expanded={r.folder && !r.pinned ? open.has(r.path) : undefined}
-        style="padding-left: {10 + r.depth * 16}px; {lk.style}"
+        style="padding-left: {6 + r.depth * settings.fo.indent}px; {lk.style}"
         onclick={(e) => activate(r, e.ctrlKey || e.metaKey)}
         onauxclick={(e) => e.button === 1 && (e.preventDefault(), activate(r, true))}
         onmousedown={(e) => e.button === 1 && e.preventDefault()}
@@ -865,16 +902,22 @@
       >
         {#if lk.bar}<span class="bar" style="background:{lk.bar}"></span>{/if}
         {#if selecting}<input type="checkbox" class="pick" checked={chosen.has(r.path)} tabindex="-1" aria-label="Choose" onclick={(e) => e.preventDefault()} />{/if}
-        <span class="chev">{r.folder && !r.pinned ? (open.has(r.path) ? "▾" : "▸") : ""}</span>
-        {#if lk.icon}<span class="emo">{lk.icon}</span>{/if}
+        <span class="chev" class:open={r.folder && !r.pinned && open.has(r.path)}>{#if r.folder && !r.pinned}<span use:icon={["chevron-right", 14]}></span>{/if}</span>
+        {#if lk.emoji}<span class="ico emo">{lk.emoji}</span>
+        {:else}<span class="ico" style={lk.icoColor ? `color:${lk.icoColor}` : ""} use:icon={r.folder ? (open.has(r.path) && !r.pinned ? "folder-open" : "folder") : r.note ? "file-text" : "file"}></span>{/if}
         {#if renaming === r.path}
           <input class="rename" bind:value={newName} onblur={finishRename} onkeydown={renameKey} onclick={(e) => e.stopPropagation()} />
         {:else}
-          <span class="name" class:folder={r.folder}>{r.name}</span>
-          {#if r.sub}<span class="sub">{r.sub}</span>{/if}
+          <span class="main" class:wrap={settings.fo.rowInfo.wrap}>
+            <span class="name" class:folder={r.folder}>{r.name}</span>
+            {#if lk.star || r.pinned}<span class="star" aria-label="Starred">★</span>{/if}
+            {#each lk.pills as p, pi (pi)}<span class="tagpill" class:plain={!p.color} style={pillStyle(p.color)}>{p.name}</span>{/each}
+            {#if r.sub}<span class="sub">{r.sub}</span>{/if}
+          </span>
           {#if lk.badge}<span class="badge">{lk.badge}</span>{/if}
-          {#if lk.star && !r.pinned}<span class="star" aria-label="Starred">★</span>{/if}
-          {#if r.pinned}<span class="star" aria-label="Starred">★</span>{/if}
+          {#if r.kind === "item" || r.kind === "trash" || r.kind === "archive"}
+            <button class="more" tabindex="-1" aria-label="Options" title="Options" onpointerdown={(e) => e.stopPropagation()} onclick={(e) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); menuFor(r, b.left, b.bottom); }}>⋯</button>
+          {/if}
         {/if}
       </div>
     {:else}
@@ -936,91 +979,129 @@
   .vtabs {
     display: flex;
     gap: 2px;
-    padding: 6px 6px 0;
-    border-bottom: 1px solid var(--line);
+    padding: 6px 4px;
   }
   .vtab {
-    flex: 1;
+    flex: 1 1 0;
     min-width: 0;
+    height: 42px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1px;
-    border: 1px solid transparent;
-    border-bottom: 0;
+    justify-content: center;
+    gap: 2px;
+    border: 0;
     background: transparent;
-    border-radius: 8px 8px 0 0;
-    padding: 4px 2px 3px;
-    min-height: 0;
+    border-radius: 8px;
+    padding: 0 2px;
     color: var(--vcolor, var(--muted));
   }
+  /* With names: each tab as wide as its name needs (the names share the width, never cut to "Racc"). */
+  .vtabs.withnames .vtab {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 52px;
+    padding: 4px 3px;
+  }
+  .vtab:hover {
+    background: var(--bg-2);
+  }
   .vtab.on {
-    border-color: var(--line);
-    background: var(--bg);
     color: var(--vcolor, var(--text));
-    margin-bottom: -1px;
+    box-shadow: inset 0 0 0 1.5px var(--accent);
   }
   .vn {
-    font-size: 10px;
+    font-size: 10.5px;
+    line-height: 1.15;
+    text-align: center;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: normal;
+    word-break: keep-all;
     white-space: nowrap;
   }
   .vi {
     display: flex;
   }
-  .head {
-    border-bottom: 1px solid var(--line);
-    padding: 6px 8px 6px;
+  .vtitle {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .vhead {
-    flex-wrap: nowrap;
-    gap: 6px;
-    padding-left: 4px;
-  }
-  .vault {
-    font-size: 11px;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 4px 14px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    border-bottom: 2px solid color-mix(in srgb, var(--muted) 55%, transparent);
+  }
+  :global(body.is-mobile) .vtitle {
+    min-height: 48px;
+  }
+  .vti {
+    display: flex;
     color: var(--muted);
+  }
+  .vtn {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .vtitle .small {
+    font-weight: normal;
+  }
+  .head {
+    border-bottom: 1px solid var(--line);
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .head:empty {
+    display: none;
+  }
+  /* The toolbar as File Organizer draws it: each row across the whole width, every button growing with it,
+     medium and big buttons wider, with bigger icons, all the same height. */
   .tb {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap; /* a row he made stays one row: the buttons share its width */
     gap: 2px;
   }
   .tbtn {
+    position: relative;
+    flex: 1 1 36px;
+    min-width: 0;
     border: 0;
     background: transparent;
     color: var(--muted);
-    min-height: 0;
-    height: 28px;
-    min-width: 28px;
-    padding: 0 5px;
+    height: 40px;
+    padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
     border-radius: 6px;
   }
   .tbtn.size-m {
-    height: 34px;
-    min-width: 36px;
+    flex: 1.6 1 64px;
   }
   .tbtn.size-l {
-    height: 34px;
-    flex: 1 1 auto;
-    background: var(--bg-2);
-    color: var(--text);
-    padding: 0 10px;
+    flex: 2.2 1 96px;
+  }
+  .tbtn :global(svg) {
+    max-width: 100%;
+  }
+  .ti {
+    display: flex;
+  }
+  .count {
+    position: absolute;
+    top: 3px;
+    right: calc(50% - 20px);
+    font-size: 9px;
+    line-height: 13px;
+    min-width: 13px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: var(--paper);
   }
   .tbtn:hover:not(:disabled),
   .tbtn.on {
@@ -1030,12 +1111,8 @@
   .tbtn:disabled {
     opacity: 0.35;
   }
-  .tl {
-    font-size: 12px;
-  }
   :global(body.is-mobile) .tbtn {
-    height: 36px;
-    min-width: 38px;
+    height: 46px;
   }
   .panel {
     background: var(--bg-2);
@@ -1126,7 +1203,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    min-height: 28px;
+    min-height: 32px;
     padding-right: 8px;
     cursor: pointer;
     user-select: none;
@@ -1193,55 +1270,132 @@
     pointer-events: none;
   }
   .chev {
-    width: 14px;
+    width: 16px;
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: var(--muted);
-    font-size: 11px;
+    opacity: 0.8;
+    transition: transform 0.1s;
+    align-self: center;
+  }
+  .chev.open {
+    transform: rotate(90deg);
+  }
+  .ico {
+    width: 18px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    align-self: center;
   }
   .emo {
-    flex: none;
+    font-size: 14px;
+  }
+  .main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 2px 4px;
+    overflow: hidden;
+  }
+  .main.wrap {
+    flex-wrap: wrap;
+    padding: 4px 0;
+    overflow: visible;
   }
   .name {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    line-height: 1.3;
     color: var(--name, inherit);
     font-weight: var(--weight, normal);
     font-style: var(--style, normal);
   }
+  .main.wrap .name {
+    flex: 0 1 auto;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+  }
   .name.folder {
     font-weight: var(--weight, 550);
   }
+  .tagpill {
+    flex: 0 8 auto;
+    min-width: 0;
+    max-width: 30%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 0 8px;
+    border-radius: var(--pill);
+    line-height: 18px;
+  }
+  .tagpill.plain {
+    background: var(--bg-2);
+    color: var(--muted);
+  }
+  .main.wrap .tagpill,
+  .main.wrap .sub {
+    flex: 0 0 auto;
+    max-width: 100%;
+    white-space: normal;
+  }
   .sub {
-    margin-left: auto;
-    padding-left: 8px;
+    flex: 0 8 auto;
+    min-width: 0;
     font-size: 11px;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    flex-shrink: 1;
-    min-width: 0;
   }
   .badge {
+    flex: none;
     margin-left: auto;
+    padding: 0 4px;
     font-size: 10px;
     color: var(--muted);
-    border: 1px solid var(--line);
-    border-radius: var(--pill);
-    padding: 0 6px;
     white-space: nowrap;
+    align-self: center;
   }
   .star {
+    flex: none;
     color: #e0a030;
     font-size: 12px;
-    margin-left: 4px;
   }
-  .badge + .star {
-    margin-left: 4px;
+  .more {
+    flex: none;
+    align-self: center;
+    height: 24px;
+    min-width: 24px;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    opacity: 0;
+    border-radius: 6px;
   }
-  .name + .star {
-    margin-left: auto;
+  .item:hover .more,
+  .item:focus-within .more {
+    opacity: 1;
+  }
+  .more:hover {
+    background: var(--bg-2);
+    color: var(--text);
+  }
+  :global(body.is-mobile) .more {
+    display: none;
   }
   .rename {
     flex: 1;

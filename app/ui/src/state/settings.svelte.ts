@@ -61,7 +61,38 @@ export interface Settings {
   poemMode: boolean;
   /** A novel's versions keep only the chapters that changed (off while Obsidian still opens the vault). */
   storyChangedOnly: boolean;
+  /** File Organizer's own settings on this device (its `data.json` in Obsidian), taken over once. */
+  fo: FoSettings;
+  foAdopted: boolean;
 }
+
+/** What a row of the file list shows beside the name (File Organizer's "Show info"). */
+export interface RowInfo {
+  tags: boolean; // the tag pills
+  star: boolean; // the ★
+  note: boolean; // in Recent views: when, and where
+  folder: boolean; // the folder, in filtered lists and under "Starred"
+  modified: boolean; // when a note was last changed
+  wrap: boolean; // long names, tags and the rest wrap onto more lines instead of being cut with …
+}
+export interface FoSettings {
+  rowInfo: RowInfo;
+  /** Pixels per level of folders. */
+  indent: number;
+  /** A small label beside folders that sort themselves ("Edited ↓"). */
+  sortLabels: boolean;
+  /** A short name under each tab icon above the list. */
+  tabNames: boolean;
+  /** What counts as a note being modified, for sorting ("edit", "open", "comment", "version"). */
+  modifiedRules: { kind: "open" | "edit" | "comment" | "version"; join: "and" | "or" }[];
+}
+export const FO_DEFAULTS: FoSettings = {
+  rowInfo: { tags: true, star: true, note: true, folder: false, modified: false, wrap: true },
+  indent: 18,
+  sortLabels: true,
+  tabNames: true,
+  modifiedRules: [{ kind: "edit", join: "or" }],
+};
 
 export interface StoryUi {
   showMs: boolean;
@@ -104,6 +135,8 @@ export const DEFAULTS: Settings = {
   storyRow: STORY_ROW,
   poemMode: false,
   storyChangedOnly: false,
+  fo: structuredClone(FO_DEFAULTS),
+  foAdopted: false,
 };
 
 export const settings: Settings = $state({ ...DEFAULTS });
@@ -123,6 +156,7 @@ export async function loadSettings() {
       if (ok) (settings as unknown as Record<string, unknown>)[k] = v;
     }
     settings.storyUi = { ...DEFAULTS.storyUi, ...settings.storyUi };
+    settings.fo = { ...structuredClone(FO_DEFAULTS), ...settings.fo, rowInfo: { ...FO_DEFAULTS.rowInfo, ...settings.fo?.rowInfo } };
     // A row always holds every screen once (a newer version may add one).
     const fix = (row: string[], all: string[]) => [...row.filter((x, i) => all.includes(x) && row.indexOf(x) === i), ...all.filter((x) => !row.includes(x))];
     settings.noteRow = fix(settings.noteRow, NOTE_ROW);
