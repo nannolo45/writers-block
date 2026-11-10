@@ -117,7 +117,75 @@ test("This is a novel… from the file list writes _works; the Library puts it o
   await expect(page.locator(".home h1")).toHaveText("Il mare");
   await expect.poll(() => data(page, "_works/Il mare.md")).toMatchObject({ kind: "novel" });
   expect(await disk(page, "Il mare/Chapter 1.md")).toContain("# Chapter 1");
-  await expect(page.locator(".home .binder")).toContainText("Chapter 1");
+  await expect(page.locator(".home section[aria-label=Binder]")).toContainText("Chapter 1");
+  expect(errors).toEqual([]);
+});
+
+test("a novel's binder: the manuscript, then its Bible by group; on the phone, Plan's row shows the Bible", async ({ page }) => {
+  const errors = await start(page);
+  await page.evaluate(async (f) => {
+    for (const [p, t] of Object.entries(f)) await (window as any).wbVault.write(p, t);
+  }, {
+    "_works/Romanzo.md": 'How Writer’s Block treats “Romanzo”.\n\n```json\n{"path": "Romanzo", "kind": "novel"}\n```\n',
+    "Romanzo/Bible/People/Annie.md": "---\naliases: [Anna]\n---\n# Annie\n",
+    "Romanzo/Bible/Places/Il molo.md": "# Il molo\n",
+  });
+  await page.waitForTimeout(300);
+  await page.locator(".shelf[data-shelf='novel'] .work", { hasText: "Romanzo" }).click();
+  await expect(page.locator(".home h1")).toHaveText("Romanzo");
+  const bible = page.locator(".screen.here section[aria-label=Bible], .home:visible section[aria-label=Bible]").first();
+  await expect(bible).toContainText("People");
+  await expect(bible.locator(".brow")).toHaveText(["Annie", "Il molo"]);
+  await expect(page.locator(".home:visible section[aria-label=Binder]").first()).not.toContainText("Annie");
+  if (isPhone(page)) {
+    await page.locator(".screen.here .onehead .chip").click();
+    await page.getByRole("menuitem", { name: "Plan" }).click();
+    expect(await rowNames(page)).toEqual(["Binder", "Plan", "Map", "Bible"]);
+    await page.locator(".strip .names .name", { hasText: "Bible" }).click();
+    await page.locator(".screen.here .bible").getByRole("button", { name: /Everyone else/ }).click();
+    await expect(page.locator(".screen.here .bible")).toContainText("Annie");
+  } else {
+    await bible.locator(".brow", { hasText: "Annie" }).click();
+    await expect(page.locator(".cm-content")).toContainText("Annie");
+  }
+  expect(errors).toEqual([]);
+});
+
+test("a cover and the Archived shelf; a poem opened from its collection has the collection's modes", async ({ page }) => {
+  const errors = await start(page);
+  await page.evaluate(async (f) => {
+    const b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    await (window as any).wbVault.writeBytes("Raccolta/copertina.png", Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+    for (const [p, t] of Object.entries(f)) await (window as any).wbVault.write(p, t);
+  }, {
+    "_works/Raccolta.md": 'x\n\n```json\n{"path": "Raccolta", "kind": "collection"}\n```\n',
+    "_works/Raccolta__Mare · note.md": 'x\n\n```json\n{"path": "Raccolta/Mare.md", "kind": "poem"}\n```\n',
+    "Raccolta/Mare.md": "Il mare, la sera.\n",
+  });
+  await page.waitForTimeout(300);
+  await page.locator(".shelf[data-shelf='collection'] .work", { hasText: "Raccolta" }).click();
+  const home = page.locator(".home:visible", { has: page.locator("h1") }).first();
+  await expect(home.locator("h1")).toHaveText("Raccolta");
+  // the cover: one of the vault's pictures, kept in the work's file
+  await home.getByRole("button", { name: "Add a cover…" }).click();
+  await page.getByRole("button", { name: "Cover: copertina" }).click();
+  await expect.poll(async () => (await data(page, "_works/Raccolta.md"))?.cover).toBe("Raccolta/copertina.png");
+  await expect(home.locator(".cover img")).toBeVisible();
+  // archived: off its shelf, onto the folded Archived one
+  await home.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect.poll(async () => (await data(page, "_works/Raccolta.md"))?.archived).toBe(true);
+  // a poem that is a work of its own, opened from the collection: the collection's modes
+  await page.locator(".home:visible section[aria-label=Binder] .brow", { hasText: "Mare" }).first().click();
+  if (isPhone(page)) await expect(page.locator(".screen.here .onehead .chip")).toContainText("Collection");
+  else await expect(page.locator(".modes[aria-label=Modes]")).toHaveText(/Order\s*Write/);
+  if (isPhone(page)) await page.locator(".screen.here .onehead .back").click();
+  await toLibrary(page);
+  await expect(page.locator(".shelf[data-shelf='collection']")).toHaveCount(0);
+  const arch = page.locator(".shelf[data-shelf='archived']");
+  await expect(arch.locator(".work")).toHaveCount(0);
+  await arch.getByRole("button", { name: /Archived/ }).click();
+  await expect(arch.locator(".work")).toHaveText(/Raccolta/);
+  await expect(arch.locator(".work img.wcover")).toBeVisible();
   expect(errors).toEqual([]);
 });
 

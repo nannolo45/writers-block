@@ -1,8 +1,8 @@
 <script lang="ts">
   // A work's home and its binder (APP_DESIGN, sections 5.1 and 5.6). The home: the title, one line of the premise,
   // Continue writing, progress (words against the work's goal, chapters by status), this week with a sprint, the
-  // revision step, and its submissions. The binder: the work's notes, chapters in the plan's order (the Work tab on
-  // the laptop; on the phone the home and the binder are one screen).
+  // revision step, and its submissions. The binder: the work's notes, chapters in the plan's order, and the Bible's
+  // entries by group (the Work tab on the laptop; on the phone the home and the binder are one screen).
   import { works as W, wordCount, story as SP } from "@wb/core";
   import { works, type Work } from "../state/works.svelte";
   import { ws, titleOf } from "../state/workspace.svelte";
@@ -11,11 +11,39 @@
   import { icon } from "../kit/icon";
   import Dialog from "../kit/Dialog.svelte";
   import Week from "./Week.svelte";
+  import CoverPicker from "./CoverPicker.svelte";
+  import { picture } from "../kit/picture";
 
   let { work, part = "all", onopen = () => {} }: { work: Work; part?: "all" | "binder" | "home"; onopen?: (path: string) => void } = $props();
 
   const plan = $derived((void planner.plansTick, planner.all().find((p) => p.folder === work.path) ?? null));
-  const notes = $derived((void ws.entries, works.notesOf(work)));
+  // The Bible folder has its own section (APP_DESIGN, section 5.4): novels always, other works once it exists.
+  const bibleDir = $derived(W.bibleFolder(work));
+  const bibleOn = $derived(!!bibleDir && (work.kind === "novel" || ws.entries.some((e) => e.path === bibleDir)));
+  const notes = $derived((void ws.entries, works.notesOf(work).filter((n) => !bibleOn || (n.path !== bibleDir && !n.path.startsWith(bibleDir + "/")))));
+  const GROUPS: Record<string, string> = { People: "People", Places: "Places", Things: "Things" };
+  const entries = $derived.by(() => {
+    if (!bibleOn || !bibleDir) return [] as { group: string; list: string[] }[];
+    const by = new Map<string, string[]>();
+    for (const e of ws.entries) {
+      if (e.kind !== "file" || !e.path.startsWith(bibleDir + "/") || !e.path.toLowerCase().endsWith(".md")) continue;
+      const rest = e.path.slice(bibleDir.length + 1);
+      const group = rest.includes("/") ? rest.slice(0, rest.indexOf("/")) : "";
+      by.set(group, [...(by.get(group) ?? []), e.path]);
+    }
+    const order = (g: string) => (g === "People" ? 0 : g === "Places" ? 1 : g === "Things" ? 2 : g ? 3 : 4);
+    return [...by]
+      .sort(([a], [b]) => order(a) - order(b) || a.localeCompare(b))
+      .map(([group, list]) => ({ group, list: list.sort((a, b) => titleOf(a).localeCompare(titleOf(b))) }));
+  });
+  let bibleOpen = $state(true);
+  async function newEntry() {
+    if (!bibleDir) return;
+    for (const dir of [bibleDir, `${bibleDir}/People`]) if (!ws.entries.some((e) => e.path === dir)) await ws.platform!.mkdir(dir).catch(() => {});
+    const path = await ws.platform!.create(`${bibleDir}/People/New entry.md`, W.entryTemplate("New entry"));
+    await ws.refresh();
+    onopen(path);
+  }
   const premise = $derived(plan?.premise.trim().split("\n")[0] ?? "");
   const goal = $derived(work.data?.goal ?? null);
   const step = $derived(plan?.revision.step ? (SP.STEPS[plan.revision.step]?.name ?? "") : "");
@@ -44,6 +72,7 @@
     status = st;
   }
 
+  let choosingCover = $state(false);
   let goalDraft: { words: string; date: string } | null = $state(null);
   async function saveGoal() {
     if (!goalDraft) return;
@@ -63,11 +92,17 @@
 <div class="home" class:binderonly={part === "binder"}>
   {#if part !== "binder"}
     <header class="whead">
-      <span class="wico" use:icon={[ICON[work.kind] ?? "file-question", 28]}></span>
+      {#if work.data?.cover}
+        <button class="cover" onclick={() => (choosingCover = true)} aria-label="Change the cover"><img use:picture={work.data.cover} alt="" /></button>
+      {:else}
+        <span class="wico" use:icon={[ICON[work.kind] ?? "file-question", 28]}></span>
+      {/if}
       <div class="grow">
         <h1>{work.title}</h1>
-        <span class="muted">{W.kindName(work.kind)}</span>
+        <span class="muted">{W.kindName(work.kind)}{work.data?.archived ? " · archived" : ""}</span>
       </div>
+      <button class="ghost small" onclick={() => (choosingCover = true)}>{work.data?.cover ? "Cover…" : "Add a cover…"}</button>
+      <button class="ghost small" onclick={() => void works.setArchived(work, !work.data?.archived)}>{work.data?.archived ? "Take out of the archive" : "Archive"}</button>
     </header>
     {#if !work.known}
       <p class="unknown">This version of the app doesn’t know the kind “{work.kind}”. It is kept as it is; the work opens with Write only.</p>
@@ -123,6 +158,27 @@
         <p class="muted small">No notes in it yet.</p>
       {/each}
     </section>
+    {#if bibleOn}
+      <section class="binder" aria-label="Bible">
+        <div class="bhead">
+          <button class="ghost tw" aria-expanded={bibleOpen} onclick={() => (bibleOpen = !bibleOpen)}>{bibleOpen ? "⌄" : "›"}</button>
+          <h2 class="grow">Bible <span class="muted small">{entries.reduce((n, g) => n + g.list.length, 0)}</span></h2>
+          <button class="small" onclick={() => void newEntry()}>New entry</button>
+        </div>
+        {#if bibleOpen}
+          {#each entries as g (g.group)}
+            {#if g.group}<p class="muted small grp">{GROUPS[g.group] ?? g.group}</p>{/if}
+            {#each g.list as p (p)}
+              <button class="brow" class:on={ws.active === p} style="padding-left:{g.group ? 26 : 10}px" onclick={() => onopen(p)}>
+                <span use:icon={g.group === "Places" ? "map-pin" : g.group === "Things" ? "box" : "user"}></span><span class="grow">{titleOf(p)}</span>
+              </button>
+            {/each}
+          {:else}
+            <p class="muted small">No entries yet. Each person, place or thing is a note in “{bibleDir}”.</p>
+          {/each}
+        {/if}
+      </section>
+    {/if}
   {:else if part !== "home"}
     <section class="binder" aria-label="Binder">
       <h2>{work.title}</h2>
@@ -134,6 +190,10 @@
     </section>
   {/if}
 </div>
+
+{#if choosingCover}
+  <CoverPicker {work} onclose={() => (choosingCover = false)} />
+{/if}
 
 {#if goalDraft}
   <Dialog title="The work's goal" onclose={() => (goalDraft = null)}>
@@ -170,6 +230,25 @@
     display: flex;
     align-items: center;
     gap: 12px;
+  }
+  .cover {
+    flex: none;
+    width: 64px;
+    height: 96px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-2);
+  }
+  .cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .whead .ghost {
+    flex: none;
   }
   .wico {
     color: var(--accent);
@@ -271,6 +350,14 @@
   .brow.folder {
     color: var(--muted);
     opacity: 1;
+  }
+  .tw {
+    width: 22px;
+    min-height: 22px;
+    color: var(--muted);
+  }
+  .grp {
+    margin: 6px 0 0 10px;
   }
   .sec {
     margin-top: 10px;

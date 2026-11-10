@@ -34,6 +34,8 @@ export interface WorkData {
   bible?: string;
   book?: Record<string, unknown>;
   shelf?: number;
+  /** On the Library's "Archived" shelf, folded away. */
+  archived?: boolean;
   [field: string]: unknown;
 }
 

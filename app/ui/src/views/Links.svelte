@@ -88,12 +88,18 @@
     {#if !closed.unl}
       {#each unlinked as b (b.path)}
         <div class="file">
-          <button class="row" onclick={() => links.openPath(b.path)}>
-            <span class="name">{titleOf(b.path)}</span>
-            <span class="muted where">{dir(b.path)}</span>
-          </button>
+          <div class="rowline">
+            <button class="row" onclick={() => links.openPath(b.path)}>
+              <span class="name">{titleOf(b.path)}</span>
+              <span class="muted where">{dir(b.path)}</span>
+            </button>
+            {#if b.lines.length > 1}<button class="linkit" onclick={() => void links.linkIt(b.path, path)} title="Link every “{titleOf(path)}” in {titleOf(b.path)}">Link all</button>{/if}
+          </div>
           {#each b.lines as [line, text] (line)}
-            <button class="line" onclick={() => links.openAt(b.path, line)}>{text}</button>
+            <div class="rowline">
+              <button class="line" onclick={() => links.openAt(b.path, line)}>{text}</button>
+              <button class="linkit" onclick={() => void links.linkIt(b.path, path, { line })} aria-label="Link it: {text}">Link it</button>
+            </div>
           {/each}
         </div>
       {:else}
@@ -104,6 +110,25 @@
 </div>
 
 <style>
+  .rowline {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .rowline > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .linkit {
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--accent);
+    font-size: 12px;
+    padding: 2px 10px;
+    min-height: 26px;
+  }
   .links {
     flex: 1;
     min-height: 0;

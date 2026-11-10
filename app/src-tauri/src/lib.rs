@@ -815,6 +815,7 @@ pub fn run() {
     let builder = bindings();
     let handler = builder.invoke_handler();
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
             builder.mount_events(app);
             let data = app.path().app_data_dir()?;

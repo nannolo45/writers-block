@@ -193,7 +193,7 @@ The screen strip stays: one screen at a time, swipe between them, a row of names
 | Where you are | Row (swipe left and right) |
 | --- | --- |
 | Outside any work | Library · Files · Note · Panels, with the chip "Just a note · Make it a story…" on a note |
-| A work, Plan | Binder · Plan · Map · Panels (the Bible joins in Phase 5) |
+| A work, Plan | Binder · Plan · Map · Panels; Bible in the place of Panels when the work has one (0.11.1, keeping four names) |
 | A work, Write | Binder · Note · Panels |
 | A work, Edit | Binder · Manuscript · Board · Panels (Revision shares the Board's screen) |
 | A work, Publish | Binder · Book · Book settings |

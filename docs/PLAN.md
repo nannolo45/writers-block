@@ -20,9 +20,10 @@ In the repository they are in `docs/` (`docs/progress/` for the records) and are
 
 ## Where things stand (10 Nov)
 
-- **Built:** Phases 0, 1, 2, 3, 7, 4B, and the first deliveries of 4C and 5 (releases 0.0.1 to 0.11.0). Sync passed all its tests on his devices (0.3.0), and he tried the story tools on his devices (0.7.0); the file list, the frame, the works and the links (0.8.1 to 0.11.0) are not yet on his devices.
+- **Built:** Phases 0, 1, 2, 3, 7, 4B, and the first deliveries of 4C and 5 (releases 0.0.1 to 0.11.1). Sync passed all its tests on his devices (0.3.0), and he tried the story tools on his devices (0.7.0); the file list, the frame, the works and the links (0.8.1 to 0.11.1) are not yet on his devices.
 - **Phase 5 (0.11.0):** the typed boundary is generated with `tauri-specta` (section 4, rule 6, done); the Rust index (SQLite FTS5) answers search, links, names and the bible's mentions.
-- **Next:** his tests of 0.10.0 and 0.11.0, and the leftovers of 4C and 5; then Phase 6, long works and Publish.
+- **0.11.1:** the leftovers of 4C and 5 (covers, the Archived shelf, the binder's Bible, Link it, picture sizes, Markdown links); web addresses open through Tauri's opener plugin.
+- **Next:** his tests of 0.10.0 to 0.11.1; then Phase 6, long works and Publish.
 - **Order of work from here:** 6, 6B, 8, 9 (`PHASES.md`).
 - **Test builds stay signed with the test key** until he is happy with the app (his decision, 9 Nov); the real Android key waits until then.
 

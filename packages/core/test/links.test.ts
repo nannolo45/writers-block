@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { MemoryPlatform } from "../src/memory";
-import { fold, MemoryIndex, maskedText, parseNote, Resolver, termsOf, updateLinks } from "../src/links";
+import { applyChanges, fold, linkMentions, MemoryIndex, maskedText, mdTarget, parseNote, pictureSize, Resolver, termsOf, updateLinks, webAddress } from "../src/links";
 
 const DIR = new URL("../../../tests/fixtures/formats/links/", import.meta.url).pathname;
 
@@ -110,4 +110,33 @@ test("the index in memory answers as Rust's does", async () => {
   await p.write("Racconti/La barca.md", "Niente link.");
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(await idx.linkers(["Racconti/Il faro.md"]), []);
+});
+
+test("picture sizes and Markdown addresses, as Obsidian writes them", () => {
+  assert.deepEqual(pictureSize("300"), { width: 300, height: null });
+  assert.deepEqual(pictureSize("300x200"), { width: 300, height: 200 });
+  assert.deepEqual(pictureSize("Il faro, al tramonto|250"), { width: 250, height: null });
+  assert.deepEqual(pictureSize("Il faro"), { width: null, height: null });
+  assert.deepEqual(pictureSize(null), { width: null, height: null });
+  assert.equal(webAddress(`https://example.com/a "Il titolo"`), "https://example.com/a");
+  assert.equal(webAddress("<https://example.com/x>"), "https://example.com/x");
+  assert.equal(webAddress("www.example.com"), "https://www.example.com");
+  assert.equal(webAddress("mailto:a@b.it"), "mailto:a@b.it");
+  assert.equal(webAddress("Racconti/Il%20faro.md"), null);
+  assert.equal(mdTarget("Racconti/Il%20faro.md#Fine"), "Racconti/Il faro.md#Fine");
+  assert.equal(mdTarget("<Il faro.md>"), "Il faro.md");
+  assert.equal(mdTarget("#Fine"), null);
+});
+
+test("Link it: names without a link become links, keeping what was written; never in links, code or headings", () => {
+  const t = "# Annie\n\nAnna guarda [[Annie]] e la sorella ride. `Annie` no.\nAnnie torna; annie.\n%% Annie %%\n";
+  const all = linkMentions(t, ["Annie", "Anna", "la sorella"], "Annie");
+  assert.equal(
+    applyChanges(t, all),
+    "# Annie\n\n[[Annie|Anna]] guarda [[Annie]] e [[Annie|la sorella]] ride. `Annie` no.\n[[Annie]] torna; [[Annie|annie]].\n%% Annie %%\n",
+  );
+  assert.deepEqual(linkMentions(t, ["Annie"], "Annie", { line: 3 }).map((c) => c.insert), ["[[Annie]]", "[[Annie|annie]]"]);
+  assert.deepEqual(linkMentions(t, ["Annie", "Anna"], "Annie", { first: true }).map((c) => c.from), [9]);
+  // a name that is not unique is linked by its path, the name shown
+  assert.deepEqual(linkMentions("Il faro.", ["Il faro"], "Racconti/Il faro").map((c) => c.insert), ["[[Racconti/Il faro|Il faro]]"]);
 });

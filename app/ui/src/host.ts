@@ -88,6 +88,8 @@ export interface Host {
   quit(): Promise<void>;
   /** The window fills the screen (true) or not; returns what it is now. */
   fullScreen(on: boolean): Promise<boolean>;
+  /** Opens a web or mail address in the device's browser or mail app. */
+  openWeb(url: string): Promise<void>;
   syncGet(): Promise<SyncInfo>;
   /** `token` only when a new one was typed: it is never sent back to the screen. */
   syncSet(settings: SyncSettings, token?: string): Promise<SyncInfo>;
@@ -216,6 +218,10 @@ const tauriHost: Host = {
     void events.closeRequested.listen(() => fn());
   },
   quit: () => commands.appQuit(),
+  async openWeb(url) {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(url);
+  },
   async fullScreen(on) {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const w = getCurrentWindow();
@@ -338,6 +344,10 @@ function browserHost(): Host {
     },
     onCloseRequested() {},
     quit: async () => {},
+    async openWeb(url) {
+      (window as unknown as { __opened?: string[] }).__opened = [...((window as unknown as { __opened?: string[] }).__opened ?? []), url];
+      window.open(url, "_blank", "noopener");
+    },
     async fullScreen(on) {
       try {
         if (on) await document.documentElement.requestFullscreen();

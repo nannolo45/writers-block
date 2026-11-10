@@ -1,10 +1,21 @@
-Test build 0.11.0: **links, search and the story bible** (Phase 5, first delivery). It includes 0.10.0 (the Library and works), still waiting for your tests.
+Test build 0.11.1: **the leftovers of the Library and the story bible**. It includes 0.11.0 (links, search and the bible) and 0.10.0 (the Library and works), both still waiting for your tests: their list is further down.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
 Try it on a copy of your vault, as before. The first open reads every note once to build the index (a few seconds on the laptop, longer on the phone); after that only what changed is read.
 
-**What to try:**
+**New in 0.11.1:**
+
+- **Pictures at their size:** `![[photo.png|300]]` (or `|300x200`) is drawn 300 px wide, as in Obsidian. Pictures written the Markdown way, `![](photo.png)` or a web address, are drawn too.
+- **Markdown links and web addresses open on a tap:** `[the notes](Notes.md)` opens the note; `https://…` opens in your browser (on the phone, the phone's browser).
+- **Link it:** in the Links panel, under "Named without a link", each line has **Link it** (and **Link all** when a note names it more than once). The name becomes a link; what you wrote stays as the shown text ("la sorella" → `[[Annie|la sorella]]`). In the Bible, an entry named in this chapter has **Link it here** for its first unlinked mention.
+- **The Bible in the binder:** a novel's home and the Work tab list its entries by People, Places and Things, with **New entry**; the manuscript no longer lists the Bible folder.
+- **The Bible on the phone:** in Plan, the row is Binder · Plan · Map · **Bible** (the Bible takes the place of Panels there, so the row stays at four names).
+- **Covers:** on a work's home, **Add a cover…** picks one of the pictures in your vault; it shows on the home and on the Library's shelf.
+- **Archive:** on a work's home, **Archive** moves it to a folded **Archived** shelf at the end of the Library; **Take out of the archive** brings it back.
+- **A piece of a collection** (a poem of "Poesie" that is also a work): opened from the collection's binder it keeps the collection's modes; the chip's menu has **Open "…" on its own**.
+
+**From 0.11.0, still to try:**
 
 - **Search** (the magnifier on the left, Ctrl+Shift+F): words in any order, accents and capitals aside: "perche" finds "Perché". Notes whose name or alias has the words come first. **Match case**, **Whole word** or **Replace** switch to the exact Find, as before.
 - **Open a note…** (Ctrl+O on the laptop; ⋯ › Open a note… on the phone): type part of a name or an alias. If no note has that name, Enter makes it.
@@ -17,7 +28,5 @@ Try it on a copy of your vault, as before. The first open reads every note once 
 - **Turn #tags into tags…** (⋯, or Settings › Links and search): the #tags written in your notes become tags in the file list, once, after a preview. Taking them out of the text is your choice.
 
 **Exit test of this phase:** search finds a word from your vault on the phone, accents aside; renaming a chapter keeps every link to it working, in Obsidian too; a novel's bible lists the people named in a chapter.
-
-Not in this build: covers, the binder's Bible section and the Bible on the phone's Plan row (the Bible is in the Panels screen), "Link it" for a name without a link, a picture's size.
 
 A screenshot with a red circle on anything odd is perfect.

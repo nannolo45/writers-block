@@ -9,7 +9,7 @@
 import { RangeSetBuilder, StateEffect, StateField, type EditorState, type Extension, type Range } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
-import { hiddenRanges } from "@wb/core";
+import { hiddenRanges, links } from "@wb/core";
 
 /** The lines touched by the selection (where marks are shown). */
 function activeLines(state: EditorState): Set<number> {
@@ -148,6 +148,17 @@ class Bullet extends WidgetType {
 const hide = Decoration.replace({});
 const bullet = Decoration.replace({ widget: new Bullet() });
 const lineClass = (c: string) => Decoration.line({ class: c });
+const MD_LINK = /^\[([^\[\]\n]*)\]\(([^()\n]+?)\)$/;
+const PICTURE_FILE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)(#.*)?$/i;
+/** A Markdown picture `![…](a.png)` (or one on the web) that editor/links.ts draws. */
+function isPicture(md: string): boolean {
+  const m = /^!\[[^\[\]\n]*\]\(([^()\n]+?)\)$/.exec(md);
+  if (!m) return false;
+  let t = m[1].trim();
+  if (t.startsWith("<") && t.endsWith(">")) t = t.slice(1, -1);
+  t = t.replace(/\s+["'(].*$/, "");
+  return /^https?:/i.test(t) || PICTURE_FILE.test(t);
+}
 const WIKILINK = /\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g;
 
 function markDecorations(view: EditorView, live: boolean): DecorationSet {
@@ -179,6 +190,23 @@ function markDecorations(view: EditorView, live: boolean): DecorationSet {
         }
         if (!live) return;
         const parent = node.node.parent;
+        if (name === "Image") {
+          // A picture away from the cursor is drawn by editor/links.ts; its marks are left to it.
+          if (!onActive(node.from) && isPicture(doc.sliceString(node.from, node.to))) return false;
+          return;
+        }
+        if (name === "Link") {
+          // [shown](address): the shown part is a link to tap (an address in the vault or on the web).
+          const m = MD_LINK.exec(doc.sliceString(node.from, node.to));
+          if (m && m[1]) decos.push(Decoration.mark({ class: "cm-wikilink cm-mdlink", attributes: { "data-href": m[2] } }).range(node.from + 1, node.from + 1 + m[1].length));
+          return;
+        }
+        if (name === "URL" && parent?.name !== "Link" && parent?.name !== "Image") {
+          // A bare web address (or <address>) is a link too.
+          const t = doc.sliceString(node.from, node.to);
+          if (/^(https?:\/\/|www\.|mailto:)/i.test(t)) decos.push(Decoration.mark({ class: "cm-wikilink cm-mdlink", attributes: { "data-href": t } }).range(node.from, node.to));
+          return;
+        }
         if (name === "HeaderMark" || name === "QuoteMark") {
           if (onActive(node.from)) return;
           const end = doc.sliceString(node.to, node.to + 1) === " " ? node.to + 1 : node.to;
@@ -234,8 +262,15 @@ export function mode(live: boolean): Extension {
   return [hiddenField(live), marksPlugin(live), EditorView.editorAttributes.of({ class: live ? "is-live" : "is-source" })];
 }
 
-/** Tapping a [[link]] that is not being edited opens its note. */
-export function linkClicks(open: (target: string, newTab: boolean) => void): Extension {
+export interface LinkOpener {
+  /** A wikilink's target (`note#heading`), or a vault path from a Markdown link. */
+  note(target: string, newTab: boolean): void;
+  /** A web or mail address. */
+  web(url: string): void;
+}
+
+/** Tapping a [[link]], a [Markdown](link) or a web address that is not being edited opens it. */
+export function linkClicks(open: LinkOpener): Extension {
   return EditorView.domEventHandlers({
     mousedown(e, view) {
       const el = (e.target as HTMLElement).closest?.(".cm-wikilink") as HTMLElement | null;
@@ -243,7 +278,18 @@ export function linkClicks(open: (target: string, newTab: boolean) => void): Ext
       // While the line is being edited (brackets shown), a tap places the cursor as usual.
       if (activeLines(view.state).has(view.state.doc.lineAt(view.posAtDOM(el)).number)) return false;
       e.preventDefault();
-      open(el.dataset.target ?? "", e.ctrlKey || e.metaKey || e.button === 1);
+      const newTab = e.ctrlKey || e.metaKey || e.button === 1;
+      const href = el.dataset.href;
+      if (href === undefined) {
+        open.note(el.dataset.target ?? "", newTab);
+        return true;
+      }
+      const web = links.webAddress(href);
+      if (web) open.web(web);
+      else {
+        const t = href.trim().startsWith("#") ? href.trim() : links.mdTarget(href);
+        if (t !== null) open.note(t, newTab);
+      }
       return true;
     },
   });

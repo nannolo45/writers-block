@@ -105,22 +105,34 @@ class Picture extends WidgetType {
     readonly target: string,
     readonly from: string,
     readonly host: LinkHost,
+    readonly width: number | null = null,
+    readonly height: number | null = null,
+    readonly web = false,
   ) {
     super();
   }
   eq(o: Picture) {
-    return o.target === this.target && o.from === this.from;
+    return o.target === this.target && o.from === this.from && o.width === this.width && o.height === this.height && o.web === this.web;
   }
   toDOM() {
     const box = document.createElement("span");
     box.className = "cm-picture";
     const img = document.createElement("img");
     img.alt = this.target;
+    // A size from the link (`|300`, `|300x200`) is a most: the picture never grows past the note's width.
+    if (this.width) img.style.width = `${this.width}px`;
+    if (this.height) {
+      img.style.height = `${this.height}px`;
+      img.style.objectFit = "contain";
+    }
+    if (this.width || this.height) img.style.maxHeight = "none";
     box.append(img);
-    void this.host.picture(this.target, this.from).then((src) => {
-      if (src) img.src = src;
-      else box.textContent = `Picture not found: ${this.target}`;
-    });
+    if (this.web) img.src = this.target;
+    else
+      void this.host.picture(this.target, this.from).then((src) => {
+        if (src) img.src = src;
+        else box.textContent = `Picture not found: ${this.target}`;
+      });
     return box;
   }
   ignoreEvent() {
@@ -128,24 +140,45 @@ class Picture extends WidgetType {
   }
 }
 
-const EMBED = /!\[\[([^\]|#\n]+)(?:[|#][^\]\n]*)?\]\]/g;
+/** `![[name.png]]`, `![[name.png|300]]`, `![[name.png|alt|300x200]]`. */
+const EMBED = /!\[\[([^\]|#\n]+)((?:[|#][^\]\n]*)?)\]\]/g;
+/** `![alt](name.png)`, `![alt|300](<a name.png>)`, `![](https://…/a.png)`. */
+const MD_PICTURE = /!\[([^\[\]\n]*)\]\(([^()\n]+?)\)/g;
 
 function pictures(view: EditorView, h: LinkHost): DecorationSet {
   const b = new RangeSetBuilder<Decoration>();
   if (!view.dom.classList.contains("is-live")) return b.finish();
   const from = h.current() ?? "";
   const sel = view.state.selection.main;
+  const found: { a: number; z: number; w: Picture }[] = [];
   for (const r of view.visibleRanges) {
     const text = view.state.doc.sliceString(r.from, r.to);
     for (const m of text.matchAll(EMBED)) {
+      const target = m[1].trim();
+      if (!PICTURE.test(target)) continue;
+      const size = L.pictureSize(m[2].startsWith("|") ? m[2].slice(1) : null);
       const a = r.from + m.index!;
-      const z = a + m[0].length;
-      if (!PICTURE.test(m[1].trim())) continue;
-      // While the cursor is on it, the link is shown to edit.
-      const line = view.state.doc.lineAt(a);
-      if (sel.head >= line.from && sel.head <= line.to) continue;
-      b.add(a, z, Decoration.replace({ widget: new Picture(m[1].trim(), from, h) }));
+      found.push({ a, z: a + m[0].length, w: new Picture(target, from, h, size.width, size.height) });
     }
+    for (const m of text.matchAll(MD_PICTURE)) {
+      const web = L.webAddress(m[2]);
+      const path = web ? null : L.mdTarget(m[2]);
+      const target = web ?? path;
+      if (!target || (!web && !PICTURE.test(target.replace(/#.*$/, "")))) continue;
+      const size = L.pictureSize(m[1].includes("|") ? m[1] : /^\d/.test(m[1]) ? m[1] : null);
+      const a = r.from + m.index!;
+      found.push({ a, z: a + m[0].length, w: new Picture(target, from, h, size.width, size.height, !!web) });
+    }
+  }
+  found.sort((x, y) => x.a - y.a);
+  let last = -1;
+  for (const { a, z, w } of found) {
+    if (a < last) continue;
+    // While the cursor is on its line, the link is shown to edit.
+    const line = view.state.doc.lineAt(a);
+    if (sel.head >= line.from && sel.head <= line.to) continue;
+    b.add(a, z, Decoration.replace({ widget: w }));
+    last = z;
   }
   return b.finish();
 }

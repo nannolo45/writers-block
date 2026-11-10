@@ -40,3 +40,28 @@ The record of Phase 5: what was built, how it was tested, and what was left. Wha
 - Markdown links are not opened by a tap yet (wikilinks are).
 - Story Planner's plan files are not touched by link updates (they name notes by block ids, not links); File Organizer's data follows renames as before.
 - Undo for Turn #tags into tags is per note (History); the tags it added are not in the file list's undo.
+
+## 0.11.1 (10 Nov): the leftovers of 4C and 5
+
+### Built
+
+- **Pictures at their size** (`editor/links.ts`, `core/links` `pictureSize`): `![[a.png|300]]`, `|300x200` and `![[a.png|alt|300]]` as Obsidian reads them; the size is a most, never wider than the note. **Markdown pictures** (`![alt](a.png)`, `![alt|300](a.png)`, `<a name.png>`, web addresses) are drawn too; `editor/live.ts` leaves their marks to the picture.
+- **Markdown links and web addresses open on a tap** (`editor/live.ts`, `linkClicks`): `[shown](path.md#heading)` opens the note as a wikilink does; `https://…`, `www.…`, `mailto:` and bare addresses open in the device's browser or mail app through Tauri's **opener** plugin (`tauri-plugin-opener`, capability `opener:allow-open-url`; Android included). In the browser tests they go to `window.open`.
+- **Link it** (`core/links/linkit.ts`, `linkMentions`; `links.linkIt`): a name written without a link becomes `[[target]]`, or `[[target|what was written]]` when that differs ("la sorella" → `[[Annie|la sorella]]`); never inside hidden text, code, a heading line or a link; longest name first. In the Links panel, "Named without a link" has **Link it** per line and **Link all** per note; in the Bible, a card named in this note has **Link it here** (its first unlinked mention). In the open note the change goes through the editor (Undo takes it back); another note keeps its old text in the History.
+- **The binder's Bible** (`WorkHome.svelte`): for a novel (and any work once its Bible folder exists), a folding Bible section after the manuscript, entries by People, Places, Things and others, **New entry**; the manuscript no longer lists the Bible folder.
+- **The Bible on the phone's Plan row** (`App.svelte`): Binder · Plan · Map · **Bible**. The Bible takes the place of Panels in Plan, keeping the row at four names (decision 2); Panels' other tabs are about the open note and stay in Write and Edit.
+- **Covers** (`kit/picture.ts`, `views/CoverPicker.svelte`): **Add a cover…** on a work's home chooses one of the vault's pictures (the work's own first), kept as `cover` in `_works/<key>.md`; shown on the home and on the Library's card.
+- **The Archived shelf**: **Archive** on a work's home sets `archived` in its `_works` file; the Library puts it on a folded "Archived" shelf at the end. **Take out of the archive** brings it back.
+- **A piece of a collection** (decision 9): opened from the collection's binder, a poem that is a work of its own keeps the collection's modes (the chip says Collection); the chip's menu has **Open "…" on its own**.
+
+### Tests run here
+
+- Core (Node): 116, 3 new (picture sizes and Markdown addresses; Link it).
+- Screen tests in Chromium at laptop and phone size: 149, 8 new (`links.spec.ts`: pictures and links on a tap, Link it from the Links panel, Link it here in the Bible; `works.spec.ts`: the novel's binder and the phone's Plan row, cover, Archived shelf and a collection's piece). The `[[` autocomplete test now waits for the list to settle before Enter (it failed one run in three here). WebKit runs in CI.
+- `cargo test --lib bindings_are_current` (the opener plugin adds no command of the app's own).
+
+### Not done or not tested
+
+- **Not on his devices.** Above all a web link opened from the phone, and covers on the phone's Library.
+- Covers are only chosen from pictures already in the vault (paste one into a note first); no cropping.
+- Story Planner's plan files are still not touched by link updates; File Organizer's data follows renames as before.

@@ -185,6 +185,15 @@ class Works {
   async setGoal(w: Work, words: number | null, date: string | null) {
     await this.store?.update(w.path, w.kind, { goal: words ? { words, ...(date ? { date } : {}) } : undefined });
   }
+  /** Archived works go on the Library's folded "Archived" shelf; nothing else about them changes. */
+  async setArchived(w: Work, on: boolean) {
+    await this.store?.update(w.path, w.kind, { archived: on ? true : undefined });
+    ws.say(on ? `“${w.title}” is on the Archived shelf.` : `“${w.title}” is back on its shelf.`);
+  }
+  /** A picture in the vault shown for the work in the Library and on its home; null takes it away. */
+  async setCover(w: Work, path: string | null) {
+    await this.store?.update(w.path, w.kind, { cover: path ?? undefined });
+  }
   async setModes(w: Work, modes: Mode[] | null) {
     await this.store?.update(w.path, w.kind, { modes: modes ?? undefined });
   }

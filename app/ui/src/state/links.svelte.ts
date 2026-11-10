@@ -149,6 +149,41 @@ class Links {
   }
 
   /**
+   * "Link it": the names of `target` (its name and aliases) written without a link in `path` become links to it.
+   * In the open note the change goes through the editor, so Undo takes it back; any other note keeps its old text
+   * in the History first. Returns how many were linked.
+   */
+  async linkIt(path: string, target: string, opts: L.LinkItOptions = {}): Promise<number> {
+    const names = [L.linkName(target), ...((await host.index.names()).notes.find((n) => n.path === target)?.aliases ?? [])];
+    const write = this.resolver().wikiTarget(target);
+    const open = ws.active === path ? ws.hooks.text() : null;
+    if (open !== null) {
+      const changes = L.linkMentions(open, names, write, opts);
+      if (changes.length) {
+        ws.hooks.apply(changes, "input.link");
+        // the panels ask the index again once the autosave has written the note
+        setTimeout(() => this.version++, 1500);
+      }
+      return this.told(changes.length, target);
+    }
+    await ws.sessionNow(path)?.flush();
+    const text = await ws.platform!.read(path);
+    if (text === null) return 0;
+    const changes = L.linkMentions(text, names, write, opts);
+    if (changes.length) {
+      await host.writeBecause(path, L.applyChanges(text, changes), "before linking names");
+      await ws.reloadIfOpen(path);
+      this.stale = true;
+      setTimeout(() => this.version++, 300);
+    }
+    return this.told(changes.length, target);
+  }
+  private told(n: number, target: string): number {
+    ws.say(n ? `Linked ${n === 1 ? "1 name" : `${n} names`} to “${L.linkName(target)}”.` : `No unlinked “${L.linkName(target)}” left there.`);
+    return n;
+  }
+
+  /**
    * Before a rename or a move: which notes may need their links changed (those linking to what moves, and the
    * notes that move, for their own relative links). Asked before the move, while the index still knows the old
    * names.

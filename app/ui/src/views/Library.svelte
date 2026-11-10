@@ -12,6 +12,7 @@
   import { icon } from "../kit/icon";
   import NewWork from "./NewWork.svelte";
   import Week from "./Week.svelte";
+  import { picture } from "../kit/picture";
 
   let { onopen = () => {}, onfiles = () => {}, onsubs = () => {} }: { onopen?: (path: string) => void; onfiles?: () => void; onsubs?: () => void } = $props();
   let making = $state(false);
@@ -27,14 +28,18 @@
   const shelves = $derived.by(() => {
     const all = works.list;
     const out: { id: string; name: string; list: Work[] }[] = [];
+    const live = all.filter((w) => !w.data?.archived);
     for (const k of W.KINDS) {
-      const list = all.filter((w) => w.kind === k.id);
+      const list = live.filter((w) => w.kind === k.id);
       if (list.length) out.push({ id: k.id, name: k.plural, list });
     }
-    const other = all.filter((w) => !w.known);
+    const other = live.filter((w) => !w.known);
     if (other.length) out.push({ id: "other", name: "Other kinds", list: other });
     return out;
   });
+  // Archived works: one folded shelf at the end (APP_DESIGN, section 5.7).
+  const archived = $derived(works.list.filter((w) => w.data?.archived));
+  let showArchived = $state(false);
   const waiting = $derived(submissions.list.filter((s) => s.status === "waiting").length);
   const accepted = $derived(submissions.list.filter((s) => s.status === "accepted").length);
   const elsewhere = $derived(subs.acceptedElsewhere(submissions.list).filter((x) => !x.waiting.dismissed));
@@ -44,6 +49,18 @@
     return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 60 * 24 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
   };
 </script>
+
+{#snippet workCard(w: Work)}
+  <button class="card work" class:withcover={!!w.data?.cover} onclick={() => void works.enter(w.path)} aria-label="{w.title}, {W.kindName(w.kind)}">
+    {#if w.data?.cover}
+      <img class="wcover" use:picture={w.data.cover} alt="" />
+    {:else}
+      <span class="wico" use:icon={[ICON[w.kind] ?? "file-question", 22]}></span>
+    {/if}
+    <strong>{w.title}</strong>
+    <span class="muted small">{W.kindName(w.kind)}{where(w) ? ` · ${where(w)}` : ""}</span>
+  </button>
+{/snippet}
 
 <div class="library" data-no-swipe-x>
   <div class="lhead">
@@ -74,11 +91,7 @@
       <h2>{s.name} <span class="muted small">{s.list.length}</span></h2>
       <div class="cards">
         {#each s.list as w (w.path)}
-          <button class="card work" onclick={() => void works.enter(w.path)} aria-label="{w.title}, {W.kindName(w.kind)}">
-            <span class="wico" use:icon={[ICON[w.kind] ?? "file-question", 22]}></span>
-            <strong>{w.title}</strong>
-            <span class="muted small">{W.kindName(w.kind)}{where(w) ? ` · ${where(w)}` : ""}</span>
-          </button>
+          {@render workCard(w)}
         {/each}
       </div>
     </section>
@@ -88,6 +101,19 @@
       <p class="muted">No works yet. Make one with <strong>New work…</strong>, mark a folder or a note from its menu in Files (“This is a novel…”), or say in Settings › Works which of your tags mean a kind.</p>
     </section>
   {/each}
+
+  {#if archived.length}
+    <section class="shelf" data-shelf="archived">
+      <button class="fold" aria-expanded={showArchived} onclick={() => (showArchived = !showArchived)}>
+        <span>{showArchived ? "⌄" : "›"}</span><h2>Archived <span class="muted small">{archived.length}</span></h2>
+      </button>
+      {#if showArchived}
+        <div class="cards">
+          {#each archived as w (w.path)}{@render workCard(w)}{/each}
+        </div>
+      {/if}
+    </section>
+  {/if}
 
   <section>
     <h2>Out in the world</h2>
@@ -189,6 +215,26 @@
   .wico {
     color: var(--accent);
     display: flex;
+  }
+  .wcover {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 4px;
+  }
+  .fold {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+  }
+  .fold h2 {
+    margin: 0;
   }
   .small {
     font-size: 12px;

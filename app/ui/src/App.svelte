@@ -61,7 +61,7 @@
   // A note's row, or a story's when the open note is part of the open story (PLAN, section 7, "The rows"); the
   // order of each is his, in Settings › Screens.
   type Place = string;
-  const NAMES: Record<string, string> = { library: "Library", files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", order: "Order", revision: "Revision", versions: "Versions", binder: "Binder", submissions: "Submissions" };
+  const NAMES: Record<string, string> = { library: "Library", files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", order: "Order", revision: "Revision", versions: "Versions", binder: "Binder", submissions: "Submissions", bible: "Bible" };
   /** The open work (Phase 4C): its mode decides the phone's row and, on the laptop, what the centre shows. */
   const work = $derived(works.current);
   // Plain values, so a plan changing (a drag on the map) does not redraw the story or rebuild the row mid-gesture.
@@ -75,8 +75,11 @@
   });
   /** One row per mode, at most four names (APP_DESIGN 5.2, decision 2); outside a work, the Library and the note's row. */
   const MODE_ROWS = $derived(settings.modeRows as Record<Mode, string[]>);
+  // In Plan, a work with a bible shows it in the place of Panels (APP_DESIGN 5.4), keeping the row at four names;
+  // Panels' other tabs are about the open note, and stay in Write and Edit.
+  const planBible = $derived(!!workPath && works.mode === "plan" && (void ws.entries, bible.shows(null)));
   const ROW: StripScreen[] = $derived(
-    (workPath ? (workHasModes ? MODE_ROWS[works.mode] : ["binder", "note", "panels"]) : ["library", ...settings.noteRow]).map((id) => ({ id, name: NAMES[id] ?? id })),
+    (workPath ? (workHasModes ? MODE_ROWS[works.mode].map((id) => (id === "panels" && planBible ? "bible" : id)) : ["binder", "note", "panels"]) : ["library", ...settings.noteRow]).map((id) => ({ id, name: NAMES[id] ?? id })),
   );
   /** The note's screen in the row shown: Note, or Manuscript in Edit. */
   const noteScreen = $derived(work && works.mode === "edit" ? "manuscript" : "note");
@@ -208,7 +211,9 @@
   }
   /** A note opened from the Library or a work's binder: inside a work it opens in Write (or Edit, if he is there). */
   function openFrom(path: string) {
-    const of = works.workOf(path);
+    // A piece opened from its collection keeps the collection's modes (decision 9), even if it is a work itself.
+    const cur = works.current;
+    const of = cur?.folder && path.startsWith(cur.path + "/") ? cur : works.workOf(path);
     if (of && of.path === works.open && works.modesOf(of).length && works.mode !== "write" && works.mode !== "edit" && works.mode !== "submit") works.mode = "write";
     ws.openNote(path);
     if (!phone && works.mode === "edit" && of?.path === works.open) {
@@ -816,6 +821,9 @@
   {:else if id === "binder" && work}
     {@render workHeader()}
     <WorkHome {work} onopen={(p) => { openFrom(p); }} />
+  {:else if id === "bible" && work}
+    {@render workHeader()}
+    <Bible path={ws.active ?? work.path} />
   {:else if id === "submissions"}
     {@render workHeader()}
     <div class="phone-subs"><Submissions onopen={() => show(noteScreen)} /></div>

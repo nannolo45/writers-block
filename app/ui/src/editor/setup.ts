@@ -7,7 +7,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { markdown, markdownLanguage, markdownKeymap } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
-import { linkClicks, mode } from "./live";
+import { linkClicks, mode, type LinkOpener } from "./live";
 import { choiceMarks, dimming, typewriter, type Dim } from "./tools";
 import { spelling, type SpellHost } from "./spell";
 import { typing, type TypingHost } from "./typing";
@@ -87,7 +87,8 @@ export function setToolOptions(o: ToolOptions) {
 export interface EditorHandlers {
   onText(text: string): void;
   onSelection(): void;
-  openLink(target: string, newTab: boolean): void;
+  /** Opens what a tapped link points to (editor/live.ts). */
+  openLink: LinkOpener;
   spell: SpellHost;
   typing: TypingHost;
   /** The app's own spelling is on: the webview's is switched off so words are not underlined twice. */

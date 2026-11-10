@@ -52,8 +52,9 @@
       recount(150);
       lookAtCursor();
     },
-    openLink(target, newTab) {
-      openTarget(target, newTab);
+    openLink: {
+      note: (target, newTab) => openTarget(target, newTab),
+      web: (url) => void appHost.openWeb(url),
     },
     spell: {
       speller: writing.speller,

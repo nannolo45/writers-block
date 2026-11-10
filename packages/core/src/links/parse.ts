@@ -149,7 +149,7 @@ const TAG = /(^|[ \t])#([\p{L}\p{N}_\-/]+)/gmu;
 const HEADING = /^(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*\r?$/gm;
 
 /** A Markdown link's path, or null for a web address, a mail link or a link inside the note. */
-function mdTarget(raw: string): string | null {
+export function mdTarget(raw: string): string | null {
   let t = raw.trim();
   const title = /^(\S+)\s+["'(].*$/.exec(t);
   if (title && !t.startsWith("<")) t = title[1];
@@ -160,6 +160,36 @@ function mdTarget(raw: string): string | null {
   } catch {
     return t;
   }
+}
+
+/** A Markdown link's web or mail address (`https://…`, `mailto:…`), or null when it points into the vault. */
+export function webAddress(raw: string): string | null {
+  let t = raw.trim();
+  if (t.startsWith("<") && t.endsWith(">")) t = t.slice(1, -1);
+  const title = /^(\S+)\s+["'(].*$/.exec(t);
+  if (title) t = title[1];
+  return /^(https?:|mailto:|www\.)/i.test(t) ? (/^www\./i.test(t) ? `https://${t}` : t) : null;
+}
+
+export interface PictureSize {
+  width: number | null;
+  height: number | null;
+}
+
+/**
+ * A picture's size as Obsidian writes it: `![[a.png|300]]`, `![[a.png|300x200]]`, `![[a.png|alt text|300]]`, and in
+ * Markdown `![alt|300](a.png)`. `spec` is what follows the name (from `|`), or the Markdown link's text. Anything
+ * that is not a size is alt text and gives no size.
+ */
+export function pictureSize(spec: string | null | undefined): PictureSize {
+  const none = { width: null, height: null };
+  if (!spec) return none;
+  const last = spec.slice(spec.lastIndexOf("|") + 1).trim();
+  const m = /^(\d{1,5})(?:\s*x\s*(\d{1,5}))?$/i.exec(last);
+  if (!m) return none;
+  const width = Number(m[1]) || null;
+  const height = m[2] ? Number(m[2]) || null : null;
+  return { width, height };
 }
 
 function lineStarts(text: string): number[] {

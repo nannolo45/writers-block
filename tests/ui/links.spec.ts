@@ -62,6 +62,21 @@ test("the Links panel: links to, linked from, named without a link; a tap opens 
   expect(errors).toEqual([]);
 });
 
+test("Link it: a note named without a link gets the link, from the Links panel", async ({ page }) => {
+  const errors = await start(page);
+  await put(page, { "Diario.md": "Oggi ho riletto Appunti, e poi ancora appunti.\n" });
+  await page.waitForTimeout(300);
+  await openNote(page, ["Racconti", "Il faro"], "Appunti");
+  await linksPanel(page);
+  const file = page.locator(".links .file", { has: page.locator(".row .name", { hasText: "Diario" }) });
+  await expect(file).toBeVisible();
+  await file.getByRole("button", { name: /^Link it/ }).click();
+  await expect.poll(() => disk(page, "Diario.md")).toBe("Oggi ho riletto [[Appunti]], e poi ancora [[Appunti|appunti]].\n");
+  // now among the notes linking here, and no longer named without a link
+  await expect(page.locator(".links .head", { hasText: "Named without a link" })).toContainText("0");
+  expect(errors).toEqual([]);
+});
+
 test("[[ suggests notes as you type; a link to a note not written yet makes it", async ({ page }) => {
   const errors = await start(page);
   await openNote(page, [], "Idee");
@@ -72,6 +87,9 @@ test("[[ suggests notes as you type; a link to a note not written yet makes it",
   await expect(pop).toBeVisible();
   await expect(pop.locator("li").first()).toContainText("Lezione 10");
   await shot(page, "autocomplete");
+  // the list can be drawn again as the answer for the last letter arrives: Enter only once it has settled
+  await expect(pop.locator("li[aria-selected=true]")).toContainText("Lezione 10");
+  await page.waitForTimeout(200);
   await page.keyboard.press("Enter");
   await expect.poll(() => disk(page, "Idee.md")).toContain("Vedi [[Lezione 10]]");
   // A new name: the link is kept as typed; a tap on it (away from the cursor) makes the note.
@@ -162,6 +180,29 @@ async function put(page: Page, files: Record<string, string>) {
   }, files);
 }
 
+test("pictures at their size, in Markdown form too; Markdown links and web addresses open on a tap", async ({ page }) => {
+  const errors = await start(page);
+  await page.evaluate(async () => {
+    const b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    await (window as any).wbVault.writeBytes("Attachments/dot.png", Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+  });
+  await put(page, {
+    "Figure.md": "# Figure\n\n![[dot.png|120]]\n\n![Il punto|80x40](Attachments/dot.png)\n\nVedi [gli appunti](Racconti/Il%20faro/Appunti.md) e https://example.com/faro.\n",
+  });
+  await page.waitForTimeout(300);
+  await openNote(page, [], "Figure");
+  const imgs = page.locator(".cm-picture img");
+  await expect(imgs).toHaveCount(2);
+  await expect(imgs.first()).toHaveCSS("width", "120px");
+  await expect(imgs.nth(1)).toHaveCSS("height", "40px");
+  await expect(page.locator(".cm-mdlink")).toHaveCount(2);
+  await page.locator(".cm-mdlink", { hasText: "example.com" }).click();
+  expect(await page.evaluate(() => (window as any).__opened)).toEqual(["https://example.com/faro"]);
+  await page.locator(".cm-mdlink", { hasText: "gli appunti" }).click();
+  await expect(page.locator(".cm-content")).toContainText("Il mare è calmo");
+  expect(errors).toEqual([]);
+});
+
 test("the story bible: who is named in this chapter, where else; names marked in the text", async ({ page }) => {
   const errors = await start(page);
   await put(page, {
@@ -185,6 +226,13 @@ test("the story bible: who is named in this chapter, where else; names marked in
   if (isPhone(page)) await page.locator(".strip .names .name", { hasText: /^Note$/ }).click();
   await expect(page.locator(".cm-bible-name")).toHaveCount(2);
   await expect(page.locator(".cm-bible-name").first()).toHaveAttribute("title", "Annie · Anna · la sorella");
+  // Link it here: the first name without a link becomes a link to the entry, what was written kept as shown
+  await more(page);
+  await page.getByRole("menuitem", { name: "The story bible" }).click();
+  const annie = page.locator(".bible .card", { hasText: "Annie" });
+  if (!(await annie.getByRole("button", { name: "Link it here" }).isVisible())) await annie.locator(".top").click();
+  await annie.getByRole("button", { name: "Link it here" }).click();
+  await expect.poll(() => disk(page, "Romanzo/Capitolo 2.md")).toContain("[[Annie|Anna]] guarda il mare. Annie ride");
   expect(errors).toEqual([]);
 });
 

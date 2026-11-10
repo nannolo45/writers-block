@@ -68,7 +68,10 @@
         {#if open[e.path]}
           <div class="body">
             <p class="muted small">{GROUP[e.group] ?? e.group}{e.plan ? `${e.group ? " · " : ""}in the plan` : ""}</p>
-            <button class="lnk" onclick={() => links.openPath(e.path)}>Open the entry</button>
+            <div class="acts">
+              <button class="lnk" onclick={() => links.openPath(e.path)}>Open the entry</button>
+              {#if inNote}<button class="lnk" onclick={() => void links.linkIt(path, e.path, { first: true })} title="The first “{e.name}” in this note without a link becomes a link to the entry">Link it here</button>{/if}
+            </div>
             {#each byNote(ms) as [note, list] (note)}
               <button class="lnk ch" onclick={() => links.openOffset(list[0].path, list[0].from, list[0].to)}>
                 <span>{titleOf(note)}</span><span class="muted">×{list.length}</span>
@@ -188,6 +191,11 @@
     color: var(--accent);
     padding: 2px 4px;
     min-height: 26px;
+  }
+  .acts {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
   }
   .ch {
     display: flex;
