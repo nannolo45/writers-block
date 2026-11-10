@@ -2,6 +2,8 @@
 
 # Notes platform: design document and development plan
 
+> **Read with `APP_DESIGN.md` (10 Nov).** This doc stays the reference for what each module does and for the UI rules. Where it says where something sits on screen, or proposes a platform or phases, `APP_DESIGN.md` and `PLAN.md` win.
+
 Nov 8, 2026 · @Tom
 
 ## Purpose and principles

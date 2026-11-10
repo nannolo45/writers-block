@@ -22,6 +22,8 @@ The plan for building the author's own writing app with **a Tauri shell, a thin 
 
 **Phase 7 built, 9 Nov (releases 0.6.0 and 0.7.0):** the story screens (Plan, Map, Edit with the real editor as the manuscript, Board, Revision with the three time lines), one Versions place, the story's row on the phone and Settings › Screens (0.6.0); chapters cut into sections, the poem tools and a novel's versions keeping only changed chapters (0.7.0). **He has tried it on his devices (9 Nov) and reports almost everything tested**; the one thing he has not tried, two chapters of a novel syncing, now has simulator cases ("Phase 7 status", section 12).
 
+**Revised 10 Nov: how the app is organised (`APP_DESIGN.md`).** After three rounds of mockups he chose one Library of works with kinds (Novel, Short story, Poem, Collection, Notes), modes per kind (Plan · Write · Edit · Publish, Submit, Order), a story bible, a work's home, goals, Canvas and boards in columns, a comfier look, and his Obsidian layout cleaned up. `APP_DESIGN.md` places every feature, joins the overlaps and lists the gaps. The rest of Phase 4 becomes **Phase 4B (the frame)** and **Phase 4C (the Library and works)**; Phase 6 gains Publish; **Phase 6B (Canvas and boards)** is new. **Order of work from here: 4B, 4C, 5, 6, 6B, 8, 9** (section 12). Its section 11 holds ten decisions for him, each with a recommendation.
+
 **Phase 4 started, 9 Nov (release 0.8.0):** File Organizer's logic in `core/organizer` (order, sorting, tags and looks, filters, views, Recent, undo) on the plugin's own files, and the file list rebuilt on it: dragging with mouse and touch, each folder's sorting, Appearance, stars, the toolbar as he arranged it, filters and saved views, Recent, Trash and Archive ("Phase 4 status", section 12).
 
 ## 1. Decisions in one page
@@ -292,7 +294,7 @@ As with the plugins: the assistant never says "works". It says "tested in CI on 
 
 ## 12. Phases
 
-**Order of work (decided 9 Nov): 0, 1, 2, 3, 7, 4, 5, 6, 8, 9.** Literature tools (Phase 7) come right after the writing tools; the phase numbers stay as they are so references elsewhere still hold.
+**Order of work (decided 9 Nov): 0, 1, 2, 3, 7, 4, 5, 6, 8, 9.** Literature tools (Phase 7) come right after the writing tools; the phase numbers stay as they are so references elsewhere still hold. **Revised 10 Nov (`APP_DESIGN.md`, section 10): after 0.8.0 the order is 4B, 4C, 5, 6, 6B, 8, 9.**
 
 Each phase ends with something he can install and an exit test. The order keeps the editor and data safety first. Each phase is roughly one or two working conversations; Phases 1, 2 and 8 also need time on his devices.
 
@@ -436,11 +438,23 @@ Not done or not tested:
 - Filters keep the plugin's rule that a filter is temporary until saved; while filtering, every folder that holds a match is open.
 - Undo waits for a move still being recorded (a small change from the plugin, where pressing Undo within 0.2 s of a move took back the step before).
 
-**Phase 5. Links and search.**
-Rust `index`: wikilinks, backlinks, tags, properties, accent-insensitive full-text search. Screen: wikilink autocomplete, renames that update links, the Links panel, quick switcher, attachments.
+**Phase 4B. The frame** (10 Nov; replaces the rest of Phase 4; details in `APP_DESIGN.md`, sections 5–7 and 10).
+First his 0.8.0 bugs. Then: one list of commands behind every menu, button and shortcut, with the palette (Ctrl/Cmd+K) and Settings › Shortcuts; the screen's four regions on laptop and phone (left: Work, Files, Search; centre; right: Versions with History as its last section, Comments, Links, Outline; the status line), Search moved left, Sync as a status-line item; the comfier look (Paper, Evening, Night; Fraunces, Nunito Sans and Literata bundled with the app; contrast checks for his tag colours); Files cleaned up (one row of tabs, a View menu; his toolbar kept as he set it); Settings regrouped, with File Organizer's settings pages (tags tree, views, what counts as modified, global sorting) and one Settings › Buttons for the toolbar, the note header (4 on the phone, 8 on the laptop), the keyboard toolbar and the screen rows, kept in `_app/interface.md`; the rule builder; sync's leftovers (backup and restore, the ask-rules screen, tag rules); Empty the trash (a delete command on the Platform); back and forward, full screen; accessibility labels and contrast; the typed boundary generated with `tauri-specta`.
+*Exit:* every 0.8.0 feature reachable in at most two taps or one shortcut on laptop and phone; his `_organizer` data looks as in Obsidian; nothing he set is lost.
 
-**Phase 6. Long works.**
-Carried over: versions (panel, pill, diff in the text, automatic versions after a break), comments, Word and Markdown export with comments, Scrivener import. Rebuilt: Notes tiling and Tiles, Note Board, the comments margin. New: PDF and EPUB through Typst, compile of chapters in order, Word import, status labels and synopses.
+**Phase 4C. The Library and works** (10 Nov).
+`_works/<key>.md` and the kinds (Novel, Short story, Poem, Collection, Notes); the Library page (pick up where you left off, shelves by kind, out in the world, this week, everything else); New work and "This is a novel…"; the modes bar, with Story Planner's screens moved into Plan, Write, Edit, Order and Submit and its own header retired; the binder (left › Work); the work's home; the phone's rows per mode; goals (the work's goal and date, words per day in `_stats/<device>.md`, streak, heatmap, sprints); Submissions' home moved to the Library; templates for new works.
+*Exit:* his planned stories appear as works on the first open; a short story and a novel each go from Plan to Edit on both devices; Obsidian's Story Planner still opens the same stories.
+
+**Phase 5. Links, search and the bible.**
+Rust `index`: wikilinks, backlinks, tags, properties, accent-insensitive full-text search. Screen: wikilink autocomplete, renames that update links, the Links panel, the Outline, quick switcher, attachments. **Added 10 Nov:** the story bible (entries as notes in the work's `Bible` folder with `aliases`, matched by name with Story Planner's characters and places; mentions from the index; the right panel's Bible tab; names marked in the text, off by default).
+
+**Phase 6. Long works and Publish.**
+Carried over: versions (panel, pill, diff in the text, automatic versions after a break), comments, Word and Markdown export with comments, Scrivener import. Rebuilt: Notes tiling and Tiles, Note Board, the comments margin. New: PDF and EPUB through Typst, compile of chapters in order, Word import, status labels and synopses. **Added 10 Nov:** Publish mode (the book page beside the text, styles, sizes, front and back matter, compile in the plan's order, PDF, EPUB and Word); Scrivener and Word imports make works; the Note Board shown in the Library.
+
+**Phase 6B. Canvas and boards** (new, 10 Nov).
+`kit/board`, one drawing engine (pan, zoom, select, drag with mouse and touch, arrows, pen) for Canvas, the Board's table and, if its tests still pass, Story Planner's Map; Canvas on JSON Canvas 1.0 (`.canvas`, read and written exactly as Obsidian does, tested with canvases made in Obsidian; notes shown live, text cards, images, groups, arrows); the Board's Columns layout (by act, beat, chapter, plotline or status; moving a card moves its block); free boards in the Kanban plugin's Markdown format.
+*Exit:* one of his Obsidian canvases opens and saves unchanged; a novel's scenes rearranged in columns by act on the phone.
 
 **Phase 7. Literature tools** (the largest screen work after Phase 4; two or three sessions). His answers to questions 13–20 are in (section 14).
 1. *Submissions:* carried over (Pieces, Magazines, waits, the version sent), with word targets per piece and per magazine.
@@ -491,11 +505,11 @@ Not done or not tested:
 - The poem counts are heuristics (above); his own poems will show where they miss.
 
 **Phase 8. Phone polish.**
-Toolbar above the keyboard, share sheet and quick capture, backgrounding and battery, a large-vault performance pass against section 9.
+Toolbar above the keyboard, share sheet and quick capture, backgrounding and battery, a large-vault performance pass against section 9. **Added 10 Nov:** the keyboard toolbar takes Make block and the formatting buttons from the phone's header (at most 4 header buttons); quick capture goes to the Library's Inbox; the phone's accessibility pass.
 *Exit:* a full day of real writing on the phone.
 
 **Phase 9. The long tail.**
-Corkboard and outliner, Tidy Archive, Tag Sorter, optional MEGA, definitions and thesaurus, templates, encryption and an app lock.
+Tidy Archive and Tag Sorter (under Tools), optional MEGA, definitions and thesaurus, read aloud, PDFs shown inside the app, his own templates, a daily note, encryption and an app lock. **Dropped 10 Nov:** the corkboard and the outliner, covered by the Board and the binder's table (`APP_DESIGN.md`, section 5.5).
 
 ## 13. Risks
 
@@ -521,6 +535,8 @@ Corkboard and outliner, Tidy Archive, Tag Sorter, optional MEGA, definitions and
 | Scope | Sixteen plugins plus an editor | Phases with exit tests; most logic carried over rather than rewritten; he can use the app from Phase 2 while Obsidian stays for the rest |
 
 ## 14. Open questions
+
+**Open since 10 Nov:** ten decisions on how the app is organised (where a work's kind lives, the phone's rows per mode, the scene board, stars and the Note Board, the file list toolbar, bible entries, two kinds of tags, themes, a piece inside a collection, a reading link), each with a recommendation, in `APP_DESIGN.md`, section 11. The first two shape Phase 4B.
 
 **Answered on 9 Nov (Phase 0):**
 
