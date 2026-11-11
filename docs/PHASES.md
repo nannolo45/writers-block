@@ -6,7 +6,7 @@ The phases of work on the app: what each one builds and its exit test, where eac
 
 Each phase ends with something he can install and an exit test. The order keeps the editor and data safety first. Each phase is roughly one or two working conversations; Phases 1, 2 and 8 also need time on his devices.
 
-## Where things stand (11 Nov)
+## Where things stand (11 Nov, after 0.17.0)
 
 | Phase | What | State | Releases | Record |
 | --- | --- | --- | --- | --- |
@@ -19,8 +19,8 @@ Each phase ends with something he can install and an exit test. The order keeps 
 | 4B | The frame | Built, with the consistency fixes | 0.8.1, 0.9.0, 0.9.1 | `progress/phase-4B.md` |
 | 4C | The Library and works | Built, with covers and the Archived shelf; to try on his devices | 0.10.0, 0.11.1 | `progress/phase-4C.md`, `progress/phase-5.md` |
 | 5 | Links, search and the bible | Built, with its leftovers; to try on his devices | 0.11.0, 0.11.1 | `progress/phase-5.md` |
-| **6** | **Long works and Publish** | **Built: comments, versions, Export as…, Import, status and synopses, Compile, Publish mode, tiling and Tiles, the Note Board, the binder's table; to try on his devices** | 0.12.0–0.16.0 | `progress/phase-6.md` |
-| 6B | Canvas and boards | Planned | | |
+| 6 | Long works and Publish | Built: comments, versions, Export as…, Import, status and synopses, Compile, Publish mode, tiling and Tiles, the Note Board, the binder's table; to try on his devices | 0.12.0–0.16.0 | `progress/phase-6.md` |
+| **6B** | **Canvas and boards** | **Built: Canvas (JSON Canvas as Obsidian writes it), boards in the Kanban plugin's format, the story's Board in columns; to try on his devices** | 0.17.0 | `progress/phase-6B.md` |
 | 8 | The phone | Planned | | |
 | 9 | The long tail | Planned | | |
 
@@ -140,7 +140,7 @@ Carried over: versions (panel, pill, diff in the text, automatic versions after 
 
 *Exit:* one of his Obsidian canvases opens and saves unchanged; a novel's scenes rearranged in columns by act on the phone.
 
-*Status:* Planned.
+*Status:* **Built, 11 Nov (0.17.0).** `core/canvas` reads and writes Obsidian's layout byte for byte (tested with the JSON Canvas spec's own sample canvas, made in Obsidian); `kit/board` with the Canvas on it (cards, live notes, pictures, links, groups, arrows; made, moved, resized, joined, coloured, undone); free boards in the Kanban plugin's Markdown open as columns; the story's Board has Line | Columns, by beat, act, plotline or chapter. Not done: the Map moved onto `kit/board` (allowed: its own code keeps its tests), Columns by status. To try on his devices. Record: `progress/phase-6B.md`.
 
 ### Phase 8. Phone polish
 
