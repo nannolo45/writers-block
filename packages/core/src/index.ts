@@ -6,6 +6,7 @@ export * from "./formats/datafile";
 export * from "./writing";
 export * from "./versions";
 export * as subs from "./tools/submissions";
+export * as board from "./tools/board";
 export * as story from "./story";
 export * as org from "./organizer";
 export * as works from "./works";

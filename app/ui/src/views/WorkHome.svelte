@@ -15,6 +15,7 @@
   import { picture } from "../kit/picture";
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
   import { commands } from "../state/commands.svelte";
+  import { settings, saveSettings } from "../state/settings.svelte";
 
   let { work, part = "all", onopen = () => {} }: { work: Work; part?: "all" | "binder" | "home"; onopen?: (path: string) => void } = $props();
 
@@ -56,7 +57,7 @@
   let words = $state<number | null>(null);
   let status: Record<string, number> = $state({});
   /** Each chapter's status and synopsis (its properties), for the binder. */
-  let meta: Record<string, { status: string; synopsis: string }> = $state({});
+  let meta: Record<string, { status: string; synopsis: string; words: number }> = $state({});
   let recount = $state(0);
   $effect(() => {
     void works.metaTick;
@@ -76,11 +77,12 @@
     if (!p) return;
     let n = 0;
     const st: Record<string, number> = {};
-    const mt: Record<string, { status: string; synopsis: string }> = {};
+    const mt: Record<string, { status: string; synopsis: string; words: number }> = {};
     for (const path of paths) {
       const t = (await p.read(path).catch(() => null)) ?? "";
-      n += wordCount(t);
-      const one = { status: W.statusOf(t), synopsis: W.synopsisOf(t) };
+      const wc = wordCount(t);
+      n += wc;
+      const one = { status: W.statusOf(t), synopsis: W.synopsisOf(t), words: wc };
       mt[path] = one;
       if (one.status) {
         const name = W.statusInfo(one.status).name;
@@ -128,8 +130,63 @@
     synopsisDraft = null;
     if (d) await works.setMeta(d.path, "synopsis", d.text.trim() || null);
   }
+  // ── the binder's table (APP_DESIGN 5.5: the outliner's job): number, chapter, status, words, synopsis ──
+  const isPhone = document.body.classList.contains("is-mobile");
+  /** On the phone the binder shows the table instead of the list, by his switch; on the laptop it is a section of the home. */
+  const phoneTable = $derived(part === "all" && settings.binderTable);
+  const chapterNo = $derived.by(() => {
+    const m: Record<string, number> = {};
+    let i = 0;
+    for (const n of notes) if (!n.folder) m[n.path] = ++i;
+    return m;
+  });
+  function setTable(on: boolean) {
+    settings.binderTable = on;
+    saveSettings();
+  }
+  /** The binder's Table button on the laptop: the home, scrolled to the table. */
+  async function showTable() {
+    await works.enter(work.path);
+    setTimeout(() => document.querySelector(".chtable")?.scrollIntoView({ block: "start", behavior: "smooth" }), 120);
+  }
   const ICON: Record<string, string> = { novel: "book", short: "file-text", poem: "feather", collection: "library", notes: "notebook" };
 </script>
+
+{#snippet table()}
+  {@const total = notes.reduce((n, x) => n + (meta[x.path]?.words ?? 0), 0)}
+  <div class="chtable" class:compact={isPhone} role="table" aria-label="Chapters">
+    <div class="tr th" role="row">
+      <span class="no" role="columnheader">#</span>
+      <span class="nmc" role="columnheader">{work.kind === "novel" ? "Chapter" : "Note"}</span>
+      <span class="stc" role="columnheader">Status</span>
+      <span class="wc" role="columnheader">Words</span>
+      {#if !isPhone}<span class="syc" role="columnheader">Synopsis</span>{/if}
+    </div>
+    {#each notes as n (n.path)}
+      {@const m = meta[n.path]}
+      {@const st = m?.status ? W.statusInfo(m.status) : null}
+      {#if n.folder}
+        <div class="tr part" role="row"><span class="no"></span><span class="nmc" role="cell" style="padding-left:{n.depth * 14}px"><span use:icon={"folder"}></span> {titleOf(n.path)}</span></div>
+      {:else}
+        <div class="tr" class:on={ws.active === n.path} role="row">
+          <span class="no muted" role="cell">{chapterNo[n.path]}</span>
+          <span class="nmc" role="cell" style="padding-left:{n.depth * 14}px">
+            <button class="link" onclick={() => onopen(n.path)}>{titleOf(n.path)}</button>
+            {#if isPhone}
+              <button class="syn muted" onclick={() => (synopsisDraft = { path: n.path, text: m?.synopsis ?? "" })}>{m?.synopsis || "Write a synopsis…"}</button>
+            {/if}
+          </span>
+          <span class="stc" role="cell"><button class="stpill" class:none={!st} style={st ? `--c:${st.color}` : ""} onclick={(e) => statusMenu(e, n.path)} aria-label="Status of {titleOf(n.path)}: {st?.name ?? 'none'}">{st?.name ?? "·"}</button></span>
+          <span class="wc" role="cell">{m ? m.words.toLocaleString() : "…"}</span>
+          {#if !isPhone}
+            <span class="syc" role="cell"><button class="syn" class:muted={!m?.synopsis} onclick={() => (synopsisDraft = { path: n.path, text: m?.synopsis ?? "" })} aria-label="Synopsis of {titleOf(n.path)}">{m?.synopsis || "Write a synopsis…"}</button></span>
+          {/if}
+        </div>
+      {/if}
+    {/each}
+    <div class="tr tf" role="row"><span class="no"></span><span class="nmc" role="cell">{Object.keys(chapterNo).length} {work.kind === "novel" ? "chapters" : "notes"}</span><span class="stc"></span><span class="wc" role="cell">{total.toLocaleString()}</span>{#if !isPhone}<span class="syc"></span>{/if}</div>
+  </div>
+{/snippet}
 
 <div class="home" class:binderonly={part === "binder"}>
   {#if part !== "binder"}
@@ -181,6 +238,13 @@
       {/if}
     </div>
 
+    {#if part === "home" && work.folder && notes.some((n) => !n.folder)}
+      <section>
+        <h2>{work.kind === "novel" ? "Chapters" : work.kind === "collection" ? "Pieces" : "Notes"}</h2>
+        {@render table()}
+      </section>
+    {/if}
+
     <section>
       <h2>This week</h2>
       <Week days={works.days(work.path)} sprint />
@@ -191,8 +255,19 @@
     <section class="binder" aria-label="Binder">
       <div class="bhead">
         <h2 class="grow">{work.kind === "novel" ? "Manuscript" : work.kind === "collection" ? "Pieces" : "Notes"}</h2>
+        {#if part === "all"}
+          <span class="seg" role="group" aria-label="Show the binder as">
+            <button class:on={!settings.binderTable} aria-pressed={!settings.binderTable} onclick={() => setTable(false)}>List</button>
+            <button class:on={settings.binderTable} aria-pressed={settings.binderTable} onclick={() => setTable(true)}>Table</button>
+          </span>
+        {:else if part === "binder"}
+          <button class="ghost small tbl" onclick={() => void showTable()} title="Status, words and synopsis of each chapter, on the work's home" aria-label="Show as a table"><span use:icon={"table"}></span></button>
+        {/if}
         <button class="small" onclick={() => void newChapter()}>{work.kind === "novel" ? "New chapter" : "New note"}</button>
       </div>
+      {#if phoneTable}
+        {@render table()}
+      {:else}
       {#each notes as n (n.path)}
         {@const m = meta[n.path]}
         {@const st = m?.status ? W.statusInfo(m.status) : null}
@@ -211,6 +286,7 @@
       {:else}
         <p class="muted small">No notes in it yet.</p>
       {/each}
+      {/if}
     </section>
     {#if bibleOn}
       <section class="binder" aria-label="Bible">
@@ -405,6 +481,7 @@
     align-items: center;
     gap: 8px;
     width: 100%;
+    height: auto;
     min-height: var(--rh, 30px);
     border: 0;
     border-radius: 8px;
@@ -462,6 +539,129 @@
     color: var(--muted);
     border-style: dashed;
     padding: 0 8px;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: var(--pill, 999px);
+    overflow: hidden;
+  }
+  .seg button {
+    border: 0;
+    border-radius: 0;
+    min-height: 28px;
+    height: 28px;
+    padding: 0 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .seg button.on {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+  .tbl {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+  }
+  .chtable {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--raised);
+  }
+  .tr {
+    display: grid;
+    grid-template-columns: 30px minmax(130px, 1.3fr) 104px 64px minmax(150px, 2fr);
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border-top: 1px solid var(--line);
+    min-height: 34px;
+  }
+  .chtable.compact .tr {
+    grid-template-columns: 22px minmax(0, 1fr) 92px 50px;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .tr.th {
+    border-top: 0;
+    min-height: 28px;
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--bg-2, transparent);
+  }
+  .tr.on {
+    background: var(--accent-soft);
+  }
+  .tr.part {
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .tr.part .nmc {
+    grid-column: 2 / -1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tr.tf {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .tr .stc {
+    display: flex;
+  }
+  .chtable.compact .tr .stc {
+    justify-content: flex-end;
+  }
+  .tr .wc {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .tr .nmc {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .link,
+  .syn {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    height: auto;
+    min-height: 0;
+    color: var(--text);
+    text-align: left;
+    white-space: normal;
+    font: inherit;
+    max-width: 100%;
+  }
+  .link {
+    font-weight: 500;
+  }
+  .link:hover {
+    color: var(--accent);
+  }
+  .syc .syn {
+    font-size: 13px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .nmc .syn {
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .form textarea {
     width: 100%;

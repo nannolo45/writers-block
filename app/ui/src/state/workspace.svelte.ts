@@ -6,6 +6,7 @@ import { organizer } from "./organizer.svelte";
 import { comments } from "./comments.svelte";
 import { versionsState } from "./versions.svelte";
 import { iface } from "./interface.svelte";
+import { noteBoard } from "./board.svelte";
 import { NoteSession, moveVersions, nameOf, parentOf, isHidden, type Change, type Entry, type Platform, type SaveState } from "@wb/core";
 import { host } from "../host";
 import { settings, saveSettings, type RowInfo, type FoSettings } from "./settings.svelte";
@@ -145,6 +146,7 @@ class Workspace {
     void comments.opened(platform, (t) => this.say(t));
     versionsState.opened(platform, (t) => this.say(t));
     void organizer.opened(platform);
+    void noteBoard.opened(platform, (t) => this.say(t));
     void iface.load();
     if (settings.vault !== opened.root) {
       // Another vault: its notes, not the last one's.
@@ -257,6 +259,7 @@ class Workspace {
     comments.changed(c);
     organizer.changed(c);
     iface.changed(c);
+    noteBoard.changed(c);
     for (const fn of this.followers) fn(c);
     for (const s of [...this.sessions.values()]) void s.onChange(c);
     // The list follows at once where it can, and is checked against the vault a moment later.
@@ -300,6 +303,7 @@ class Workspace {
               break;
             case "reloaded":
               this.hooks.reloaded(at, e.text);
+              for (const fn of this.reloadFollowers) fn(at, e.text);
               break;
             case "both-changed":
               this.say(`“${titleOf(at)}” was also changed outside the app. Your typing was kept; the other text is in its History.`, undefined, 9000);
@@ -323,6 +327,24 @@ class Workspace {
       this.opening.set(path, p);
     }
     return p;
+  }
+
+  /** Notes shown in tiles beside the main note (state/tiles): their sessions stay open while they are tiled. */
+  held = new Set<string>();
+  /** Told when a note's text changed outside and nothing was unsaved here (the tiles show it). */
+  reloadFollowers = new Set<(path: string, text: string) => void>();
+  /** Told when an open note moved (the tiles follow). */
+  movedFollowers = new Set<(from: string, to: string) => void>();
+  /** A tile let go of its note: its session closes (or is dropped, when the note is gone), unless a tab still has it. */
+  async release(path: string, gone = false) {
+    this.held.delete(path);
+    if (this.tabs.some((t) => t.path === path)) return;
+    const s = this.sessions.get(path);
+    if (s) {
+      this.sessions.delete(path);
+      if (gone) s.discard();
+      else await s.close();
+    }
   }
 
   sessionNow(path: string): NoteSession | undefined {
@@ -356,7 +378,7 @@ class Workspace {
   }
 
   async closeTab(path: string) {
-    const s = this.sessions.get(path);
+    const s = this.held.has(path) ? undefined : this.sessions.get(path);
     if (s) {
       await s.close();
       this.sessions.delete(path);
@@ -365,7 +387,7 @@ class Workspace {
   }
 
   private dropTab(path: string) {
-    const s = this.sessions.get(path);
+    const s = this.held.has(path) ? undefined : this.sessions.get(path);
     if (s) {
       s.discard();
       this.sessions.delete(path);
@@ -393,6 +415,8 @@ class Workspace {
         this.sessions.set(q, s);
         if (s.path !== q) s.path = q;
         this.hooks.moved(p, q);
+        if (this.held.delete(p)) this.held.add(q);
+        for (const fn of this.movedFollowers) fn(p, q);
       }
     }
     for (const t of this.tabs) t.path = map(t.path);

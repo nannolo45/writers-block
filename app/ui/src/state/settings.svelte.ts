@@ -9,6 +9,15 @@ export type LineWidth = "narrow" | "medium" | "wide" | "full";
 export type Font = "serif" | "sans" | "mono";
 export type Mode = "live" | "source";
 
+export type TileLayout = "columns" | "rows" | "grid";
+export interface TilesSaved {
+  files: string[];
+  layout: TileLayout;
+  folded: string[];
+  /** Link groups for scrolling together: a path (or "@main", the main note) → its group's number. */
+  groups: Record<string, number>;
+}
+
 export interface Settings {
   vault: string | null;
   theme: Theme;
@@ -62,6 +71,12 @@ export interface Settings {
   modeRows: Record<string, string[]>;
   /** Poem mode: line numbers, syllables per line, rhymes (also on for every note of a poem story). */
   poemMode: boolean;
+  /** The binder on the phone shown as a table (status, words and synopsis per chapter) instead of a list. */
+  binderTable: boolean;
+  /** Notes tiled beside the main note (Notes tiling, rebuilt): which, how laid out, folded, scrolling linked. */
+  tiles: TilesSaved;
+  /** Tile layouts he saved by name. */
+  tileLayouts: { name: string; files: string[]; layout: TileLayout }[];
   /** A novel's versions keep only the chapters that changed (off while Obsidian still opens the vault). */
   storyChangedOnly: boolean;
   /** File Organizer's own settings on this device (its `data.json` in Obsidian), taken over once. */
@@ -175,6 +190,9 @@ export const DEFAULTS: Settings = {
   storyRow: STORY_ROW,
   modeRows: structuredClone(MODE_ROWS),
   poemMode: false,
+  binderTable: false,
+  tiles: { files: [], layout: typeof document !== "undefined" && document.body?.classList.contains("is-mobile") ? "rows" : "columns", folded: [], groups: {} },
+  tileLayouts: [],
   storyChangedOnly: false,
   fo: structuredClone(FO_DEFAULTS),
   foAdopted: false,
@@ -215,6 +233,7 @@ export async function loadSettings() {
       if (ok) (settings as unknown as Record<string, unknown>)[k] = v;
     }
     settings.storyUi = { ...DEFAULTS.storyUi, ...settings.storyUi };
+    settings.tiles = { ...structuredClone(DEFAULTS.tiles), ...settings.tiles };
     // The themes of 0.8 and before: Light and Sepia are Paper now, Dark is Night (his choice is kept, renamed).
     const oldTheme = (raw as { theme?: string }).theme;
     if (oldTheme === "light" || oldTheme === "sepia") settings.theme = "paper";

@@ -13,6 +13,8 @@
   import { ws, titleOf, isNote } from "../state/workspace.svelte";
   import { organizer } from "../state/organizer.svelte";
   import { submissions } from "../state/submissions.svelte";
+  import { noteBoard } from "../state/board.svelte";
+  import { tiles } from "../state/tiles.svelte";
   import { settings, saveSettings } from "../state/settings.svelte";
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
   import Dialog from "../kit/Dialog.svelte";
@@ -520,7 +522,11 @@
       { label: "New folder here", run: () => newFolder(folder) },
     ];
     if (r?.note) items.push({ label: "Open in a new tab", run: () => activate(r, true) });
+    if (r?.note && ws.active && r.path !== ws.active) items.push({ label: "Open beside", run: () => tiles.add([r.path]) });
+    if (r?.folder) items.push({ label: "Tile its notes", run: () => tiles.add([r.path]) });
     if (r?.note) items.push({ label: "Submit to a magazine…", run: () => submissions.request(r.path) });
+    if (r?.note && noteBoard.has(r.path)) items.push({ label: "Remove from the Note Board", run: () => noteBoard.remove([r.path]) });
+    else if (r && (r.folder || r.note)) items.push({ label: "Add to Note Board", run: () => noteBoard.add([r.path], ws.entries) });
     if (r && (r.folder || r.note)) {
       const of = r.note ? planner.storyOfNote(r.path) : planner.all().some((p) => p.folder === r.path) ? r.path : null;
       items.push({ label: of && of !== r.path ? "Open its story" : "Plan this story", run: () => void planner.showStory(of ?? r.path) });
@@ -555,6 +561,8 @@
         { label: "Tags and appearance…", run: () => (dialog = { kind: "appearance", paths }) },
         { label: allStar ? "Unstar" : "Star", run: () => paths.forEach((p) => store.setLook(p, { star: allStar ? undefined : true })) },
         { label: "Move to…", run: () => (dialog = { kind: "move", paths }) },
+        { label: "Add to Note Board", run: () => noteBoard.add(paths, ws.entries) },
+        { label: "Tile them beside the note", run: () => tiles.add(paths) },
         { label: "Archive", run: () => void archive(paths).then(() => endSelect()) },
         { label: "Move to the trash", run: () => void trash(paths).then(() => endSelect()), danger: true },
       ],

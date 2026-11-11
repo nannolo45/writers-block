@@ -13,6 +13,7 @@
   import NewWork from "./NewWork.svelte";
   import Week from "./Week.svelte";
   import { picture } from "../kit/picture";
+  import NoteBoard from "./NoteBoard.svelte";
 
   let { onopen = () => {}, onfiles = () => {}, onsubs = () => {} }: { onopen?: (path: string) => void; onfiles?: () => void; onsubs?: () => void } = $props();
   let making = $state(false);
@@ -114,6 +115,8 @@
       {/if}
     </section>
   {/if}
+
+  <NoteBoard {onopen} />
 
   <section>
     <h2>Out in the world</h2>

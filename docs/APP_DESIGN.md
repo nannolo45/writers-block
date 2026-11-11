@@ -331,7 +331,7 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 | Command palette | Over the screen | Ctrl/Cmd+K | 0.9.0 |
 | Submissions: Pieces, Magazines, waits, word limits, version sent, banner | Left › Submissions (laptop and phone); Submit mode; the Library's summary | Tab; Library; ⋯ › Submit to a magazine… | 0.5.0 (tab 0.9.0; summary and Submit 0.10.0) |
 | Goals: daily goal, streak, heatmap, sprints | Status line; Library and home "This week" | Tap the words | Daily 0.4.0; the rest 0.10.0 |
-| Note Board (pinned notes as cards) | Library section "Pinned", or a left tab | Note menu › Add to Note Board | Ph 6 |
+| Note Board (pinned notes as cards) | Library section "Note Board" | Note menu › Add to Note Board; Files | 0.16.0 |
 | Sync: status, merge choices, repair, ask rules, backup | Status line dot → small sheet; Settings › Sync and backup | Tap the dot | 0.2.0–0.3.1; backup, restore, the rules screen and tag rules 0.9.0; backups on a timer not yet |
 | Trash, Empty the trash | Files › Trash | Tab | View 0.8.0; emptying 0.9.0 |
 | Settings | Over the screen; grouped (section 9.3) | ⚙, Ctrl/Cmd+, | 0.1.0 and up (regrouped 0.9.0) |
@@ -359,7 +359,7 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 | Poem tools (line numbers, syllables, rhymes, counts) | Write mode for poems; ⋯ › Poem mode elsewhere | Automatic | 0.7.0 (every poem work 0.10.0) |
 | Collection order | Order mode | Mode | 0.7.0 (as a poem folder story; Order mode 0.10.0) |
 | Publish: book page, styles, size, front and back matter, PDF, EPUB, Word | Publish mode (laptop: Book and Book settings beside the text; phone: Binder · Book · Book settings) | Mode | 0.15.0 |
-| Status and synopsis of chapters | Binder (and its table view) | Binder | Ph 6 |
+| Status and synopsis of chapters | Binder (and its table view) | Binder | 0.13.0 (table 0.16.0) |
 | Work goal and deadline | Home; Work ⋯ › Goal… | Home | 0.10.0 |
 | Canvas | Binder › Boards, or any `.canvas` file | Binder, Files | Ph 6B |
 | Free boards in columns | Any note in the Kanban format | Files | Ph 6B |
@@ -385,7 +385,7 @@ The comfier look of round 3, as tokens in `kit/look.css`, so the editor, tags an
 | Wikilinks with autocomplete; renames update links | In the text | `[[` | Ph 5 |
 | Properties | A folded strip at the top of the note | Click | Ph 5 |
 | Attachments and pictures | In the text; Files | Paste, drop | Ph 5 |
-| Notes side by side (tiling), Tiles on the phone | Centre, split | ⋯ › Open beside; drag a tab | Ph 6 |
+| Notes side by side (tiling), Tiles on the phone | Centre, split | ⋯ › Open a note beside…; Files › Open beside | 0.16.0 |
 | Export as… (Word, PDF, Markdown, with comments) | Dialog | ⋯ › Export as… | Ph 6 |
 | Places sync could not merge (Keep, n to choose) | In the text; status line | Status line | 0.3.1 |
 | Outline of the note's headings | Right › Outline (shown only when the note has headings); in a work, the binder | Tab | 0.9.0 (the binder's: later) |

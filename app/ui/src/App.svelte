@@ -49,6 +49,9 @@
   import { iface } from "./state/interface.svelte";
   import { works } from "./state/works.svelte";
   import Library from "./views/Library.svelte";
+  import { noteBoard } from "./state/board.svelte";
+  import { tiles } from "./state/tiles.svelte";
+  import Tiled from "./views/Tiled.svelte";
   import WorkHome from "./views/WorkHome.svelte";
   import Submissions from "./views/Submissions.svelte";
   import NewWork from "./views/NewWork.svelte";
@@ -106,6 +109,16 @@
   let tabsSheet = $state(false);
   let palette = $state(false);
   let switcher = $state(false);
+  /** "Open a note beside…": the picker that tiles notes beside the main note. */
+  let besidePicker = $state(false);
+  function layoutMenu() {
+    menu = { title: "Open a saved layout", x: window.innerWidth / 2 - 120, y: 80, items: settings.tileLayouts.map((l) => ({ label: l.name, run: () => tiles.openLayout(l.name) })) };
+  }
+  // A tile opened from a menu: the note's screen shows (on the phone it is where the tiles are).
+  $effect(() => {
+    if (!tiles.wantShow) return;
+    untrack(() => toNote());
+  });
   let syncSheet = $state(false);
   /** Settings opens at this section (Shortcuts…). */
   let settingsAt: string | null = $state(null);
@@ -139,6 +152,7 @@
       welcome = false;
       await planner.opened();
       await works.opened(ws.platform!);
+      tiles.opened();
       if (!phone && (!ws.active || settings.centre === "library") && !works.open) screen = "library";
       if (phone && !ws.active && !works.open) visited = ["library"];
       // The vault's sync: what GitHub has comes in first, before anything typed here goes out.
@@ -533,6 +547,7 @@
       { id: "note.prevComment", name: "Previous comment", group: "Note", keys: "Mod+Alt+ArrowUp", noMenu: true, when: () => hasNote() && comments.placed.length > 0, run: () => stepComment(-1) },
       { id: "note.export", icon: "file-output", name: "Export as…", group: "Note", keys: "Mod+Shift+E", when: hasNote, run: () => void ws.flushAll().then(() => (exporting = true)) },
       { id: "note.submit", icon: "send", name: "Submit to a magazine…", group: "Note", when: hasNote, run: () => submissions.request(ws.active!) },
+      { id: "note.board", icon: "pin", name: "Add to Note Board", group: "Note", when: hasNote, label: () => (noteBoard.has(ws.active!) ? "Remove from the Note Board" : "Add to Note Board"), run: () => (noteBoard.has(ws.active!) ? noteBoard.remove([ws.active!]) : noteBoard.add([ws.active!], ws.entries)) },
       { id: "note.save", name: "Save now", group: "Note", keys: "Mod+S", noMenu: true, when: () => ws.ready, run: () => void ws.flushAll() },
       { id: "note.close", icon: "x", name: "Close note", group: "Note", keys: "Mod+W", when: hasNote, run: () => void closeNote(ws.active!) },
       { id: "note.trash", icon: "trash-2", name: "Move to the trash", group: "Note", danger: true, when: hasNote, run: () => void ws.trash(ws.active!) },
@@ -541,6 +556,13 @@
       { id: "view.focus", icon: "maximize-2", name: "Focus mode", group: "View", keys: "Mod+Shift+Enter", when: () => ws.ready, on: () => ui.focus, label: () => (ui.focus ? "Leave focus mode" : "Focus mode"), run: toggleFocus },
       { id: "view.typewriter", icon: "type", name: "Typewriter mode", group: "View", on: () => settings.typewriter, run: toggleTypewriter },
       { id: "view.poem", icon: "feather", name: "Poem mode", group: "View", when: () => !ws.active || !(planner.isPoem(ws.active) || works.workOf(ws.active)?.kind === "poem"), on: () => settings.poemMode, run: () => { settings.poemMode = !settings.poemMode; saveSettings(); } },
+      { id: "view.beside", icon: "columns-2", name: "Open a note beside…", group: "View", keys: "Mod+Alt+B", when: () => ws.ready && !!ws.active, run: () => (besidePicker = true) },
+      { id: "view.tileTabs", icon: "layout-grid", name: "Tile all open tabs", group: "View", when: () => ws.tabs.length > 1, run: () => tiles.tileTabs() },
+      { id: "view.tilesLink", icon: "link", name: "Link the scrolling of all tiles", group: "View", noMenu: true, when: () => tiles.on, run: () => tiles.linkAll() },
+      { id: "view.tilesUnlink", name: "Unlink the scrolling of all tiles", group: "View", noMenu: true, when: () => tiles.on, run: () => tiles.unlinkAll() },
+      { id: "view.tilesLayout", icon: "layout-dashboard", name: "Tiles: side by side, stacked or grid", group: "View", noMenu: true, when: () => tiles.on, run: () => tiles.setLayout(tiles.layout === "columns" ? "rows" : tiles.layout === "rows" ? "grid" : "columns") },
+      { id: "view.tilesOpenLayout", name: "Open a saved layout…", group: "View", noMenu: true, when: () => settings.tileLayouts.length > 0, run: () => layoutMenu() },
+      { id: "view.tilesClose", icon: "x-square", name: "Close all tiles", group: "View", when: () => tiles.on, run: () => tiles.closeAll() },
       { id: "view.full", icon: "fullscreen", name: "Full screen", group: "View", keys: "F11", on: () => ui.full, run: () => void toggleFull() },
       { id: "view.files", icon: "panel-left", name: "Show or hide the file list", group: "View", keys: "Mod+\\", when: () => !phone, on: () => settings.sidebar, run: () => { settings.sidebar = !settings.sidebar; saveSettings(); } },
       { id: "view.panel", icon: "panel-right", name: "Show or hide the panel", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen, run: () => (panelOpen = !panelOpen) },
@@ -787,7 +809,11 @@
         {:else if screen === "home" && work}
           <WorkHome {work} part="home" onopen={openFrom} />
         {/if}
-        <div class="editor-wrap" class:gone={screen !== "note" && !storyEditor}><Editor onbible={() => openPanel("bible")} /></div>
+        <div class="editor-wrap" class:gone={screen !== "note" && !storyEditor}>
+          <Tiled hide={screen !== "note" || ui.focus}>
+            {#snippet main()}<Editor onbible={() => openPanel("bible")} />{/snippet}
+          </Tiled>
+        </div>
         {#if screen === "story"}
           <div class="story-top"><StoryPane part="head" /></div>
           <div class="story-body"><StoryPane part="body" /></div>
@@ -919,7 +945,9 @@
         <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
       </header>
     {/if}
-    <Editor phone onbible={() => openPanel("bible")} />
+    <Tiled hide={id === "manuscript" || ui.focus}>
+      {#snippet main()}<Editor phone onbible={() => openPanel("bible")} />{/snippet}
+    </Tiled>
   {:else}
     {@render panelBody()}
   {/if}
@@ -934,6 +962,9 @@
 {/if}
 {#if switcher}
   <Switcher onclose={() => (switcher = false)} />
+{/if}
+{#if besidePicker}
+  <Switcher placeholder="Open a note beside…" skip={[...(ws.active ? [ws.active] : []), ...settings.tiles.files]} onpick={(p) => tiles.add([p])} onclose={() => (besidePicker = false)} />
 {/if}
 {#if ui.tagMove}
   <TagMove onclose={() => (ui.tagMove = false)} />

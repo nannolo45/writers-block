@@ -7,7 +7,10 @@
   import { links, type NameItem } from "../state/links.svelte";
   import { ws } from "../state/workspace.svelte";
 
-  let { onclose }: { onclose: () => void } = $props();
+  // As a picker (the Note Board's +, tiling's Add a note): `onpick` gets each note chosen, the list stays open for the
+  // next one, and the notes in `skip` are left out; Esc when done.
+  let { onclose, onpick, skip = [], placeholder = "Open a note…" }: { onclose: () => void; onpick?: (path: string) => void; skip?: string[]; placeholder?: string } = $props();
+  let taken: string[] = $state([]);
   const phone = document.body.classList.contains("is-mobile");
   let q = $state("");
   let at = $state(0);
@@ -28,7 +31,8 @@
   }
 
   const shown = $derived.by(() => {
-    const notes = all.filter((x) => x.note);
+    const out = new Set([...skip, ...taken]);
+    const notes = all.filter((x) => x.note && !out.has(x.path));
     const words = L.termsOf(q).map(L.fold);
     if (!words.length) {
       const seen = new Set<string>();
@@ -41,7 +45,7 @@
       .map((o) => o.x)
       .slice(0, 80);
   });
-  const fresh = $derived(q.trim() !== "" && !shown.some((x) => L.fold(x.name) === L.fold(q.trim())));
+  const fresh = $derived(!onpick && q.trim() !== "" && !shown.some((x) => L.fold(x.name) === L.fold(q.trim())));
   const count = $derived(shown.length + (fresh ? 1 : 0));
 
   $effect(() => {
@@ -60,6 +64,15 @@
   });
 
   async function go(i: number, newTab: boolean) {
+    if (onpick) {
+      const x = shown[i];
+      if (!x) return;
+      taken = [...taken, x.path];
+      onpick(x.path);
+      q = "";
+      input?.focus();
+      return;
+    }
     if (i < shown.length) {
       onclose();
       ws.openNote(shown[i].path, newTab);
@@ -92,8 +105,8 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="veil" class:phone onclick={onclose}>
-  <div class="box" role="dialog" aria-label="Open a note" tabindex="-1" onclick={(e) => e.stopPropagation()}>
-    <input bind:this={input} bind:value={q} onkeydown={key} placeholder="Open a note…" aria-label="Open a note" aria-controls="switcher-list" autocomplete="off" spellcheck="false" />
+  <div class="box" role="dialog" aria-label={placeholder} tabindex="-1" onclick={(e) => e.stopPropagation()}>
+    <input bind:this={input} bind:value={q} onkeydown={key} {placeholder} aria-label={placeholder} aria-controls="switcher-list" autocomplete="off" spellcheck="false" />
     <div class="list" id="switcher-list" role="listbox" bind:this={listEl}>
       {#each shown as x, i (x.path + "|" + (x.alias ?? ""))}
         <button role="option" aria-selected={i === at} class:on={i === at} onclick={(e) => go(i, e.ctrlKey || e.metaKey)} onmousemove={() => (at = i)}>
@@ -107,8 +120,11 @@
           <span class="dir">new note</span>
         </button>
       {/if}
-      {#if !count}<p class="muted none">No notes yet.</p>{/if}
+      {#if !count}<p class="muted none">{onpick && q ? "No other note has that name." : "No notes yet."}</p>{/if}
     </div>
+    {#if onpick}
+      <div class="done"><span class="muted">{taken.length ? `${taken.length} added` : "Pick as many as you like"}</span><button class="primary" onclick={onclose}>Done</button></div>
+    {/if}
   </div>
 </div>
 
@@ -184,6 +200,21 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .done {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px 8px 16px;
+    border-top: 1px solid var(--line);
+  }
+  .done button {
+    width: auto;
+    padding: 0 16px;
+    min-height: 34px;
+    justify-content: center;
   }
   .none {
     padding: 12px;

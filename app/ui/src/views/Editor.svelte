@@ -31,6 +31,8 @@
   import { setMarks, readMarks, type Mark } from "../editor/comments";
   import { setDiff } from "../editor/versions";
   import { vdiff } from "@wb/core";
+  import { picture, attachFile } from "../editor/files";
+  import { tiles, MAIN } from "../state/tiles.svelte";
 
   let { phone = false, onbible = () => {} }: { phone?: boolean; onbible?: (entry: string) => void } = $props();
 
@@ -105,57 +107,8 @@
     untrack(() => view?.dispatch({ effects: bibleChanged.of(null) }));
   });
 
-  // ── pictures: shown in the note (Blob addresses, made once per picture), pasted and dropped ─────────────────
-  const pictures = new Map<string, Promise<string | null>>();
-  function picture(target: string, from: string): Promise<string | null> {
-    const path = links.resolve(target, from);
-    if (!path) return Promise.resolve(null);
-    let p = pictures.get(path);
-    if (!p) {
-      p = ws.platform!.readBytes(path).then((b) => {
-        if (!b) return null;
-        const type = /\.svg$/i.test(path) ? "image/svg+xml" : "";
-        return URL.createObjectURL(new Blob([b as BlobPart], type ? { type } : {}));
-      });
-      pictures.set(path, p);
-    }
-    return p;
-  }
-  $effect(() => ws.follow((c) => {
-    for (const k of [c.path, c.type === "renamed" ? c.from : ""]) {
-      const old = pictures.get(k);
-      if (old) {
-        pictures.delete(k);
-        void old.then((u) => u && URL.revokeObjectURL(u));
-      }
-    }
-  }));
-
-  const stamp = () => new Date().toISOString().replace(/\D/g, "").slice(0, 14);
-  async function attach(file: File): Promise<string | null> {
-    if (!shown) return null;
-    const note = shown;
-    const folder = settings.attachments.trim().replace(/^\/+|\/+$/g, "") || (note.includes("/") ? note.slice(0, note.lastIndexOf("/")) : "");
-    const ext = (/\.[^.]+$/.exec(file.name)?.[0] ?? (file.type === "image/jpeg" ? ".jpg" : `.${file.type.split("/")[1] || "png"}`)).toLowerCase();
-    const base = file.name && file.name !== "image.png" ? file.name.replace(/\.[^.]+$/, "") : `Pasted image ${stamp()}`;
-    const clean = base.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim() || `Pasted image ${stamp()}`;
-    const taken = new Set(ws.entries.map((e) => e.path.toLowerCase()));
-    let path = "";
-    for (let n = 1; ; n++) {
-      path = `${folder ? folder + "/" : ""}${clean}${n > 1 ? ` ${n}` : ""}${ext}`;
-      if (!taken.has(path.toLowerCase())) break;
-    }
-    try {
-      if (folder && !ws.entries.some((e) => e.path === folder)) await ws.platform!.mkdir(folder).catch(() => {});
-      await ws.platform!.writeBytes(path, new Uint8Array(await file.arrayBuffer()));
-      await ws.refresh();
-    } catch (e) {
-      ws.say(`The file could not be saved: ${e instanceof Error ? e.message : e}`);
-      return null;
-    }
-    const target = links.resolver().wikiTarget(path);
-    return /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(path) ? `![[${target}]]` : `[[${target}]]`;
-  }
+  // ── pictures shown in the note, files pasted and dropped (editor/files.ts, shared with the tiles) ──
+  const attach = (file: File) => (shown ? attachFile(shown, file) : Promise.resolve(null));
 
   // ── spelling: suggestions (right-click on the laptop; the bar above the keyboard on the phone) ─────────────
   let menu: { items: MenuItem[]; x: number; y: number; title: string } | null = $state(null);
@@ -399,6 +352,7 @@
 
   onMount(() => {
     view = new EditorView({ parent: host, state: noteState("", live(), handlers) });
+    tiles.mainScroller = scroller;
     view.contentDOM.addEventListener("focus", () => (focused = true));
     view.contentDOM.addEventListener("blur", () => setTimeout(() => (focused = view?.hasFocus ?? false), 150));
     ws.hooks = {
@@ -471,7 +425,7 @@
 </script>
 
 <div class="note" class:empty={!shown}>
-  <div class="scroll" bind:this={scroller}>
+  <div class="scroll" bind:this={scroller} onscroll={() => tiles.scrolled(MAIN, scroller)}>
     {#if shown}
       <input
         class="title"

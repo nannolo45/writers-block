@@ -1,10 +1,24 @@
-Test build 0.15.0: **Publish mode: a work's book, with its page beside the text**. It includes 0.14.0 to 0.10.0, still waiting for your tests: their lists are further down.
+Test build 0.16.0: **notes side by side, the Note Board, and the binder as a table**. It includes 0.15.0 to 0.10.0, still waiting for your tests: their lists are further down.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
 Try it on a copy of your vault, as before. The first open reads every note once to build the index (a few seconds on the laptop, longer on the phone); after that only what changed is read.
 
-**New in 0.15.0:**
+**New in 0.16.0:**
+
+- **Notes side by side** (Notes tiling, rebuilt). **Open beside** on a note in Files (right-click; long-press on the phone), **Tile its notes** on a folder, ⋯ › **Open a note beside…** (Ctrl+Alt+B), or ⋯ › **Tile all open tabs**.
+  - Each tile is the real editor (live preview, spelling, typography, links, pictures) and saves as you type. The note you opened first stays the **main note**: the panels, the status line and ⋯ work on it. A tile's ⋯ › **Make it the main note** swaps the two.
+  - The bar over the main note: **Side by side**, **Stacked** or **Grid**; **link** (all tiles scroll together, by the same share of their length, as in the plugin); **+** adds a note; ⋯ saves the tiles as a **layout** by name and opens it again, or closes them all.
+  - A tile's head: **fold** it to a strip, ⋯ (scroll with another tile, move it, close it), ×. Drag a tile's head onto another tile to move it there.
+  - **Phone (Tiles):** the tiles are stacked under the note, one under the other; Side by side shows one tile per screen width, swiped sideways.
+  - Kept per device, like Obsidian's workspace. A tile closes by itself when its note is deleted or moved to the trash, and follows it when it is renamed.
+- **The Note Board** is in the **Library**, under the shelves: the notes you want at hand, as cards with their first lines, like Google Keep. **Pin** keeps a card on top; drag cards to arrange them (on the phone, press and hold), onto a pinned card to pin it too; **Search the board**; **+** adds notes; a card's ⋯ removes it. **Add to Note Board** is in a note's ⋯ menu and on notes, folders (all their notes) and several selected items in Files. It is the plugin's own file (`_note-board/board.md`), so Obsidian's Note Board shows the same board and sync carries it.
+- **The binder as a table.** On the laptop, a novel's or a collection's home has a **Chapters** table: number, chapter, status, words and synopsis, with the total; a tap on the status or the synopsis changes it, a tap on the name opens the chapter. The binder's table button (beside Manuscript) goes there. On the phone the binder has **List | Table**.
+- In the binder, a chapter with a synopsis no longer overlaps the next one.
+
+**Try:** two chapters of your novel side by side on the laptop with the scrolling linked, typing in the one beside; a note and its notes stacked on the phone; a few notes on the Note Board, then the board in Obsidian (Note Board plugin) on the other device; your novel's Chapters table.
+
+**From 0.15.0, still to try:**
 
 - **Publish**, a novel's and a collection's fourth mode (after Plan, Write and Edit; on the laptop Ctrl+4 in a novel).
   - **Laptop:** the chapter in the middle, the **book page** on the right: the real page, laid out by the same engine as the PDF. It follows the chapter you open, and is laid out again a moment after you type or change a setting. ‹ › or the slider turn the pages; **Edit "…"** opens the chapter on the page. **Book settings** is the tab beside it.
