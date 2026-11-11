@@ -13,3 +13,5 @@ export * as works from "./works";
 export * as links from "./links";
 export * as comments from "./comments";
 export * as importer from "./import";
+export * as canvas from "./canvas";
+export * as kanban from "./kanban";

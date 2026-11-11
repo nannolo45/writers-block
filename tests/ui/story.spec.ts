@@ -396,3 +396,33 @@ test("A novel's chapter cut into sections: Make block in a chapter, § opens it 
   expect((await page.evaluate(() => (window as any).wbPlanner.store.get("Romanzo"))).order).toEqual(["c1", "c2"]);
   expect(errors).toEqual([]);
 });
+
+test("Phase 6B: the Board in columns, by beat and by plotline; a card dragged to another column changes its block", async ({ page }) => {
+  const errors = await guardiano(page);
+  await go(page, "Board");
+  const b = here(page);
+  await b.locator(".sp-layout .sp-segbtn", { hasText: "Columns" }).click();
+  // by beat (Freytag): each beat a column, the live blocks in story order
+  await expect(b.locator(".sp-col").first().locator(".sp-coltitle")).toHaveText("Exposition");
+  await expect(b.locator(".sp-colcard[data-block='s2']")).toHaveCount(0); // crossed out
+  await expect(b.locator(".sp-colcard[data-block='x1']")).toHaveCount(0); // set aside
+  await expect(b.locator(".sp-colcard")).toHaveCount(6);
+  // by plotline: Present and Memory, then No plotline
+  await b.locator("select.sp-groupby").selectOption("plotline");
+  await expect(b.locator(".sp-coltitle")).toHaveText(["Present", "Memory", "No plotline"]);
+  const memory = b.locator(".sp-col[data-col='Memory']");
+  await expect(memory.locator(".sp-colcard")).toHaveCount(1);
+  // Elena (Memory) dragged under La luce in Present: it joins the plotline, and the story's order follows
+  const from = (await b.locator(".sp-colcard[data-block='s3']").boundingBox())!;
+  const to = (await b.locator(".sp-colcard[data-block='s1']").boundingBox())!;
+  await drag(page, ".sp-colcard[data-block='s3']", to.x - from.x, to.y + to.height * 0.8 - from.y - 14);
+  await expect.poll(async () => (await plan(page)).blocks.find((x: any) => x.id === "s3").lane).toBe("Present");
+  await expect(memory.locator(".sp-colcard")).toHaveCount(0);
+  // the choice is kept
+  await expect.poll(() => page.evaluate(() => (window as any).wbSettings.storyUi.layout)).toBe("columns");
+  await shot(page, "columns");
+  // back to the story bar
+  await b.locator(".sp-layout .sp-segbtn", { hasText: "Line" }).click();
+  await expect(b.locator(".sp-lane")).toBeVisible();
+  expect(errors).toEqual([]);
+});

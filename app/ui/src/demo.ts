@@ -38,7 +38,27 @@ Il mare è **calmo**, troppo calmo. «Chi va per mare di notte» diceva suo padr
   "Romanzo/Capitolo 1.md": `# Capitolo 1\n\n${LONG}`,
   "Romanzo/Capitolo 2.md": "# Capitolo 2\n\n",
   "Idee.md": "Un'idea al giorno.",
-  "Canvas di prova.canvas": JSON.stringify({ nodes: [{ id: "a", type: "text", text: "Prova", x: 0, y: 0, width: 200, height: 80 }], edges: [] }),
+  // A canvas as Obsidian writes it: a text card, a note shown live, a group, an arrow, and a field the app does not know.
+  "Canvas di prova.canvas": [
+    "{",
+    '\t"nodes":[',
+    '\t\t{"id":"g000000000000001","type":"group","x":-60,"y":-80,"width":820,"height":520,"label":"Il mare","color":"5"},',
+    '\t\t{"id":"a000000000000001","type":"text","text":"# Prova\\n\\nUna barca, una luce.","x":0,"y":0,"width":260,"height":120,"color":"2"},',
+    '\t\t{"id":"b000000000000002","type":"file","file":"Racconti/La barca.md","x":400,"y":0,"width":320,"height":300,"styleAttributes":{}}',
+    "\t],",
+    '\t"edges":[',
+    '\t\t{"id":"e000000000000001","fromNode":"a000000000000001","fromSide":"right","toNode":"b000000000000002","toSide":"left","label":"diventa"}',
+    "\t]",
+    "}",
+  ].join("\n"),
+  // A board of the Kanban plugin, as the plugin writes it: it opens as columns.
+  "Scene.md": [
+    "---", "", "kanban-plugin: board", "", "---", "",
+    "## Idee", "", "- [ ] Il guardiano che non parla", "- [ ] Una barca senza luci", "\ta mezzanotte", "- [ ] Rileggere [[La barca]]", "", "", "",
+    "## Da scrivere", "", "- [ ] La tempesta", "", "", "",
+    "## Fatto", "", "**Complete**", "- [x] Il molo", "", "", "",
+    "", "%% kanban:settings", "```", '{"kanban-plugin":"board"}', "```", "%%",
+  ].join("\n"),
   "Racconti/Una storia dal titolo molto lungo che non entra in una sola riga.md": "Un titolo lungo va a capo, non viene tagliato.",
   "_versions/Racconti/Il faro/v1.md": "hidden data",
   // File Organizer's data, as the plugin writes it: his tags (one inside another), his order of "Racconti" with a tag

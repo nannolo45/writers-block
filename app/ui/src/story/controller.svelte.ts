@@ -80,6 +80,9 @@ export interface Ui {
   char: string;
   /** Chapters whose sections are shown (novels with chapters cut into blocks). */
   openCh: string[];
+  /** The Board as the story bar, or in columns (Phase 6B), and by what. */
+  layout: "line" | "columns";
+  groupBy: "beat" | "act" | "plotline" | "chapter";
 }
 
 /** What the screen shows: the story now, or a version of it (read only). */
@@ -134,6 +137,7 @@ export class PlannerView {
     this.ui = {
       view: "plan", planMode: "curve", beatSel: 0, editPane: "board", showMs: s.showMs, lane: s.lane, tool: "move", mtool: "move", ink: INKS[1], pass: "",
       selItem: null, fold: s.fold, showOrder: true, showCrossed: true, tl: s.tl, vui: s.vui, drawer: false, vfilter: "All", char: "", openCh: [],
+      layout: s.layout ?? "line", groupBy: s.groupBy ?? "beat",
     };
   }
 
@@ -143,7 +147,7 @@ export class PlannerView {
     const p = ws.platform;
     if (!p) return;
     const s = settings.storyUi;
-    Object.assign(this.ui, { showMs: s.showMs, lane: s.lane, tl: s.tl, vui: s.vui, fold: s.fold });
+    Object.assign(this.ui, { showMs: s.showMs, lane: s.lane, tl: s.tl, vui: s.vui, fold: s.fold, layout: s.layout ?? "line", groupBy: s.groupBy ?? "beat" });
     this.shownMs = s.showMs;
     this.stories.clear();
     this.store = new sp.PlanStore(p);
@@ -274,8 +278,8 @@ export class PlannerView {
   setUi(patch: Partial<Ui>) {
     Object.assign(this.ui, patch);
     const s = settings.storyUi;
-    if ("lane" in patch || "tl" in patch || "vui" in patch || "fold" in patch || "showMs" in patch) {
-      settings.storyUi = { ...s, lane: this.ui.lane, tl: this.ui.tl, vui: this.ui.vui, fold: this.ui.fold, showMs: this.ui.showMs };
+    if ("lane" in patch || "tl" in patch || "vui" in patch || "fold" in patch || "showMs" in patch || "layout" in patch || "groupBy" in patch) {
+      settings.storyUi = { ...s, lane: this.ui.lane, tl: this.ui.tl, vui: this.ui.vui, fold: this.ui.fold, showMs: this.ui.showMs, layout: this.ui.layout, groupBy: this.ui.groupBy };
       saveSettings();
     }
     this.shownView = this.ui.view;

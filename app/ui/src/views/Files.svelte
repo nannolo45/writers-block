@@ -8,6 +8,8 @@
   // - the tabs of his views above the list: Files, his saved views, Recent, Trash and Archive;
   // - several items chosen at once (Select), then moved, tagged, starred, archived or trashed together.
   // Arranging the toolbar, the tags and the views themselves (the plugin's settings) comes in the next step.
+  import { canvases } from "../state/canvas.svelte";
+  import { boards } from "../state/kanban.svelte";
   import { tick } from "svelte";
   import { org, parentOf, type Entry } from "@wb/core";
   import { ws, titleOf, isNote } from "../state/workspace.svelte";
@@ -330,7 +332,7 @@
     else if (r.note) {
       ws.openNote(r.path, newTab);
       onopen(r.path);
-    } else if (r.canvas) ws.say("Canvases open in Obsidian for now; the app's own Canvas comes later.");
+    } else if (r.canvas) canvases.open(r.path);
     else ws.say("Only notes open in the app for now; pictures and other files come later.");
   }
 
@@ -520,7 +522,10 @@
     const items: MenuItem[] = [
       { label: "New note here", run: () => newNote(folder) },
       { label: "New folder here", run: () => newFolder(folder) },
+      { label: "New canvas here", run: () => void canvases.create(folder) },
+      { label: "New board in columns here", run: () => void boards.create(folder).then(onopen) },
     ];
+    if (r?.canvas) items.unshift({ label: "Open the canvas", run: () => canvases.open(r.path) });
     if (r?.note) items.push({ label: "Open in a new tab", run: () => activate(r, true) });
     if (r?.note && ws.active && r.path !== ws.active) items.push({ label: "Open beside", run: () => tiles.add([r.path]) });
     if (r?.folder) items.push({ label: "Tile its notes", run: () => tiles.add([r.path]) });
@@ -691,6 +696,8 @@
       { label: organizer.canRedo ? "Redo" : "Nothing to redo", disabled: !organizer.canRedo, run: () => void h?.redo() },
       { label: "New note", run: () => void newNote(here()), sep: true },
       { label: "New folder", run: () => void newFolder(here()) },
+      { label: "New canvas", run: () => void canvases.create(here()) },
+      { label: "New board in columns", run: () => void boards.create(here()).then(onopen) },
       { label: "Look for changes in the vault", run: () => void ws.refresh() },
       { label: "Toolbar and buttons…", run: () => onsettings("buttons"), sep: true },
       { label: "Tags, colours and views…", run: () => onsettings("files") },
@@ -949,7 +956,7 @@
   {:else if special === "~plan"}
     <div class="special"><PlanTab onopen={() => onwork()} /></div>
   {:else if special === "~work" && works.current}
-    <div class="special"><WorkHome work={works.current} part="binder" onopen={(p) => { ws.openNote(p); onopen(p); }} /></div>
+    <div class="special"><WorkHome work={works.current} part="binder" onopen={(p) => { if (/\.canvas$/i.test(p)) canvases.open(p); else { ws.openNote(p); onopen(p); } }} /></div>
   {:else}
   <div class="head">
     {#if builtin === "trash"}

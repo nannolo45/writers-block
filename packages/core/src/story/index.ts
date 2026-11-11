@@ -7,3 +7,4 @@ export * from "./revision";
 export * from "./versions";
 export * from "./store";
 export * from "./story";
+export * from "./columns";

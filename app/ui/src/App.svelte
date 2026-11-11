@@ -55,12 +55,16 @@
   import WorkHome from "./views/WorkHome.svelte";
   import Submissions from "./views/Submissions.svelte";
   import NewWork from "./views/NewWork.svelte";
+  import Canvas from "./views/Canvas.svelte";
+  import { canvases, isCanvas } from "./state/canvas.svelte";
+  import Columns from "./views/Columns.svelte";
+  import { boards } from "./state/kanban.svelte";
   import { kindItems, modeItems, makeItItems, chipText } from "./views/workMenus";
   import { MODE_NAMES, kindName, type Mode } from "@wb/core/src/works/kinds";
 
   const phone = document.body.classList.contains("is-mobile");
   // Laptop: what the middle shows (the note, the story or Settings), and the panel beside it.
-  let screen: "note" | "settings" | "story" | "library" | "home" = $state("note");
+  let screen: "note" | "settings" | "story" | "library" | "home" | "canvas" = $state("note");
   type PanelTab = "versions" | "comments" | "links" | "bible" | "outline" | "check" | "book" | "booksettings";
   let panelTab: PanelTab = $state("versions");
   let panelOpen = $state(false);
@@ -96,7 +100,7 @@
   let visited: Place[] = $state(["files"]);
   let skipPop = false;
   const here = $derived(visited[visited.length - 1]);
-  const stripAtRaw = $derived(visited.filter((p) => p !== "settings" && p !== "versions").pop() ?? "files");
+  const stripAtRaw = $derived(visited.filter((p) => p !== "settings" && p !== "versions" && p !== "canvas").pop() ?? "files");
   /** The screen of the row shown now: the note's screen keeps its place when the row changes. */
   const stripAt = $derived(ROW.some((r) => r.id === stripAtRaw) ? stripAtRaw : stripAtRaw === "note" || stripAtRaw === "manuscript" ? noteScreen : ROW[0].id);
   let info: AppInfo | null = $state(null);
@@ -175,6 +179,7 @@
     writing.onWords = () => works.recordSoon();
     if (!host.inApp) Object.assign(window, { wbPlanner: planner, wbHooks: () => ws.hooks, wbSettings: settings, wbCommands: commands, wbSync: sync, wbWorks: works }); // for screen tests
     registerCommands();
+    boards.start();
     if (settings.vault) await openVault(settings.vault);
     else if (!host.inApp) await openVault(start); // the browser's pretend vault
     else welcome = true;
@@ -232,6 +237,7 @@
   }
   /** A note opened from the Library or a work's binder: inside a work it opens in Write (or Edit, if he is there). */
   function openFrom(path: string) {
+    if (isCanvas(path)) return canvases.open(path);
     // A piece opened from its collection keeps the collection's modes (decision 9), even if it is a work itself.
     const cur = works.current;
     const of = cur?.folder && path.startsWith(cur.path + "/") ? cur : works.workOf(path);
@@ -277,6 +283,14 @@
           }
         }
       }
+    });
+  });
+  /** A canvas opened (Files, the binder, the quick switcher): the centre on the laptop, over the row on the phone. */
+  $effect(() => {
+    if (!canvases.want) return;
+    untrack(() => {
+      if (phone) show("canvas");
+      else screen = "canvas";
     });
   });
   function chipMenu(e: MouseEvent) {
@@ -596,6 +610,9 @@
       { id: "tools.import", icon: "file-input", name: "Import a Word file or Scrivener project…", group: "Tools", when: () => ws.ready, run: () => (importing = true) },
       { id: "tools.tagMove", icon: "tags", name: "Turn #tags into tags…", group: "Tools", when: () => ws.ready && !!organizer.store, run: () => (ui.tagMove = true) },
       // Files
+      { id: "files.newBoard", icon: "kanban", name: "New board in columns", group: "Files", when: () => ws.ready, run: () => void boards.create(ws.active ? parentOf(ws.active) : "").then(() => toNote()) },
+      { id: "view.boardText", icon: "kanban", name: "Show as a board", group: "View", when: () => boards.isBoard(ws.active), label: () => (boards.shows(ws.active) ? "Show as text" : "Show as a board"), run: () => boards.toggle(ws.active!) },
+      { id: "files.newCanvas", icon: "layout-dashboard", name: "New canvas", group: "Files", when: () => ws.ready, run: () => void canvases.create(ws.active ? parentOf(ws.active) : "") },
       { id: "files.newFolder", icon: "folder-plus", name: "New folder", group: "Files", when: () => ws.ready, run: async () => { showLeft("main"); await ws.newFolder(ws.active ? parentOf(ws.active) : ""); } },
       { id: "files.recent", icon: "clock", name: "Recent notes", group: "Files", when: () => ws.ready, run: () => showLeft("~recent") },
       { id: "files.trash", icon: "trash", name: "The trash", group: "Files", when: () => ws.ready, run: () => showLeft("~trash") },
@@ -735,6 +752,10 @@
         <header class="bar"><button class="ghost" onclick={back}>‹ Back</button><strong class="grow">Settings</strong></header>
         <div class="pane"><Settings {info} at={settingsAt} /></div>
       </div>
+    {:else if here === "canvas" && canvases.path}
+      <div class="over">
+        <Canvas path={canvases.path} onback={back} onopen={(p) => { ws.openNote(p); show(noteScreen); }} />
+      </div>
     {:else if here === "versions"}
       <!-- the story's versions (the head's Versions button): over the row, as Settings -->
       <div class="over">
@@ -808,10 +829,12 @@
           <Library onopen={(p) => { ws.openNote(p); toNote(); }} onfiles={() => { showLeft("main"); screen = "note"; }} onsubs={() => showLeft("~subs")} />
         {:else if screen === "home" && work}
           <WorkHome {work} part="home" onopen={openFrom} />
+        {:else if screen === "canvas" && canvases.path}
+          <Canvas path={canvases.path} onopen={(p) => { ws.openNote(p); toNote(); }} />
         {/if}
         <div class="editor-wrap" class:gone={screen !== "note" && !storyEditor}>
           <Tiled hide={screen !== "note" || ui.focus}>
-            {#snippet main()}<Editor onbible={() => openPanel("bible")} />{/snippet}
+            {#snippet main()}{@render noteOrBoard(false)}{/snippet}
           </Tiled>
         </div>
         {#if screen === "story"}
@@ -873,6 +896,12 @@
   {:else}
     {#key ws.active + historyFirst}<Versions path={ws.active} history={historyFirst} onclose={closePanel} />{/key}
   {/if}
+{/snippet}
+
+{#snippet noteOrBoard(onPhone: boolean)}
+  <!-- a free board in columns shows as columns; the editor stays underneath, holding the note's text -->
+  {#if boards.shows(ws.active)}<Columns path={ws.active!} />{/if}
+  <div class="edhold" class:gone={boards.shows(ws.active)}><Editor phone={onPhone} onbible={() => openPanel("bible")} /></div>
 {/snippet}
 
 {#snippet titleChip(title: string)}
@@ -946,7 +975,7 @@
       </header>
     {/if}
     <Tiled hide={id === "manuscript" || ui.focus}>
-      {#snippet main()}<Editor phone onbible={() => openPanel("bible")} />{/snippet}
+      {#snippet main()}{@render noteOrBoard(true)}{/snippet}
     </Tiled>
   {:else}
     {@render panelBody()}
@@ -961,7 +990,7 @@
   <Palette onclose={() => (palette = false)} />
 {/if}
 {#if switcher}
-  <Switcher onclose={() => (switcher = false)} />
+  <Switcher placeholder="Open a note or a canvas…" only={(x) => x.note || isCanvas(x.path)} onclose={() => (switcher = false)} />
 {/if}
 {#if besidePicker}
   <Switcher placeholder="Open a note beside…" skip={[...(ws.active ? [ws.active] : []), ...settings.tiles.files]} onpick={(p) => tiles.add([p])} onclose={() => (besidePicker = false)} />
@@ -1259,6 +1288,12 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
+  }
+  .edhold {
+    display: contents;
+  }
+  .edhold.gone {
+    display: none;
   }
   .editor-wrap {
     flex: 1;

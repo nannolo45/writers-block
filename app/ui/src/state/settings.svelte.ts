@@ -147,6 +147,9 @@ export interface StoryUi {
   tl: "line" | "tracks" | "chart";
   vui: "list" | "strip";
   fold: boolean;
+  /** The Board: the story bar (Line) or columns (Phase 6B), and how the columns are grouped. */
+  layout?: "line" | "columns";
+  groupBy?: "beat" | "act" | "plotline" | "chapter";
 }
 export const NOTE_ROW = ["files", "note", "panels"];
 export const STORY_ROW = ["files", "plan", "map", "manuscript", "board", "revision", "versions", "panels"];

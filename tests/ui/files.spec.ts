@@ -273,13 +273,14 @@ test("0.9.1: a view by a folder's tag lists what is inside; no pill repeating th
   // the folder Racconti carries the tag Racconti: no pill saying it again, its colour still on the bar
   await expect(row(page, "Racconti").locator(".tagpill")).toHaveCount(0);
   await expect(row(page, "Racconti").locator(".bar")).toHaveCount(1);
-  // a canvas: its name without the extension, a canvas icon, not greyed out; a tap says where it opens for now
+  // a canvas: its name without the extension, a canvas icon, not greyed out; a tap opens it (Phase 6B)
   const canvas = row(page, "Canvas di prova");
   await expect(canvas).toBeVisible();
   await expect(canvas).not.toHaveClass(/other/);
   await expect(canvas.locator(".ico")).toHaveAttribute("data-kind", "canvas");
   await canvas.click();
-  await expect(page.getByText(/Canvases open in Obsidian for now/)).toBeVisible();
+  await expect(page.locator(".canvas-view .cname")).toHaveText("Canvas di prova");
+  if (isPhone(page)) await page.locator(".canvas-view").getByRole("button", { name: "Back" }).click();
   // his Racconti view (a tag, no folders chosen) lists the folder's notes, inside folders too
   await page.locator(".vtab[aria-label='Racconti']").click();
   await expect(page.locator(".files .vtitle .vtn")).toHaveText("Racconti");

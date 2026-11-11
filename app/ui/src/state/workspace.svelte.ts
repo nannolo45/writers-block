@@ -424,7 +424,10 @@ class Workspace {
     settings.expanded = settings.expanded.map(map);
     this.remember();
     this.followMove(from, to);
+    for (const fn of this.pathFollowers) fn(from, to);
   }
+  /** Told when the app renamed or moved a file or folder (canvases' file cards follow). */
+  pathFollowers = new Set<(from: string, to: string) => void>();
 
   /**
    * Moves a note or folder to another path (the file list's drag and "Move to…"). Open notes are saved first and
@@ -501,7 +504,9 @@ class Workspace {
     const folder = entry?.kind === "folder";
     let clean = name.replace(/[/\\]/g, " ").replace(/\s+/g, " ").trim();
     if (!clean) return null;
-    if (!folder && isNote(path) && !isNote(clean)) clean += ".md";
+    // a file keeps its extension (a note its .md, a canvas its .canvas) when the new name has none of its own
+    const ext = folder ? "" : (path.match(/\.[^./]+$/)?.[0] ?? "");
+    if (ext && !clean.toLowerCase().endsWith(ext.toLowerCase())) clean += ext;
     const parent = parentOf(path);
     const to = parent ? `${parent}/${clean}` : clean;
     if (to === path) return null;

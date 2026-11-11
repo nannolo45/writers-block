@@ -1,10 +1,22 @@
-Test build 0.16.0: **notes side by side, the Note Board, and the binder as a table**. It includes 0.15.0 to 0.10.0, still waiting for your tests: their lists are further down.
+Test build 0.17.0: **Canvas, boards in columns, and the story's Board in columns**. It includes 0.16.0 to 0.10.0, still waiting for your tests: their lists are further down.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
 Try it on a copy of your vault, as before. The first open reads every note once to build the index (a few seconds on the laptop, longer on the phone); after that only what changed is read.
 
-**New in 0.16.0:**
+**New in 0.17.0:**
+
+- **Canvas.** Your Obsidian canvases (`.canvas` files) open in the app: tap one in Files, in a work's binder (the new **Boards** section), or find it with the quick switcher (Ctrl+O). They are read and saved exactly as Obsidian writes them, so Obsidian opens the same file, with anything the app does not know left as it was.
+  - **On it:** text cards (Markdown), **notes shown live** (the card follows the note as it changes; a card naming a heading shows that part), pictures, web pages, **groups** with their names, and **arrows** with labels and colours.
+  - **Laptop:** drag the empty board to move around, the wheel scrolls, Ctrl+wheel zooms (or − % + in the bar). Double-click the board for a new card; double-click a card to write in it, or to open its note. Drag a card to move it (a group moves what is in it); its **corner** resizes it; drag one of its **side dots** onto another card to draw an arrow (let go on the empty board: a new card, already joined). Shift+drag selects several. Right-click a card or an arrow for its menu: colour, label, arrow ends, bring to front, put in a group, delete. Delete removes what is selected; Ctrl+Z undoes.
+  - **Phone:** one finger moves around or drags a card, two fingers zoom, a double tap writes or opens, **a long press opens the menu**. The bar has + card, + note, + picture, group, undo and Show everything.
+  - **New canvas** in Files' menus (and in the palette), and **New canvas** in a work's Boards. When the app renames or moves a note, the canvases showing it follow.
+- **Boards in columns** (the Kanban plugin's boards). A note made with Obsidian's Kanban plugin opens as columns of cards. Add a card at the bottom of a column (Enter keeps it), double-click (double tap) a card to change it, tick it done, drag it to another column (phone: **press and hold**, then drag; or ⋯ › **Move to "…"**). A column marked "cards here are done" ticks the cards dropped in it. A card's ⋯: archive, delete. A column's ⋯: rename, move left or right, archive its cards, delete. **Archive** in the bar shows the cards put away. **Show as text** gives you the note's text (and ⋯ › **Show as a board** brings the columns back). **New board in columns** in Files' menus makes one with To do, Doing, Done. Written exactly as the plugin writes, so Obsidian's Kanban shows the same board.
+- **The story's Board in columns.** In Edit, the Board has **Line | Columns**. Columns shows the story's blocks **by beat**, **by act**, **by plotline**, or (a novel with chapters cut into sections) **by chapter**. Drag a card to another column: by beat or act it takes that place in the shape of the story, by plotline it joins that plotline; where you drop it in the column is its place in the story (and in the manuscript). By chapter, a section moves inside its chapter. A tap shows the block in the manuscript. Your choice is kept.
+
+**Try:** one of your Obsidian canvases opened on the laptop and on the phone, moved around and zoomed, a card added and joined with an arrow, then the same canvas in Obsidian; a Kanban board of yours (if you have one) with a card moved between columns, then in Obsidian; your novel's Board in columns by act on the phone, a scene dragged to another act.
+
+**From 0.16.0, still to try:**
 
 - **Notes side by side** (Notes tiling, rebuilt). **Open beside** on a note in Files (right-click; long-press on the phone), **Tile its notes** on a folder, ⋯ › **Open a note beside…** (Ctrl+Alt+B), or ⋯ › **Tile all open tabs**.
   - Each tile is the real editor (live preview, spelling, typography, links, pictures) and saves as you type. The note you opened first stays the **main note**: the panels, the status line and ⋯ work on it. A tile's ⋯ › **Make it the main note** swaps the two.
@@ -16,7 +28,7 @@ Try it on a copy of your vault, as before. The first open reads every note once 
 - **The binder as a table.** On the laptop, a novel's or a collection's home has a **Chapters** table: number, chapter, status, words and synopsis, with the total; a tap on the status or the synopsis changes it, a tap on the name opens the chapter. The binder's table button (beside Manuscript) goes there. On the phone the binder has **List | Table**.
 - In the binder, a chapter with a synopsis no longer overlaps the next one.
 
-**Try:** two chapters of your novel side by side on the laptop with the scrolling linked, typing in the one beside; a note and its notes stacked on the phone; a few notes on the Note Board, then the board in Obsidian (Note Board plugin) on the other device; your novel's Chapters table.
+**Try (0.16.0):** two chapters of your novel side by side on the laptop with the scrolling linked, typing in the one beside; a note and its notes stacked on the phone; a few notes on the Note Board, then the board in Obsidian (Note Board plugin) on the other device; your novel's Chapters table.
 
 **From 0.15.0, still to try:**
 

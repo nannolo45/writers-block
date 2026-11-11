@@ -16,6 +16,7 @@
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
   import { commands } from "../state/commands.svelte";
   import { settings, saveSettings } from "../state/settings.svelte";
+  import { canvases } from "../state/canvas.svelte";
 
   let { work, part = "all", onopen = () => {} }: { work: Work; part?: "all" | "binder" | "home"; onopen?: (path: string) => void } = $props();
 
@@ -40,6 +41,9 @@
       .map(([group, list]) => ({ group, list: list.sort((a, b) => titleOf(a).localeCompare(titleOf(b))) }));
   });
   let bibleOpen = $state(true);
+  /** The work's canvases (APP_DESIGN 5.5: inside a work, the binder's Boards). */
+  const boards = $derived((void ws.entries, work.folder ? canvases.list(work.path) : []));
+  let boardsOpen = $state(true);
   async function newEntry() {
     if (!bibleDir) return;
     for (const dir of [bibleDir, `${bibleDir}/People`]) if (!ws.entries.some((e) => e.path === dir)) await ws.platform!.mkdir(dir).catch(() => {});
@@ -286,6 +290,22 @@
       {:else}
         <p class="muted small">No notes in it yet.</p>
       {/each}
+      {/if}
+    </section>
+    <section class="binder" aria-label="Boards">
+      <div class="bhead">
+        <button class="ghost tw" aria-expanded={boardsOpen} onclick={() => (boardsOpen = !boardsOpen)}>{boardsOpen ? "⌄" : "›"}</button>
+        <h2 class="grow">Boards <span class="muted small">{boards.length}</span></h2>
+        <button class="small" onclick={() => void canvases.create(work.path)}>New canvas</button>
+      </div>
+      {#if boardsOpen}
+        {#each boards as p (p)}
+          <button class="brow" class:on={canvases.path === p} style="padding-left:10px" onclick={() => onopen(p)}>
+            <span use:icon={"layout-dashboard"}></span><span class="grow">{p.slice(work.path.length + 1).replace(/\.canvas$/i, "")}</span>
+          </button>
+        {:else}
+          <p class="muted small">A canvas holds cards, notes, pictures and arrows, free on a board. Obsidian opens the same files.</p>
+        {/each}
       {/if}
     </section>
     {#if bibleOn}

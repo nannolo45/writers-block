@@ -442,3 +442,16 @@ body.is-mobile .sp-root .sp-kbd { display: none; }
 .sp-secline { stroke: var(--text-faint); stroke-width: 1.2; stroke-dasharray: 2 4; fill: none; }
 .sp-mark.is-sec { font-size: 9.5px; min-width: 22px; width: auto; padding: 0 3px; border-radius: 8px; }
 .sp-nodestatus { display: flex; align-items: center; gap: 6px; }
+
+/* The Board in columns (Phase 6B): by beat, act, plotline or chapter */
+.sp-cols { flex: 1; min-width: 0; display: flex; gap: 10px; padding: 12px; overflow-x: auto; overflow-y: hidden; align-items: flex-start; position: relative; }
+.sp-col { flex: none; width: 210px; max-height: 100%; display: flex; flex-direction: column; background: var(--sp-panel); border: 1px solid var(--sp-line); border-radius: 12px; }
+.sp-colhead { display: flex; align-items: center; gap: 6px; padding: 8px 10px 6px; font-weight: 700; font-size: 13px; }
+.sp-coltitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-colcount { font-weight: 400; opacity: 0.7; font-size: 12px; }
+.sp-colcards { display: flex; flex-direction: column; gap: 6px; padding: 2px 8px 10px; overflow-y: auto; min-height: 30px; }
+.sp-colempty { text-align: center; opacity: 0.55; font-size: 12px; padding: 6px 0; }
+.sp-card.sp-colcard { position: relative; min-height: 64px; z-index: 1; }
+.sp-card.sp-colcard.is-dragging { z-index: 20; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.sp-colslot { position: absolute; display: none; height: 4px; border-radius: 2px; background: var(--sp-accent, var(--interactive-accent, #b8743a)); pointer-events: none; z-index: 10; }
+.is-mobile .sp-col { width: 72vw; }

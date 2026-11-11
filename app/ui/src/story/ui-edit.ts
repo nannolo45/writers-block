@@ -2,7 +2,7 @@
 // Blocks are cut from the manuscript: select text, then Make block (Ctrl/Cmd+Shift+B).
 import { notice } from "./ask";
 import { type Block, type Plan, asideBlocks, blockById, branchBlocks, branchesOf, moveInOrder, numberOf, sectionsIn, storyBlocks } from "@wb/core/src/story/index";
-import { dialogueShare } from "@wb/core/src/story/index";
+import { dialogueShare, columnsOf, groupings, moveToColumn, type GroupBy } from "@wb/core/src/story/index";
 import { type Rect, arrowPath, btn, el, follow, localPoint, mark, paper, sectionsBadge, seg, svg } from "./ui";
 import { inks, pen } from "./ui-map";
 import { drawRevision } from "./ui-revision";
@@ -39,7 +39,11 @@ export function drawEdit(v: PlannerView, body: HTMLElement, d: Data, which: "edi
   if (pane === "board") {
     sub.createSpan({
       cls: "sp-hint",
-      text: ui.pass
+      text: ui.layout === "columns"
+        ? ui.groupBy === "chapter"
+          ? "Each chapter's sections, in order. Drag a section to reorder it in its chapter."
+          : `Drag a card to another column to change its ${ui.groupBy}; its place in the column is its place in the story.`
+        : ui.pass
         ? "Pass: tap a badge to tick that block off."
         : ui.tool === "link"
           ? "Drag from one block to another to link them."
@@ -51,17 +55,123 @@ export function drawEdit(v: PlannerView, body: HTMLElement, d: Data, which: "edi
                 ? "Select text in the manuscript, then Make block. Drag blocks to reorder or set aside."
                 : "Drag blocks to reorder them, or down to the table to set them aside.",
     });
-    if (!v.narrow) seg(sub, [["top", "Top"], ["side", "Side"]], ui.lane, (l) => v.setUi({ lane: l }), "sp-segsmall").title = "Where the story bar sits";
-    seg(sub, [["move", "Move", "move"], ["link", "Link", "link"], ["note", "Note", "sticky-note"], ["pen", "Pen", "pencil"]], ui.tool, (t) => v.setUi({ tool: t }), "sp-tools");
-    if (ui.tool === "pen" || ui.tool === "link") inks(v, sub);
-    const ps = el(sub, "select", "dropdown sp-pass" + (ui.pass ? " is-on" : ""));
-    for (const [val, t] of [["", "No pass"], ["pov", "Pass: POV"], ["time", "Pass: Time line"], ["scene", "Pass: Scenes and summary"], ["dial", "Pass: Dialogue"]]) ps.createEl("option", { text: t, attr: { value: val } });
-    ps.value = ui.pass;
-    ps.addEventListener("change", () => v.setUi({ pass: ps.value as Ui["pass"] }));
+    seg(sub, [["line", "Line"], ["columns", "Columns"]], ui.layout, (l) => v.setUi({ layout: l }), "sp-segsmall sp-layout").title = "The story bar, or the blocks in columns";
+    if (ui.layout === "columns") {
+      const by = groupings(p);
+      const gs = el(sub, "select", "dropdown sp-groupby");
+      gs.setAttribute("aria-label", "Columns by");
+      for (const g of by) gs.createEl("option", { text: GROUP_NAMES[g], attr: { value: g } });
+      gs.value = by.includes(ui.groupBy) ? ui.groupBy : "beat";
+      gs.addEventListener("change", () => v.setUi({ groupBy: gs.value as GroupBy }));
+    } else {
+      if (!v.narrow) seg(sub, [["top", "Top"], ["side", "Side"]], ui.lane, (l) => v.setUi({ lane: l }), "sp-segsmall").title = "Where the story bar sits";
+      seg(sub, [["move", "Move", "move"], ["link", "Link", "link"], ["note", "Note", "sticky-note"], ["pen", "Pen", "pencil"]], ui.tool, (t) => v.setUi({ tool: t }), "sp-tools");
+      if (ui.tool === "pen" || ui.tool === "link") inks(v, sub);
+    }
+    if (ui.layout !== "columns") {
+      const ps = el(sub, "select", "dropdown sp-pass" + (ui.pass ? " is-on" : ""));
+      for (const [val, t] of [["", "No pass"], ["pov", "Pass: POV"], ["time", "Pass: Time line"], ["scene", "Pass: Scenes and summary"], ["dial", "Pass: Dialogue"]]) ps.createEl("option", { text: t, attr: { value: val } });
+      ps.value = ui.pass;
+      ps.addEventListener("change", () => v.setUi({ pass: ps.value as Ui["pass"] }));
+    }
   } else sub.createSpan({ cls: "sp-hint", text: "One step at a time. Finishing a step, or moving to another one after changes, saves a version." });
   const wrap = body.createDiv({ cls: "sp-editbody" });
   if (pane === "revision") drawRevision(v, wrap, d);
+  else if (ui.layout === "columns") columns(v, wrap, d);
   else board(v, wrap, d);
+}
+
+// ---------- the board in columns (Phase 6B) ----------
+
+const GROUP_NAMES: Record<GroupBy, string> = { beat: "By beat", act: "By act", plotline: "By plotline", chapter: "By chapter" };
+
+/**
+ * The Board's Columns layout: the story's blocks in columns by beat, act, plotline or chapter (core/story/columns).
+ * Dragging a card to another column changes its beat, act or plotline; its place in the column is its place in the
+ * story. By chapter, a novel's sections move inside their chapter only. A tap shows the block in the manuscript.
+ */
+function columns(v: PlannerView, wrap: HTMLElement, d: Data) {
+  const p = d.plan;
+  const ui = v.ui;
+  const by: GroupBy = groupings(p).includes(ui.groupBy) ? ui.groupBy : "beat";
+  const cols = columnsOf(p, by);
+  const area = wrap.createDiv({ cls: "sp-cols", attr: { "data-keep": "cols" } });
+  for (const col of cols) {
+    const c = area.createDiv({ cls: "sp-col", attr: { "data-col": col.key } });
+    const h = c.createDiv({ cls: "sp-colhead" });
+    if (col.color) h.createSpan({ cls: "sp-dot" }).style.background = col.color;
+    h.createSpan({ cls: "sp-coltitle", text: col.title });
+    h.createSpan({ cls: "sp-colcount", text: String(col.blocks.length) });
+    const list = c.createDiv({ cls: "sp-colcards" });
+    if (!col.blocks.length) list.createDiv({ cls: "sp-colempty", text: by === "chapter" ? "Not cut into sections" : "—" });
+    for (const b of col.blocks) {
+      const card = list.createDiv({ cls: "sp-card sp-colcard" + (ui.selItem === b.id ? " is-sel" : "") + (b.parent ? " is-section" : ""), attr: { "data-block": b.id } });
+      paper(card, p, b, d.written(b.id));
+      const hd = card.createDiv({ cls: "sp-nodehead" });
+      mark(hd, p, b);
+      hd.createSpan({ cls: "sp-nodetitle", text: b.title });
+      const text = d.textOf(b.id);
+      card.createDiv({ cls: "sp-excerpt" + (text.trim() ? "" : " is-idea"), text: text.trim() ? text.replace(/%%[\s\S]*?%%/g, "").trim() : `Not written yet. ${b.idea}` });
+      card.addEventListener("pointerdown", (e) => down(e, card, b, col.key));
+    }
+  }
+  const slot = area.createDiv({ cls: "sp-colslot" });
+
+  /** Where a card let go at (x, y) lands: the column, and the card it goes before (null: the end). */
+  function landing(x: number, y: number, self: string): { key: string; before: string | null; el: HTMLElement; at: number } | null {
+    const colEl = [...area.querySelectorAll<HTMLElement>(".sp-col")].find((k) => {
+      const r = k.getBoundingClientRect();
+      return x >= r.left && x <= r.right;
+    });
+    if (!colEl) return null;
+    const cards = [...colEl.querySelectorAll<HTMLElement>(".sp-colcard")].filter((k) => k.dataset.block !== self);
+    const next = cards.find((k) => {
+      const r = k.getBoundingClientRect();
+      return y < r.top + r.height / 2;
+    });
+    const list = colEl.querySelector<HTMLElement>(".sp-colcards")!;
+    const lr = list.getBoundingClientRect();
+    const ar = area.getBoundingClientRect();
+    const at = next ? next.getBoundingClientRect().top : cards.length ? cards[cards.length - 1].getBoundingClientRect().bottom + 6 : lr.top + 4;
+    slot.style.cssText = `display:block;left:${lr.left - ar.left + area.scrollLeft + 6}px;top:${at - ar.top + area.scrollTop - 5}px;width:${lr.width - 12}px`;
+    return { key: colEl.dataset.col!, before: next?.dataset.block ?? null, el: colEl, at };
+  }
+
+  function down(e: PointerEvent, card: HTMLElement, b: Block, from: string) {
+    e.stopPropagation();
+    if (d.readOnly) {
+      v.reveal(b.id);
+      return v.setUi({ selItem: b.id });
+    }
+    follow(e, card, {
+      move: (dx, dy, ev) => {
+        card.addClass("is-dragging");
+        card.style.transform = `translate(${dx}px, ${dy}px) rotate(-1.5deg)`;
+        landing(ev.clientX, ev.clientY, b.id);
+      },
+      up: (moved, ev) => {
+        slot.style.display = "none";
+        card.style.transform = "";
+        card.removeClass("is-dragging");
+        if (!moved) {
+          v.reveal(b.id);
+          return v.setUi({ selItem: ui.selItem === b.id ? null : b.id });
+        }
+        const to = landing(ev.clientX, ev.clientY, b.id);
+        slot.style.display = "none";
+        if (!to) return;
+        if (by === "chapter") {
+          if (to.key !== from) return void notice("A section moves inside its chapter. To take it out, cross it out, or cut it from the chapter's note.");
+          // its place among all the chapter's sections, crossed-out ones too (the note's order)
+          const secs = p.blocks.filter((x) => x.parent === from && x.id !== b.id);
+          const k = to.before ? secs.findIndex((x) => x.id === to.before) : secs.length;
+          return void v.story?.moveSection(from, b.id, k < 0 ? secs.length : k);
+        }
+        const key = to.key;
+        if (moveToColumn(p, b.id, by, key, to.before) !== p) void v.change((q) => moveToColumn(q, b.id, by, key, to.before));
+      },
+    });
+  }
 }
 
 // ---------- the board ----------

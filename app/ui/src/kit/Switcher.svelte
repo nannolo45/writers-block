@@ -6,10 +6,12 @@
   import { links as L } from "@wb/core";
   import { links, type NameItem } from "../state/links.svelte";
   import { ws } from "../state/workspace.svelte";
+  import { canvases, isCanvas } from "../state/canvas.svelte";
 
   // As a picker (the Note Board's +, tiling's Add a note): `onpick` gets each note chosen, the list stays open for the
   // next one, and the notes in `skip` are left out; Esc when done.
-  let { onclose, onpick, skip = [], placeholder = "Open a note…" }: { onclose: () => void; onpick?: (path: string) => void; skip?: string[]; placeholder?: string } = $props();
+  // `only` says which files are offered: notes by default; the quick switcher adds canvases, the Canvas pictures.
+  let { onclose, onpick, skip = [], placeholder = "Open a note…", only = (x: NameItem) => x.note }: { onclose: () => void; onpick?: (path: string) => void; skip?: string[]; placeholder?: string; only?: (x: NameItem) => boolean } = $props();
   let taken: string[] = $state([]);
   const phone = document.body.classList.contains("is-mobile");
   let q = $state("");
@@ -32,7 +34,7 @@
 
   const shown = $derived.by(() => {
     const out = new Set([...skip, ...taken]);
-    const notes = all.filter((x) => x.note && !out.has(x.path));
+    const notes = all.filter((x) => only(x) && !out.has(x.path));
     const words = L.termsOf(q).map(L.fold);
     if (!words.length) {
       const seen = new Set<string>();
@@ -75,7 +77,8 @@
     }
     if (i < shown.length) {
       onclose();
-      ws.openNote(shown[i].path, newTab);
+      if (isCanvas(shown[i].path)) canvases.open(shown[i].path);
+      else ws.openNote(shown[i].path, newTab);
     } else if (fresh) {
       onclose();
       const name = q.trim().replace(/[\\:*?"<>|]/g, " ").trim();
