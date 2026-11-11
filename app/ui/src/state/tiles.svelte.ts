@@ -1,4 +1,4 @@
-// Notes side by side (APP_DESIGN 5.9: "Notes side by side (tiling), Tiles on the phone", Phase 6), rebuilt from the
+// Notes side by side (APP_DESIGN, section 8: "Notes side by side (tiling), Tiles on the phone", Phase 6), rebuilt from the
 // plugins Notes tiling (split-notes 1.20.4) and Note Board's Tiles, with their behaviour kept: notes tiled beside the
 // main note in columns, rows or a grid; a tile folds to a strip; tiles linked so they scroll together (by the same
 // share of their length, as the plugin does); the tiles saved as a named layout. The main note stays the one every
