@@ -82,3 +82,7 @@ His test of 0.20.0 (a screenshot of Pop's Files on the phone): the views' icon r
 ## 0.21.1 (8 Dec): test builds install over the last one
 
 He found the APK no longer installed over the one on his phone. The APKs of 0.19.0 and 0.21.0 had different certificates, neither the repository's test key: copying the key to `~/.android/` was not enough on GitHub's runners. `scripts/android-signing.mjs` now names the key in the generated `app/build.gradle.kts` (signingConfigs debug), CI sets `ANDROID_USER_HOME` too, and a new step fails the build unless `apksigner` shows the test key's SHA-256 (b3b79e6a…ceb83). He uninstalls once; from 0.21.1 each APK installs over the last.
+
+## 0.21.2 (8 Dec): the app icon
+
+He picked **Flusso** (F2) from the icon mockups (Design artifact "Writer's Block: app icons"): three lines of text in graphite, the middle one a wave, ending on a violet dot, on Fiume's cool grey. `app/src-tauri/icons/source.png` is it at 1024 px (rendered from the SVG); CI makes every size from it (`tauri icon`). The other looks' icons, or an icon that follows the look, stay possible later.
