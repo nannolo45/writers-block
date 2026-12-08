@@ -1,4 +1,6 @@
-Test build 0.21.0: **the looks, all the way through**. After your screenshot of 0.20.0 (Pop's Files still looked like Obsidian): each look now draws the whole app its own way, not only its colours. It includes 0.20.0 and the releases before it.
+Test build 0.21.1: **installs over the last one again.** Since some releases ago each Android build was signed with a new key, so Android refused to install it over the one on the phone. Now every build is signed with the repository's fixed test key, and CI checks that before publishing. **One last time:** uninstall Writer's Block from the phone, then install this one (your vault is untouched; this device's settings go back to the defaults). From 0.21.1 on, each new APK installs over the last. Nothing else changes from 0.21.0.
+
+**0.21.0:** **the looks, all the way through**. After your screenshot of 0.20.0 (Pop's Files still looked like Obsidian): each look now draws the whole app its own way, not only its colours. It includes 0.20.0 and the releases before it.
 
 - **Phone:** the `.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

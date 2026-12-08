@@ -196,7 +196,9 @@ jobs:
       # installs over the last one and keeps the app's history and settings. The real key comes with the first
       # release meant to last (PLAN, section 7, "Signing").
       - name: The fixed test key
-        run: mkdir -p ~/.android && cp app/android/debug.keystore ~/.android/debug.keystore
+        run: |
+          mkdir -p ~/.android && cp app/android/debug.keystore ~/.android/debug.keystore
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
       - name: Generate the Android project
         working-directory: app
         run: |
@@ -204,10 +206,19 @@ jobs:
           npx tauri android init --ci
           node ../scripts/android-manifest.mjs src-tauri/gen/android/app/src/main/AndroidManifest.xml
           node ../scripts/android-activity.mjs src-tauri/gen/android
+          node ../scripts/android-signing.mjs src-tauri/gen/android
       # A debug APK for 64-bit ARM phones only (every recent Android phone), signed with the fixed test key.
       - name: Build the APK
         working-directory: app
         run: npx tauri android build --debug --apk --target aarch64
+      # Fails the build if the APK is not signed with the fixed test key: such an APK would not install over the last.
+      - name: Signed with the fixed test key
+        run: |
+          apk=$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
+          got=$("$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$apk" | grep -m1 'SHA-256' | sed 's/.*: //')
+          want=b3b79e6adb98bf5572f3b9e6b6568ada49b641429c170a2f35a2b637da5ceb83
+          echo "APK certificate: $got"
+          test "$got" = "$want"
       - name: Onto the release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
