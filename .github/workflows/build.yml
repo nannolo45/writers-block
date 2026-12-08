@@ -39,10 +39,6 @@ jobs:
         run: cargo test --workspace
       - name: Sync simulator, 5,000 random runs of three devices
         run: PROPTEST_CASES=5000 cargo test -p wb-sim --release --test random
-      - name: Screens, Chromium and WebKit, laptop and phone (Playwright)
-        run: |
-          npx playwright install --with-deps chromium webkit
-          npx playwright test
       - name: Spike 4, Word export
         run: npm run spike:word
       - name: Spike 4, PDF with Typst
@@ -54,6 +50,22 @@ jobs:
           name: spike4-export
           path: spikes/out/
           retention-days: 3
+
+  # The screen tests (Playwright, Chromium and WebKit, laptop and phone, about 10 minutes): run beside the builds and
+  # reported here, but they no longer hold up the release (his choice, 8 Dec: releases should not wait on them).
+  screens:
+    name: Screens (Playwright; does not hold up the release)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Screens, Chromium and WebKit, laptop and phone
+        run: |
+          npx playwright install --with-deps chromium webkit
+          npx playwright test
 
   # The GitHub transport against the real GitHub: a commit on the throwaway branch `sync-test` of this repository,
   # read back, a stale commit refused, then removed again (crates/sync/src/github.rs, test `live`).
