@@ -219,14 +219,21 @@ jobs:
           node ../scripts/android-manifest.mjs src-tauri/gen/android/app/src/main/AndroidManifest.xml
           node ../scripts/android-activity.mjs src-tauri/gen/android
           node ../scripts/android-signing.mjs src-tauri/gen/android
-      # A debug APK for 64-bit ARM phones only (every recent Android phone), signed with the fixed test key.
+      # The release APK for 64-bit ARM phones only (every recent Android phone): Rust optimised, a fraction of the debug
+      # build's size, not marked debuggable; signed with the fixed test key until the real key (PLAN, section 7).
+      # Named writers-block-<version>.apk.
       - name: Build the APK
         working-directory: app
-        run: npx tauri android build --debug --apk --target aarch64
+        run: |
+          npx tauri android build --apk --target aarch64
+          v=$(jq -r .version src-tauri/tauri.conf.json)
+          apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
+          mkdir -p ../apk-out && cp "$apk" "../apk-out/writers-block-$v.apk"
+          ls -la ../apk-out
       # Fails the build if the APK is not signed with the fixed test key: such an APK would not install over the last.
       - name: Signed with the fixed test key
         run: |
-          apk=$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
+          apk=$(ls apk-out/*.apk | head -1)
           got=$("$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$apk" | grep -m1 'SHA-256' | sed 's/.*: //')
           want=b3b79e6adb98bf5572f3b9e6b6568ada49b641429c170a2f35a2b637da5ceb83
           echo "APK certificate: $got"
@@ -237,13 +244,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(jq -r .version app/src-tauri/tauri.conf.json)
-          gh release upload "v$v" $(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk') --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "v$v" apk-out/*.apk --clobber --repo "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'push' || github.ref != 'refs/heads/main'
         continue-on-error: true
         with:
           name: android
-          path: app/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          path: apk-out/*.apk
           if-no-files-found: error
           retention-days: 3
 

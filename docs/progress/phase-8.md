@@ -86,3 +86,7 @@ He found the APK no longer installed over the one on his phone. The APKs of 0.19
 ## 0.21.2 (8 Dec): the app icon
 
 He picked **Flusso** (F2) from the icon mockups (Design artifact "Writer's Block: app icons"): three lines of text in graphite, the middle one a wave, ending on a violet dot, on Fiume's cool grey. `app/src-tauri/icons/source.png` is it at 1024 px (rendered from the SVG); CI makes every size from it (`tauri icon`). The other looks' icons, or an icon that follows the look, stay possible later.
+
+## 0.21.3 (8 Dec): the release APK
+
+He could not install 0.21.2 and asked why the file still said "debug". 0.21.2's APK was sound (same test key as 0.21.1, versionCode 21002, intact), so the likely causes were a copy on the phone from before 0.21.1 (another key) or Play Protect refusing a debuggable app. CI now builds the **release** APK (`tauri android build --apk --target aarch64`, R8 minify as Tauri's template sets it), signed with the same test key (`scripts/android-signing.mjs` sets it on both build types), named `writers-block-<version>.apk`, and still checks the certificate.

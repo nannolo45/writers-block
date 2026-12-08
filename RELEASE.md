@@ -1,4 +1,6 @@
-Test build 0.21.2: **the new app icon, Flusso** (F2 from the icon mockups: lines of text running on like a current, ending on Fiume's violet cursor), on the phone, Windows and Linux. It installs over 0.21.1. Nothing else changes.
+Test build 0.21.3: **a proper APK.** The phone build is now `writers-block-0.21.3.apk`: the release build instead of the debug one (the Rust part optimised, so a much smaller file and a faster app, and no longer marked as a debug app, which Play Protect can block), signed with the same test key as 0.21.1 and 0.21.2, so it installs over them. If Android still refuses it, uninstall Writer's Block once and install this one; send me the message if it still fails.
+
+**0.21.2:** **the new app icon, Flusso** (F2 from the icon mockups: lines of text running on like a current, ending on Fiume's violet cursor), on the phone, Windows and Linux. It installs over 0.21.1. Nothing else changes.
 
 **0.21.1:** **installs over the last one again.** Since some releases ago each Android build was signed with a new key, so Android refused to install it over the one on the phone. Now every build is signed with the repository's fixed test key, and CI checks that before publishing. **One last time:** uninstall Writer's Block from the phone, then install this one (your vault is untouched; this device's settings go back to the defaults). From 0.21.1 on, each new APK installs over the last. Nothing else changes from 0.21.0.
 
