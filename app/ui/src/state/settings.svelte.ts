@@ -20,6 +20,10 @@ export interface TilesSaved {
 
 export interface Settings {
   vault: string | null;
+  /** The look (kit/looks.ts): Classic (the themes below), Fiume, Rivista or Studio Pop. */
+  look: string;
+  /** Each look's own settings on this device (accent, light or dark, layout choices), by look. */
+  lookPrefs: Record<string, Record<string, string>>;
   theme: Theme;
   textSize: number;
   lineWidth: LineWidth;
@@ -166,6 +170,8 @@ export const MODE_ROWS: Record<string, string[]> = {
 
 export const DEFAULTS: Settings = {
   vault: null,
+  look: "classic",
+  lookPrefs: {},
   theme: "system",
   textSize: isPhone ? 17 : 18,
   lineWidth: "medium",

@@ -19,6 +19,8 @@
   import { organizer } from "../state/organizer.svelte";
   import { ui } from "../state/ui.svelte";
   import { links } from "../state/links.svelte";
+  import { LOOKS, lookOf, prefsOf } from "../kit/looks";
+  import { isPhone } from "../device";
 
   let { info, at = null }: { info: AppInfo | null; at?: string | null } = $props();
 
@@ -46,6 +48,19 @@
     if (path !== ws.root) await ws.open(path);
   }
 
+  // Looks: the one in use, and its own settings (kept per look, so switching back finds them as he left them).
+  const look = $derived(lookOf(settings.look));
+  const lookPrefs = $derived(prefsOf(look.id, settings.lookPrefs));
+  const lookOptions = $derived(look.options.filter((o) => !o.only || (o.only === "phone") === isPhone));
+  function setLookPref(k: string, v: string) {
+    settings.lookPrefs = { ...settings.lookPrefs, [look.id]: { ...prefsOf(look.id, settings.lookPrefs), [k]: v } };
+    saveSettings();
+  }
+  function resetLook() {
+    const { [look.id]: _, ...rest } = settings.lookPrefs;
+    settings.lookPrefs = rest;
+    saveSettings();
+  }
   const themes: [Theme, string][] = [["system", "Same as the device"], ["paper", "Paper"], ["evening", "Evening"], ["night", "Night"]];
   const widths: [LineWidth, string][] = [["narrow", "Narrow"], ["medium", "Medium"], ["wide", "Wide"], ["full", "Full"]];
   const fonts: [Font, string][] = [["serif", "Literata (serif)"], ["sans", "Nunito Sans"], ["mono", "Mono"]];
@@ -175,12 +190,45 @@
   <details class="section" id="set-look" open={isOpen("look", true)} ontoggle={(e) => toggled("look", e)}>
     <summary>Look</summary>
     <div class="body">
-      <p class="muted">Colours of the whole app: Paper (light, warm), Evening (dark, warm), Night (dark, neutral). “Same as the device” is Paper or Evening, following its light or dark setting.</p>
-      <div class="row">
-        {#each themes as [v, label]}
-          <button class="pill" aria-pressed={settings.theme === v} onclick={() => set("theme", v)}>{label}</button>
+      <p class="muted">The whole app's design: try each one, with its own settings below. Everything works the same in every look.</p>
+      <div class="looks" role="radiogroup" aria-label="Look">
+        {#each LOOKS as l (l.id)}
+          <button class="lookcard" role="radio" aria-checked={settings.look === l.id} onclick={() => set("look", l.id)}>
+            <span class="lsw" style="background:{l.swatch[0]}"><span style="background:{l.swatch[1]}"></span><span style="background:{l.swatch[2]}"></span></span>
+            <strong>{l.name}</strong>
+            <span class="muted small">{l.pitch}</span>
+          </button>
         {/each}
       </div>
+      {#if look.id === "classic"}
+        <p class="muted">Colours: Paper (light, warm), Evening (dark, warm), Night (dark, neutral). “Same as the device” is Paper or Evening, following its light or dark setting.</p>
+        <div class="row">
+          {#each themes as [v, label]}
+            <button class="pill" aria-pressed={settings.theme === v} onclick={() => set("theme", v)}>{label}</button>
+          {/each}
+        </div>
+      {:else}
+        <div class="lookprefs">
+          <p class="muted">Accent: the colour of what is live and what you can press.</p>
+          <div class="row">
+            {#each look.accents as c (c)}
+              <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent.toLowerCase() === c} aria-label="Accent {c}" onclick={() => setLookPref("accent", c)}></button>
+            {/each}
+            <label class="acc custom" title="Any colour" class:on={!look.accents.includes(lookPrefs.accent.toLowerCase())}>
+              <input type="color" value={lookPrefs.accent} oninput={(e) => setLookPref("accent", e.currentTarget.value)} aria-label="Any accent colour" />
+            </label>
+          </div>
+          {#each lookOptions as o (o.id)}
+            <p class="muted">{o.label}</p>
+            <div class="row">
+              {#each o.choices as [v, label] (v)}
+                <button class="pill" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}>{label}</button>
+              {/each}
+            </div>
+          {/each}
+          <div class="row gap"><button onclick={resetLook}>Back to {look.name}'s own settings</button></div>
+        </div>
+      {/if}
       <p class="muted">Size of the text in notes.</p>
       <div class="row">
         <button onclick={() => set("textSize", Math.max(13, settings.textSize - 1))} aria-label="Smaller text">A−</button>
@@ -409,6 +457,76 @@
 {/if}
 
 <style>
+  .looks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .lookcard {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 10px;
+    text-align: left;
+    white-space: normal;
+  }
+  .lookcard[aria-checked="true"] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .lsw {
+    display: flex;
+    gap: 4px;
+    align-items: flex-end;
+    width: 100%;
+    height: 30px;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+  }
+  .lsw span:first-child {
+    flex: 1;
+    height: 100%;
+    border-radius: 4px;
+  }
+  .lsw span:last-child {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+  }
+  .small {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .acc {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+  }
+  .acc[aria-pressed="true"],
+  .acc.on {
+    border-color: var(--text);
+  }
+  .acc.custom {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+    cursor: pointer;
+  }
+  .acc.custom input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
   .settings {
     max-width: 640px;
     margin: 0 auto;

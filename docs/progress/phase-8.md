@@ -43,3 +43,23 @@ Built and tested in CI, but not published: GitHub's artifact storage was full (3
 
 - **On his phone:** the speed with his real vault (Rust's index and file listing included), the Android font size at its largest (WebView may scale the text in fixed-size buttons), TalkBack itself.
 - **Not built:** an interface size setting of the app's own (only the note's text size exists), if the Android font size test shows it is needed.
+
+## 0.20.0 (8 Dec): looks
+
+He liked three of the ten design directions explored on 8 Dec (the Design artifact "Writer's Block: 10 design directions": Fiume, Rivista, Studio Pop) and asked for them as themes inside the app, each with its own settings, to try before committing to one.
+
+### Built
+
+- **Looks** (`kit/looks.ts`, `kit/looks.css`): Classic (look.css as it was: Paper, Evening, Night), Fiume, Rivista and Studio Pop. A look is CSS only: App.svelte sets `data-look`, `data-dark` and one `data-lk-<setting>` per setting on the root, and the accent with `--accent-ink` (via `readable`, 4.5:1 on the page), `--accent-soft` and `--select` as inline variables. Each look sets the shared tokens, so every view follows, then the shapes: the bars, the phone's row of screen names, the Library's layout, the laptop's panels.
+- **Settings** (this device's `settings.json`): `look` and `lookPrefs` (per look: accent, mode, and the look's options). Settings › Look shows the four as cards, then the chosen look's options (phone-only and laptop-only ones shown where they apply) and Back to its own settings. The command **Change the look…** (`app.look`).
+- **Fiume:** Manrope; Grey cool, warm or ink; screen names as chips on top or a bar at the bottom; the Library as a river or cards; the laptop's note as a sheet or flat; spacing comfortable, compact or airy.
+- **Rivista:** Playfair Display, Source Serif 4 (as the look's serif, so the note's text too), Jost; paper ivory, white or newsprint; a floating dark pill or a rule for the screen names; headlines in Playfair, Source Serif or Jost caps; works as covers or a table of contents; rules hairline, double or none.
+- **Studio Pop:** Bricolage Grotesque and DM Sans; background lilac, mint, peach, sky or cream (dark: the same colour, deep); screen names as a bottom bar with icons (with or without names) or blocks on top; corners; a candy colour per work (`hueOf(path)` on the Library's cards, `data-hue`); the laptop's panels as floating cards or flat.
+- **ScreenStrip:** an icon per screen (shown only by Pop's bar), and `typing` (an editable thing has focus and the screen got shorter): a bottom row of names hides while the keyboard is up.
+- Fonts bundled with fontsource (SIL OFL), fetched by the WebView only when a look uses them.
+- **Tests run here:** screen tests in Chromium at laptop and phone size 198 passed (`tests/ui/looks.spec.ts` new: the looks from Settings, settings kept per look, Classic back; the bottom row stepping aside while typing), `svelte-check` 0 errors.
+
+### Not done or not tested
+
+- **On his phone:** all of it, above all the bottom bars with the keyboard (Android may resize the window rather than the visual viewport: the check uses both) and the fonts' look on the phone.
+- The looks restyle the frame, the Library and the shared tokens. Views with their own strong shapes (Story Planner's Plan and Map, Canvas, Publish's page) take the look's colours and fonts but not new shapes. More per-look shapes once he picks a direction.

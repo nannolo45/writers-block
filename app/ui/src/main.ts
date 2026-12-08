@@ -8,6 +8,19 @@ import "@fontsource-variable/nunito-sans/index.css";
 import "@fontsource-variable/nunito-sans/wght-italic.css";
 import "@fontsource-variable/literata/index.css";
 import "@fontsource-variable/literata/wght-italic.css";
+// The looks' fonts (kit/looks.ts), bundled the same way and under the same license: Manrope (Fiume); Playfair
+// Display, Source Serif 4 and Jost (Rivista); Bricolage Grotesque and DM Sans (Studio Pop). The browser fetches each
+// file only when a look uses it.
+import "@fontsource-variable/manrope/index.css";
+import "@fontsource-variable/playfair-display/index.css";
+import "@fontsource-variable/playfair-display/wght-italic.css";
+import "@fontsource-variable/source-serif-4/index.css";
+import "@fontsource-variable/source-serif-4/wght-italic.css";
+import "@fontsource-variable/jost/index.css";
+import "@fontsource-variable/bricolage-grotesque/index.css";
+import "@fontsource-variable/dm-sans/index.css";
+import "@fontsource-variable/dm-sans/wght-italic.css";
 import "./kit/look.css";
+import "./kit/looks.css";
 
 mount(App, { target: document.getElementById("app")! });

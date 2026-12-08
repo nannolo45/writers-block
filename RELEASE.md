@@ -1,10 +1,29 @@
-Test build 0.19.0: **the phone** (Phase 8): the toolbar above the keyboard, quick notes and Share into the Inbox, the sync dot, a lighter touch on the battery, and a speed and accessibility pass. It is the first release of 0.18.0's work too (0.18.0 was built but not published). It includes 0.17.0 to 0.10.0, still waiting for your tests: their lists are further down.
+Test build 0.20.0: **looks**. Three of the ten design directions you picked (Fiume, Rivista, Studio Pop) are now looks you can switch between inside the app, each with its own settings, so you can live with each one for a while before choosing. Classic is the look you had. Nothing about how the app works changes with the look. It includes 0.19.0 and the releases before it, still waiting for your tests: their lists are further down.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
-Try it on a copy of your vault, as before.
+**New in 0.20.0:**
 
-**New in 0.19.0 (with 0.18.0):**
+- **Settings › Look:** four cards, **Classic**, **Fiume**, **Rivista** and **Studio Pop**. Under the chosen one, its own settings. Each look keeps its settings on this device, so you can go back and forth; **Back to … 's own settings** resets the one you are in. Also ⋯ › **Change the look…** (and in the command palette), which you can put in the header with Settings › Buttons.
+- Every look has an **accent** (five that suit it, or any colour with the rainbow dot; text and buttons in it are darkened or lightened just enough to stay readable) and **Light or dark** (or the device's own).
+- **Fiume:** graphite on cool grey, Manrope, one violet. The Library is a river: each section a stop on one line. Settings: **Grey** (cool, warm, or ink: dark bars over a light page), **Screen names** on the phone (chips on top, or a bar at the bottom), **Library** (a river or cards), **The note** on the laptop (a sheet beside the lists, or flat), **Spacing** (comfortable, compact, airy).
+- **Rivista:** a literary magazine. Playfair Display headlines, Source Serif for your text, Jost in tracked small caps for labels, hairline rules, one forest green. Settings: **Paper** (ivory, white, newsprint), **Screen names** on the phone (a dark pill floating at the bottom, or a rule on top), **Headlines** (Playfair, Source Serif, or Jost small caps), **Library** (works as covers, or as a table of contents), **Rules** (hairline, double, none).
+- **Studio Pop:** rounded blocks on a soft colour, Bricolage Grotesque and DM Sans, a pink accent, each work its own candy colour. Settings: **Background** (lilac, mint, peach, sky, cream), **Screen names** on the phone (a big bottom bar with icons and names, icons only, or blocks on top), **Corners** (round, soft, very round), **Works** (a colour each, or all white), **Panels** on the laptop (floating cards, or flat).
+- On the phone, a row of screen names at the bottom steps aside while the keyboard is up, so it never sits between your text and the keyboard toolbar.
+- "Literata (serif)" in Settings › Look › typeface is Source Serif in Rivista (the look's own serif); the other looks keep Literata.
+
+**Try on the phone (0.20.0):**
+
+1. Settings › Look › **Studio Pop**: the bottom bar with icons. Swipe between screens, and tap the icons. Then Background › Mint, Corners › Very round, Light or dark › Dark.
+2. In Pop, open a note and type: the bottom bar should disappear while the keyboard is up, and come back when you hide it (⌄ or Android's back).
+3. **Rivista**: the dark pill at the bottom. Library › A table of contents, then Covers. Open a chapter: is Source Serif nice to write in?
+4. **Fiume**: Screen names › Bar at the bottom, then Chips on top; Grey › Ink. The Library as a river, then as cards.
+5. In each look, pick a different accent, and one of your own with the rainbow dot. Check that buttons and links stay readable.
+6. Your novel in each look: its home, Plan, the Board, Edit. Tell me what looks wrong or unfinished (a screenshot helps).
+7. Go back to **Classic**: everything should be as in 0.19.0.
+8. On the laptop: Fiume's sheet, Pop's floating panels, Rivista's masthead rules.
+
+**From 0.19.0 (with 0.18.0), still to try:**
 
 - **The toolbar above the keyboard** (phone). While you type: **Bold**, **Italic**, **Heading** (none, ##, ###), **Bulleted list**, **Link to a note** (`[[ ]]`, with its suggestions), **Undo**, **Redo**, and **⌄** to hide the keyboard. Bold and italic work on the selected words, or on the word the cursor is in, and a second tap takes the marks away. **Make block** is there too, only in a story's note (Write or Edit): select the paragraphs with a long press, then Make block. It left the Manuscript's header.
   - **Settings › Buttons › The toolbar above the keyboard:** add, remove and order the buttons (also Strikethrough, Highlight, Checklist, Quote, and any command with an icon: Comment on the selection, Find…). They follow you to every device (`_app/interface.md`). When they don't fit, the row scrolls sideways.

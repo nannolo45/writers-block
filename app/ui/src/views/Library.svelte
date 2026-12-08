@@ -10,6 +10,7 @@
   import { settings } from "../state/settings.svelte";
   import { submissions } from "../state/submissions.svelte";
   import { icon } from "../kit/icon";
+  import { hueOf } from "../kit/looks";
   import NewWork from "./NewWork.svelte";
   import Week from "./Week.svelte";
   import { picture } from "../kit/picture";
@@ -55,7 +56,7 @@
 </script>
 
 {#snippet workCard(w: Work)}
-  <button class="card work" class:withcover={!!w.data?.cover} onclick={() => void works.enter(w.path)}>
+  <button class="card work" class:withcover={!!w.data?.cover} data-hue={hueOf(w.path)} onclick={() => void works.enter(w.path)}>
     {#if w.data?.cover}
       <img class="wcover" use:picture={w.data.cover} alt="" />
     {:else}

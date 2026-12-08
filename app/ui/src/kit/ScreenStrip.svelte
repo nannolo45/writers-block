@@ -15,6 +15,14 @@
   // At rest no screen is moved with a transform: a transform would make the screen the frame of everything
   // `position: fixed` inside it (menus, the toolbar above the keyboard).
   import type { Snippet } from "svelte";
+  import { onMount } from "svelte";
+  import { icon } from "./icon";
+  // Each screen's icon: shown only by looks that draw the row as a bar of icons (Studio Pop, kit/looks.css).
+  const ICONS: Record<string, string> = {
+    library: "library", files: "folder", note: "pen-line", panels: "panel-right", plan: "list-tree", map: "map",
+    manuscript: "scroll-text", board: "kanban", pane: "kanban", order: "list-ordered", revision: "highlighter",
+    versions: "history", binder: "book-open", submissions: "send", bible: "users", book: "book", booksettings: "settings-2",
+  };
 
   let {
     screens,
@@ -28,6 +36,34 @@
     screen: Snippet<[string]>;
   } = $props();
 
+  // While he types, a row of names drawn at the bottom (some looks) steps aside, so it never sits between the
+  // text and the keyboard toolbar. Typing: an editable thing has focus and the screen got shorter (the keyboard).
+  let typing = $state(false);
+  onMount(() => {
+    let tall = window.innerHeight;
+    const check = () => {
+      const vv = window.visualViewport;
+      const h = vv ? vv.height : window.innerHeight;
+      tall = Math.max(tall, window.innerHeight);
+      const el = document.activeElement as HTMLElement | null;
+      const editable = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA)$/.test(el.tagName));
+      typing = editable && h < tall - 120;
+    };
+    const later = () => setTimeout(check, 60);
+    window.visualViewport?.addEventListener("resize", check);
+    window.addEventListener("resize", check);
+    document.addEventListener("focusin", later);
+    document.addEventListener("focusout", later);
+    const turned = () => (tall = 0);
+    window.screen.orientation?.addEventListener?.("change", turned);
+    return () => {
+      window.visualViewport?.removeEventListener("resize", check);
+      window.removeEventListener("resize", check);
+      document.removeEventListener("focusin", later);
+      document.removeEventListener("focusout", later);
+      window.screen.orientation?.removeEventListener?.("change", turned);
+    };
+  });
   const EDGE = 28; // px from each side of the screen, left to Android
   const DECIDE = 10; // px of movement before deciding swipe or not
   const LONG = 350; // ms: a press held this long is a long press (selection, menu), never a swipe
@@ -188,6 +224,7 @@
 <div
   class="strip"
   class:dragging
+  class:typing
   bind:this={root}
   onpointerdowncapture={down}
   onpointermovecapture={move}
@@ -200,7 +237,7 @@
     <div class="names" data-strip-names role="tablist" aria-label="Screens" bind:this={namesBox}>
       <div class="track" bind:this={namesTrack} style="transform: translateX({namesX}px)">
         {#each screens as s, i (s.id)}
-          <button class="name" class:on={i === index} role="tab" aria-selected={i === index} onclick={() => onchange(s.id)}>{s.name}</button>
+          <button class="name" class:on={i === index} role="tab" aria-selected={i === index} onclick={() => onchange(s.id)}><span class="nico" use:icon={[ICONS[s.id] ?? "circle", 20]}></span><span class="nlabel">{s.name}</span></button>
         {/each}
       </div>
     </div>
@@ -270,6 +307,9 @@
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
+  }
+  .nico {
+    display: none;
   }
   .name.on {
     background: var(--accent-soft);

@@ -39,6 +39,7 @@
   import { organizer } from "./state/organizer.svelte";
   import { withGoal, parentOf } from "@wb/core";
   import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
+  import { LOOKS, lookOf, prefsOf, accentSet } from "./kit/looks";
   import { ui } from "./state/ui.svelte";
   import { sync } from "./state/sync.svelte";
   import SyncDot from "./kit/SyncDot.svelte";
@@ -132,9 +133,34 @@
   // Line widths in the note's own text size, so the title (larger) lines up with the text.
   const WIDTH = { narrow: 34, medium: 40, wide: 50, full: 0 };
   const FONT: Record<string, string> = { serif: "var(--serif)", sans: "var(--font)", mono: "var(--mono)", literata: "var(--literata)" };
+  // The device's own light or dark, for the looks set to "Same as the device".
+  let deviceDark = $state(matchMedia("(prefers-color-scheme: dark)").matches);
+  // The look (kit/looks.ts): its name and each of its settings as data attributes on the root, read by kit/looks.css;
+  // its accent and the colours made from it as variables.
   $effect(() => {
     const r = document.documentElement;
-    r.dataset.theme = settings.theme;
+    const def = lookOf(settings.look);
+    const prefs = prefsOf(def.id, settings.lookPrefs);
+    for (const k of Object.keys(r.dataset)) if (k.startsWith("lk")) delete r.dataset[k];
+    for (const k of ["--accent", "--accent-ink", "--accent-soft", "--select"]) r.style.removeProperty(k);
+    if (def.id === "classic") {
+      delete r.dataset.look;
+      delete r.dataset.dark;
+      r.dataset.theme = settings.theme;
+    } else {
+      const dark = prefs.mode === "dark" || (prefs.mode === "system" && deviceDark);
+      r.dataset.look = def.id;
+      r.dataset.theme = dark ? "look-dark" : "look-light";
+      if (dark) r.dataset.dark = "";
+      else delete r.dataset.dark;
+      for (const o of def.options) if (o.id !== "mode") r.dataset["lk" + o.id[0].toUpperCase() + o.id.slice(1)] = prefs[o.id];
+      const page = getComputedStyle(r).getPropertyValue("--bg").trim();
+      for (const [k, v] of Object.entries(accentSet(prefs.accent, page, dark))) r.style.setProperty(k, v);
+    }
+    ui.pageBg = getComputedStyle(r).getPropertyValue("--bg").trim() || ui.pageBg;
+  });
+  $effect(() => {
+    const r = document.documentElement;
     r.style.setProperty("--text-size", `${settings.textSize}px`);
     const w = WIDTH[settings.lineWidth];
     r.style.setProperty("--line-width", w ? `${w * settings.textSize}px` : "100%");
@@ -144,7 +170,10 @@
   // "Same as the device": the page colour follows the device switching between light and dark.
   onMount(() => {
     const mq = matchMedia("(prefers-color-scheme: dark)");
-    const f = () => (ui.pageBg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || ui.pageBg);
+    const f = () => {
+      deviceDark = mq.matches;
+      ui.pageBg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || ui.pageBg;
+    };
     mq.addEventListener("change", f);
     return () => mq.removeEventListener("change", f);
   });
@@ -683,8 +712,21 @@
       { id: "app.syncPanel", icon: "refresh-cw", name: "Sync…", group: "App", run: () => (ui.syncSheet = true) },
       { id: "app.shortcuts", icon: "keyboard", name: "Shortcuts…", group: "App", run: () => openSettings("shortcuts") },
       { id: "app.settings", icon: "settings", name: "Settings", group: "App", keys: "Mod+,", run: () => openSettings() },
+      { id: "app.look", icon: "palette", name: "Change the look…", group: "App", run: lookMenu },
     ];
     commands.register(list);
+  }
+  /** Change the look…: the four looks, then Settings › Look for each one's own settings. */
+  function lookMenu() {
+    menu = {
+      title: "Look",
+      x: window.innerWidth / 2 - 120,
+      y: 80,
+      items: [
+        ...LOOKS.map((l) => ({ label: `${settings.look === l.id ? "✓ " : ""}${l.name}`, run: () => { settings.look = l.id; saveSettings(); } })),
+        { label: "Settings of this look…", run: () => openSettings("look") },
+      ],
+    };
   }
   /** Plan this story…: into its work if it is one; otherwise asks the kind first (decision 12). */
   function planThis() {
