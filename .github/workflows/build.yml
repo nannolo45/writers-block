@@ -83,7 +83,11 @@ jobs:
 
   desktop:
     name: Desktop (${{ matrix.os }})
-    needs: checks
+    # after the release exists (pushes to main); other runs skip the release job and still build
+    needs: [checks, release]
+    if: ${{ !cancelled() && needs.checks.result == 'success' }}
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -129,12 +133,24 @@ jobs:
           sudo apt-get install -y webkit2gtk-driver xvfb python3-xlib
           cargo install tauri-driver --locked
           xvfb-run -a node tests/e2e/exit-test.mjs app/src-tauri/target/release/writers-block
+      # Pushes to main: the installers go straight onto the release (made by the release job), not through the
+      # account's artifact storage, which 90 days of builds filled on 8 Dec. The artifact stays for other runs only.
+      - name: Onto the release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          v=$(jq -r .version app/src-tauri/tauri.conf.json)
+          files=(app/src-tauri/target/release/bundle/nsis/*.exe app/src-tauri/target/release/bundle/appimage/*.AppImage app/src-tauri/target/release/bundle/deb/*.deb app/src-tauri/target/release/bundle/rpm/*.rpm)
+          test ${#files[@]} -gt 0
+          gh release upload "v$v" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+        continue-on-error: true
         with:
           name: desktop-${{ runner.os }}
-          # The release keeps the installers; the artifact only carries them to the release job (the account's
-          # artifact storage is small: 90 days of builds filled it on 8 Dec).
-          retention-days: 3
           path: |
             app/src-tauri/target/release/bundle/nsis/*.exe
             app/src-tauri/target/release/bundle/appimage/*.AppImage
@@ -144,7 +160,11 @@ jobs:
 
   android:
     name: Android
-    needs: checks
+    # after the release exists (pushes to main); other runs skip the release job and still build
+    needs: [checks, release]
+    if: ${{ !cancelled() && needs.checks.result == 'success' }}
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     env:
       NDK_VERSION: 27.2.12479018
@@ -188,7 +208,16 @@ jobs:
       - name: Build the APK
         working-directory: app
         run: npx tauri android build --debug --apk --target aarch64
+      - name: Onto the release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(jq -r .version app/src-tauri/tauri.conf.json)
+          gh release upload "v$v" $(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk') --clobber --repo "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+        continue-on-error: true
         with:
           name: android
           path: app/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
@@ -196,12 +225,14 @@ jobs:
           retention-days: 3
 
   # Every push to main publishes the installers as the release of the app's current version (tauri.conf.json),
-  # so the newest build is always on the Releases page. Each delivery bumps the version; pushes within one
+  # so the newest build is always on the Releases page. This job makes (or updates) the release and its text as soon
+  # as the tests pass; the Desktop and Android jobs then put their files on it (`gh release upload --clobber`), so
+  # nothing passes through the account's artifact storage. Each delivery bumps the version; pushes within one
   # version replace that release's files. GitHub creates the tag itself.
   release:
     name: Release
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [desktop, android]
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -210,9 +241,6 @@ jobs:
       - name: Version
         id: version
         run: echo "v=$(jq -r .version app/src-tauri/tauri.conf.json)" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.v }}
@@ -221,8 +249,3 @@ jobs:
           prerelease: true
           make_latest: true
           body_path: RELEASE.md
-          overwrite_files: true
-          files: |
-            dist/desktop-*/**/*
-            dist/android/**/*.apk
-            dist/spike4-export/*
