@@ -75,7 +75,7 @@
         {#if i.keys && !phone}<span class="keys">{i.keys}</span>{/if}
       </button>
     {/each}
-    {#if phone}<button class="cancel" onclick={onclose}>Cancel</button>{/if}
+    {#if phone}<button class="cancel" role="menuitem" onclick={onclose}>Cancel</button>{/if}
   </div>
 </div>
 
@@ -148,7 +148,7 @@
     width: 14px;
     flex: none;
     text-align: center;
-    color: var(--accent);
+    color: var(--accent-ink);
     font-size: 12px;
   }
   .lbl {

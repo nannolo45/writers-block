@@ -865,7 +865,7 @@
       {#if settings.sidebar && !ui.focus}
         <aside data-col="files" tabindex="-1"><Files onopen={toNote} onsettings={() => openSettings("files")} onwork={() => {}} /></aside>
       {/if}
-      <section data-col="note" class:story={screen === "story"} class:with-editor={storyEditor}>
+      <section data-col="note" role="main" class:story={screen === "story"} class:with-editor={storyEditor}>
         {#if screen === "settings"}
           <div class="pane">
             <div class="pane-head row"><strong class="grow">Settings</strong><button onclick={back}>Close</button></div>
@@ -1364,7 +1364,7 @@
   .story-tab {
     flex: 0 1 220px !important;
     max-width: 240px;
-    color: var(--accent);
+    color: var(--accent-ink);
     font-weight: 600;
   }
   .pane {
@@ -1503,7 +1503,7 @@
     gap: 8px;
   }
   .choose {
-    color: var(--accent);
+    color: var(--accent-ink);
     font-weight: 600;
   }
   .over {

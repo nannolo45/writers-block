@@ -41,7 +41,7 @@
 .sp-head.is-compact { padding: 6px 10px; gap: 8px; }
 .sp-head.is-compact .sp-who { flex: 1; max-width: none; }
 /* Versions: which kind, a note version's text read only */
-.sp-vkind { flex: none; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
+.sp-vkind { flex: none; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-ink); }
 .sp-vkind.is-note { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
 .sp-vdot.is-note { font-size: 10px; min-width: 22px; opacity: 0.85; }
 .sp-notetext { flex: 1; overflow-y: auto; padding: 16px 20px 40px; font-family: var(--serif); font-size: 16px; line-height: 1.6; max-width: 760px; }

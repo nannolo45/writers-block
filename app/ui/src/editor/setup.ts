@@ -135,7 +135,7 @@ function extensions(live: boolean, h: EditorHandlers): Extension {
     markdown({ base: markdownLanguage, addKeymap: false }),
     syntaxHighlighting(prose),
     EditorView.lineWrapping,
-    EditorView.contentAttributes.of({ spellcheck: h.ownSpelling() ? "false" : "true", autocorrect: "on", autocapitalize: "sentences" }),
+    EditorView.contentAttributes.of({ "aria-label": "Note text", spellcheck: h.ownSpelling() ? "false" : "true", autocorrect: "on", autocapitalize: "sentences" }),
     spelling(h.spell),
     placeholder("Write here…"),
     look,

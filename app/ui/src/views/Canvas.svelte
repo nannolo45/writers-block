@@ -884,7 +884,7 @@
     font-style: italic;
   }
   .url {
-    color: var(--accent);
+    color: var(--accent-ink);
     word-break: break-all;
   }
   .edit {

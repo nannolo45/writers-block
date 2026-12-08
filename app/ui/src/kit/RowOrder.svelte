@@ -59,7 +59,7 @@
   }
 </script>
 
-<div class="order" bind:this={box} data-no-swipe>
+<div class="order" bind:this={box} data-no-swipe role="list">
   {#each order as id, i (id)}
     {#if dragging && over === i}<span class="slot"></span>{/if}
     <div class="chip" class:lifted={dragging === id} onpointerdown={(e) => down(e, id)} role="listitem">

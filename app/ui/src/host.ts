@@ -3,7 +3,7 @@
 // vault in memory (MemoryPlatform from the core) with a small history, so every screen can be tried at phone and
 // laptop size without a device.
 import { links, MemoryPlatform, type Change, type Entry, type Platform } from "@wb/core";
-import { DEMO_VAULT } from "./demo";
+import { DEMO_VAULT, bigVault } from "./demo";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -341,7 +341,9 @@ function browserHost(): Host {
     ],
     listFolders: async (path) => pretendListing(path),
     async openVault(root) {
-      mem = new MemoryPlatform("browser", DEMO_VAULT);
+      // `?big=2900`: the demo vault and that many more notes, the size of his own (the speed pass, tests/ui/speed.spec.ts)
+      const big = Number(new URLSearchParams(location.search).get("big") ?? 0);
+      mem = new MemoryPlatform("browser", big > 0 ? { ...DEMO_VAULT, ...bigVault(big) } : DEMO_VAULT);
       // Keep the old text before every write, as Rust's vault does.
       const write = mem.writeBytes.bind(mem);
       mem.writeBytes = async (path, bytes) => {
@@ -351,7 +353,10 @@ function browserHost(): Host {
         return write(path, bytes);
       };
       (window as unknown as { wbVault: MemoryPlatform }).wbVault = mem; // for screen tests
-      void buildIndex();
+      // In the app the index is built by Rust on its own thread; with the large vault, the stand-in waits until the
+      // screen is up, so the speed pass times the screen's own work.
+      if (big > 0) setTimeout(() => void buildIndex(), 2500);
+      else void buildIndex();
       return { opened: { root, name: root.split("/").pop() || root, entries: [], recovered: [] }, platform: mem };
     },
     listAll: async () => (mem ? mem.list() : []),

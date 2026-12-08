@@ -596,7 +596,7 @@
     grid-column: 1 / -1;
   }
   .version {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .over {
     color: var(--bad);

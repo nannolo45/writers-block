@@ -280,7 +280,7 @@
     flex: none;
   }
   .mini.on {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .mini:disabled {
     opacity: 0.3;

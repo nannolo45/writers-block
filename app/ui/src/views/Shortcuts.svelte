@@ -124,6 +124,6 @@
   .note {
     margin: 6px 0;
     font-size: 13px;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
 </style>

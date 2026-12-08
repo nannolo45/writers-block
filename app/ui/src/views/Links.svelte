@@ -124,7 +124,7 @@
     border: 1px solid var(--line);
     border-radius: 999px;
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-ink);
     font-size: 12px;
     padding: 2px 10px;
     min-height: 26px;

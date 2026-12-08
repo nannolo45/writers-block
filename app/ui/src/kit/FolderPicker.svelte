@@ -204,7 +204,7 @@
     padding: 1px 8px;
     border-radius: var(--pill);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-ink);
     font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;

@@ -140,3 +140,12 @@ test("Link it: names without a link become links, keeping what was written; neve
   // a name that is not unique is linked by its path, the name shown
   assert.deepEqual(linkMentions("Il faro.", ["Il faro"], "Racconti/Il faro").map((c) => c.insert), ["[[Racconti/Il faro|Il faro]]"]);
 });
+
+test("fold: the fast path gives what folding each character gives, with the same length", async () => {
+  const { fold, foldChar } = await import("../src/links/search");
+  const slow = (s: string) => [...s].map(foldChar).join("");
+  for (const s of ["Il Faro", "Perché NO, è così", "Straße Ärger ÉCOLE", "ﬁne İstanbul", "emoji 😀 e 𝒜 poi", "Città—«sì»", ""]) {
+    assert.equal(fold(s), slow(s), s);
+    assert.equal(fold(s).length, s.length, s);
+  }
+});

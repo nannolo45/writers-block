@@ -6,6 +6,8 @@ The record of Phase 8: what was built, how it was tested, and what was left. Wha
 
 ## 0.18.0 (8 Dec): the keyboard toolbar, the Inbox, Share, the sync dot, battery
 
+Built and tested in CI, but not published: GitHub's artifact storage was full (3.3 GB of November builds), so its release job never ran. Its work was first published in 0.19.0.
+
 ### Built
 
 - **Formatting** (`editor/format.ts`): bold, italic, strikethrough, highlight (each toggles: the marks inside or just outside the selection come off; no selection takes the word at the cursor), heading (none, ##, ###, none), bulleted list, checklist and quote (on every line the selection touches; off when all have it; a list line becomes a task and back), link (`[[ ]]` round the selection, so the link suggestions open). One undo step each (`userEvent` `input.format`).
@@ -25,4 +27,19 @@ The record of Phase 8: what was built, how it was tested, and what was left. Wha
 
 - **Not on his phone yet:** everything above. Share and the New note shortcut have never run on a device: CI only proves the Kotlin compiles. Whether the keyboard toolbar sits right on top of Gboard (it follows `visualViewport`, as before) and whether Gboard keeps its suggestions after a toolbar tap.
 - **Not built:** pictures and files shared from other apps (only text); the Inbox folder chosen in Settings (the field exists, no control yet); a long-running sync finishing after Android puts the app to sleep (the WebView's timers stop: what was sent on leaving may finish only on return).
-- **Still to come in Phase 8:** the speed pass with his large vault (PLAN, section 9), the accessibility pass (labels, text size, contrast, TalkBack), the exit test (a day of writing on the phone).
+- **Still to come in Phase 8:** done in 0.19.0 below, except the exit test (a day of writing on the phone).
+
+## 0.19.0 (8 Dec): the speed pass, the accessibility pass
+
+### Built
+
+- **The speed pass** (`tests/ui/speed.spec.ts`): the screen with a vault the size of his, `?big=2900` in the browser (`bigVault` in `demo.ts`: 2,900 notes in 30 folders, some nested, with links and tags, and a novel of 60 chapters), in Chromium at phone size with the processor slowed four times (CDP CPU throttling). Each step prints its time and fails past three times the phone's target (PLAN, section 9). Measured here: the Library up in 1.2 s (target 2 s), the Files screen 0.43 s (1.5 s), a folder of 97 notes unfolded 0.12 s (0.3 s), a 60-paragraph chapter opened 0.73 s (2 s), a key to the letter on screen 17 ms median and 37 ms worst, back to the Library 0.48 s (1 s). Search is printed only: in the browser the core's MemoryIndex stands in for Rust's index.
+- **Found by it:** `fold` (`core/links/search.ts`, accents and case aside, used by the browser's index and by Link it) normalised every character on its own; it now lowercases ASCII runs at once and remembers other characters, with the same result and the same length (a new core test compares it with the old way). The browser index waits 2.5 s with the large vault, as Rust's index works on its own thread in the app. With both, opening went from 3.7 s to 1.2 s (the fold alone: to 2.2 s); in the app, Link it on a long chapter gains the same.
+- **The accessibility pass** (axe-core on the phone's Library, Files, note with the keyboard toolbar, Panels, a work's binder, ⋮ and Settings, in the three themes; and the laptop's start and note): a new token `--accent-ink` (Paper: `#985c2a`, 5.2:1 on the page; the dark themes keep their accent) for filled buttons and accent-coloured text, which were 3.3–3.6:1; the note's text has the name "Note text"; a work's card is named by what it shows; the phone's screens are a `main` landmark, each screen a region ("Binder screen"), the row of names a `nav`; the laptop's centre is `main`; ⋮'s Cancel is a menu item; Settings' screen rows are lists. What is left: the laptop's tabs hold their × button inside the tab (nested controls).
+- **CI:** artifacts are kept 3 days (the releases keep the installers), and the spike's artifact may fail without failing the tests.
+- **Tests run here**: core 255 (Node; 1 new), Rust `cargo test --lib` in `app/src-tauri`, screen tests in Chromium at laptop and phone size 195 passed, 17 skipped (the speed test runs at phone size in Chromium only), `svelte-check` 0 errors.
+
+### Not done or not tested
+
+- **On his phone:** the speed with his real vault (Rust's index and file listing included), the Android font size at its largest (WebView may scale the text in fixed-size buttons), TalkBack itself.
+- **Not built:** an interface size setting of the app's own (only the note's text size exists), if the Android font size test shows it is needed.

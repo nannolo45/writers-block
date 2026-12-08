@@ -417,7 +417,7 @@
     flex: none;
   }
   .wico {
-    color: var(--accent);
+    color: var(--accent-ink);
     display: flex;
   }
   h1 {
@@ -485,7 +485,7 @@
     border: 0;
     background: transparent;
     padding: 0;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .grow {
     flex: 1;
@@ -666,7 +666,7 @@
     font-weight: 500;
   }
   .link:hover {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .syc .syn {
     font-size: 13px;

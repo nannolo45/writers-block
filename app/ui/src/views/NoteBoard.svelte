@@ -417,7 +417,7 @@
     opacity: 1;
   }
   .cbtn.on {
-    color: var(--accent);
+    color: var(--accent-ink);
     opacity: 1;
   }
   :global(body.is-mobile) .cbtn {

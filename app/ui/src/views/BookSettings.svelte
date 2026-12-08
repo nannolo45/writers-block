@@ -236,7 +236,7 @@
   .linkish {
     border: 0;
     background: none;
-    color: var(--accent);
+    color: var(--accent-ink);
     padding: 0;
     height: auto;
     text-decoration: underline;

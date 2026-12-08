@@ -188,7 +188,7 @@
     flex-direction: column;
   }
   .lnk {
-    color: var(--accent);
+    color: var(--accent-ink);
     padding: 2px 4px;
     min-height: 26px;
   }

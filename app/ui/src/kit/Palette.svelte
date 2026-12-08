@@ -158,7 +158,7 @@
     white-space: nowrap;
   }
   .tick {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   kbd {
     flex: none;

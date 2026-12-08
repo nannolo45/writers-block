@@ -1,10 +1,10 @@
-Test build 0.18.0: **the phone, part 1** (Phase 8): the toolbar above the keyboard, quick notes and Share into the Inbox, the sync dot, and a lighter touch on the battery. It includes 0.17.0 to 0.10.0, still waiting for your tests: their lists are further down.
+Test build 0.19.0: **the phone** (Phase 8): the toolbar above the keyboard, quick notes and Share into the Inbox, the sync dot, a lighter touch on the battery, and a speed and accessibility pass. It is the first release of 0.18.0's work too (0.18.0 was built but not published). It includes 0.17.0 to 0.10.0, still waiting for your tests: their lists are further down.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
 Try it on a copy of your vault, as before.
 
-**New in 0.18.0:**
+**New in 0.19.0 (with 0.18.0):**
 
 - **The toolbar above the keyboard** (phone). While you type: **Bold**, **Italic**, **Heading** (none, ##, ###), **Bulleted list**, **Link to a note** (`[[ ]]`, with its suggestions), **Undo**, **Redo**, and **⌄** to hide the keyboard. Bold and italic work on the selected words, or on the word the cursor is in, and a second tap takes the marks away. **Make block** is there too, only in a story's note (Write or Edit): select the paragraphs with a long press, then Make block. It left the Manuscript's header.
   - **Settings › Buttons › The toolbar above the keyboard:** add, remove and order the buttons (also Strikethrough, Highlight, Checklist, Quote, and any command with an icon: Comment on the selection, Find…). They follow you to every device (`_app/interface.md`). When they don't fit, the row scrolls sideways.
@@ -14,9 +14,11 @@ Try it on a copy of your vault, as before.
   - **On the phone, the app's icon:** press and hold it, then **New note**: the app opens on a new quick note. Drag that "New note" to the home screen to keep it there as its own icon.
   - **Share › Writer's Block** from any app (a web page from Chrome, a passage from a book app, a message): the text becomes a note in the Inbox, named by the page's title or the first words, and opens. A web page becomes a link with its title.
 - **The sync dot** on the phone: the ⟳ button in the Library's and Files' headers is now a dot, green when synced, pulsing while it runs, red when it failed or waits for you. Under a note's title the dot comes with its word ("Synced 14:32"). A tap opens Sync, as before.
+- **Speed with a large vault:** tried with 2,900 notes and a 60-chapter novel at a phone's speed: the Library comes up in about 1.2 s, the file list in under half a second, a chapter opens in under a second, typing stays immediate. The index's accent-folding (search, Link it) is several times faster.
+- **Accessibility:** buttons and links in the accent colour are a little darker on the light theme, so they read well (4.5:1, the usual rule); the note's text, the screens and the menus have names a screen reader (TalkBack) can say; the screens are marked as the page's main part.
 - **Battery:** the sync every 5 minutes runs only while the app is on screen. Coming back to the app after less than a minute (a glance at a message) no longer starts a sync; after a longer absence it does, as before. Leaving the app still saves and sends everything at once.
 
-**Try on the phone (0.18.0):**
+**Try on the phone (0.19.0):**
 
 1. Open a note, type, select a word: **B**, then **B** again; **I**; the list button on a line; **⌄** hides the keyboard and the toolbar.
 2. A note of a story (Write or Edit): long-press to select a paragraph, then **Make block** in the toolbar.
@@ -26,6 +28,8 @@ Try it on a copy of your vault, as before.
 6. From Chrome: Share › **Writer's Block** on a page; from another app, share some text. Each should open as a note in the Inbox. (If Writer's Block is not in the share list, tell me.)
 7. The dot in the Library's header: tap it; under a note's title, "Synced …" after a sync.
 8. A day of normal use: does the battery look any different from before?
+9. Your whole vault: how long from tapping the icon to the Library, and to your last note? Does typing in a long chapter keep up?
+10. Android's Settings › Display › Font size at its largest: does the app still fit (buttons, the toolbar, the Library)?
 
 **From 0.17.0, still to try:**
 

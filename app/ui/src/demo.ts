@@ -117,3 +117,22 @@ Il mare è **calmo**, troppo calmo. «Chi va per mare di notte» diceva suo padr
 function sub(data: Record<string, unknown>): string {
   return `Submission of “${data.title}” to ${data.magazine}. Kept by the Submissions plugin: change it there.\n\n\`\`\`json\n${JSON.stringify({ ...data, modified: "2026-08-01T10:00:00.000Z" }, null, 2)}\n\`\`\`\n`;
 }
+
+/** A vault the size of his own (about 2,900 notes in 30 folders, some nested, with links and tags), for the speed
+ *  pass: generated, the same every time. Includes a novel of 60 chapters ("Grande romanzo"). */
+export function bigVault(n: number): Record<string, string> {
+  const out: Record<string, string> = {};
+  const words = "il mare la luce del faro una notte di vento e poi la barca torna al porto mentre il guardiano conta i gradini e scrive nel registro quello che vede".split(" ");
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const para = (k: number) => Array.from({ length: k }, () => words[Math.floor(rnd() * words.length)]).join(" ");
+  const folders = Array.from({ length: 30 }, (_, i) => (i % 5 === 4 ? `Archivio/Cartella ${i}` : `Cartella ${i}`));
+  for (let i = 0; i < n; i++) {
+    const f = folders[i % folders.length];
+    const link = i > 0 ? ` Vedi [[Nota ${i - 1}]].` : "";
+    const tag = i % 9 === 0 ? " #idea" : i % 13 === 0 ? " #personaggi" : "";
+    out[`${f}/Nota ${i}.md`] = `# Nota ${i}\n\n${para(60)}.${link}${tag}\n\n${para(90)}.\n\n${para(40)}.\n`;
+  }
+  for (let c = 1; c <= 60; c++) out[`Grande romanzo/Capitolo ${String(c).padStart(2, "0")}.md`] = Array.from({ length: 12 }, () => para(120) + ".").join("\n\n") + "\n";
+  return out;
+}

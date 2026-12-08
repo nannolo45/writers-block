@@ -515,7 +515,7 @@
     border: 0;
     background: none;
     padding: 0;
-    color: var(--accent);
+    color: var(--accent-ink);
     text-decoration: underline;
     font: inherit;
     cursor: pointer;

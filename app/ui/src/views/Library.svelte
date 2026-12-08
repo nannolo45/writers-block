@@ -55,7 +55,7 @@
 </script>
 
 {#snippet workCard(w: Work)}
-  <button class="card work" class:withcover={!!w.data?.cover} onclick={() => void works.enter(w.path)} aria-label="{w.title}, {W.kindName(w.kind)}">
+  <button class="card work" class:withcover={!!w.data?.cover} onclick={() => void works.enter(w.path)}>
     {#if w.data?.cover}
       <img class="wcover" use:picture={w.data.cover} alt="" />
     {:else}
@@ -257,7 +257,7 @@
     width: 100%;
   }
   .wico {
-    color: var(--accent);
+    color: var(--accent-ink);
     display: flex;
   }
   .wcover {

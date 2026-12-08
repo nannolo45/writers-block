@@ -59,7 +59,7 @@
     ro.observe(namesBox);
     return () => ro.disconnect();
   });
-  let box: HTMLDivElement;
+  let box: HTMLElement;
   let dx = $state(0);
   let dragging = $state(false);
   let settling = $state(false);
@@ -196,6 +196,7 @@
   onclickcapture={click}
 >
   {#if screens.length > 1}
+    <nav class="landmark" aria-label="Screens">
     <div class="names" data-strip-names role="tablist" aria-label="Screens" bind:this={namesBox}>
       <div class="track" bind:this={namesTrack} style="transform: translateX({namesX}px)">
         {#each screens as s, i (s.id)}
@@ -203,8 +204,9 @@
         {/each}
       </div>
     </div>
+    </nav>
   {/if}
-  <div
+  <main
     class="screens"
     bind:this={box}
   >
@@ -219,14 +221,19 @@
         inert={i !== index}
         aria-hidden={i !== index}
         data-screen={s.id}
+        role="region"
+        aria-label="{s.name} screen"
       >
         {@render screen(s.id)}
       </div>
     {/each}
-  </div>
+  </main>
 </div>
 
 <style>
+  .landmark {
+    display: contents;
+  }
   .strip {
     flex: 1;
     min-height: 0;

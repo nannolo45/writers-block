@@ -16,11 +16,36 @@ export function foldChar(c: string): string {
   return low.length === b.length && [...low].length === 1 ? low : b;
 }
 
-/** Folded, with the same UTF-16 length. */
+const ASCII = /^[\x00-\x7f]*$/;
+const folded = new Map<string, string>();
+
+/** Folded, with the same UTF-16 length. ASCII folds by lowercasing alone; other characters are worked out once
+ *  and remembered (a note of his is mostly ASCII, with accents here and there: this is what makes the index fast). */
 export function fold(s: string): string {
-  let out = "";
-  for (const c of s) out += foldChar(c);
-  return out;
+  if (ASCII.test(s)) return s.toLowerCase();
+  const parts: string[] = [];
+  let from = 0;
+  let i = 0;
+  while (i < s.length) {
+    const code = s.charCodeAt(i);
+    if (code < 0x80) {
+      i++;
+      continue;
+    }
+    if (i > from) parts.push(s.slice(from, i).toLowerCase());
+    const n = code >= 0xd800 && code < 0xdc00 && i + 1 < s.length ? 2 : 1;
+    const c = s.slice(i, i + n);
+    let f = folded.get(c);
+    if (f === undefined) {
+      f = foldChar(c);
+      folded.set(c, f);
+    }
+    parts.push(f);
+    i += n;
+    from = i;
+  }
+  if (from < s.length) parts.push(s.slice(from).toLowerCase());
+  return parts.join("");
 }
 
 /** Is the character at UTF-16 offset `i` a letter or digit (a pair's second half counts as its character)? */
