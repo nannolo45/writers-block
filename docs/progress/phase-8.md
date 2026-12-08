@@ -63,3 +63,18 @@ He liked three of the ten design directions explored on 8 Dec (the Design artifa
 
 - **On his phone:** all of it, above all the bottom bars with the keyboard (Android may resize the window rather than the visual viewport: the check uses both) and the fonts' look on the phone.
 - The looks restyle the frame, the Library and the shared tokens. Views with their own strong shapes (Story Planner's Plan and Map, Canvas, Publish's page) take the look's colours and fonts but not new shapes. More per-look shapes once he picks a direction.
+
+## 0.21.0 (8 Dec): the looks, all the way through
+
+His test of 0.20.0 (a screenshot of Pop's Files on the phone): the views' icon row, the file tree, the icons and the font sizes were still Obsidian's and Classic's, not the look's.
+
+### Built
+
+- `kit/looks.css`, second part: per look, the Files screen (the views' row scrolling sideways with names: chips, small-caps words or colour tiles; the view's title; File Organizer's toolbar flowing in one line in his order; the tree's rows, icons, folders, tags), the icons' stroke (`svg[stroke="currentColor"]`), the body's type scale, pills, menus and dialogs, the note's title, headings (`.cm-h1`–`.cm-h3`) and the phone's note header.
+- **Writing font** per look (`write` in `kit/looks.ts`, `--editor-font` set on body, so it wins over the root's inline value); Settings' Typeface row shows only in Classic.
+- The screen names' rules were scoped to `.strip .names` (they also matched Files' `.name`).
+- **Tests run here:** screen tests in Chromium 198 passed, `svelte-check` 0 errors.
+
+### Not done or not tested
+
+- On his phone: all of it. Story Planner's Plan, Map and Board, Canvas and Publish still take only the colours and fonts.

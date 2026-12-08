@@ -241,12 +241,14 @@
           <button class="pill" aria-pressed={settings.lineWidth === v} onclick={() => set("lineWidth", v)}>{label}</button>
         {/each}
       </div>
+      {#if look.id === "classic"}
       <p class="muted">The typeface of notes.</p>
       <div class="row">
         {#each fonts as [v, label]}
           <button class="pill" aria-pressed={settings.font === v} onclick={() => set("font", v)}>{label}</button>
         {/each}
       </div>
+      {/if}
     </div>
   </details>
 

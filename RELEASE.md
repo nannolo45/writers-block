@@ -1,8 +1,27 @@
-Test build 0.20.0: **looks**. Three of the ten design directions you picked (Fiume, Rivista, Studio Pop) are now looks you can switch between inside the app, each with its own settings, so you can live with each one for a while before choosing. Classic is the look you had. Nothing about how the app works changes with the look. It includes 0.19.0 and the releases before it, still waiting for your tests: their lists are further down.
+Test build 0.21.0: **the looks, all the way through**. After your screenshot of 0.20.0 (Pop's Files still looked like Obsidian): each look now draws the whole app its own way, not only its colours. It includes 0.20.0 and the releases before it.
+
+- **Phone:** the `.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.21.0:**
+
+- **Files, per look.** The row of views (Files, Racconti, Search…) scrolls sideways with every name shown: **Fiume** as chips with icon and name, **Rivista** as words in small caps with the open one underlined (no icons), **Pop** as big colour tiles. The view's name: a small label (Fiume), a Playfair headline (Rivista), a big Bricolage title (Pop). Your toolbar's buttons flow in one line in your order, sized to the look. The tree: Fiume's rounded rows with a violet edge on the open note; Rivista's notes in Source Serif, folders in small caps, no icons, dotted rules, tags in italics; Pop's rows as cards, each icon in a colour blob.
+- **Icons:** thin in Rivista, light in Fiume, chunky in Pop.
+- **Sizes:** each look has its own type scale (Fiume small and tight, Rivista and Pop larger), and its own note title, headings and header under the note's name.
+- **Writing font,** a setting of each look: Fiume Manrope, Literata or Mono; Rivista Source Serif, Literata or Jost; Pop DM Sans, Literata or Bricolage. (Settings › Look's Typeface is now Classic's only.)
+- Menus and dialogs, pills and tabs in each look's shape (sharp with a shadow in Rivista, very round in Pop).
+
+**Try on the phone (0.21.0):**
+
+1. Pop › Files: the colour tiles, your toolbar, the tree as cards. Then the same in Rivista and Fiume.
+2. Open a chapter in each look: title, headings, the header above. Try each look's Writing font.
+3. ⋮ menus and a dialog (Word goal…) in each look.
+4. Anything still looking like Obsidian or like Classic: a screenshot, and which look.
+
+**0.20.0:** **looks**. Three of the ten design directions you picked (Fiume, Rivista, Studio Pop) are now looks you can switch between inside the app, each with its own settings, so you can live with each one for a while before choosing. Classic is the look you had. Nothing about how the app works changes with the look. It includes 0.19.0 and the releases before it, still waiting for your tests: their lists are further down.
 
 - **Phone:** the `.apk` (installs over 0.1.0 and later). **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
-**New in 0.20.0:**
+**From 0.20.0, still to try:**
 
 - **Settings › Look:** four cards, **Classic**, **Fiume**, **Rivista** and **Studio Pop**. Under the chosen one, its own settings. Each look keeps its settings on this device, so you can go back and forth; **Back to … 's own settings** resets the one you are in. Also ⋯ › **Change the look…** (and in the command palette), which you can put in the header with Settings › Buttons.
 - Every look has an **accent** (five that suit it, or any colour with the rainbow dot; text and buttons in it are darkened or lightened just enough to stay readable) and **Light or dark** (or the device's own).

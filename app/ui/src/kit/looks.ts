@@ -48,6 +48,7 @@ export const LOOKS: LookDef[] = [
     accents: ["#6d4aff", "#2f6bff", "#0f9d8a", "#e0475b", "#d9822b"],
     options: [
       MODE,
+      { id: "write", label: "Writing font", choices: [["manrope", "Manrope"], ["literata", "Literata"], ["mono", "Mono"]] },
       { id: "tone", label: "Grey", choices: [["cool", "Cool"], ["warm", "Warm"], ["ink", "Ink (darker bars)"]] },
       { id: "nav", label: "Screen names", only: "phone", choices: [["top", "Chips on top"], ["bottom", "Bar at the bottom"]] },
       { id: "library", label: "Library", choices: [["river", "A river"], ["cards", "Cards"]] },
@@ -63,6 +64,7 @@ export const LOOKS: LookDef[] = [
     accents: ["#1f5c3f", "#9b2226", "#1d3557", "#7a4b94", "#1b1b1b"],
     options: [
       MODE,
+      { id: "write", label: "Writing font", choices: [["sourceserif", "Source Serif"], ["literata", "Literata"], ["jost", "Jost"]] },
       { id: "paper", label: "Paper", choices: [["ivory", "Ivory"], ["white", "White"], ["newsprint", "Newsprint"]] },
       { id: "nav", label: "Screen names", only: "phone", choices: [["pill", "Floating pill at the bottom"], ["top", "A rule on top"]] },
       { id: "headline", label: "Headlines", choices: [["playfair", "Playfair Display"], ["serif", "Source Serif"], ["caps", "Jost small caps"]] },
@@ -78,6 +80,7 @@ export const LOOKS: LookDef[] = [
     accents: ["#ff4f8b", "#7b5cff", "#00a88f", "#ff7a1a", "#1d8cff"],
     options: [
       MODE,
+      { id: "write", label: "Writing font", choices: [["dmsans", "DM Sans"], ["literata", "Literata"], ["bricolage", "Bricolage Grotesque"]] },
       { id: "bg", label: "Background", choices: [["lilac", "Lilac"], ["mint", "Mint"], ["peach", "Peach"], ["sky", "Sky"], ["cream", "Cream"]] },
       { id: "nav", label: "Screen names", only: "phone", choices: [["icons", "Bottom bar, icons and names"], ["iconsonly", "Bottom bar, icons only"], ["top", "Blocks on top"]] },
       { id: "corners", label: "Corners", choices: [["round", "Round"], ["soft", "Soft"], ["blob", "Very round"]] },
