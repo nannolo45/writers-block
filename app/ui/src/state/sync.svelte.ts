@@ -2,7 +2,8 @@
 // The work is in Rust (crates/sync); this decides when, saves the open notes first, and says what happened.
 //
 // When it runs (PLAN, section 7, "Backgrounding"): when the vault opens, 10 s after the last save, when the app goes
-// to the background, every 5 minutes while it is open, and on the button. "Auto sync off" leaves only the button.
+// to the background, back in the app after a minute or more away, every 5 minutes while it is in sight (not in the
+// background: battery), and on the button. "Auto sync off" leaves only the button.
 import { host, type PlanView, type SyncInfo, type SyncMode, type SyncProgress, type SyncSettings, type SyncStats } from "../host";
 import { ws, titleOf } from "./workspace.svelte";
 
@@ -43,7 +44,10 @@ class Sync {
     }
     host.onSyncProgress((p) => (this.progress = p));
     if (this.every) clearInterval(this.every);
-    this.every = setInterval(() => this.auto(), EVERY_MS);
+    // every 5 minutes while the app is in sight; in the background the phone sleeps, and leaving already synced
+    this.every = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState !== "hidden") this.auto();
+    }, EVERY_MS);
   }
 
   async save(settings: SyncSettings, token?: string) {
@@ -162,6 +166,17 @@ class Sync {
     if (!last) return this.info.settings.paused ? "Auto sync off" : "Not synced yet";
     const t = new Date(last.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
     return last.ok ? `Synced ${t}` : `Sync failed ${t}`;
+  }
+
+  /** The sync dot: "" (nothing to show yet), ok, busy, needs (failed, or changes waiting for an OK), off. */
+  get dot(): "" | "ok" | "busy" | "needs" | "off" {
+    if (!this.info) return "";
+    return this.running ? "busy" : this.error || this.waiting ? "needs" : !this.configured ? "off" : "ok";
+  }
+  /** The dot's word: "Synced 14:32", "Sending…", "Needs you". */
+  get word(): string {
+    const d = this.dot;
+    return d === "busy" ? this.label : d === "needs" ? (this.error ? "Sync failed" : "Needs you") : d === "off" ? "Sync: not set up" : this.label;
   }
 
   get waiting(): number {

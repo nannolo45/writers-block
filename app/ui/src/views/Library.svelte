@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Library (APP_DESIGN, section 5.7): the vault's front page. Pick up where you left off; New work; shelves by
   // kind (his genre tags count, decision 13); out in the world (Submissions' summary); this week (words a day, the
-  // streak, the heatmap); everything else (Files).
+  // streak, the heatmap); the Inbox (quick notes and what other apps share, Phase 8); everything else (Files).
   import { works as W, subs } from "@wb/core";
   import { works, type Work } from "../state/works.svelte";
   import { ws, titleOf } from "../state/workspace.svelte";
@@ -14,9 +14,12 @@
   import Week from "./Week.svelte";
   import { picture } from "../kit/picture";
   import NoteBoard from "./NoteBoard.svelte";
+  import { inbox } from "../state/inbox.svelte";
+  import { commands } from "../state/commands.svelte";
 
   let { onopen = () => {}, onfiles = () => {}, onsubs = () => {} }: { onopen?: (path: string) => void; onfiles?: () => void; onsubs?: () => void } = $props();
   let making = $state(false);
+  const inboxNotes = $derived((void ws.entries, inbox.notes));
 
   const recent = $derived.by(() => {
     void organizer.rev;
@@ -85,6 +88,26 @@
       <p class="muted">The notes you open and write show here, from every device.</p>
     {/if}
     <p class="muted small today">{writing.today.toLocaleString()} words today{settings.dailyGoal ? ` of ${settings.dailyGoal.toLocaleString()}` : ""}</p>
+  </section>
+
+  <section class="inbox" aria-labelledby="inbox-h">
+    <div class="ihead">
+      <h2 id="inbox-h">Inbox <span class="muted small">{inboxNotes.length}</span></h2>
+      <button onclick={() => commands.run("note.quick")}><span use:icon={"plus"}></span> Quick note</button>
+    </div>
+    {#if inboxNotes.length}
+      <div class="picks">
+        {#each inboxNotes.slice(0, 6) as e (e.path)}
+          <button class="card pick" onclick={() => onopen(e.path)}>
+            <strong>{titleOf(e.path)}</strong>
+            <span class="muted small">{ago(e.mtime)}</span>
+          </button>
+        {/each}
+      </div>
+      {#if inboxNotes.length > 6}<p class="muted small">{inboxNotes.length - 6} more in the folder {inbox.folder}, in Files.</p>{/if}
+    {:else}
+      <p class="muted">Quick notes land here, and what you share from other apps (Share › Writer’s Block). File them later.</p>
+    {/if}
   </section>
 
   {#each shelves as s (s.id)}
@@ -189,6 +212,24 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 10px;
+  }
+  .ihead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ihead h2 {
+    margin: 0;
+  }
+  .ihead {
+    margin-bottom: 10px;
+  }
+  .ihead button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
   }
   .card {
     display: flex;

@@ -1,5 +1,6 @@
 // The open vault: its file list, the open notes (tabs) and their sessions, and the short messages shown at the
 // bottom. The screens read this; the editor component keeps each tab's CodeMirror state.
+import type { FormatKind } from "../editor/format";
 import { writing } from "./writing.svelte";
 import { submissions } from "./submissions.svelte";
 import { organizer } from "./organizer.svelte";
@@ -48,6 +49,10 @@ export interface EditorHooks {
   scrollTo(pos: number): void;
   /** Draw the open note again (Story Planner's block heads changed). */
   redraw(): void;
+  /** Bold, italic, a heading, a list… on the selection (the keyboard toolbar, Ctrl/Cmd+B and I). */
+  format(kind: FormatKind): void;
+  undo(): void;
+  redo(): void;
 }
 
 let toastId = 0;
@@ -68,7 +73,7 @@ class Workspace {
   stats = $state({ words: 0, characters: 0, selected: 0, choices: 0, goal: null as number | null, poem: "" });
   /** A note whose title should be selected as soon as it shows (a new note: typing names it). */
   wantTitle: string | null = $state(null);
-  hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {}, nextChoice() {}, select() {}, apply() {}, text: () => null, find() {}, selection: () => null, scrollTo() {}, redraw() {} };
+  hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {}, nextChoice() {}, select() {}, apply() {}, text: () => null, find() {}, selection: () => null, scrollTo() {}, redraw() {}, format() {}, undo() {}, redo() {} };
   /** Something in the vault was changed by the author (saved, made, renamed, trashed): the sync is told. */
   changed: () => void = () => {};
   /** The author worked on a note: opened it, or a save of his typing (the Recent log and "Last modified" listen). */
@@ -465,7 +470,7 @@ class Workspace {
 
   // ── making, renaming, deleting ────────────────────────────────────────────────────────────────────────────
 
-  private freeName(folder: string, base: string, ext: string): string {
+  freeName(folder: string, base: string, ext: string): string {
     const taken = new Set(this.entries.map((e) => e.path.toLowerCase()));
     const at = (n: number) => `${folder ? folder + "/" : ""}${base}${n > 1 ? ` (${n})` : ""}${ext}`;
     let n = 1;

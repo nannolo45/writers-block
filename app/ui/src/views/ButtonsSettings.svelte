@@ -9,7 +9,7 @@
   import { organizer } from "../state/organizer.svelte";
   import { settings, saveSettings, NOTE_ROW, MODE_ROWS } from "../state/settings.svelte";
   import { commands } from "../state/commands.svelte";
-  import { iface, HEADER_MAX } from "../state/interface.svelte";
+  import { iface, HEADER_MAX, KEYBOARD_DEFAULT } from "../state/interface.svelte";
   import RowOrder from "../kit/RowOrder.svelte";
   import { icon } from "../kit/icon";
 
@@ -65,6 +65,16 @@
     [l[i], l[j]] = [l[j], l[i]];
     iface.setHeader(where, l);
   }
+  // ── the toolbar above the phone's keyboard ──────────────────────────────────────────────────────────────────
+  const forKeyboard = $derived(withIcon.filter((c) => c.group === "Note" || c.group === "Work" || c.group === "Tools"));
+  function moveKey(i: number, d: number) {
+    const l = [...iface.data.keyboard];
+    const j = i + d;
+    if (j < 0 || j >= l.length) return;
+    [l[i], l[j]] = [l[j], l[i]];
+    iface.setKeyboard(l);
+  }
+  const usualKeys = $derived(iface.data.keyboard.join() === KEYBOARD_DEFAULT.join());
   const set = <K extends keyof typeof settings>(k: K, v: (typeof settings)[K]) => {
     settings[k] = v;
     saveSettings();
@@ -132,6 +142,30 @@
     </select>
   {/if}
 {/each}
+
+<p class="label-small">The toolbar above the keyboard (phone)</p>
+<p class="muted">Shown while you type on the phone. A button shows only where it works: Make block only in a story. When they don't fit, the row scrolls sideways.</p>
+<div class="hlist">
+  {#each iface.data.keyboard as id, i (id)}
+    {@const c = commands.get(id)}
+    <div class="tbrow row">
+      <span class="ic" use:icon={c?.icon ?? "circle"}></span>
+      <span class="grow">{c?.name ?? id}</span>
+      <button class="mini" disabled={i === 0} onclick={() => moveKey(i, -1)} aria-label="Move {c?.name ?? id} earlier"><span use:icon={"arrow-up"}></span></button>
+      <button class="mini" disabled={i === iface.data.keyboard.length - 1} onclick={() => moveKey(i, 1)} aria-label="Move {c?.name ?? id} later"><span use:icon={"arrow-down"}></span></button>
+      <button class="mini" onclick={() => iface.setKeyboard(iface.data.keyboard.filter((x) => x !== id))} aria-label="Remove {c?.name ?? id}"><span use:icon={"x"}></span></button>
+    </div>
+  {:else}
+    <p class="muted small">No buttons: only the button that hides the keyboard shows.</p>
+  {/each}
+</div>
+<select class="add" value="" onchange={(e) => { if (e.currentTarget.value) iface.setKeyboard([...iface.data.keyboard, e.currentTarget.value]); e.currentTarget.value = ""; }} aria-label="Add a button to the toolbar above the keyboard">
+  <option value="">Add a button…</option>
+  {#each forKeyboard.filter((c) => !iface.data.keyboard.includes(c.id)) as c (c.id)}<option value={c.id}>{c.group} · {c.name}</option>{/each}
+</select>
+{#if !usualKeys}
+  <div class="row"><button onclick={() => iface.setKeyboard([...KEYBOARD_DEFAULT])}>Back to the usual keyboard toolbar</button></div>
+{/if}
 
 <p class="label-small">The screens on the phone</p>
 <p class="muted">The order of the screens you swipe between. Drag a name, or use its arrows. The laptop shows the same screens side by side.</p>

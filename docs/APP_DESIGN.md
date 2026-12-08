@@ -468,7 +468,7 @@ From his four phone screenshots of 0.9.0 and the canvas "Writer’s Block — co
 | 7 | Map, Board and Manuscript appear only after ⋯ › Plan this story, and the row grows to eight names, half off screen | The chip under the title and rows per mode, at most four names (decision 12, section 5.2) | 0.10.0 |
 | 8 | Submissions has a tab, planning doesn't | A Plan tab beside Submissions (decision 12) | 0.10.0 |
 | 9 | The header changes shape: the vault's name alone, or with "Amicieparenti ›" beside it | One header: ‹ inside a work, the title with its chip, ⋮ (section 5.2) | 0.10.0 (the Files screen keeps the vault's name) |
-| 10 | Sync is a button in the phone's header and also the status line's dot | The dot only, once the phone shows it; until then the button stays | Later (the phone has no status line yet) |
+| 10 | Sync is a button in the phone's header and also the status line's dot | The dot only, once the phone shows it; until then the button stays | 0.18.0 (the dot in the headers, with its word under the note's title) |
 | 11 | One pill shape for screen names, tabs, filters, tags and removable chips | One shape, one job (section 7) | Partly 0.10.0 |
 | 12 | A place's main action looks different everywhere: a big button for New submission, small icons for New note | The filled accent button for a place's one main action (New submission, Plan a story, New work); New note and New folder stay small in the file list, where his toolbar decides | 0.10.0 |
 

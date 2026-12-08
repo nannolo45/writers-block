@@ -131,7 +131,7 @@ function extensions(live: boolean, h: EditorHandlers): Extension {
     words,
     typing(h.typing),
     search({ top: true }),
-    keymap.of([...markdownKeymap, ...searchKeymap, { key: "Mod-h", run: openSearchPanel }, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+    keymap.of([...markdownKeymap, ...searchKeymap, { key: "Mod-h", run: openSearchPanel }, ...defaultKeymap.filter((k) => k.key !== "Mod-i") /* Ctrl/Cmd+I is Italic (commands) */, ...historyKeymap, indentWithTab]),
     markdown({ base: markdownLanguage, addKeymap: false }),
     syntaxHighlighting(prose),
     EditorView.lineWrapping,

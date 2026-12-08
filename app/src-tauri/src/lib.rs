@@ -31,6 +31,9 @@ struct AppState {
     spell: Arc<wb_spell::Speller>,
     index: index::Shared,
     data_dir: PathBuf,
+    /// Where Android's share sheet and the "New note" shortcut leave what they bring (MainActivity writes it; see
+    /// `scripts/android-activity.mjs`), until the screen takes it into the vault's Inbox.
+    inbox_dir: PathBuf,
     /// Publish's preview: the book last laid out, whose pages are drawn one at a time.
     book: Arc<Mutex<Option<wb_typeset::Book>>>,
 }
@@ -819,6 +822,84 @@ async fn settings_write(st: St<'_>, text: String) -> Result<(), String> {
     .await
 }
 
+// ── the share sheet and quick capture (Phase 8) ────────────────────────────────────────────────────────────
+
+/// Something another app shared with Writer's Block, or a tap on its "New note" shortcut.
+#[derive(Serialize, specta::Type)]
+struct SharedItem {
+    /// "share" (text from another app) or "capture" (the home-screen shortcut: an empty note in the Inbox).
+    kind: String,
+    /// The shared text's subject (a web page's title, an email's subject), when the other app gave one.
+    subject: Option<String>,
+    text: String,
+    /// When it was shared, in milliseconds since 1970.
+    at: f64,
+}
+
+/// What was shared since the last call, oldest first. Each item is taken once: its file is removed as it is read.
+fn take_shared(dir: &std::path::Path) -> Vec<SharedItem> {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut files: Vec<PathBuf> = rd.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    files.sort();
+    let mut out = Vec::new();
+    for f in files {
+        let ext = f
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_string();
+        if ext != "share" && ext != "capture" {
+            continue;
+        }
+        let at = f
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .and_then(|s| s.parse::<f64>().ok())
+            .unwrap_or(0.0);
+        let raw = std::fs::read_to_string(&f).unwrap_or_default();
+        if std::fs::remove_file(&f).is_err() {
+            continue; // never the same item twice
+        }
+        if ext == "capture" {
+            out.push(SharedItem {
+                kind: "capture".into(),
+                subject: None,
+                text: String::new(),
+                at,
+            });
+            continue;
+        }
+        let v: serde_json::Value = serde_json::from_str(&raw).unwrap_or(serde_json::Value::Null);
+        let get = |k: &str| {
+            v.get(k)
+                .and_then(|x| x.as_str())
+                .map(|x| x.trim().to_string())
+                .filter(|x| !x.is_empty())
+        };
+        let text = get("text").unwrap_or_default();
+        let subject = get("subject");
+        if text.is_empty() && subject.is_none() {
+            continue;
+        }
+        out.push(SharedItem {
+            kind: "share".into(),
+            subject,
+            text,
+            at,
+        });
+    }
+    out
+}
+
+#[tauri::command]
+#[specta::specta]
+async fn shared_take(st: St<'_>) -> Result<Vec<SharedItem>, String> {
+    let dir = st.inbox_dir.clone();
+    blocking(move || Ok(take_shared(&dir))).await
+}
+
 /// The screen has saved everything after "close-requested": close for real.
 #[tauri::command]
 #[specta::specta]
@@ -877,6 +958,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             backup_restore_plan,
             backup_restore,
             app_quit,
+            shared_take,
             index::index_status,
             index::index_rebuild,
             index::index_search,
@@ -901,6 +983,30 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shared_items_are_taken_once_oldest_first() {
+        let dir = std::env::temp_dir().join(format!("wb-inbox-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("2000.share"),
+            r#"{"subject":"A page","text":"https://example.com"}"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("1000.capture"), "").unwrap();
+        std::fs::write(dir.join("3000.share"), r#"{"subject":"","text":"  "}"#).unwrap();
+        std::fs::write(dir.join("notes.txt"), "not ours").unwrap();
+        let got = super::take_shared(&dir);
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[0].kind, "capture");
+        assert_eq!(got[0].at, 1000.0);
+        assert_eq!(got[1].subject.as_deref(), Some("A page"));
+        assert_eq!(got[1].text, "https://example.com");
+        assert!(super::take_shared(&dir).is_empty());
+        assert!(dir.join("notes.txt").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// Writes `app/ui/src/bindings.ts` from the commands and events above. CI runs this and fails if the file it
     /// wrote differs from the one in the repository (someone changed Rust without regenerating).
     #[test]
@@ -944,7 +1050,16 @@ pub fn run() {
                 .unwrap_or(config);
             let history = History::open(&data.join("history.db"))?;
             let data_dir = data.clone();
+            // Android: MainActivity writes into the app's own data folder (Context.dataDir), which is Tauri's
+            // data_dir there; elsewhere nothing writes it, and the app's data folder serves.
+            let inbox_dir = if cfg!(target_os = "android") {
+                app.path().data_dir()?
+            } else {
+                data.clone()
+            }
+            .join("wb-inbox");
             app.manage(AppState {
+                inbox_dir,
                 history: Arc::new(history),
                 open: Mutex::new(None),
                 config_dir: config,

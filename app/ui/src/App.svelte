@@ -41,6 +41,8 @@
   import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
   import { ui } from "./state/ui.svelte";
   import { sync } from "./state/sync.svelte";
+  import SyncDot from "./kit/SyncDot.svelte";
+  import { inbox } from "./state/inbox.svelte";
   import { commands, pretty, GROUPS, type Command } from "./state/commands.svelte";
   import { planner } from "./story/controller.svelte";
   import StoryPane from "./story/StoryPane.svelte";
@@ -123,7 +125,6 @@
     if (!tiles.wantShow) return;
     untrack(() => toNote());
   });
-  let syncSheet = $state(false);
   /** Settings opens at this section (Shortcuts…). */
   let settingsAt: string | null = $state(null);
 
@@ -162,6 +163,7 @@
       // The vault's sync: what GitHub has comes in first, before anything typed here goes out.
       await sync.load();
       sync.auto({ recheck: true });
+      void takeShared();
     } catch (e) {
       welcomeError = String(e instanceof Error ? e.message : e).replace(/^Error: /, "");
       welcome = true;
@@ -191,12 +193,23 @@
       await saveSettingsNow();
       await host.quit();
     });
+    // Backgrounding (PLAN, section 7): leaving the app saves everything and sends it; coming back looks at the
+    // files again, takes what was shared, and fetches what changed elsewhere, but only after a real absence (a
+    // glance at another app does not cost a sync each time, which spares the battery and the data).
+    let hiddenAt = 0;
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
         void ws.flushAll();
         void saveSettingsNow();
         sync.auto(); // what was typed goes out before the phone puts the app to sleep
-      } else void ws.checkAgain().then(() => sync.auto({ recheck: true }));
+      } else {
+        const away = hiddenAt ? Date.now() - hiddenAt : Infinity;
+        void takeShared();
+        void ws.checkAgain().then(() => {
+          if (away >= 60_000) sync.auto({ recheck: true });
+        });
+      }
     });
     window.addEventListener("pagehide", () => void ws.flushAll());
     window.addEventListener("popstate", () => {
@@ -545,11 +558,33 @@
 
   // ── the commands: one list behind the menus, the palette and the shortcuts ──────────────────────────────────
   const hasNote = () => !!ws.active && ws.ready;
+  /** The cursor at the end of the open note, for typing at once (a quick note, a shared text). */
+  function typeInNote() {
+    setTimeout(() => {
+      const n = ws.hooks.text()?.length ?? 0;
+      ws.hooks.select(n, n);
+    }, 250);
+  }
+  /** New quick note: an empty note in the Inbox, shown with the cursor in it. */
+  async function quickNote() {
+    if (await inbox.quick()) {
+      toNote();
+      typeInNote();
+    }
+  }
+  /** What Android's share sheet or the "New note" shortcut brought: into the Inbox, the last one shown. */
+  async function takeShared() {
+    if (await inbox.takeShared()) {
+      toNote();
+      typeInNote();
+    }
+  }
   const storyOf = () => (ws.active ? planner.storyOfNote(ws.active) : null);
   function registerCommands() {
     const list: Command[] = [
       // Note
       { id: "note.new", icon: "file-plus", name: "New note", group: "Note", keys: "Mod+N", when: () => ws.ready, run: async () => { await ws.newNote(); toNote(); } },
+      { id: "note.quick", icon: "inbox", name: "New quick note", group: "Note", keys: "Mod+Shift+N", when: () => ws.ready, run: quickNote },
       { id: "note.rename", icon: "pencil", name: "Rename", group: "Note", when: hasNote, run: () => ws.hooks.focusTitle() },
       { id: "note.reveal", icon: "locate-fixed", name: "Show in Files", group: "Note", when: hasNote, run: () => reveal(ws.active!) },
       { id: "note.versions", icon: "history", name: "Versions of this note", group: "Note", when: hasNote, run: () => { historyFirst = false; openPanel("versions"); } },
@@ -600,6 +635,18 @@
         label: () => (work ? MODE_NAMES[works.modesOf(work)[n - 1]] ?? `Mode ${n}` : `Mode ${n}`),
         run: () => void works.setMode(works.modesOf(work!)[n - 1]),
       })),
+      // Formatting: the toolbar above the phone's keyboard and the shortcuts; not in ⋯ (still in the palette)
+      { id: "format.bold", icon: "bold", name: "Bold", group: "Note", keys: "Mod+B", noMenu: true, when: hasNote, run: () => ws.hooks.format("bold") },
+      { id: "format.italic", icon: "italic", name: "Italic", group: "Note", keys: "Mod+I", noMenu: true, when: hasNote, run: () => ws.hooks.format("italic") },
+      { id: "format.strike", icon: "strikethrough", name: "Strikethrough", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("strike") },
+      { id: "format.highlight", icon: "highlighter", name: "Highlight", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("highlight") },
+      { id: "format.heading", icon: "heading", name: "Heading", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("heading") },
+      { id: "format.list", icon: "list", name: "Bulleted list", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("list") },
+      { id: "format.task", icon: "list-checks", name: "Checklist", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("task") },
+      { id: "format.quote", icon: "quote", name: "Quote", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("quote") },
+      { id: "format.link", icon: "link", name: "Link to a note", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("link") },
+      { id: "edit.undo", icon: "undo-2", name: "Undo", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.undo() },
+      { id: "edit.redo", icon: "redo-2", name: "Redo", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.redo() },
       { id: "work.makeBlock", icon: "scissors", name: "Make block", group: "Work", keys: "Mod+Shift+B", when: () => hasNote() && !!storyOf(), run: () => void planner.makeBlock() },
       // Tools
       { id: "tools.find", icon: "search", name: "Find in this note", group: "Tools", keys: "Mod+F", when: hasNote, run: () => ws.hooks.find() },
@@ -633,7 +680,7 @@
       // App
       { id: "app.palette", icon: "command", name: "Commands…", group: "App", keys: "Mod+K", alsoKeys: ["Mod+P"], anywhere: true, run: () => (palette = true) },
       { id: "app.sync", icon: "refresh-cw", name: "Sync now", group: "App", when: () => sync.configured, run: () => void sync.run() },
-      { id: "app.syncPanel", icon: "refresh-cw", name: "Sync…", group: "App", run: () => (syncSheet = true) },
+      { id: "app.syncPanel", icon: "refresh-cw", name: "Sync…", group: "App", run: () => (ui.syncSheet = true) },
       { id: "app.shortcuts", icon: "keyboard", name: "Shortcuts…", group: "App", run: () => openSettings("shortcuts") },
       { id: "app.settings", icon: "settings", name: "Settings", group: "App", keys: "Mod+,", run: () => openSettings() },
     ];
@@ -723,8 +770,8 @@
     !activeTab ? "" : activeTab.state === "saved" ? "Saved" : activeTab.state === "saving" ? "Saving…" : activeTab.state === "failed" ? `Not saved yet: ${activeTab.error}` : "Unsaved",
   );
   /** The sync item of the status line: a dot and a word. */
-  const syncState = $derived(!sync.info ? "" : sync.running ? "busy" : sync.error || sync.waiting ? "needs" : !sync.configured ? "off" : "ok");
-  const syncWord = $derived(syncState === "busy" ? sync.label : syncState === "needs" ? (sync.error ? "Sync failed" : "Needs you") : syncState === "off" ? "Sync: not set up" : sync.label);
+  const syncState = $derived(sync.dot);
+  const syncWord = $derived(sync.word);
 </script>
 
 <svelte:window onkeydown={keys} />
@@ -861,7 +908,7 @@
         <button class="ghost small" onclick={toggleMode} title={pretty(commands.keysOf("view.mode"))}>{settings.mode === "live" ? "Live preview" : "Source"}</button>
       {/if}
       {#if syncState}
-        <button class="ghost small syncitem" class:busy={syncState === "busy"} onclick={() => (syncSheet = true)} aria-label="Sync: {syncWord}" title={sync.label}><span class="sdot {syncState}"></span>{syncWord}</button>
+        <button class="ghost small syncitem" class:busy={syncState === "busy"} onclick={() => (ui.syncSheet = true)} aria-label="Sync: {syncWord}" title={sync.label}><span class="sdot {syncState}"></span>{syncWord}</button>
       {/if}
     </footer>
   </div>
@@ -931,7 +978,7 @@
 
 {#snippet phoneScreen(id: string)}
   {#if id === "library"}
-    <header class="bar"><strong class="grow">Writer’s Block</strong><button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => (syncSheet = true)} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button><button class="ghost" onclick={noteMenu} aria-label="More">⋮</button></header>
+    <header class="bar"><strong class="grow">Writer’s Block</strong><SyncDot /><button class="ghost" onclick={noteMenu} aria-label="More">⋮</button></header>
     <Library onopen={(p) => { ws.openNote(p); show(noteScreen); }} onfiles={() => show("files")} onsubs={() => { ui.left = "~subs"; show("files"); }} />
   {:else if id === "binder" && work}
     {@render workHeader()}
@@ -954,7 +1001,7 @@
     <header class="bar">
       <strong class="grow">Writer’s Block</strong>
       {#if ws.tabs.length}<button class="ghost" onclick={() => show(noteScreen)} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
-      <button class="ghost sync" class:busy={sync.running} class:bad={!!sync.error} onclick={() => (syncSheet = true)} aria-label="Sync: {sync.label}" title={sync.label}>⟳</button>
+      <SyncDot />
       <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
     </header>
     <Files onopen={() => show(noteScreen)} onsettings={() => openSettings("files")} />
@@ -967,7 +1014,6 @@
       <header class="bar onehead">
         {#if work}<button class="ghost back" onclick={() => { works.leave(); show("files"); }} aria-label="Out of the work">‹</button>{/if}
         {@render titleChip(ws.active ? titleOf(ws.active) : (work?.title ?? ""))}
-        {#if id === "manuscript"}<button class="ghost make" onclick={() => void planner.makeBlock()} aria-label="Make block">✂ Make block</button>{/if}
         {#if ws.stats.choices}<button class="ghost choose" onclick={() => ws.hooks.nextChoice()} aria-label="Places to choose">{ws.stats.choices} to choose</button>{/if}
         {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
         {@render headerButtons(iface.data.header.phone)}
@@ -999,9 +1045,9 @@
   <TagMove onclose={() => (ui.tagMove = false)} />
 {/if}
 
-{#if syncSheet}
-  <Dialog title="Sync" sub={sync.label} onclose={() => (syncSheet = false)}>
-    <div class="syncsheet"><SyncPanel onclose={() => (syncSheet = false)} onsetup={() => { syncSheet = false; openSettings("sync"); }} /></div>
+{#if ui.syncSheet}
+  <Dialog title="Sync" sub={sync.label} onclose={() => (ui.syncSheet = false)}>
+    <div class="syncsheet"><SyncPanel onclose={() => (ui.syncSheet = false)} onsetup={() => { ui.syncSheet = false; openSettings("sync"); }} /></div>
   </Dialog>
 {/if}
 
@@ -1201,20 +1247,6 @@
     padding: 0 6px;
     font-size: 12px;
   }
-  .sync {
-    font-size: 17px;
-  }
-  .sync.busy {
-    animation: spin 1s linear infinite;
-  }
-  .sync.bad {
-    color: var(--bad);
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
   .small {
     height: 24px;
     font-size: 12px;
@@ -1334,9 +1366,6 @@
     max-width: 240px;
     color: var(--accent);
     font-weight: 600;
-  }
-  .make {
-    font-size: 13px;
   }
   .pane {
     flex: 1;

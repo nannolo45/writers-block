@@ -3,7 +3,7 @@
   // toolbar right above the keyboard. One CodeMirror view; each open note keeps its own state (text, undo, cursor)
   // and scroll position while another is shown.
   import { onDestroy, onMount, untrack } from "svelte";
-  import { EditorSelection, type EditorState } from "@codemirror/state";
+  import type { EditorState } from "@codemirror/state";
   import { EditorView } from "@codemirror/view";
   import { undo, redo } from "@codemirror/commands";
   import { openSearchPanel } from "@codemirror/search";
@@ -33,6 +33,12 @@
   import { vdiff } from "@wb/core";
   import { picture, attachFile } from "../editor/files";
   import { tiles, MAIN } from "../state/tiles.svelte";
+  import { format } from "../editor/format";
+  import { commands } from "../state/commands.svelte";
+  import { iface } from "../state/interface.svelte";
+  import { icon } from "../kit/icon";
+  import { sync } from "../state/sync.svelte";
+  import SyncDot from "../kit/SyncDot.svelte";
 
   let { phone = false, onbible = () => {} }: { phone?: boolean; onbible?: (entry: string) => void } = $props();
 
@@ -321,28 +327,6 @@
     }
   }
 
-  // Toolbar above the keyboard (phone): wrap the selection, a heading, undo, redo.
-  function wrap(mark: string) {
-    if (!view) return;
-    view.dispatch(
-      view.state.changeByRange((r) => ({
-        changes: [
-          { from: r.from, insert: mark },
-          { from: r.to, insert: mark },
-        ],
-        range: EditorSelection.range(r.from + mark.length, r.to + mark.length),
-      })),
-    );
-    view.focus();
-  }
-  function heading() {
-    if (!view) return;
-    const line = view.state.doc.lineAt(view.state.selection.main.head);
-    const m = /^(#{1,6}) /.exec(line.text);
-    const change = m ? (m[1].length >= 3 ? { from: line.from, to: line.from + m[0].length, insert: "" } : { from: line.from, insert: "#" }) : { from: line.from, insert: "## " };
-    view.dispatch({ changes: change });
-    view.focus();
-  }
   const keepFocus = (e: PointerEvent) => e.preventDefault();
 
   function placeBar() {
@@ -405,6 +389,17 @@
         titleInput?.focus();
         titleInput?.select();
       },
+      format(kind) {
+        // another editor (a tile beside it) has the cursor: the shortcut is its own, not this note's
+        if (!view || !shown || (document.activeElement?.closest(".cm-editor") && !view.hasFocus)) return;
+        format(view, kind);
+      },
+      undo() {
+        if (view) undo(view);
+      },
+      redo() {
+        if (view) redo(view);
+      },
     };
     void show(ws.active);
     window.visualViewport?.addEventListener("resize", placeBar);
@@ -420,12 +415,21 @@
     window.visualViewport?.removeEventListener("scroll", placeBar);
   });
 
+  /** The toolbar above the keyboard: his commands (Settings › Buttons), those that apply now. */
+  const kbButtons = $derived.by(() => {
+    void commands.list;
+    void planner.plansTick;
+    void shown;
+    return iface.data.keyboard.map((id) => commands.get(id)).filter((c) => !!c && commands.applies(c)) as NonNullable<ReturnType<typeof commands.get>>[];
+  });
+  const barUp = $derived(phone && focused && !!shown);
+
   const tab = $derived(ws.tabs.find((t) => t.path === shown));
   const saveText = $derived(!tab ? "" : tab.state === "saved" ? "Saved" : tab.state === "saving" ? "Saving…" : tab.state === "failed" ? "Not saved yet" : "Unsaved");
 </script>
 
 <div class="note" class:empty={!shown}>
-  <div class="scroll" bind:this={scroller} onscroll={() => tiles.scrolled(MAIN, scroller)}>
+  <div class="scroll" class:barup={barUp} class:spellup={barUp && !!phoneMiss} bind:this={scroller} onscroll={() => tiles.scrolled(MAIN, scroller)}>
     {#if shown}
       <input
         class="title"
@@ -439,7 +443,7 @@
       />
       {#if phone}
         <div class="meta muted">
-          {#if ws.stats.poem}{ws.stats.poem + " · "}{/if}{ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words{settings.dailyGoal ? ` · ${writing.today.toLocaleString()} of ${settings.dailyGoal.toLocaleString()} today` : ""} · <span class:bad={tab?.state === "failed"}>{saveText}</span>
+          {#if ws.stats.poem}{ws.stats.poem + " · "}{/if}{ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words{settings.dailyGoal ? ` · ${writing.today.toLocaleString()} of ${settings.dailyGoal.toLocaleString()} today` : ""} · <span class:bad={tab?.state === "failed"}>{saveText}</span>{#if sync.dot}{" · "}<SyncDot word />{/if}
         </div>
       {/if}
     {/if}
@@ -457,7 +461,7 @@
       </div>
     {/if}
   </div>
-  {#if phone && focused && shown}
+  {#if barUp}
     {#if phoneMiss}
       {@const m = phoneMiss}
       <div class="bar spellbar row" style="bottom: {barBottom + 52}px" aria-label="Spelling of “{m.word}”">
@@ -470,13 +474,15 @@
         <button class="pill" onpointerdown={keepFocus} onclick={() => { void writing.addWord(m.word); phoneMiss = null; }} aria-label="Add “{m.word}” to my dictionary">+ Dictionary</button>
       </div>
     {/if}
-    <div class="bar row" style="bottom: {barBottom}px">
-      <button onpointerdown={keepFocus} onclick={() => wrap("**")} aria-label="Bold"><b>B</b></button>
-      <button onpointerdown={keepFocus} onclick={() => wrap("*")} aria-label="Italic"><i>I</i></button>
-      <button onpointerdown={keepFocus} onclick={heading} aria-label="Heading">H</button>
-      <button onpointerdown={keepFocus} onclick={() => view && undo(view)} aria-label="Undo">↶</button>
-      <button onpointerdown={keepFocus} onclick={() => view && redo(view)} aria-label="Redo">↷</button>
-      <button class="done" onpointerdown={keepFocus} onclick={() => view?.contentDOM.blur()} aria-label="Hide keyboard">⌄</button>
+    <div class="bar row" style="bottom: {barBottom}px" role="toolbar" aria-label="Formatting">
+      <div class="kb">
+        {#each kbButtons as c (c.id)}
+          <button class:on={c.on?.()} class:wide={c.id === "work.makeBlock"} onpointerdown={keepFocus} onclick={() => void c.run()} aria-label={commands.nameOf(c)}>
+            <span use:icon={[c.icon ?? "circle", 18]}></span>{#if c.id === "work.makeBlock"}<span class="lbl">Make block</span>{/if}
+          </button>
+        {/each}
+      </div>
+      <button class="done" onpointerdown={keepFocus} onclick={() => view?.contentDOM.blur()} aria-label="Hide keyboard"><span use:icon={["chevron-down", 18]}></span></button>
     </div>
   {/if}
 </div>
@@ -567,13 +573,50 @@
     right: 0;
     gap: 6px;
     flex-wrap: nowrap;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
     background: var(--bg-2);
     border-top: 1px solid var(--line);
     z-index: 20;
   }
+  .bar .kb {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bar button {
+    flex: none;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+  }
+  .bar button:active,
+  .bar button.on {
+    background: var(--bg-3, color-mix(in srgb, var(--text) 10%, transparent));
+  }
+  .bar button.wide .lbl {
+    font-size: 13px;
+  }
   .bar .done {
-    margin-left: auto;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    color: var(--muted);
+  }
+  .scroll.barup {
+    padding-bottom: 60px;
+  }
+  .scroll.spellup {
+    padding-bottom: 112px;
   }
   .spellbar {
     border-top: 1px solid var(--line);

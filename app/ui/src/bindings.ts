@@ -79,6 +79,7 @@ export const commands = {
 	backupRestore: (paths: string[]) => __TAURI_INVOKE<Restored>("backup_restore", { paths }),
 	/**  The screen has saved everything after "close-requested": close for real. */
 	appQuit: () => __TAURI_INVOKE<void>("app_quit"),
+	sharedTake: () => __TAURI_INVOKE<SharedItem_Serialize[]>("shared_take"),
 	indexStatus: () => __TAURI_INVOKE<IndexStatus>("index_status"),
 	/**  Builds the index again from the notes (it is only a copy: nothing is lost). */
 	indexRebuild: () => __TAURI_INVOKE<null>("index_rebuild"),
@@ -622,6 +623,31 @@ export type Settings_Serialize = {
 	ask_rules: AskRule_Serialize[],
 	/**  Automatic syncing (the button always works). */
 	paused: boolean,
+};
+
+/**  Something another app shared with Writer's Block, or a tap on its "New note" shortcut. */
+export type SharedItem = SharedItem_Serialize | SharedItem_Deserialize;
+
+/**  Something another app shared with Writer's Block, or a tap on its "New note" shortcut. */
+export type SharedItem_Deserialize = {
+	/**  "share" (text from another app) or "capture" (the home-screen shortcut: an empty note in the Inbox). */
+	kind: string,
+	/**  The shared text's subject (a web page's title, an email's subject), when the other app gave one. */
+	subject?: string | null,
+	text: string,
+	/**  When it was shared, in milliseconds since 1970. */
+	at: number | null,
+};
+
+/**  Something another app shared with Writer's Block, or a tap on its "New note" shortcut. */
+export type SharedItem_Serialize = {
+	/**  "share" (text from another app) or "capture" (the home-screen shortcut: an empty note in the Inbox). */
+	kind: string,
+	/**  The shared text's subject (a web page's title, an email's subject), when the other app gave one. */
+	subject: string | null,
+	text: string,
+	/**  When it was shared, in milliseconds since 1970. */
+	at: number | null,
 };
 
 export type Stage = "checking" | "receiving" | "sending";

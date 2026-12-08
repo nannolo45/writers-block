@@ -6,7 +6,7 @@ The phases of work on the app: what each one builds and its exit test, where eac
 
 Each phase ends with something he can install and an exit test. The order keeps the editor and data safety first. Each phase is roughly one or two working conversations; Phases 1, 2 and 8 also need time on his devices.
 
-## Where things stand (11 Nov, after 0.17.0)
+## Where things stand (8 Dec, after 0.18.0)
 
 | Phase | What | State | Releases | Record |
 | --- | --- | --- | --- | --- |
@@ -20,8 +20,8 @@ Each phase ends with something he can install and an exit test. The order keeps 
 | 4C | The Library and works | Built, with covers and the Archived shelf; to try on his devices | 0.10.0, 0.11.1 | `progress/phase-4C.md`, `progress/phase-5.md` |
 | 5 | Links, search and the bible | Built, with its leftovers; to try on his devices | 0.11.0, 0.11.1 | `progress/phase-5.md` |
 | 6 | Long works and Publish | Built: comments, versions, Export as…, Import, status and synopses, Compile, Publish mode, tiling and Tiles, the Note Board, the binder's table; to try on his devices | 0.12.0–0.16.0 | `progress/phase-6.md` |
-| **6B** | **Canvas and boards** | **Built: Canvas (JSON Canvas as Obsidian writes it), boards in the Kanban plugin's format, the story's Board in columns; to try on his devices** | 0.17.0 | `progress/phase-6B.md` |
-| 8 | The phone | Planned | | |
+| 6B | Canvas and boards | Built: Canvas (JSON Canvas as Obsidian writes it), boards in the Kanban plugin's format, the story's Board in columns; to try on his devices | 0.17.0 | `progress/phase-6B.md` |
+| **8** | **The phone** | **Started: the keyboard toolbar, the Inbox (quick notes, Share, the New note shortcut), the sync dot, battery; to try on his phone. Next: speed, accessibility** | 0.18.0 | `progress/phase-8.md` |
 | 9 | The long tail | Planned | | |
 
 **The order of work.** Decided 9 Nov: 0, 1, 2, 3, 7, 4, 5, 6, 8, 9 (the literature tools right after the writing tools). Revised 10 Nov (`APP_DESIGN.md`, section 10): after 0.8.0, **4B, 4C, 5, 6, 6B, 8, 9**. The phase numbers stay as they are, so references elsewhere still hold.
@@ -148,7 +148,7 @@ Toolbar above the keyboard, share sheet and quick capture, backgrounding and bat
 
 *Exit:* a full day of real writing on the phone.
 
-*Status:* Planned.
+*Status:* **Started, 8 Dec (0.18.0).** The keyboard toolbar (formatting, Make block, his choice in Settings › Buttons), the Inbox with quick notes, Share from other apps and the New note shortcut, the sync dot on the phone, sync only while the app is in sight. He tests on the phone from now on. Next: the speed pass, the accessibility pass. Record: `progress/phase-8.md`.
 
 ### Phase 9. The long tail
 

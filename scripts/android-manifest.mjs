@@ -2,7 +2,9 @@
 // the repository, so CI runs this on every build):
 // - MANAGE_EXTERNAL_STORAGE, so "All files access" can be allowed and the vault can live in a normal folder
 //   (open question 2: Documents/Vault, which Obsidian can open too);
-// - requestLegacyExternalStorage, for Android 10.
+// - requestLegacyExternalStorage, for Android 10;
+// - Share › Writer’s Block: the main activity accepts text shared from other apps (Phase 8; MainActivity keeps it for
+//   the screen, scripts/android-activity.mjs).
 // Usage: node scripts/android-manifest.mjs app/src-tauri/gen/android/app/src/main/AndroidManifest.xml
 import { readFileSync, writeFileSync } from "node:fs";
 const file = process.argv[2];
@@ -17,5 +19,16 @@ for (const p of perms) {
   if (!xml.includes(name)) xml = xml.replace(/<application/, `${p}\n    <application`);
 }
 if (!xml.includes("requestLegacyExternalStorage")) xml = xml.replace(/<application/, '<application android:requestLegacyExternalStorage="true"');
+if (!xml.includes("android.intent.action.SEND")) {
+  const share = `
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/*" />
+            </intent-filter>`;
+  const at = xml.indexOf("</intent-filter>");
+  if (at < 0) throw new Error("AndroidManifest.xml: no intent-filter on the main activity, cannot add Share");
+  xml = xml.slice(0, at + "</intent-filter>".length) + share + xml.slice(at + "</intent-filter>".length);
+}
 writeFileSync(file, xml);
-console.log("Android manifest: storage permissions added");
+console.log("Android manifest: storage permissions and Share added");

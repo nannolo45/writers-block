@@ -65,6 +65,8 @@ export interface Settings {
   storyUi: StoryUi;
   /** The order of the screens on the phone (Settings › Screens): a note's row and a story's row. */
   noteRow: string[];
+  /** The Library's Inbox (Phase 8): the folder where quick notes and what other apps share go. */
+  inbox: string;
   /** Before 0.10: one row for a story; replaced by a row per mode (`modeRows`). Kept so nothing he set is lost. */
   storyRow: string[];
   /** The phone's row in each mode of a work (Phase 4C, decision 2): at most four screens. */
@@ -190,6 +192,7 @@ export const DEFAULTS: Settings = {
   story: null,
   storyUi: { showMs: true, lane: "top", tl: "line", vui: "list", fold: false },
   noteRow: NOTE_ROW,
+  inbox: "Inbox",
   storyRow: STORY_ROW,
   modeRows: structuredClone(MODE_ROWS),
   poemMode: false,

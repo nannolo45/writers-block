@@ -14,4 +14,6 @@ export const ui = $state({
   wantEmptyTrash: false,
   /** Tools › Turn #tags into tags: its dialog is open. */
   tagMove: false,
+  /** The Sync sheet is open (the sync dot, Sync… in ⋯). */
+  syncSheet: false,
 });

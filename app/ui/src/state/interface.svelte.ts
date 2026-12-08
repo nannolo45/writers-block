@@ -1,5 +1,5 @@
 // His arrangement of the interface that follows him to every device (APP_DESIGN, section 6): the buttons of the
-// note header, on the laptop and on the phone. Kept in the vault as `_app/interface.md` (the usual shape: one line,
+// note header, on the laptop and on the phone, and the toolbar above the phone's keyboard (Phase 8). Kept in the vault as `_app/interface.md` (the usual shape: one line,
 // then one JSON block), so the sync carries it; a sync merges it by fields. The file list's toolbar stays in
 // File Organizer's own file, where Obsidian reads it too.
 import { readDataBlock, writeDataFile, type Change } from "@wb/core";
@@ -9,10 +9,15 @@ export const INTERFACE = "_app/interface.md";
 /** At most this many header buttons: the phone's header never breaks (File Organizer's rule). */
 export const HEADER_MAX = { laptop: 8, phone: 4 };
 
+/** The toolbar above the phone's keyboard as it starts: the formatting buttons, Make block (shown only in a story),
+ *  undo and redo. Commands that don't apply at the moment are left out of the bar. */
+export const KEYBOARD_DEFAULT = ["format.bold", "format.italic", "format.heading", "format.list", "format.link", "work.makeBlock", "edit.undo", "edit.redo"];
+
 export interface InterfaceData {
   header: { laptop: string[]; phone: string[] };
+  keyboard: string[];
 }
-const DEFAULT: InterfaceData = { header: { laptop: [], phone: [] } };
+const DEFAULT: InterfaceData = { header: { laptop: [], phone: [] }, keyboard: [...KEYBOARD_DEFAULT] };
 
 class InterfaceState {
   data: InterfaceData = $state(structuredClone(DEFAULT));
@@ -41,13 +46,18 @@ class InterfaceState {
     this.save();
   }
 
+  setKeyboard(ids: string[]) {
+    this.data.keyboard = [...new Set(ids)];
+    this.save();
+  }
+
   private save() {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(async () => {
       this.timer = null;
       const p = ws.platform;
       if (!p) return;
-      const text = writeDataFile("Your arrangement of Writer’s Block's buttons (the note header). Change it in the app: Settings › Buttons.", $state.snapshot(this.data));
+      const text = writeDataFile("Your arrangement of Writer’s Block's buttons (the note header, the toolbar above the phone's keyboard). Change it in the app: Settings › Buttons.", $state.snapshot(this.data));
       this.raw = text;
       await p.mkdir("_app").catch(() => {});
       await p.write(INTERFACE, text);
@@ -65,6 +75,7 @@ function parse(text: string | null): InterfaceData {
       out.header.laptop = ids(d.header.laptop).slice(0, HEADER_MAX.laptop);
       out.header.phone = ids(d.header.phone).slice(0, HEADER_MAX.phone);
     }
+    if (Array.isArray(d?.keyboard)) out.keyboard = ids(d.keyboard);
   } catch {
     // unreadable: the defaults, and the file is left as it is until he changes something
   }

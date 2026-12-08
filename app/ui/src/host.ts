@@ -13,6 +13,7 @@ import { commands, events } from "./bindings";
 import type * as B from "./bindings";
 
 export type AppInfo = B.AppInfo;
+export type SharedItem = B.SharedItem;
 export type FolderItem = B.FolderItem;
 export type FolderListing = B.FolderListing_Serialize;
 export type Recovered = B.RecoveredOut;
@@ -126,6 +127,8 @@ export interface Host {
   backupNow(): Promise<BackupDone>;
   backupRestorePlan(): Promise<RestoreItem[]>;
   backupRestore(paths: string[]): Promise<{ restored: number; failed: [string, string][] }>;
+  /** What Android's share sheet and the "New note" shortcut brought since the last call (Phase 8), taken once. */
+  sharedTake(): Promise<SharedItem[]>;
 }
 
 // ── inside the app ──────────────────────────────────────────────────────────────────────────────────────────
@@ -266,6 +269,7 @@ const tauriHost: Host = {
   backupNow: () => commands.backupNow(-new Date().getTimezoneOffset()),
   backupRestorePlan: () => commands.backupRestorePlan() as Promise<RestoreItem[]>,
   backupRestore: (paths) => commands.backupRestore(paths),
+  sharedTake: () => commands.sharedTake(),
   onSyncProgress(fn) {
     void events.syncProgress.listen((e) => fn(e.payload));
   },
@@ -289,6 +293,9 @@ function pretendListing(path: string): FolderListing {
   const cut = path.lastIndexOf("/");
   return { path, parent: cut > 0 ? path.slice(0, cut) : "/", folders, notes: names.length ? 0 : 3, is_vault: PRETEND_VAULTS.has(path) };
 }
+
+const pretendShared: SharedItem[] = [];
+if (typeof window !== "undefined" && !inTauri) Object.assign(window, { wbShare: (item: Partial<SharedItem>) => pretendShared.push({ kind: "share", subject: null, text: "", at: Date.now(), ...item }) });
 
 function browserHost(): Host {
   let mem: MemoryPlatform | null = null;
@@ -465,6 +472,10 @@ function browserHost(): Host {
         else if (here !== t) out.push({ path: p, kind: "changed" });
       }
       return out;
+    },
+    // The screen tests share text as Android would: window.wbShare({ kind, subject, text }).
+    async sharedTake() {
+      return pretendShared.splice(0);
     },
     async backupRestore(paths) {
       let restored = 0;
