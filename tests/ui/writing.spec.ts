@@ -1,5 +1,6 @@
 // Writing: focus mode, the places sync could not merge, the laptop's tab bar, and (Phase 3) the writing tools.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -32,7 +33,7 @@ async function newNote(page: Page, text: string) {
 
 async function menu(page: Page, item: string) {
   await page.getByRole("button", { name: "More" }).first().click();
-  await page.getByRole("menuitem", { name: item }).click();
+  await moreItem(page, item);
 }
 
 test("places to choose: each device in its colour, Keep replaces the place with that side", async ({ page }) => {
@@ -102,7 +103,7 @@ test("laptop: many tabs scroll, the open one stays in sight, ⌄ lists them all"
   await page.locator(".tab", { hasText: "Appunti" }).click();
   expect(await inSight("Appunti")).toBe(true);
   await page.getByRole("button", { name: "All open notes" }).click();
-  await page.getByRole("menuitem", { name: "Idee" }).click();
+  await moreItem(page, "Idee");
   await expect(page.locator(".tab.on")).toContainText("Idee");
   await expect.poll(() => inSight("Idee")).toBe(true);
   // The wheel scrolls the tabs sideways.
@@ -136,7 +137,7 @@ test("spelling: wrong words get a wavy line; a suggestion replaces; my dictionar
     await shot(page, "spellmenu");
     await page.getByRole("menuitem", { name: "the", exact: true }).click();
     await page.locator(".cm-misspelled", { hasText: "recieve" }).click({ button: "right" });
-    await page.getByRole("menuitem", { name: "Add “recieve” to my dictionary" }).click();
+    await moreItem(page, "Add “recieve” to my dictionary");
   }
   await expect(page.locator(".cm-content")).toContainText("I recieve the mail the other day.");
   await expect(page.locator(".cm-misspelled")).toHaveCount(0);

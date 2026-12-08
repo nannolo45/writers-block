@@ -90,3 +90,12 @@ He picked **Flusso** (F2) from the icon mockups (Design artifact "Writer's Block
 ## 0.21.3 (8 Dec): the release APK
 
 He could not install 0.21.2 and asked why the file still said "debug". 0.21.2's APK was sound (same test key as 0.21.1, versionCode 21002, intact), so the likely causes were a copy on the phone from before 0.21.1 (another key) or Play Protect refusing a debuggable app. CI now builds the **release** APK (`tauri android build --apk --target aarch64`, R8 minify as Tauri's template sets it), signed with the same test key (`scripts/android-signing.mjs` sets it on both build types), named `writers-block-<version>.apk`, and still checks the certificate.
+
+## 0.22.0 (8 Dec): one look, all the way through
+
+His notes on 0.21.3: fonts did not seem to change and had no preview, there were several font settings in different places, text sizes varied, folders and notes looked alike in some looks, the ⋮ menu had too many items and there was no settings cog.
+
+- The fonts did change (each look's writing font reached the editor), but nothing showed it in Settings. Now every look, Classic included, has the same writing-font option (`FONTS` in `kit/looks.ts`, ten bundled fonts, each look's own first), set as `--editor-font` from `App.svelte` instead of CSS per value. Settings › Look is the look, **Colours**, layout settings, then **Text** (writing font with each name in its font, Rivista's headlines, size, line width, a sample paragraph). Classic's old `font` setting is read until a font is chosen (serif → Literata, sans → Nunito Sans).
+- A type scale per look (`--fs-small`, `--fs-ui`, `--fs-head` in `kit/looks.css`) for menus, settings, Files' hints and dialogs.
+- Folders vs notes per look (end of `kit/looks.css`, with `:has(.name.folder)`), keeping a tag's colour on the name.
+- The cog (`button.cog`) in every header; the ⋮ menu is Search commands…, six quick note items, then groups as submenus with ‹ Back (`menuItems`, `groupMenu` in `App.svelte`). Tests reach items through `tests/ui/more.ts` (`moreItem`), which looks in the submenus.

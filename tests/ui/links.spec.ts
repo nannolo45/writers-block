@@ -2,6 +2,7 @@
 // link to a note not written yet, renames that update links, the quick switcher, search without accents, pictures
 // pasted into a note. Against the demo vault in memory (host.ts), at laptop and phone size.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -39,7 +40,7 @@ async function more(page: Page) {
 
 async function linksPanel(page: Page) {
   await more(page);
-  await page.getByRole("menuitem", { name: "Links of this note" }).click();
+  await moreItem(page, "Links of this note");
   await expect(page.locator(".links")).toBeVisible();
 }
 
@@ -125,7 +126,7 @@ test("the quick switcher opens a note by part of its name, accents aside; or mak
   const errors = await start(page);
   if (isPhone(page)) {
     await page.getByRole("button", { name: "More" }).first().click();
-    await page.getByRole("menuitem", { name: "Open a note…" }).click();
+    await moreItem(page, "Open a note…");
   } else await page.keyboard.press("ControlOrMeta+o");
   const box = page.getByRole("dialog", { name: "Open a note" });
   await expect(box).toBeVisible();
@@ -214,7 +215,7 @@ test("the story bible: who is named in this chapter, where else; names marked in
   await page.waitForTimeout(300);
   await openNote(page, ["Romanzo"], "Capitolo 2");
   await more(page);
-  await page.getByRole("menuitem", { name: "The story bible" }).click();
+  await moreItem(page, "The story bible");
   const card = page.locator(".bible .card", { hasText: "Annie" });
   await expect(card).toContainText("2 here");
   await expect(page.locator(".bible .card", { hasText: "Il molo" })).toHaveCount(0); // not named here: under "Everyone else"
@@ -228,7 +229,7 @@ test("the story bible: who is named in this chapter, where else; names marked in
   await expect(page.locator(".cm-bible-name").first()).toHaveAttribute("title", "Annie · Anna · la sorella");
   // Link it here: the first name without a link becomes a link to the entry, what was written kept as shown
   await more(page);
-  await page.getByRole("menuitem", { name: "The story bible" }).click();
+  await moreItem(page, "The story bible");
   const annie = page.locator(".bible .card", { hasText: "Annie" });
   if (!(await annie.getByRole("button", { name: "Link it here" }).isVisible())) await annie.locator(".top").click();
   await annie.getByRole("button", { name: "Link it here" }).click();
@@ -241,7 +242,7 @@ test("Turn #tags into tags: a preview, then tags in the file list and the #tags 
   await put(page, { "Idee.md": "Un'idea al giorno. #ispirazione\n#mare/notte\nFine." });
   await page.waitForTimeout(300);
   await more(page);
-  await page.getByRole("menuitem", { name: "Turn #tags into tags…" }).click();
+  await moreItem(page, "Turn #tags into tags…");
   const d = page.getByRole("dialog", { name: "Turn #tags into tags" });
   await expect(d.locator(".tags li")).toHaveCount(2);
   await expect(d).toContainText("#mare/notte");

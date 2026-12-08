@@ -2,6 +2,7 @@
 // note's menu, the file list and +, the plugin's own `_note-board/board.md`), and the binder's table (status, words
 // and synopsis per chapter: on the laptop a section of the work's home, on the phone the binder's Table switch).
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -36,7 +37,7 @@ async function toFiles(page: Page) {
 async function command(page: Page, name: string | RegExp) {
   if (isPhone(page)) await page.locator(".screen:not([inert]) header button[aria-label=More]").first().click();
   else await page.locator(".tabs-bar button[aria-label=More]").click();
-  await page.getByRole("menuitem", { name }).click();
+  await moreItem(page, name);
 }
 
 test("the Note Board: notes added from +, the note's menu and a folder in Files; pinned, arranged, searched, removed", async ({ page }) => {
@@ -67,7 +68,7 @@ test("the Note Board: notes added from +, the note's menu and a folder in Files;
   const r = row(page, "Racconti");
   if ((await r.getAttribute("aria-expanded")) !== "true") await r.click();
   await row(page, "Il faro").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Add to Note Board" }).click();
+  await moreItem(page, "Add to Note Board");
   await expect(page.locator(".toast", { hasText: "Added 2 notes to the Note Board." })).toBeVisible();
   await row(page, "Idee").click();
   await expect(page.locator(".cm-content")).toBeVisible();
@@ -106,7 +107,7 @@ test("the Note Board: notes added from +, the note's menu and a folder in Files;
   await expect(nb.locator(".nbcard")).toHaveCount(1);
   await nb.getByRole("searchbox", { name: "Search the board" }).fill("");
   await nb.locator(".nbcard", { hasText: "Idee" }).getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Remove from the board" }).click();
+  await moreItem(page, "Remove from the board");
   await expect(nb.locator(".nbcard", { hasText: "Idee" })).toHaveCount(0);
   await expect.poll(async () => (await board(page))?.files).not.toContain("Idee.md");
 
@@ -150,7 +151,7 @@ test("the binder's table: number, chapter, status, words and synopsis; status an
   await expect(t.locator(".tf")).toContainText("3 chapters");
   // status from the table
   await t.locator(".tr", { hasText: "Capitolo 2" }).locator(".stpill").click();
-  await page.getByRole("menuitem", { name: "To edit" }).click();
+  await moreItem(page, "To edit");
   await expect.poll(() => disk(page, "Romanzo/Capitolo 2.md")).toContain("status: to edit");
   await expect(t.locator(".tr", { hasText: "Capitolo 2" }).locator(".stpill")).toHaveText("To edit");
   // synopsis from the table

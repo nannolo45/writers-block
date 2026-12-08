@@ -566,13 +566,6 @@
 
 /* The writing font, per look (its "Writing font" setting), and the note's title and headings in the look's type. */
 :root[data-look] { --lit: "Literata Variable", "Literata", Georgia, serif; }
-:root[data-lk-write="manrope"] body { --editor-font: "Manrope Variable", "Manrope", system-ui, sans-serif; }
-:root[data-lk-write="literata"] body { --editor-font: var(--lit); }
-:root[data-lk-write="mono"] body { --editor-font: var(--mono); }
-:root[data-lk-write="sourceserif"] body { --editor-font: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif; }
-:root[data-lk-write="jost"] body { --editor-font: "Jost Variable", "Jost", system-ui, sans-serif; }
-:root[data-lk-write="dmsans"] body { --editor-font: "DM Sans Variable", "DM Sans", system-ui, sans-serif; }
-:root[data-lk-write="bricolage"] body { --editor-font: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif; }
 :root[data-look] .cm-h1,
 :root[data-look] .cm-h2,
 :root[data-look] .cm-h3 { font-family: var(--title-font); }
@@ -601,3 +594,53 @@
 :root[data-look="pop"] header.bar .icon,
 :root[data-look="pop"] header.bar .ghost.icon { border-radius: 12px; }
 :root[data-look="pop"] .tabs-bar { padding-top: 6px; padding-bottom: 6px; }
+
+/* ── 0.22: folders and notes told apart at a glance, in every look ───────────────────────────────────────── */
+/* Classic: folders in the accent, notes plain. */
+.files .ico[data-kind="folder"] { color: var(--accent-ink, var(--accent)); }
+/* Fiume: folders bold with a solid accent icon on a soft tile; notes lighter, with a small grey icon. */
+:root[data-look="fiume"] .files .ico[data-kind="folder"] { width: 24px; height: 24px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-ink); }
+:root[data-look="fiume"] .files .ico[data-kind="note"] { color: var(--muted); }
+:root[data-look="fiume"] .files .ico[data-kind="note"] svg { width: 13px; height: 13px; }
+:root[data-look="fiume"] .files .name:not(.folder) { font-weight: 450; color: var(--name, color-mix(in srgb, var(--text) 82%, var(--muted))); }
+:root[data-look="fiume"] .files .name.folder { font-weight: 750; color: var(--name, var(--text)); }
+/* Rivista: folders as small-caps section heads with a thin folder mark and a full rule; notes in serif below them. */
+:root[data-look="rivista"] .files .item .ico[data-kind="folder"] { display: inline-flex; color: var(--accent-ink); }
+:root[data-look="rivista"] .files .item .ico[data-kind="folder"] svg { width: 14px; height: 14px; }
+:root[data-look="rivista"] .files .item:has(.name.folder) { border-bottom: 1px solid var(--rule); }
+:root[data-look="rivista"] .files .name.folder { color: var(--name, var(--text)); font-weight: 700; }
+/* Pop: folders are coloured cards with a filled blob; notes are lighter rows with a plain icon. */
+:root[data-look="pop"] .files .item:has(.name.folder) { background: var(--rowbg, var(--paper)); box-shadow: 0 2px 0 rgb(30 20 60 / 0.07); }
+:root[data-look="pop"] .files .item:has(.name.folder) .ico { background: var(--accent); color: #fff; }
+:root[data-look="pop"] .files .item:has(.name.folder) .ico[style*="color"] { background: currentColor; }
+:root[data-look="pop"] .files .item:has(.name.folder) .ico[style*="color"] svg { color: #fff; }
+:root[data-look="pop"] .files .item:not(:has(.name.folder)) { min-height: 42px; background: color-mix(in srgb, var(--paper) 45%, transparent); box-shadow: none; }
+:root[data-look="pop"] .files .item:not(:has(.name.folder)) .ico { width: 26px; height: 26px; background: transparent; color: var(--muted); }
+:root[data-look="pop"] .files .item.active:not(:has(.name.folder)) { background: var(--accent-soft); }
+:root[data-look="pop"] .files .name:not(.folder) { font-size: 15px; font-weight: 500; }
+
+/* ── 0.22: one type scale per look ─────────────────────────────────────────────────────────────────────────
+   Every look uses the same steps, so lists, menus, settings and dialogs agree:
+   --fs-small (hints, counts), --fs-ui (rows, buttons, menus), --fs-head (section heads). */
+:root { --fs-small: 12.5px; --fs-ui: 14px; --fs-head: 15px; }
+body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
+:root[data-look="fiume"] { --fs-small: 12px; --fs-ui: 13.5px; --fs-head: 15px; }
+:root[data-look="fiume"] body.is-mobile { --fs-small: 12.5px; --fs-ui: 14.5px; --fs-head: 16px; }
+:root[data-look="rivista"] body.is-mobile,
+:root[data-look="pop"] body.is-mobile { --fs-small: 13px; --fs-ui: 16px; --fs-head: 18px; }
+:root[data-look="rivista"],
+:root[data-look="pop"] { --fs-small: 12.5px; --fs-ui: 14.5px; --fs-head: 16px; }
+:root[data-look] .menu button,
+:root[data-look] .menu .item { font-size: var(--fs-ui); }
+:root[data-look] .menu .title,
+:root[data-look] .menu .keys,
+:root[data-look] .settings .muted,
+:root[data-look] .files .sub,
+:root[data-look] .files .badge { font-size: var(--fs-small); }
+:root[data-look] details.section > summary { font-size: var(--fs-head); }
+:root[data-look] .settings button:not(.pill),
+:root[data-look] .settings input,
+:root[data-look] .files .sfind input,
+:root[data-look] .dialog { font-size: var(--fs-ui); }
+:root[data-look] .settings .pill.font { font-size: calc(var(--fs-ui) + 1px); font-weight: 450; text-transform: none; letter-spacing: 0; }
+:root[data-look="rivista"] body.is-mobile .files .name.folder { font-size: 12.5px; }

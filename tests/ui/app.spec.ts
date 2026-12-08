@@ -2,6 +2,7 @@
 // settings and themes, at laptop and phone size. Runs against the browser's in-memory vault (app/ui/src/host.ts);
 // `window.wbVault` is that vault, so the tests can check what was really written.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 
@@ -86,7 +87,7 @@ test("live preview: Markdown marks and hidden text fold away; Source shows them"
 
   if (isPhone(page)) {
     await page.getByRole("button", { name: "More" }).first().click();
-    await page.getByRole("menuitem", { name: /Source/ }).click();
+    await moreItem(page, /Source/);
   } else await page.locator(".status").getByRole("button", { name: "Live preview" }).click();
   await expect(content).toContainText("%% sp:b1k · La luce %%");
   await expect(content).toContainText("La radio gracchia");
@@ -151,7 +152,7 @@ test("moving to the trash, and Undo", async ({ page }) => {
     await page.waitForTimeout(600);
     await idee.dispatchEvent("pointerup", { pointerType: "touch" });
   } else await idee.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Move to the trash" }).click();
+  await moreItem(page, "Move to the trash");
   await expect.poll(() => disk(page, "_trash/Idee.md")).toBe("Un'idea al giorno.");
   await expect(idee).toHaveCount(0);
   await page.locator(".toast").getByRole("button", { name: "Undo" }).click();
@@ -168,7 +169,7 @@ test("history keeps the text before each save, and puts one back", async ({ page
   await page.keyboard.type(" Tre.");
   await expect.poll(() => disk(page, "Idee.md"), { timeout: 4000 }).toBe("Un'idea al giorno. Due. Tre.");
   await page.getByRole("button", { name: "More" }).first().click();
-  await page.getByRole("menuitem", { name: "History of this note" }).click();
+  await moreItem(page, "History of this note");
   const items = page.locator(".history .item");
   await expect(items).toHaveCount(2);
   await shot(page, "history");
@@ -212,10 +213,10 @@ test("tabs keep their own text; the open notes come back after a restart", async
 
 test("settings: theme, text size", async ({ page }) => {
   await start(page);
-  if (isPhone(page)) { await page.locator("[data-screen=files] header button[aria-label=More]").click(); await page.getByRole("menuitem", { name: "Settings" }).click(); }
+  if (isPhone(page)) { await page.locator("[data-screen=files] header button[aria-label=More]").click(); await moreItem(page, "Settings"); }
   else {
     await page.getByRole("button", { name: "More" }).first().click();
-    await page.getByRole("menuitem", { name: "Settings" }).click();
+    await moreItem(page, "Settings");
   }
   await page.getByRole("button", { name: "Evening" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "evening");

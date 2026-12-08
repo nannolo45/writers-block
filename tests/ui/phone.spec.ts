@@ -3,6 +3,7 @@
 // from another app, as Android's share sheet hands it over). Most of it is phone-only; the Inbox and the formatting
 // shortcuts run at laptop size too.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -85,7 +86,7 @@ test("Settings › Buttons: the keyboard toolbar is his to arrange, and follows 
     await still(page);
     await page.locator(".screen:not([inert]) header button[aria-label=More]").first().click();
   } else await page.locator(".tabs-bar button[aria-label=More]").click();
-  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await moreItem(page, "Settings");
   const s = page.locator("#set-buttons");
   if ((await s.getAttribute("open")) === null) await s.locator("> summary").click();
   await s.getByRole("button", { name: "Remove Heading" }).click();

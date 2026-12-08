@@ -1,6 +1,7 @@
 // Phase 7, Submissions: carried over from the plugin, at laptop and phone size. The demo vault holds the plugin's own
 // files (`_submissions/`), so these also check that the app reads them as they are and writes them back the same way.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -31,7 +32,7 @@ async function openNote(page: Page, ...names: string[]) {
 }
 async function menu(page: Page, item: string) {
   await page.getByRole("button", { name: "More" }).first().click();
-  await page.getByRole("menuitem", { name: item }).click();
+  await moreItem(page, item);
   await still(page);
 }
 const panel = (page: Page) => page.locator(".subs");
@@ -160,7 +161,7 @@ test("submit from the file list's menu; a renamed note keeps its submissions", a
     await still(page);
     await lezione.dispatchEvent("contextmenu");
   } else await lezione.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Submit to a magazine…" }).click();
+  await moreItem(page, "Submit to a magazine…");
   const dlg = page.getByRole("dialog", { name: "New submission" });
   await expect(dlg.locator(".pick")).toHaveText("Lezione 2");
   await dlg.getByPlaceholder("Type or pick a magazine").fill("Granta");

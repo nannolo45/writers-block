@@ -2,7 +2,7 @@
   // Settings: collapsible sections, each control explained in one plain sentence. These settings belong to this
   // device (the laptop and the phone can each have their own).
   import { host, type AppInfo } from "../host";
-  import { settings, saveSettings, type Theme, type LineWidth, type Font, type Mode } from "../state/settings.svelte";
+  import { settings, saveSettings, type Theme, type LineWidth, type Mode } from "../state/settings.svelte";
   import { ws } from "../state/workspace.svelte";
   import FolderPicker from "../kit/FolderPicker.svelte";
   import { sync } from "../state/sync.svelte";
@@ -19,7 +19,7 @@
   import { organizer } from "../state/organizer.svelte";
   import { ui } from "../state/ui.svelte";
   import { links } from "../state/links.svelte";
-  import { LOOKS, lookOf, prefsOf } from "../kit/looks";
+  import { LOOKS, lookOf, prefsOf, fontFamily, TEXT_OPTIONS } from "../kit/looks";
   import { isPhone } from "../device";
 
   let { info, at = null }: { info: AppInfo | null; at?: string | null } = $props();
@@ -52,6 +52,14 @@
   const look = $derived(lookOf(settings.look));
   const lookPrefs = $derived(prefsOf(look.id, settings.lookPrefs));
   const lookOptions = $derived(look.options.filter((o) => !o.only || (o.only === "phone") === isPhone));
+  // Layout and colour settings first; the fonts all together under Text.
+  const layoutOptions = $derived(lookOptions.filter((o) => !TEXT_OPTIONS.includes(o.id)));
+  const headlineOption = $derived(look.options.find((o) => o.id === "headline"));
+  const writeChoices = $derived(look.options.find((o) => o.id === "write")?.choices ?? []);
+  // Classic's typeface from before 0.22, until one is chosen here (as App.svelte reads it).
+  const OLD_FONT: Record<string, string> = { serif: "literata", sans: "nunito", mono: "mono" };
+  const writeFont = $derived(settings.lookPrefs?.[look.id]?.write ?? (look.id === "classic" ? OLD_FONT[settings.font] : undefined) ?? lookPrefs.write);
+  const HEADLINE_FONT: Record<string, string> = { playfair: fontFamily("playfair"), serif: fontFamily("sourceserif"), caps: fontFamily("jost") };
   function setLookPref(k: string, v: string) {
     settings.lookPrefs = { ...settings.lookPrefs, [look.id]: { ...prefsOf(look.id, settings.lookPrefs), [k]: v } };
     saveSettings();
@@ -63,7 +71,6 @@
   }
   const themes: [Theme, string][] = [["system", "Same as the device"], ["paper", "Paper"], ["evening", "Evening"], ["night", "Night"]];
   const widths: [LineWidth, string][] = [["narrow", "Narrow"], ["medium", "Medium"], ["wide", "Wide"], ["full", "Full"]];
-  const fonts: [Font, string][] = [["serif", "Literata (serif)"], ["sans", "Nunito Sans"], ["mono", "Mono"]];
   const modes: [Mode, string][] = [["live", "Live preview"], ["source", "Source"]];
   // Sync: edited here, saved with Save (the token is never shown again once saved).
   let draft = $state<SyncSettings | null>(null);
@@ -200,33 +207,47 @@
           </button>
         {/each}
       </div>
+      <h3 class="sub">Colours</h3>
       {#if look.id === "classic"}
-        <p class="muted">Colours: Paper (light, warm), Evening (dark, warm), Night (dark, neutral). “Same as the device” is Paper or Evening, following its light or dark setting.</p>
+        <p class="muted">Paper (light, warm), Evening (dark, warm), Night (dark, neutral). “Same as the device” is Paper or Evening, following its light or dark setting.</p>
         <div class="row">
           {#each themes as [v, label]}
             <button class="pill" aria-pressed={settings.theme === v} onclick={() => set("theme", v)}>{label}</button>
           {/each}
         </div>
       {:else}
-        <div class="lookprefs">
-          <p class="muted">Accent: the colour of what is live and what you can press.</p>
-          <div class="row">
-            {#each look.accents as c (c)}
-              <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent.toLowerCase() === c} aria-label="Accent {c}" onclick={() => setLookPref("accent", c)}></button>
-            {/each}
-            <label class="acc custom" title="Any colour" class:on={!look.accents.includes(lookPrefs.accent.toLowerCase())}>
-              <input type="color" value={lookPrefs.accent} oninput={(e) => setLookPref("accent", e.currentTarget.value)} aria-label="Any accent colour" />
-            </label>
-          </div>
-          {#each lookOptions as o (o.id)}
-            <p class="muted">{o.label}</p>
-            <div class="row">
-              {#each o.choices as [v, label] (v)}
-                <button class="pill" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}>{label}</button>
-              {/each}
-            </div>
+        <p class="muted">Accent: the colour of what is live and what you can press.</p>
+        <div class="row">
+          {#each look.accents as c (c)}
+            <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent.toLowerCase() === c} aria-label="Accent {c}" onclick={() => setLookPref("accent", c)}></button>
           {/each}
-          <div class="row gap"><button onclick={resetLook}>Back to {look.name}'s own settings</button></div>
+          <label class="acc custom" title="Any colour" class:on={!look.accents.includes(lookPrefs.accent.toLowerCase())}>
+            <input type="color" value={lookPrefs.accent} oninput={(e) => setLookPref("accent", e.currentTarget.value)} aria-label="Any accent colour" />
+          </label>
+        </div>
+      {/if}
+      {#each layoutOptions as o (o.id)}
+        <p class="muted">{o.label}</p>
+        <div class="row">
+          {#each o.choices as [v, label] (v)}
+            <button class="pill" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}>{label}</button>
+          {/each}
+        </div>
+      {/each}
+
+      <h3 class="sub">Text</h3>
+      <p class="muted">The font you write in. Each name is shown in its own font.</p>
+      <div class="row fonts" role="radiogroup" aria-label="Writing font">
+        {#each writeChoices as [v, label] (v)}
+          <button class="pill font" role="radio" aria-checked={writeFont === v} aria-pressed={writeFont === v} style="font-family:{fontFamily(v)}" onclick={() => setLookPref("write", v)}>{label}</button>
+        {/each}
+      </div>
+      {#if headlineOption}
+        <p class="muted">{headlineOption.label}: titles and headings.</p>
+        <div class="row">
+          {#each headlineOption.choices as [v, label] (v)}
+            <button class="pill font" aria-pressed={lookPrefs.headline === v} style="font-family:{HEADLINE_FONT[v]}" onclick={() => setLookPref("headline", v)}>{label}</button>
+          {/each}
         </div>
       {/if}
       <p class="muted">Size of the text in notes.</p>
@@ -241,13 +262,12 @@
           <button class="pill" aria-pressed={settings.lineWidth === v} onclick={() => set("lineWidth", v)}>{label}</button>
         {/each}
       </div>
-      {#if look.id === "classic"}
-      <p class="muted">The typeface of notes.</p>
-      <div class="row">
-        {#each fonts as [v, label]}
-          <button class="pill" aria-pressed={settings.font === v} onclick={() => set("font", v)}>{label}</button>
-        {/each}
+      <div class="sample" aria-label="How a note looks">
+        <strong>The river at night</strong>
+        <p style="font-family:{fontFamily(writeFont)};font-size:{settings.textSize}px">She kept the letters in a tin box, under the stairs, where the damp could not reach them — or so she thought.</p>
       </div>
+      {#if look.id !== "classic" || settings.lookPrefs.classic}
+        <div class="row gap"><button onclick={resetLook}>Back to {look.name}'s own settings</button></div>
       {/if}
     </div>
   </details>
@@ -459,6 +479,34 @@
 {/if}
 
 <style>
+  .sub {
+    margin: 14px 0 2px;
+    font: 700 12px/1.2 var(--font);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pill.font {
+    font-size: 15px;
+    font-weight: 450;
+  }
+  .sample {
+    margin-top: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--raised, var(--panel));
+  }
+  .sample strong {
+    display: block;
+    font: 700 19px/1.2 var(--title-font);
+    margin-bottom: 4px;
+  }
+  .sample p {
+    margin: 0;
+    line-height: 1.6;
+    color: var(--text);
+  }
   .looks {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));

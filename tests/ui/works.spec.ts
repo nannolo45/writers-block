@@ -3,6 +3,7 @@
 // four names, with the chip under the title; "This is a novel…" and "Make it a story…" writing `_works`; the Plan tab;
 // words per day kept in `_stats/<device>.md`. What the vault holds afterwards is checked in the files.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -49,18 +50,18 @@ test("a short story from the shelf: its home, then Plan, Write and Edit; rows pe
     expect(await rowNames(page)).toEqual(["Binder", "Note", "Panels"]);
     await expect(page.locator(".screen.here .onehead .chip")).toContainText("Short story");
     await page.locator(".screen.here .onehead .chip").click();
-    await page.getByRole("menuitem", { name: "Plan" }).click();
+    await moreItem(page, "Plan");
     expect(await rowNames(page)).toEqual(["Binder", "Plan", "Map", "Panels"]);
     await expect(page.locator(".strip .names .name.on")).toHaveText("Plan");
     await page.locator(".strip .names .name", { hasText: "Binder" }).click();
     await page.locator(".screen.here .onehead .chip").click();
-    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await moreItem(page, "Edit");
     expect(await rowNames(page)).toEqual(["Binder", "Manuscript", "Board", "Panels"]);
     await page.locator(".strip .names .name", { hasText: "Board" }).click();
     await expect(page.locator(".story-pane .sp-seg").first()).toContainText("Revision");
     await page.locator(".strip .names .name", { hasText: "Binder" }).click();
     await page.locator(".screen.here .onehead .chip").click();
-    await page.getByRole("menuitem", { name: "Write" }).click();
+    await moreItem(page, "Write");
     expect(await rowNames(page)).toEqual(["Binder", "Note", "Panels"]);
     await expect(page.locator(".screen.here .onehead .tct")).toHaveText("La barca");
     // every name of every row in sight at 390 px
@@ -104,8 +105,8 @@ test("This is a novel… from the file list writes _works; the Library puts it o
     await page.waitForTimeout(600);
     await row.dispatchEvent("pointerup", { pointerType: "touch", pointerId: 3 });
   } else await row.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "This is a work…" }).click();
-  await page.getByRole("menuitem", { name: "This is a novel" }).click();
+  await moreItem(page, "This is a work…");
+  await moreItem(page, "This is a novel");
   await expect.poll(() => data(page, "_works/Romanzo.md")).toMatchObject({ path: "Romanzo", kind: "novel" });
   await toLibrary(page);
   await expect(page.locator(".shelf[data-shelf='novel'] .work")).toHaveText(/Romanzo/);
@@ -139,7 +140,7 @@ test("a novel's binder: the manuscript, then its Bible by group; on the phone, P
   await expect(page.locator(".home:visible section[aria-label=Binder]").first()).not.toContainText("Annie");
   if (isPhone(page)) {
     await page.locator(".screen.here .onehead .chip").click();
-    await page.getByRole("menuitem", { name: "Plan" }).click();
+    await moreItem(page, "Plan");
     expect(await rowNames(page)).toEqual(["Binder", "Plan", "Map", "Bible"]);
     await page.locator(".strip .names .name", { hasText: "Bible" }).click();
     await page.locator(".screen.here .bible").getByRole("button", { name: /Everyone else/ }).click();
@@ -197,7 +198,7 @@ test("a plain note: the chip says Just a note · Make it a story…; the Plan ta
     await expect(page.locator(".screen.here .onehead .chip")).toHaveText(/Just a note.*Make it a story…/);
     await expect(page.locator(".screen.here .onehead .back")).toHaveCount(0); // ‹ only inside a work
     await page.locator(".screen.here .onehead .chip").click();
-    await page.getByRole("menuitem", { name: "Short story" }).click();
+    await moreItem(page, "Short story");
     // a short story opens in its first mode, Plan
     await expect.poll(() => rowNames(page)).toEqual(["Binder", "Plan", "Map", "Panels"]);
     await expect.poll(() => data(page, "_works/Idee · note.md")).toMatchObject({ path: "Idee.md", kind: "short" });
@@ -208,8 +209,8 @@ test("a plain note: the chip says Just a note · Make it a story…; the Plan ta
   } else {
     await page.locator(".files .vtab[aria-label='Plan']").click();
     await page.getByRole("button", { name: "Plan a story" }).click();
-    await page.getByRole("menuitem", { name: "This note" }).click();
-    await page.getByRole("menuitem", { name: "Short story" }).click();
+    await moreItem(page, "This note");
+    await moreItem(page, "Short story");
     await expect.poll(() => data(page, "_works/Idee · note.md")).toMatchObject({ path: "Idee.md", kind: "short" });
     await expect(page.locator(".tabs-bar .modes").first().locator(".mode")).toHaveText(["Plan", "Write", "Edit", "Submit"]);
     await expect(page.locator(".story-body .sp-main")).toBeVisible();
@@ -239,10 +240,10 @@ test("Settings › Works: only genre tags change the screens; Racconti starts as
   const errors = await start(page);
   if (isPhone(page)) {
     await page.locator("[data-screen=library] header button[aria-label=More]").click();
-    await page.getByRole("menuitem", { name: "Settings" }).click();
+    await moreItem(page, "Settings");
   } else {
     await page.locator(".tabs-bar button[aria-label=More]").click();
-    await page.getByRole("menuitem", { name: "Settings" }).click();
+    await moreItem(page, "Settings");
   }
   await page.locator("#set-works > summary").click();
   // genre tags: only Racconti (guessed from its name); the other tags are plain and not listed as genres

@@ -4,6 +4,7 @@
 // In Chromium the swipes are real touches (the browser's own gesture handling, as in Android's WebView); in WebKit
 // they are pointer events sent to the page.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 
@@ -169,7 +170,7 @@ test("phone: a drag that belongs to the screen wins over the strip", async ({ pa
 test("phone: Settings opens over the row and Back returns to the same screen", async ({ page }) => {
   test.skip(!isPhone(page), "phone only");
   await start(page);
-  { await page.locator("[data-screen=files] header button[aria-label=More]").click(); await page.getByRole("menuitem", { name: "Settings" }).click(); }
+  { await page.locator("[data-screen=files] header button[aria-label=More]").click(); await moreItem(page, "Settings"); }
   await expect(page.locator(".over")).toBeVisible();
   await page.goBack();
   await expect(page.locator(".over")).toHaveCount(0);

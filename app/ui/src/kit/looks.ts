@@ -29,6 +29,30 @@ export interface LookDef {
   options: LookOption[];
 }
 
+/** The fonts for writing, the same list in every look (each look starts on its own): [id, name, CSS family]. All
+ *  are bundled with the app (main.ts). */
+export const FONTS: [string, string, string][] = [
+  ["literata", "Literata", '"Literata Variable", "Literata", Georgia, serif'],
+  ["sourceserif", "Source Serif", '"Source Serif 4 Variable", "Source Serif 4", Georgia, serif'],
+  ["fraunces", "Fraunces", '"Fraunces Variable", "Fraunces", Georgia, serif'],
+  ["playfair", "Playfair Display", '"Playfair Display Variable", "Playfair Display", Georgia, serif'],
+  ["manrope", "Manrope", '"Manrope Variable", "Manrope", system-ui, sans-serif'],
+  ["dmsans", "DM Sans", '"DM Sans Variable", "DM Sans", system-ui, sans-serif'],
+  ["nunito", "Nunito Sans", '"Nunito Sans Variable", "Nunito Sans", system-ui, sans-serif'],
+  ["jost", "Jost", '"Jost Variable", "Jost", system-ui, sans-serif'],
+  ["bricolage", "Bricolage", '"Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif'],
+  ["mono", "Mono", 'ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", monospace'],
+];
+export const fontFamily = (id: string): string => (FONTS.find((f) => f[0] === id) ?? FONTS[0])[2];
+/** The writing-font option of a look, its own font first (the default). */
+const WRITE = (first: string): LookOption => ({
+  id: "write",
+  label: "Writing font",
+  choices: [...FONTS.filter((f) => f[0] === first), ...FONTS.filter((f) => f[0] !== first)].map(([v, l]) => [v, l]),
+});
+/** Settings shown in Settings › Look › Text rather than with the layout ones. */
+export const TEXT_OPTIONS = ["write", "headline"];
+
 const MODE: LookOption = { id: "mode", label: "Light or dark", choices: [["system", "Same as the device"], ["light", "Light"], ["dark", "Dark"]] };
 
 export const LOOKS: LookDef[] = [
@@ -38,7 +62,7 @@ export const LOOKS: LookDef[] = [
     pitch: "The look so far: warm paper, Fraunces titles, Literata text.",
     swatch: ["#f6f0e6", "#fffaf2", "#b8743a"],
     accents: [],
-    options: [],
+    options: [WRITE("literata")],
   },
   {
     id: "fiume",
@@ -48,7 +72,7 @@ export const LOOKS: LookDef[] = [
     accents: ["#6d4aff", "#2f6bff", "#0f9d8a", "#e0475b", "#d9822b"],
     options: [
       MODE,
-      { id: "write", label: "Writing font", choices: [["manrope", "Manrope"], ["literata", "Literata"], ["mono", "Mono"]] },
+      WRITE("manrope"),
       { id: "tone", label: "Grey", choices: [["cool", "Cool"], ["warm", "Warm"], ["ink", "Ink (darker bars)"]] },
       { id: "nav", label: "Screen names", only: "phone", choices: [["top", "Chips on top"], ["bottom", "Bar at the bottom"]] },
       { id: "library", label: "Library", choices: [["river", "A river"], ["cards", "Cards"]] },
@@ -64,7 +88,7 @@ export const LOOKS: LookDef[] = [
     accents: ["#1f5c3f", "#9b2226", "#1d3557", "#7a4b94", "#1b1b1b"],
     options: [
       MODE,
-      { id: "write", label: "Writing font", choices: [["sourceserif", "Source Serif"], ["literata", "Literata"], ["jost", "Jost"]] },
+      WRITE("sourceserif"),
       { id: "paper", label: "Paper", choices: [["ivory", "Ivory"], ["white", "White"], ["newsprint", "Newsprint"]] },
       { id: "nav", label: "Screen names", only: "phone", choices: [["pill", "Floating pill at the bottom"], ["top", "A rule on top"]] },
       { id: "headline", label: "Headlines", choices: [["playfair", "Playfair Display"], ["serif", "Source Serif"], ["caps", "Jost small caps"]] },
@@ -80,7 +104,7 @@ export const LOOKS: LookDef[] = [
     accents: ["#ff4f8b", "#7b5cff", "#00a88f", "#ff7a1a", "#1d8cff"],
     options: [
       MODE,
-      { id: "write", label: "Writing font", choices: [["dmsans", "DM Sans"], ["literata", "Literata"], ["bricolage", "Bricolage Grotesque"]] },
+      WRITE("dmsans"),
       { id: "bg", label: "Background", choices: [["lilac", "Lilac"], ["mint", "Mint"], ["peach", "Peach"], ["sky", "Sky"], ["cream", "Cream"]] },
       { id: "nav", label: "Screen names", only: "phone", choices: [["icons", "Bottom bar, icons and names"], ["iconsonly", "Bottom bar, icons only"], ["top", "Blocks on top"]] },
       { id: "corners", label: "Corners", choices: [["round", "Round"], ["soft", "Soft"], ["blob", "Very round"]] },

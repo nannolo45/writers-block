@@ -39,7 +39,7 @@
   import { organizer } from "./state/organizer.svelte";
   import { withGoal, parentOf } from "@wb/core";
   import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
-  import { LOOKS, lookOf, prefsOf, accentSet } from "./kit/looks";
+  import { LOOKS, lookOf, prefsOf, accentSet, fontFamily } from "./kit/looks";
   import { ui } from "./state/ui.svelte";
   import { sync } from "./state/sync.svelte";
   import SyncDot from "./kit/SyncDot.svelte";
@@ -132,7 +132,8 @@
   // ── look ────────────────────────────────────────────────────────────────────────────────────────────────────
   // Line widths in the note's own text size, so the title (larger) lines up with the text.
   const WIDTH = { narrow: 34, medium: 40, wide: 50, full: 0 };
-  const FONT: Record<string, string> = { serif: "var(--serif)", sans: "var(--font)", mono: "var(--mono)", literata: "var(--literata)" };
+  // Classic's typeface from before 0.22 (serif, sans, mono), until a writing font is chosen in Settings › Look › Text.
+  const OLD_FONT: Record<string, string> = { serif: "literata", sans: "nunito", mono: "mono" };
   // The device's own light or dark, for the looks set to "Same as the device".
   let deviceDark = $state(matchMedia("(prefers-color-scheme: dark)").matches);
   // The look (kit/looks.ts): its name and each of its settings as data attributes on the root, read by kit/looks.css;
@@ -164,7 +165,9 @@
     r.style.setProperty("--text-size", `${settings.textSize}px`);
     const w = WIDTH[settings.lineWidth];
     r.style.setProperty("--line-width", w ? `${w * settings.textSize}px` : "100%");
-    r.style.setProperty("--editor-font", FONT[settings.font] ?? "var(--serif)");
+    const chosen = settings.lookPrefs?.[settings.look]?.write;
+    const write = chosen ?? (settings.look === "classic" ? OLD_FONT[settings.font] : undefined) ?? prefsOf(settings.look, settings.lookPrefs).write;
+    r.style.setProperty("--editor-font", fontFamily(write));
     ui.pageBg = getComputedStyle(r).getPropertyValue("--bg").trim() || ui.pageBg;
   });
   // "Same as the device": the page colour follows the device switching between light and dark.
@@ -750,23 +753,40 @@
   }
 
   /** The ⋯ menu: every command that applies, grouped Note · View · Work · Tools · App, with its shortcut. */
-  function menuItems(withPalette = false): MenuItem[] {
+  // The ⋮ menu (8 Dec): short. Search commands, the few things done most to the open note, then one line per group
+  // that opens that group's own menu (Note ›, View ›, Work ›, Tools ›), and Sync. Settings has its own cog button.
+  const QUICK = ["note.rename", "note.goal", "note.comments", "note.versions", "note.export", "note.submit"];
+  const GROUP_NAMES: Record<string, string> = { Note: "This note", Go: "Go to", Files: "Files", View: "View", Work: "The work", Tools: "Tools", App: "App" };
+  const menuCmds = (g: string) => commands.list.filter((c) => c.group === g && !c.noMenu && commands.applies(c) && c.id !== "app.palette");
+  const asItem = (c: (typeof commands.list)[number], sep = false): MenuItem => ({ label: commands.nameOf(c), run: () => void c.run(), keys: pretty(commands.keysOf(c)), on: c.on?.(), danger: c.danger, sep });
+  function groupMenu(g: string, x: number, y: number) {
+    const back: MenuItem = { label: "‹ Back", run: () => void setTimeout(() => (menu = { items: menuItems(true, x, y), x, y })) };
+    setTimeout(() => (menu = { title: GROUP_NAMES[g] ?? g, items: [back, ...menuCmds(g).map((c, i) => asItem(c, i === 0))], x, y }));
+  }
+  function menuItems(withPalette = false, x = 0, y = 0): MenuItem[] {
     const items: MenuItem[] = [];
     if (withPalette) items.push({ label: "Search commands…", keys: pretty(commands.keysOf("app.palette")), run: () => (palette = true) });
-    for (const g of GROUPS) {
-      if (g === "Files" || g === "Go") continue;
-      let first = true;
-      for (const c of commands.list) {
-        if (c.group !== g || c.noMenu || !commands.applies(c) || c.id === "app.palette") continue;
-        items.push({ label: commands.nameOf(c), run: () => void c.run(), keys: pretty(commands.keysOf(c)), on: c.on?.(), danger: c.danger, sep: first });
+    let first = true;
+    for (const id of QUICK) {
+      const c = commands.get(id);
+      if (c && commands.applies(c)) {
+        items.push(asItem(c, first));
         first = false;
       }
     }
+    first = true;
+    for (const g of ["Note", "Go", "Files", "View", "Work", "Tools", "App"]) {
+      if (!menuCmds(g).length) continue;
+      items.push({ label: `${GROUP_NAMES[g]} ›`, run: () => groupMenu(g, x, y), sep: first });
+      first = false;
+    }
+    const sp = commands.get("app.syncPanel");
+    if (sp) items.push({ label: "Sync…", run: () => void sp.run(), sep: true });
     return items;
   }
   function noteMenu(e: MouseEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { items: menuItems(true), x: r.right - 260, y: r.bottom + 4 };
+    menu = { items: menuItems(true, r.right - 260, r.bottom + 4), x: r.right - 260, y: r.bottom + 4 };
   }
 
   // ── the laptop's tab bar: tabs shrink, then scroll; the open one is always in sight ─────────────────────────
@@ -901,6 +921,7 @@
       {#if tabsOverflow}<button class="ghost" onclick={tabsList} aria-label="All open notes" title="All open notes">⌄</button>{/if}
       {@render headerButtons(iface.data.header.laptop)}
       <button class="ghost icon" class:on={panelOpen} onclick={() => commands.run("view.panel")} aria-label="Show or hide the panel" title="Versions, Outline, Check ({pretty(commands.keysOf('view.panel'))})"><span use:icon={"panel-right"}></span></button>
+      <button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
       <button class="ghost" onclick={noteMenu} aria-label="More" title="More">⋯</button>
     </header>
     <div class="main">
@@ -1005,6 +1026,7 @@
   <header class="bar onehead">
     <button class="ghost back" onclick={() => { works.leave(); show("files"); }} aria-label="Out of the work">‹</button>
     {@render titleChip(work?.title ?? "")}
+    <button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
     <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
   </header>
 {/snippet}
@@ -1020,7 +1042,7 @@
 
 {#snippet phoneScreen(id: string)}
   {#if id === "library"}
-    <header class="bar"><strong class="grow">Writer’s Block</strong><SyncDot /><button class="ghost" onclick={noteMenu} aria-label="More">⋮</button></header>
+    <header class="bar"><strong class="grow">Writer’s Block</strong><SyncDot /><button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button><button class="ghost" onclick={noteMenu} aria-label="More">⋮</button></header>
     <Library onopen={(p) => { ws.openNote(p); show(noteScreen); }} onfiles={() => show("files")} onsubs={() => { ui.left = "~subs"; show("files"); }} />
   {:else if id === "binder" && work}
     {@render workHeader()}
@@ -1044,6 +1066,7 @@
       <strong class="grow">Writer’s Block</strong>
       {#if ws.tabs.length}<button class="ghost" onclick={() => show(noteScreen)} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
       <SyncDot />
+      <button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
       <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
     </header>
     <Files onopen={() => show(noteScreen)} onsettings={() => openSettings("files")} />
@@ -1059,6 +1082,7 @@
         {#if ws.stats.choices}<button class="ghost choose" onclick={() => ws.hooks.nextChoice()} aria-label="Places to choose">{ws.stats.choices} to choose</button>{/if}
         {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
         {@render headerButtons(iface.data.header.phone)}
+        <button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
         <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
       </header>
     {/if}

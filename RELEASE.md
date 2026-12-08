@@ -1,4 +1,25 @@
-Test build 0.21.3: **a proper APK.** The phone build is now `writers-block-0.21.3.apk`: the release build instead of the debug one (the Rust part optimised, so a much smaller file and a faster app, and no longer marked as a debug app, which Play Protect can block), signed with the same test key as 0.21.1 and 0.21.2, so it installs over them. If Android still refuses it, uninstall Writer's Block once and install this one; send me the message if it still fails.
+Test build 0.22.0: **one look, all the way through.** After your notes on 0.21.3: fonts in one place with a preview, the same text sizes everywhere in a look, folders and notes told apart, a short ⋮ menu and a settings cog. It installs over 0.21.3.
+
+- **Phone:** `writers-block-0.22.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.22.0:**
+
+- **A settings cog** at the top of every screen (Library, Files, the note, a work; on the laptop beside ⋯). It opens Settings.
+- **The ⋮ menu is short:** Search commands…, the few things you use most (Rename, Word goal, Comments, Versions, Export, Submit), then groups that open as submenus: This note ›, Go to ›, Files ›, View ›, The work ›, Tools ›, App ›, each with ‹ Back. Everything is still in Search commands… too.
+- **Fonts in one place:** Settings › Look › **Text**: the writing font, Rivista's headlines, text size and line width, with a sample paragraph that changes as you choose. Each font's name is written in that font. Every look, Classic included, offers the same ten fonts (Literata, Source Serif, Fraunces, Playfair, Manrope, DM Sans, Nunito Sans, Jost, Bricolage, Mono), starting on its own; each look remembers its choice. The old Typeface row is gone (your Classic choice carries over).
+- **Settings › Look** is now in three parts: the look, **Colours** (accent, light or dark), its layout settings, then **Text**.
+- **One type scale per look:** lists, menus, settings, hints and dialogs share the same few sizes within a look.
+- **Folders vs notes:** Fiume: folders bold on a violet tile, notes lighter with a small grey icon. Rivista: folders as small-caps heads with a thin folder mark and a full rule, notes in serif. Pop: folders as white cards with a filled colour blob, notes as lighter rows with a plain icon. Classic: folder icons in the accent.
+
+**Try on the phone (0.22.0):**
+
+1. The cog at the top of Library, Files and a note opens Settings; Back returns.
+2. ⋮ on a note: the short list; open This note › and Tools ›, then ‹ Back.
+3. Settings › Look › Text: tap a few fonts; the sample and then the note change. Switch look and back: each keeps its font.
+4. Files in each look: folders and notes clearly different at a glance.
+5. Text sizes: anything still oddly big or small in some menu or screen (a screenshot, and which look).
+
+**0.21.3:** **a proper APK.** The phone build is now `writers-block-0.21.3.apk`: the release build instead of the debug one (the Rust part optimised, so a much smaller file and a faster app, and no longer marked as a debug app, which Play Protect can block), signed with the same test key as 0.21.1 and 0.21.2, so it installs over them. If Android still refuses it, uninstall Writer's Block once and install this one; send me the message if it still fails.
 
 **0.21.2:** **the new app icon, Flusso** (F2 from the icon mockups: lines of text running on like a current, ending on Fiume's violet cursor), on the phone, Windows and Linux. It installs over 0.21.1. Nothing else changes.
 

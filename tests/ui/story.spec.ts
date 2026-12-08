@@ -3,6 +3,7 @@
 // These carry over the plugin's 14 headless checks (sp3_test.py) as acceptance tests, at laptop and phone size.
 import { expect, test, type Page } from "@playwright/test";
 import { MS, MS_TEXT, PLAN_PATH, planNovel, planText } from "./story-fixture";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -35,7 +36,7 @@ async function openNote(page: Page, ...names: string[]) {
 }
 async function menu(page: Page, item: string | RegExp) {
   await page.locator(".screen:not([aria-hidden=true]) button[aria-label=More], .tabs-bar button[aria-label=More]").first().click();
-  await page.getByRole("menuitem", { name: item }).click();
+  await moreItem(page, item);
   await still(page);
 }
 /** The screen of the phone's row shown now, or the laptop's story. */
@@ -298,10 +299,10 @@ test("The story's rows per mode on the phone (at most four names); Settings › 
     await page.locator("[data-strip-names] .name", { hasText: /^Binder$/ }).dispatchEvent("click");
     await still(page);
     await page.locator("[data-screen=binder] header button[aria-label=More]").click();
-    await page.getByRole("menuitem", { name: "Settings" }).click();
+    await moreItem(page, "Settings");
   } else {
     await page.locator(".tabs-bar button[aria-label=More]").click();
-    await page.getByRole("menuitem", { name: "Settings" }).click();
+    await moreItem(page, "Settings");
   }
   await page.locator("#set-buttons > summary").click(); // Settings › Buttons holds the screens' rows
   const edit = page.locator(".order").nth(3); // a note, Plan, Write, Edit…

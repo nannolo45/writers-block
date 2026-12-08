@@ -3,6 +3,7 @@
 // it, Outline); Settings › Buttons (the toolbar editor, the note header in `_app/interface.md`, the slim toolbar
 // with its View menu); Settings › Files and tags; Empty the trash; backup and restore; the ask rules.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -47,7 +48,7 @@ async function openSettings(page: Page, section: string) {
     await still(page);
   }
   await more(page);
-  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await moreItem(page, "Settings");
   const s = page.locator(`#set-${section}`);
   if ((await s.getAttribute("open")) === null) await s.locator("> summary").click();
   return s;
@@ -58,10 +59,15 @@ test("commands: the ⋯ menu in groups with shortcuts; the palette finds and run
   await openNote(page, null, "Idee");
   await more(page);
   const menu = page.getByRole("menu");
-  await expect(menu.getByRole("menuitem", { name: /Search all notes/ })).toBeVisible();
+  // since 0.22: a few items, then the rest in groups, each a submenu with Back
+  await expect(menu.getByRole("menuitem", { name: "This note ›" })).toBeVisible();
   await expect(menu.locator("[role=separator]").first()).toBeAttached();
-  if (!isPhone(page)) await expect(menu.getByRole("menuitem", { name: /Search all notes/ })).toContainText("Ctrl+Shift+F");
   await shot(page, "menu-groups");
+  await menu.getByRole("menuitem", { name: "Tools ›" }).click();
+  await expect(menu.getByRole("menuitem", { name: /Search all notes/ })).toBeVisible();
+  if (!isPhone(page)) await expect(menu.getByRole("menuitem", { name: /Search all notes/ })).toContainText("Ctrl+Shift+F");
+  await menu.getByRole("menuitem", { name: "‹ Back" }).click();
+  await expect(menu.getByRole("menuitem", { name: /Search commands/ })).toBeVisible();
   // the palette: from ⋯ (the phone) or Ctrl+K
   if (isPhone(page)) await menu.getByRole("menuitem", { name: /Search commands/ }).click();
   else {
@@ -122,7 +128,7 @@ test("the right panel: Versions (save one, read it, put it back; every save at t
   const errors = await start(page);
   await openNote(page, "Racconti", "La barca");
   await more(page);
-  await page.getByRole("menuitem", { name: "Versions of this note" }).click();
+  await moreItem(page, "Versions of this note");
   await expect(page.getByRole("tab", { name: "Outline" })).toBeVisible(); // the note has headings
   await page.getByRole("button", { name: "Save a version…" }).click();
   await page.getByRole("dialog", { name: "Save a version" }).locator("input").fill("Prima");
@@ -165,7 +171,7 @@ test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar
   await expect(page.locator(".files .item .name", { hasText: "Lezione 2" })).toBeVisible();
   await page.locator(".files .slim input").fill("");
   await page.getByRole("button", { name: "View" }).click();
-  await page.getByRole("menuitem", { name: "Sort…" }).click();
+  await moreItem(page, "Sort…");
   await expect(page.locator(".files .panel")).toBeVisible();
   await shot(page, "slim");
   expect(errors).toEqual([]);

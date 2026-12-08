@@ -1,6 +1,7 @@
 // Phase 7, step 7: poem mode. Line numbers (blank lines and hidden text not counted), syllables per line with the
 // rhyme letter, rhyming words in colour; always on for a note of a poem story.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -41,7 +42,7 @@ async function open(page: Page) {
 }
 async function menu(page: Page, item: string | RegExp) {
   await page.locator(".screen:not([aria-hidden=true]) button[aria-label=More], .tabs-bar button[aria-label=More]").first().click();
-  await page.getByRole("menuitem", { name: item }).click();
+  await moreItem(page, item);
   await still(page);
 }
 
@@ -74,7 +75,7 @@ test("Poem mode: line numbers, syllables and rhyme letters, rhymes in colour", a
 test("A poem is always in poem mode: Plan this story… asks the kind, and a poem opens in Write", async ({ page }) => {
   const errors = await open(page);
   await menu(page, "Plan this story…");
-  await page.getByRole("menuitem", { name: "Poem" }).click();
+  await moreItem(page, "Poem");
   await expect.poll(() => page.evaluate(() => (window as any).wbWorks.find("Poesie/Inferno I.md")?.kind)).toBe("poem");
   await expect.poll(async () => /"kind": "poem"/.test((await page.evaluate(() => (window as any).wbVault.read("_works/Poesie__Inferno I · note.md"))) ?? "")).toBe(true);
   await still(page);

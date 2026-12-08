@@ -1,6 +1,7 @@
 // Phase 6: comments, versions compared with the note, automatic versions, Export as…. Against the demo vault in
 // memory (host.ts), at laptop and phone size.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -31,7 +32,7 @@ async function start(page: Page) {
 async function command(page: Page, name: string | RegExp) {
   if (isPhone(page)) await page.locator(".screen:not([inert]) header button[aria-label=More]").first().click();
   else await page.locator(".tabs-bar button[aria-label=More]").click();
-  await page.getByRole("menuitem", { name }).click();
+  await moreItem(page, name);
 }
 
 async function selectWords(page: Page, words: string) {
@@ -137,7 +138,7 @@ test("versions: a saved version compared with the note, in the panel and in the 
     await still(page);
   }
   await page.locator(".versions .cardrow", { hasText: "Prima" }).locator(".more").click();
-  await page.getByRole("menuitem", { name: "Rename…" }).click();
+  await moreItem(page, "Rename…");
   await page.locator(".dialog input").fill("La prima stesura");
   await page.locator(".dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".versions .card .nm", { hasText: "La prima stesura" })).toBeVisible();
@@ -226,11 +227,11 @@ test("import a Word file as a novel, chapter by chapter; a chapter's status and 
   const item = page.locator(".binder .bitem", { hasText: "01 Uno" }).first();
   await expect(item).toBeVisible();
   await item.locator(".stpill").click();
-  await page.getByRole("menuitem", { name: "First draft" }).click();
+  await moreItem(page, "First draft");
   await expect.poll(() => disk(page, "Exports/Libro/01 Uno.md")).toMatch(/^---\nstatus: first draft\n---\n/);
   await expect(item.locator(".stpill")).toHaveText("First draft");
   await item.locator(".stpill").click();
-  await page.getByRole("menuitem", { name: "Write a synopsis…" }).click();
+  await moreItem(page, "Write a synopsis…");
   await page.locator(".dialog textarea").fill("Si comincia.");
   await page.locator(".dialog").getByRole("button", { name: "Save" }).click();
   await expect(item.locator(".syn")).toHaveText("Si comincia.");

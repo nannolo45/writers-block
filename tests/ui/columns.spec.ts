@@ -2,6 +2,7 @@
 // in, ticked, dragged to another column and archived; columns added and renamed; links open their notes; Show as
 // text gives the editor back; the note is written as the plugin writes it.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -49,7 +50,7 @@ test("a Kanban board opens as columns; cards added, written in, ticked, moved an
   const card = lane(v, "Da scrivere").locator(".card", { hasText: "La tempesta" });
   if (isPhone(page)) {
     await card.getByRole("button", { name: "Card: more" }).click();
-    await page.getByRole("menuitem", { name: "Move to “Fatto”" }).click();
+    await moreItem(page, "Move to “Fatto”");
   } else {
     const a = (await card.boundingBox())!;
     const b = (await lane(v, "Fatto").locator(".card").first().boundingBox())!;
@@ -63,7 +64,7 @@ test("a Kanban board opens as columns; cards added, written in, ticked, moved an
 
   // archived from the card's menu
   await lane(v, "Fatto").locator(".card", { hasText: "Il molo" }).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await moreItem(page, "Archive");
   await expect.poll(() => disk(page, "Scene.md")).toContain("***\n\n## Archive\n\n- [x] Il molo\n\n%% kanban:settings");
   await v.getByRole("button", { name: "Archive 1" }).click();
   await expect(v.locator(".lane.archive .card .ctext")).toHaveText(["Il molo"]);
@@ -97,7 +98,7 @@ test("a column added and renamed; a card edited; a link opens its note; Show as 
   await expect(page.locator(".cm-content:visible")).toContainText("Il guardiano che parla");
   if (isPhone(page)) await page.locator(".screen:not([inert]) header button[aria-label=More]").first().click();
   else await page.locator(".tabs-bar button[aria-label=More]").click();
-  await page.getByRole("menuitem", { name: "Show as a board" }).click();
+  await moreItem(page, "Show as a board");
   await expect(page.locator(".columns-view:visible")).toBeVisible();
 
   // a link on a card opens its note

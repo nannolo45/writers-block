@@ -3,6 +3,7 @@
 // Appearance and starred items, filters and a saved view, several items at once, Archive, Trash and Recent, and Undo.
 // What the vault holds afterwards is checked in the plugin's own files (`_organizer/`).
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -140,8 +141,8 @@ test("0.8.0's bugs: his toolbar in three rows, tabs with whole names and an outl
   expect(h).toBeGreaterThan(lh * 1.5);
   // a folder that sorts itself shows its badge
   await menuOf(page, "Corso");
-  await page.getByRole("menuitem", { name: "Sort this folder…" }).click();
-  await page.getByRole("menuitem", { name: /Modified, newest first/ }).click();
+  await moreItem(page, "Sort this folder…");
+  await moreItem(page, /Modified, newest first/);
   await expect(row(page, "Corso").locator(".badge")).toHaveText("Edited ↓");
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-files-080.png` });
   expect(errors).toEqual([]);
@@ -167,15 +168,15 @@ test("sorting a folder from its menu: the badge, the data file, back to Custom k
   await start(page);
   await openFolder(page, "Corso");
   await menuOf(page, "Corso");
-  await page.getByRole("menuitem", { name: "Sort this folder…" }).click();
-  await page.getByRole("menuitem", { name: /Name, Z to A/ }).click();
+  await moreItem(page, "Sort this folder…");
+  await moreItem(page, /Name, Z to A/);
   await expect(row(page, "Corso").locator(".badge")).toHaveText("Z–A");
   const corso = (await names(page)).filter((x) => /^(Lezione|Esercizio)/.test(x));
   expect(corso).toEqual(["Lezione 10", "Lezione 2", "Esercizio 0 - Why do I write？"]);
   await expect.poll(async () => (await data(page, "_organizer/dirs/Corso.md"))?.sort).toEqual({ key: "name", desc: true });
   await menuOf(page, "Corso");
-  await page.getByRole("menuitem", { name: "Sort this folder…" }).click();
-  await page.getByRole("menuitem", { name: /Custom/ }).click();
+  await moreItem(page, "Sort this folder…");
+  await moreItem(page, /Custom/);
   await expect(row(page, "Corso").locator(".badge")).toHaveCount(0);
   await expect.poll(async () => (await data(page, "_organizer/dirs/Corso.md"))?.order).toEqual(["Lezione 10.md", "Lezione 2.md", "Esercizio 0 - Why do I write？.md"]);
 });
@@ -183,7 +184,7 @@ test("sorting a folder from its menu: the badge, the data file, back to Custom k
 test("Appearance: a tag, a colour, bold; starred items pinned on top", async ({ page }) => {
   const errors = await start(page);
   await menuOf(page, "Idee");
-  await page.getByRole("menuitem", { name: "Appearance…" }).click();
+  await moreItem(page, "Appearance…");
   const dlg = page.getByRole("dialog", { name: "Appearance" });
   await dlg.getByLabel("Draft").check();
   await dlg.getByLabel("★ Starred").check();
@@ -207,7 +208,7 @@ test("filters: by tag (a parent finds its children) and by name; saved as a view
   await page.getByPlaceholder("Filter by name").fill("lezione");
   await expect.poll(() => names(page)).toEqual(["Corso", "Lezione 2", "Lezione 10"]);
   await page.getByRole("button", { name: "Save the filter as a view" }).click();
-  await page.getByRole("menuitem", { name: "Save as a new view…" }).click();
+  await moreItem(page, "Save as a new view…");
   await page.getByRole("dialog", { name: "A new view" }).locator("input").fill("Lezioni");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".vtab.on")).toHaveAttribute("aria-label", "Lezioni");
@@ -225,22 +226,22 @@ test("several items at once: chosen, then moved together; archived and restored;
   await row(page, "Lezione 10").click();
   await expect(page.locator(".selbar")).toContainText("2 chosen");
   await page.locator(".selbar").getByRole("button", { name: "Actions" }).click();
-  await page.getByRole("menuitem", { name: "Move to…" }).click();
+  await moreItem(page, "Move to…");
   await page.getByRole("dialog", { name: "Move to…" }).getByRole("button", { name: "Romanzo" }).click();
   await expect.poll(() => disk(page, "Romanzo/Lezione 2.md")).toBe("# Lezione 2\n\nNotes for the second lesson.");
   await expect.poll(() => disk(page, "Romanzo/Lezione 10.md")).not.toBe(null);
   // archive keeps the path, and puts it back
   await menuOf(page, "Idee");
-  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await moreItem(page, "Archive");
   await expect.poll(() => disk(page, "_archive/Idee.md")).toBe("Un'idea al giorno.");
   await page.locator(".vtab", { hasText: "Archive" }).click();
   await menuOf(page, "Idee");
-  await page.getByRole("menuitem", { name: "Restore" }).click();
+  await moreItem(page, "Restore");
   await expect.poll(() => disk(page, "Idee.md")).toBe("Un'idea al giorno.");
   // the trash: a note there goes back where it was
   await page.locator(".vtab", { hasText: "Trash" }).click();
   await menuOf(page, "Vecchia nota");
-  await page.getByRole("menuitem", { name: "Restore" }).click();
+  await moreItem(page, "Restore");
   await expect.poll(() => disk(page, "Vecchia nota.md")).toBe("in the trash");
   expect(errors).toEqual([]);
 });
