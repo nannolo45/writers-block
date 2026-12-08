@@ -182,10 +182,6 @@
   --bad: #f08a8a;
 }
 :root[data-look="rivista"][data-dark][data-lk-paper="newsprint"] { --bg: #1a1814; --bg-2: #211e19; --paper: #26221c; --raised: #26221c; }
-:root[data-look="rivista"][data-lk-headline="serif"] { --title-font: var(--serif); }
-:root[data-look="rivista"][data-lk-headline="caps"] { --title-font: var(--font); }
-:root[data-look="rivista"][data-lk-headline="caps"] h1,
-:root[data-look="rivista"][data-lk-headline="caps"] .card.work strong { text-transform: uppercase; letter-spacing: 0.12em; font-style: normal !important; }
 
 /* Rules: under the masthead (the bars) and over each section. */
 :root[data-look="rivista"] header.bar { border-bottom: 1px solid var(--rule); }
@@ -435,7 +431,7 @@
 :root[data-look="rivista"] svg[stroke="currentColor"] { stroke-width: 1.15; }
 :root[data-look="rivista"] body.is-mobile header.bar { justify-content: center; }
 :root[data-look="rivista"] body.is-mobile header.bar strong { font-size: 21px; font-weight: 800; font-style: italic; letter-spacing: -0.01em; }
-:root[data-look="rivista"] .pill { font: 600 11px/1 var(--font); letter-spacing: 0.1em; text-transform: uppercase; border-color: var(--rule); }
+:root[data-look="rivista"] .pill { font-weight: 600; border-color: var(--rule); }
 /* Views as a line of words in small caps, the open one underlined: a magazine's sections. */
 :root[data-look="rivista"] .files .vtabs { gap: 18px; padding: 10px 16px 0; border-bottom: 1px solid var(--rule); }
 :root[data-look="rivista"] .files .vtab { height: 34px; padding: 0; border-radius: 0; background: transparent; color: var(--muted); }
@@ -451,24 +447,18 @@
   font: italic 800 30px/1.1 var(--title-font);
   letter-spacing: -0.01em;
 }
-:root[data-look="rivista"][data-lk-headline="caps"] .files .vtitle { font: 600 18px/1.1 var(--font); letter-spacing: 0.16em; text-transform: uppercase; font-style: normal; }
 :root[data-look="rivista"] .files .head { border-bottom: 1px solid var(--rule); padding: 4px 16px 8px; }
 :root[data-look="rivista"] .files .sfind { border: 0; border-bottom: 1px solid var(--muted); border-radius: 0; background: transparent; padding-left: 0; }
-:root[data-look="rivista"] .files .sfind input { font: italic 400 15px var(--serif); }
+:root[data-look="rivista"] .files .sfind input { font: 400 15px var(--font); }
 :root[data-look="rivista"] .files .sbtn { border-radius: 0; }
-:root[data-look="rivista"] .files .sbtn.view { font: 600 11px/1 var(--font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
+:root[data-look="rivista"] .files .sbtn.view { font: 600 13px/1 var(--font); color: var(--text); }
 /* The tree: notes in the text's serif, folders in small caps, no icons, a dotted rule between rows. */
 :root[data-look="rivista"] .files .item { border-radius: 0; margin: 0 12px; border-bottom: 1px dotted color-mix(in srgb, var(--muted) 55%, transparent); min-height: 38px; }
 :root[data-look="rivista"] body.is-mobile .files .item { min-height: 46px; }
-:root[data-look="rivista"] .files .item .ico:not(.emo) { display: none; }
-:root[data-look="rivista"] .files .name { font: 400 16px/1.3 var(--serif); color: var(--name, var(--text)); }
-:root[data-look="rivista"] body.is-mobile .files .name { font-size: 17px; }
-:root[data-look="rivista"] .files .name.folder { font: 600 11.5px/1.3 var(--font); letter-spacing: 0.14em; text-transform: uppercase; }
 :root[data-look="rivista"] .files .item.active { background: transparent; box-shadow: inset 3px 0 0 var(--accent); }
-:root[data-look="rivista"] .files .item.active .name { font-style: italic; }
 :root[data-look="rivista"] .files .bar { width: 1px; left: 0; top: 8px; bottom: 8px; border-radius: 0; }
 :root[data-look="rivista"] .files .tagpill,
-:root[data-look="rivista"] .files .tagpill.plain { background: transparent !important; padding: 0 0 0 6px; font: italic 400 13px var(--serif); color: var(--muted) !important; }
+:root[data-look="rivista"] .files .tagpill.plain { background: transparent !important; padding: 0 0 0 6px; font: 400 13px var(--font); color: var(--muted) !important; }
 :root[data-look="rivista"] .files .tagpill::before { content: "— "; }
 :root[data-look="rivista"] .files .chev svg { width: 12px; height: 12px; }
 :root[data-look="rivista"] .ptabs .pill { border-radius: 0; }
@@ -535,7 +525,7 @@
 }
 :root[data-look="pop"] .files .ico[style*="color"] { color: inherit; }
 :root[data-look="pop"] .files .name { font-size: 15.5px; font-weight: 600; }
-:root[data-look="pop"] .files .name.folder { font: 750 16px/1.2 var(--title-font); }
+:root[data-look="pop"] .files .name.folder { font: 750 16px/1.2 var(--font); }
 :root[data-look="pop"] .files .bar { display: none; }
 :root[data-look="pop"] .files .tagpill { font-weight: 700; font-size: 11.5px; line-height: 22px; padding: 0 10px; }
 :root[data-look="pop"] .files .tagpill.plain { background: var(--c3); color: var(--text); }
@@ -605,10 +595,7 @@
 :root[data-look="fiume"] .files .name:not(.folder) { font-weight: 450; color: var(--name, color-mix(in srgb, var(--text) 82%, var(--muted))); }
 :root[data-look="fiume"] .files .name.folder { font-weight: 750; color: var(--name, var(--text)); }
 /* Rivista: folders as small-caps section heads with a thin folder mark and a full rule; notes in serif below them. */
-:root[data-look="rivista"] .files .item .ico[data-kind="folder"] { display: inline-flex; color: var(--accent-ink); }
-:root[data-look="rivista"] .files .item .ico[data-kind="folder"] svg { width: 14px; height: 14px; }
 :root[data-look="rivista"] .files .item:has(.name.folder) { border-bottom: 1px solid var(--rule); }
-:root[data-look="rivista"] .files .name.folder { color: var(--name, var(--text)); font-weight: 700; }
 /* Pop: folders are coloured cards with a filled blob; notes are lighter rows with a plain icon. */
 :root[data-look="pop"] .files .item:has(.name.folder) { background: var(--rowbg, var(--paper)); box-shadow: 0 2px 0 rgb(30 20 60 / 0.07); }
 :root[data-look="pop"] .files .item:has(.name.folder) .ico { background: var(--accent); color: #fff; }
@@ -643,4 +630,32 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look] .files .sfind input,
 :root[data-look] .dialog { font-size: var(--fs-ui); }
 :root[data-look] .settings .pill.font { font-size: calc(var(--fs-ui) + 1px); font-weight: 450; text-transform: none; letter-spacing: 0; }
-:root[data-look="rivista"] body.is-mobile .files .name.folder { font-size: 12.5px; }
+
+/* ── 0.23: section colours (Settings' cards; one colour per section, the same logic as the looks' own palettes) ── */
+:root { --sc0: #b8743a; --sc1: #5f7f4f; --sc2: #4f6f9a; --sc3: #a0524f; --sc4: #7a5f9a; --sc5: #a08a2f; }
+:root[data-look="fiume"] { --sc0: #6d4aff; --sc1: #2f6bff; --sc2: #0f9d8a; --sc3: #e0475b; --sc4: #d9822b; --sc5: #5b6478; }
+:root[data-look="rivista"] { --sc0: #9e2a2b; --sc1: #1f5c45; --sc2: #24486e; --sc3: #8a5a14; --sc4: #5a3a6e; --sc5: #4a4a4a; }
+:root[data-look="rivista"][data-dark] { --sc0: #e07a6a; --sc1: #6fbf97; --sc2: #7fa6d6; --sc3: #d6a35a; --sc4: #b68fd0; --sc5: #b8b2a6; }
+:root[data-look="pop"] { --sc0: #e8457c; --sc1: #7b5cff; --sc2: #12a27a; --sc3: #f08a1c; --sc4: #2c8ee8; --sc5: #c9a400; }
+:root[data-look="pop"] .settings .sico { background: color-mix(in srgb, var(--h) 26%, transparent); border-radius: 14px; }
+:root[data-look="rivista"] .settings .seccard { border-radius: 0; border-width: 0 0 1px; background: transparent; box-shadow: none; }
+:root[data-look="rivista"] .settings .sico { border-radius: 0; background: transparent; border: 1px solid color-mix(in srgb, var(--h) 60%, transparent); }
+:root[data-look="rivista"] .settings .seccard strong { font: 600 17px/1.2 var(--title-font); }
+
+/* ── 0.23: the file list, one font and a clear hierarchy in every look ───────────────────────────────────────
+   Rows are in the "Menus and lists" font (Settings › Look › Text), never the writing or title font. Folders: bold,
+   their icon in the accent (or their tag's colour); notes: regular, a small muted icon. A folder at the top is a
+   step larger than one inside it, and each level inside draws a thin guide on its left. */
+.files .name { font-family: var(--font); }
+.files .item:has(.name.folder) .name { font-weight: var(--weight, 650); }
+.files .item:not(:has(.name.folder)) .name { font-weight: var(--weight, 400); }
+.files .item[data-depth="0"]:has(.name.folder) .name { font-size: 1.06em; font-weight: var(--weight, 750); }
+.files .item:not([data-depth="0"]) { background-image: linear-gradient(var(--line), var(--line)); background-size: 1px 100%; background-repeat: no-repeat; background-position: calc(var(--indent-px, 16px) * (var(--d, 1) - 1) + 13px) 0; }
+.files .ico[data-kind="note"] svg { width: 14px; height: 14px; }
+/* Rivista: rules, not boxes; a full rule under folders, dotted under notes; the folder mark thin. */
+:root[data-look="rivista"] .files .item .ico[data-kind="folder"] { color: var(--accent-ink); }
+:root[data-look="rivista"] .files .item:has(.name.folder) { border-bottom: 1px solid var(--rule); }
+:root[data-look="rivista"] .files .name { font-size: 15px; color: var(--name, var(--text)); }
+:root[data-look="rivista"] body.is-mobile .files .name { font-size: 16px; }
+:root[data-look="rivista"] .files .item:not(:has(.name.folder)) .name { color: var(--name, color-mix(in srgb, var(--text) 85%, var(--muted))); }
+:root[data-look="pop"] .files .item:not([data-depth="0"]) { background-image: none; }

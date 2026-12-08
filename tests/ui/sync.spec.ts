@@ -47,7 +47,10 @@ test("sync: not set up, then set up from Obsidian's settings, then Sync now", as
   await shot(page, "sync-settings");
 
   // The panel: Sync now, then what it did.
-  if (isPhone(page)) await page.goBack();
+  if (isPhone(page)) {
+    await page.goBack(); // Settings › Sync's page, then the list of sections (0.23)
+    await page.goBack();
+  }
   await openSync(page);
   await page.getByRole("button", { name: "Sync now" }).click();
   await expect(page.getByText(/^1 received, 1 merged$/)).toBeVisible({ timeout: 5000 });
@@ -68,7 +71,10 @@ test("sync: a repair shows its list first and can be cancelled", async ({ page }
   await syncButton(page).click();
   await page.getByRole("button", { name: "Set up sync" }).click();
   await page.getByRole("button", { name: "Use the settings from Obsidian" }).click();
-  if (isPhone(page)) await page.goBack();
+  if (isPhone(page)) {
+    await page.goBack(); // Settings › Sync's page, then the list of sections (0.23)
+    await page.goBack();
+  }
   await openSync(page);
   await page.locator("summary", { hasText: "Repair" }).click();
   await page.getByRole("button", { name: "Make this device match GitHub" }).click();

@@ -3,7 +3,7 @@
 // These carry over the plugin's 14 headless checks (sp3_test.py) as acceptance tests, at laptop and phone size.
 import { expect, test, type Page } from "@playwright/test";
 import { MS, MS_TEXT, PLAN_PATH, planNovel, planText } from "./story-fixture";
-import { moreItem } from "./more";
+import { moreItem, openSection } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -304,7 +304,7 @@ test("The story's rows per mode on the phone (at most four names); Settings › 
     await page.locator(".tabs-bar button[aria-label=More]").click();
     await moreItem(page, "Settings");
   }
-  await page.locator("#set-buttons > summary").click(); // Settings › Buttons holds the screens' rows
+  await openSection(page, "buttons"); // Settings › Buttons holds the screens' rows
   const edit = page.locator(".order").nth(3); // a note, Plan, Write, Edit…
   await edit.getByRole("button", { name: "Move Board left" }).click();
   await expect.poll(() => page.evaluate(() => (window as any).wbSettings.modeRows.edit.join())).toBe("binder,pane,manuscript,panels");

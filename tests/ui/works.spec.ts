@@ -3,7 +3,7 @@
 // four names, with the chip under the title; "This is a novel…" and "Make it a story…" writing `_works`; the Plan tab;
 // words per day kept in `_stats/<device>.md`. What the vault holds afterwards is checked in the files.
 import { expect, test, type Page } from "@playwright/test";
-import { moreItem } from "./more";
+import { moreItem, openSection } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -245,7 +245,7 @@ test("Settings › Works: only genre tags change the screens; Racconti starts as
     await page.locator(".tabs-bar button[aria-label=More]").click();
     await moreItem(page, "Settings");
   }
-  await page.locator("#set-works > summary").click();
+  await openSection(page, "works");
   // genre tags: only Racconti (guessed from its name); the other tags are plain and not listed as genres
   await expect(page.locator(".tk .grow")).toHaveText(["Racconti"]);
   await expect(page.getByRole("combobox", { name: "What “Racconti” holds" })).toHaveValue("short");
@@ -254,8 +254,10 @@ test("Settings › Works: only genre tags change the screens; Racconti starts as
   await page.getByRole("button", { name: "Make “Racconti” a plain tag" }).click();
   await expect.poll(async () => (await data(page, "_works/_tags.md"))?.tags?.racconti).toBe("none");
   await expect(page.locator(".tk")).toHaveCount(0);
-  if (isPhone(page)) await page.getByRole("button", { name: "‹ Back" }).click();
-  else await page.getByRole("button", { name: "Close" }).click();
+  if (isPhone(page)) {
+    await page.getByRole("button", { name: "‹ Back" }).click(); // the section's page, then the list (0.23)
+    await page.getByRole("button", { name: "‹ Back" }).click();
+  } else await page.getByRole("button", { name: "Close" }).click();
   await toLibrary(page);
   await expect(page.locator(".shelf[data-shelf='short']")).toHaveCount(0);
   expect(errors).toEqual([]);

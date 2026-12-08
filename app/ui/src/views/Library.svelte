@@ -175,7 +175,10 @@
 <style>
   .library {
     flex: 1;
-    overflow: auto;
+    /* Never sideways: a Library a few pixels too wide (a long title) would scroll sideways and so stop the swipe to
+       the other screens (0.22.0). */
+    overflow-x: hidden;
+    overflow-y: auto;
     padding: 18px clamp(14px, 4vw, 40px) 40px;
     display: flex;
     flex-direction: column;

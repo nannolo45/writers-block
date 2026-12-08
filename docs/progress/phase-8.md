@@ -99,3 +99,11 @@ His notes on 0.21.3: fonts did not seem to change and had no preview, there were
 - A type scale per look (`--fs-small`, `--fs-ui`, `--fs-head` in `kit/looks.css`) for menus, settings, Files' hints and dialogs.
 - Folders vs notes per look (end of `kit/looks.css`, with `:has(.name.folder)`), keeping a tag's colour on the name.
 - The cog (`button.cog`) in every header; the ⋮ menu is Search commands…, six quick note items, then groups as submenus with ‹ Back (`menuItems`, `groupMenu` in `App.svelte`). Tests reach items through `tests/ui/more.ts` (`moreItem`), which looks in the submenus.
+
+## 0.23.0 (8 Dec): his notes on 0.22.0
+
+- **Icon:** CI ran `tauri icon` before `tauri android init`, so `gen/android` did not exist and the APK kept Tauri's template icon (checked in the 0.22.0 APK). `tauri icon` now runs after init; the adaptive icon's background is #EEF0F4.
+- **Swipe from the Library:** `.library` had `overflow: auto`, so a Library a pixel too wide scrolled sideways and `ScreenStrip.blocked()` refused the swipe. `.library` is `overflow-x: hidden`, and `blocked()` ignores sideways overflow of 8 px or less.
+- **Fonts:** every look has `write`, `headline` and `ui` options (`TEXT(...)` in `kit/looks.ts`), the same ten fonts each; `App.svelte` sets `--editor-font`, `--title-font` and `--font` inline. Settings › Look › Text says where each shows (`TEXT_WHERE`). Rivista's old headline values (serif, caps) fall back to Playfair.
+- **Settings:** `ui.settingsPage`; the list of sections is cards (`SECTIONS`, colours `--sc0…5` per look in `kit/looks.css`); a section opens as its own page with a history entry, and `App.svelte`'s popstate closes the page first. Tests: `openSection()` in `tests/ui/more.ts`; leaving Settings from a section's page on the phone is two Backs.
+- **Files:** rows in `--font` in every look; folders `--weight` 650 (750 at the top, a step larger), notes 400 with a 14 px icon; `data-depth` and a guide line per level. Rivista's serif rows, caps folders and italics are gone from the list.

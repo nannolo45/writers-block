@@ -2,7 +2,7 @@
 // settings and themes, at laptop and phone size. Runs against the browser's in-memory vault (app/ui/src/host.ts);
 // `window.wbVault` is that vault, so the tests can check what was really written.
 import { expect, test, type Page } from "@playwright/test";
-import { moreItem } from "./more";
+import { moreItem, openSection } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 
@@ -218,6 +218,7 @@ test("settings: theme, text size", async ({ page }) => {
     await page.getByRole("button", { name: "More" }).first().click();
     await moreItem(page, "Settings");
   }
+  await openSection(page, "look");
   await page.getByRole("button", { name: "Evening" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "evening");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(31, 27, 24)");

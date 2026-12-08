@@ -214,8 +214,12 @@ jobs:
       - name: Generate the Android project
         working-directory: app
         run: |
-          npx tauri icon src-tauri/icons/source.png
           npx tauri android init --ci
+          # After init: `tauri icon` writes the launcher icons into gen/android only when it exists (0.22.0 and before
+          # shipped Tauri's default icon on the phone). The adaptive icon's background in Flusso's grey.
+          npx tauri icon src-tauri/icons/source.png
+          sed -i 's/#FFFFFF/#EEF0F4/' src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml
+          test -f src-tauri/gen/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
           node ../scripts/android-manifest.mjs src-tauri/gen/android/app/src/main/AndroidManifest.xml
           node ../scripts/android-activity.mjs src-tauri/gen/android
           node ../scripts/android-signing.mjs src-tauri/gen/android

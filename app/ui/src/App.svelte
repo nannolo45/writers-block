@@ -168,6 +168,10 @@
     const chosen = settings.lookPrefs?.[settings.look]?.write;
     const write = chosen ?? (settings.look === "classic" ? OLD_FONT[settings.font] : undefined) ?? prefsOf(settings.look, settings.lookPrefs).write;
     r.style.setProperty("--editor-font", fontFamily(write));
+    // Titles and headings, menus and lists: chosen in Settings › Look › Text, each look starting on its own.
+    const prefs = prefsOf(settings.look, settings.lookPrefs);
+    r.style.setProperty("--title-font", fontFamily(prefs.headline));
+    r.style.setProperty("--font", fontFamily(prefs.ui));
     ui.pageBg = getComputedStyle(r).getPropertyValue("--bg").trim() || ui.pageBg;
   });
   // "Same as the device": the page colour follows the device switching between light and dark.
@@ -245,6 +249,11 @@
     });
     window.addEventListener("pagehide", () => void ws.flushAll());
     window.addEventListener("popstate", () => {
+      // A Settings section open as its own page: Back returns to the list of sections.
+      if (ui.settingsPage) {
+        ui.settingsPage = null;
+        return;
+      }
       if (phone && ui.focus) {
         ui.focus = false;
         return;
@@ -262,7 +271,11 @@
     if (p === here) return;
     const i = visited.lastIndexOf(p);
     if (i >= 0) {
-      const k = visited.length - 1 - i;
+      let k = visited.length - 1 - i;
+      if (ui.settingsPage) {
+        ui.settingsPage = null;
+        k += 1;
+      }
       visited = visited.slice(0, i + 1);
       skipPop = true;
       history.go(-k);
@@ -423,6 +436,10 @@
   }
   function openSettings(at: string | null = null) {
     settingsAt = at;
+    if (!at && ui.settingsPage) {
+      ui.settingsPage = null;
+      history.back();
+    }
     if (phone) show("settings");
     else if (screen !== "settings") {
       history.pushState({ p: "settings" }, "");
@@ -931,7 +948,7 @@
       <section data-col="note" role="main" class:story={screen === "story"} class:with-editor={storyEditor}>
         {#if screen === "settings"}
           <div class="pane">
-            <div class="pane-head row"><strong class="grow">Settings</strong><button onclick={back}>Close</button></div>
+            <div class="pane-head row"><strong class="grow">Settings</strong><button onclick={() => { if (ui.settingsPage) { ui.settingsPage = null; history.go(-2); } else back(); }}>Close</button></div>
             <Settings {info} at={settingsAt} />
           </div>
         {/if}

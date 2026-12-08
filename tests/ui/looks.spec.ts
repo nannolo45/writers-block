@@ -1,6 +1,7 @@
 // Looks (0.20.0): Classic, Fiume, Rivista and Studio Pop, chosen in Settings › Look, each with its own settings kept
 // per look on this device. A look only changes how the app looks: the root's data attributes and the accent.
 import { expect, test, type Page } from "@playwright/test";
+import { openSection } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const root = (page: Page, attr: string) => page.evaluate((a) => document.documentElement.getAttribute(a), attr);
@@ -11,6 +12,7 @@ test("a look from Settings, its own settings kept per look, and back to Classic"
   await page.goto("/");
   await page.waitForFunction(() => (window as any).wbCommands);
   await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
+  await openSection(page, "look");
   const looks = page.getByRole("radiogroup", { name: "Look" });
   await expect(looks.getByRole("radio")).toHaveCount(4);
 
@@ -42,25 +44,47 @@ test("a look from Settings, its own settings kept per look, and back to Classic"
   expect(errors).toEqual([]);
 });
 
-test("fonts: one list in Settings › Look › Text, each name in its own font, the choice used for notes", async ({ page }) => {
+test("fonts: three, each saying where it shows, each name in its own font, each changeable in every look", async ({ page }) => {
   await page.goto("/");
   await page.waitForFunction(() => (window as any).wbCommands);
   await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
-  const fonts = page.getByRole("radiogroup", { name: "Writing font" });
-  const editorFont = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--editor-font"));
-  // Classic: Literata first, the same ten fonts as every look
-  await expect(fonts.getByRole("radio")).toHaveCount(10);
-  await expect(fonts.getByRole("radio", { name: "Jost" })).toHaveCSS("font-family", /Jost/);
-  await fonts.getByRole("radio", { name: "Jost" }).click();
-  expect(await editorFont()).toContain("Jost");
+  await openSection(page, "look");
+  const v = (name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n), name);
+  const group = (name: string) => page.getByRole("radiogroup", { name });
+  for (const g of ["Your writing", "Titles and headings", "Menus and lists"]) await expect(group(g).getByRole("radio")).toHaveCount(10);
+  await expect(group("Your writing").getByRole("radio", { name: "Jost" })).toHaveCSS("font-family", /Jost/);
+  // Classic
+  await group("Your writing").getByRole("radio", { name: "Jost" }).click();
+  expect(await v("--editor-font")).toContain("Jost");
   await expect(page.locator(".settings .sample p")).toHaveCSS("font-family", /Jost/);
-  // Fiume starts on its own (Manrope), and keeps its own choice
+  await group("Titles and headings").getByRole("radio", { name: "Playfair Display" }).click();
+  expect(await v("--title-font")).toContain("Playfair");
+  await group("Menus and lists").getByRole("radio", { name: "DM Sans" }).click();
+  expect(await v("--font")).toContain("DM Sans");
+  await expect(page.locator("body")).toHaveCSS("font-family", /DM Sans/);
+  // Fiume starts on its own (Manrope for all three), and keeps its own choice
   await page.getByRole("radiogroup", { name: "Look" }).getByRole("radio", { name: /Fiume/ }).click();
-  expect(await editorFont()).toContain("Manrope");
-  await fonts.getByRole("radio", { name: "Mono" }).click();
-  expect(await editorFont()).toContain("monospace");
+  expect(await v("--editor-font")).toContain("Manrope");
+  expect(await v("--font")).toContain("Manrope");
+  await group("Your writing").getByRole("radio", { name: "Mono" }).click();
+  expect(await v("--editor-font")).toContain("monospace");
   await page.getByRole("radiogroup", { name: "Look" }).getByRole("radio", { name: /Classic/ }).click();
-  expect(await editorFont()).toContain("Jost");
+  expect(await v("--editor-font")).toContain("Jost");
+  expect(await v("--title-font")).toContain("Playfair");
+});
+
+test("Settings: a card per section, each opening as its own page; Back returns to the list", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(() => (window as any).wbCommands);
+  await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
+  await expect(page.locator(".seccard")).toHaveCount(11);
+  await expect(page.locator("details.section[open]")).toHaveCount(0);
+  await page.locator(".seccard", { hasText: "Writing" }).click();
+  await expect(page.locator("#set-writing")).toBeVisible();
+  await expect(page.locator(".seccard")).toHaveCount(0);
+  await page.goBack();
+  await expect(page.locator(".seccard")).toHaveCount(11);
+  await expect(page.locator(".settings")).toBeVisible();
 });
 
 test("the phone's screen names at the bottom step aside while typing", async ({ page }) => {

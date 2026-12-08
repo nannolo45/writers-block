@@ -16,4 +16,6 @@ export const ui = $state({
   tagMove: false,
   /** The Sync sheet is open (the sync dot, Sync… in ⋯). */
   syncSheet: false,
+  /** Settings: the section open as its own page (null: the list of sections). */
+  settingsPage: null as string | null,
 });

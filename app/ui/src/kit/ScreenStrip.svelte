@@ -119,7 +119,7 @@
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return true;
       const cs = getComputedStyle(el);
       if (cs.touchAction === "none" || cs.touchAction === "pan-x") return true;
-      if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 1) return true;
+      if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 8) return true; // a few pixels too wide is not a row to scroll
     }
     return false;
   }

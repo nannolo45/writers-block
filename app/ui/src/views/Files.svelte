@@ -1067,7 +1067,8 @@
         tabindex="0"
         aria-selected={ws.active === r.path}
         aria-expanded={r.folder && !r.pinned ? open.has(r.path) : undefined}
-        style="padding-left: {6 + r.depth * settings.fo.indent}px; {lk.style}"
+        data-depth={r.depth}
+        style="padding-left: {6 + r.depth * settings.fo.indent}px; --indent-px: {settings.fo.indent}px; --d: {r.depth}; {lk.style}"
         onclick={(e) => activate(r, e.ctrlKey || e.metaKey)}
         onauxclick={(e) => e.button === 1 && (e.preventDefault(), activate(r, true))}
         onmousedown={(e) => e.button === 1 && e.preventDefault()}

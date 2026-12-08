@@ -13,28 +13,45 @@
   import ButtonsSettings from "./ButtonsSettings.svelte";
   import Shortcuts from "./Shortcuts.svelte";
   import SyncMore from "./SyncMore.svelte";
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
+  import { icon } from "../kit/icon";
   import { works as W } from "@wb/core";
   import { works } from "../state/works.svelte";
   import { organizer } from "../state/organizer.svelte";
   import { ui } from "../state/ui.svelte";
   import { links } from "../state/links.svelte";
-  import { LOOKS, lookOf, prefsOf, fontFamily, TEXT_OPTIONS } from "../kit/looks";
+  import { LOOKS, lookOf, prefsOf, fontFamily, TEXT_OPTIONS, TEXT_WHERE } from "../kit/looks";
   import { isPhone } from "../device";
 
   let { info, at = null }: { info: AppInfo | null; at?: string | null } = $props();
 
-  // The sections he opened stay open (on this device); "at" opens one and scrolls to it (⋯ › Shortcuts…).
-  let opened: Record<string, boolean> = $state({});
-  const isOpen = (id: string, def: boolean) => opened[id] ?? (at === id || def);
-  function toggled(id: string, e: Event) {
-    opened[id] = (e.currentTarget as HTMLDetailsElement).open;
+  // Settings (0.23): a list of sections, each a card in its own colour; a section opens as its own page, so nothing
+  // needs a long scroll. "at" opens one (⋯ › Shortcuts…, the cog in Files). Back (the header's or the phone's) returns
+  // to the list: App.svelte's popstate closes the page first.
+  const SECTIONS: { id: string; name: string; icon: string; hint: string }[] = [
+    { id: "general", name: "General", icon: "folder-open", hint: "The vault folder, the version" },
+    { id: "look", name: "Look", icon: "palette", hint: "The design, colours, fonts and text size" },
+    { id: "writing", name: "Writing", icon: "pen-line", hint: "Live preview, spelling, typography, focus, goals" },
+    { id: "versions", name: "Versions and export", icon: "history", hint: "Automatic versions, the export folder" },
+    { id: "works", name: "Works", icon: "book-open", hint: "Genre tags and what they make" },
+    { id: "links", name: "Links and search", icon: "link", hint: "Links, the index, renaming" },
+    { id: "files", name: "Files and tags", icon: "folder-tree", hint: "The file list, views, tag colours" },
+    { id: "buttons", name: "Buttons", icon: "square-mouse-pointer", hint: "The toolbars, above the keyboard too" },
+    { id: "shortcuts", name: "Shortcuts", icon: "keyboard", hint: "Keys for every command" },
+    { id: "sync", name: "Sync and backup", icon: "refresh-cw", hint: "GitHub sync between devices" },
+    { id: "history", name: "History", icon: "clock", hint: "Text kept before each save" },
+  ];
+  const page = $derived(ui.settingsPage);
+  const pageDef = $derived(SECTIONS.find((x) => x.id === page));
+  function openPage(id: string) {
+    if (ui.settingsPage === id) return;
+    if (!ui.settingsPage) history.pushState({ p: "settings-page" }, "");
+    ui.settingsPage = id;
+    void tick().then(() => document.querySelector(".settings")?.scrollIntoView({ block: "start" }));
   }
   $effect(() => {
     const id = at;
-    if (!id) return;
-    opened[id] = true;
-    void tick().then(() => document.getElementById(`set-${id}`)?.scrollIntoView({ block: "start" }));
+    if (id && SECTIONS.some((x) => x.id === id)) untrack(() => openPage(id)); // only when "at" changes, not when Back closes the page
   });
   let choosing = $state(false);
 
@@ -54,12 +71,11 @@
   const lookOptions = $derived(look.options.filter((o) => !o.only || (o.only === "phone") === isPhone));
   // Layout and colour settings first; the fonts all together under Text.
   const layoutOptions = $derived(lookOptions.filter((o) => !TEXT_OPTIONS.includes(o.id)));
-  const headlineOption = $derived(look.options.find((o) => o.id === "headline"));
-  const writeChoices = $derived(look.options.find((o) => o.id === "write")?.choices ?? []);
+  const textOptions = $derived(look.options.filter((o) => TEXT_OPTIONS.includes(o.id)));
   // Classic's typeface from before 0.22, until one is chosen here (as App.svelte reads it).
   const OLD_FONT: Record<string, string> = { serif: "literata", sans: "nunito", mono: "mono" };
   const writeFont = $derived(settings.lookPrefs?.[look.id]?.write ?? (look.id === "classic" ? OLD_FONT[settings.font] : undefined) ?? lookPrefs.write);
-  const HEADLINE_FONT: Record<string, string> = { playfair: fontFamily("playfair"), serif: fontFamily("sourceserif"), caps: fontFamily("jost") };
+  const fontOf = (id: string) => (id === "write" ? writeFont : lookPrefs[id]);
   function setLookPref(k: string, v: string) {
     settings.lookPrefs = { ...settings.lookPrefs, [look.id]: { ...prefsOf(look.id, settings.lookPrefs), [k]: v } };
     saveSettings();
@@ -179,8 +195,24 @@
   }
 </script>
 
-<div class="settings">
-  <details class="section" id="set-general" open={isOpen("general", true)} ontoggle={(e) => toggled("general", e)}>
+<div class="settings" data-page={page ?? undefined}>
+  {#if !pageDef}
+    <nav class="sections" aria-label="Settings">
+      {#each SECTIONS as x, i (x.id)}
+        <button class="seccard" data-id={x.id} style="--h:var(--sc{i % 6})" onclick={() => openPage(x.id)}>
+          <span class="sico" use:icon={[x.icon, 20]}></span>
+          <span class="stext"><strong>{x.name}</strong><span class="muted">{x.hint}</span></span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
+      {/each}
+    </nav>
+  {:else}
+    <div class="pagehead">
+      <button class="ghost" onclick={() => history.back()}>‹ All settings</button>
+      <h2><span class="sico" style="--h:var(--sc{SECTIONS.indexOf(pageDef) % 6})" use:icon={[pageDef.icon, 20]}></span>{pageDef.name}</h2>
+    </div>
+  {/if}
+  <details class="section" id="set-general" open={page === "general"}>
     <summary>General</summary>
     <div class="body">
       <p class="muted">The folder of notes this app opens. Obsidian can keep using the same folder.</p>
@@ -194,7 +226,7 @@
     </div>
   </details>
 
-  <details class="section" id="set-look" open={isOpen("look", true)} ontoggle={(e) => toggled("look", e)}>
+  <details class="section" id="set-look" open={page === "look"}>
     <summary>Look</summary>
     <div class="body">
       <p class="muted">The whole app's design: try each one, with its own settings below. Everything works the same in every look.</p>
@@ -236,20 +268,15 @@
       {/each}
 
       <h3 class="sub">Text</h3>
-      <p class="muted">The font you write in. Each name is shown in its own font.</p>
-      <div class="row fonts" role="radiogroup" aria-label="Writing font">
-        {#each writeChoices as [v, label] (v)}
-          <button class="pill font" role="radio" aria-checked={writeFont === v} aria-pressed={writeFont === v} style="font-family:{fontFamily(v)}" onclick={() => setLookPref("write", v)}>{label}</button>
-        {/each}
-      </div>
-      {#if headlineOption}
-        <p class="muted">{headlineOption.label}: titles and headings.</p>
-        <div class="row">
-          {#each headlineOption.choices as [v, label] (v)}
-            <button class="pill font" aria-pressed={lookPrefs.headline === v} style="font-family:{HEADLINE_FONT[v]}" onclick={() => setLookPref("headline", v)}>{label}</button>
+      <p class="muted">Three fonts, each for its own part of the app. Every name is written in its font; the sample below shows all three.</p>
+      {#each textOptions as o (o.id)}
+        <p class="fontlabel"><strong>{o.label}</strong> <span class="muted">{TEXT_WHERE[o.id]}</span></p>
+        <div class="row fonts" role="radiogroup" aria-label={o.label}>
+          {#each o.choices as [v, label] (v)}
+            <button class="pill font" role="radio" aria-checked={fontOf(o.id) === v} aria-pressed={fontOf(o.id) === v} style="font-family:{fontFamily(v)}" onclick={() => setLookPref(o.id, v)}>{label}</button>
           {/each}
         </div>
-      {/if}
+      {/each}
       <p class="muted">Size of the text in notes.</p>
       <div class="row">
         <button onclick={() => set("textSize", Math.max(13, settings.textSize - 1))} aria-label="Smaller text">A−</button>
@@ -262,17 +289,19 @@
           <button class="pill" aria-pressed={settings.lineWidth === v} onclick={() => set("lineWidth", v)}>{label}</button>
         {/each}
       </div>
-      <div class="sample" aria-label="How a note looks">
-        <strong>The river at night</strong>
-        <p style="font-family:{fontFamily(writeFont)};font-size:{settings.textSize}px">She kept the letters in a tin box, under the stairs, where the damp could not reach them — or so she thought.</p>
+      <div class="sample" aria-label="The three fonts">
+        <span class="sample-ui" style="font-family:{fontFamily(fontOf('ui'))}"><span use:icon={"folder"}></span> Racconti › Il faro <span class="muted">· Menus and lists</span></span>
+        <strong style="font-family:{fontFamily(fontOf('headline'))}">The river at night <span class="muted small">· Titles</span></strong>
+        <p style="font-family:{fontFamily(fontOf('write'))};font-size:{settings.textSize}px">She kept the letters in a tin box, under the stairs, where the damp could not reach them — or so she thought.</p>
       </div>
+
       {#if look.id !== "classic" || settings.lookPrefs.classic}
         <div class="row gap"><button onclick={resetLook}>Back to {look.name}'s own settings</button></div>
       {/if}
     </div>
   </details>
 
-  <details class="section" id="set-writing" open={isOpen("writing", true)} ontoggle={(e) => toggled("writing", e)}>
+  <details class="section" id="set-writing" open={page === "writing"}>
     <summary>Writing</summary>
     <div class="body">
       <p class="muted">Live preview hides Markdown marks and hidden text except where you are typing; Source shows every character.</p>
@@ -322,7 +351,7 @@
     </div>
   </details>
 
-  <details class="section" id="set-versions" open={isOpen("versions", false)} ontoggle={(e) => toggled("versions", e)}>
+  <details class="section" id="set-versions" open={page === "versions"}>
     <summary>Versions and export</summary>
     <div class="body">
       <p class="muted">Automatic versions: when you change a note after leaving it alone for a while, the text from before is kept as a version (V1, V2…), unless a version already holds it. Nothing is kept while you keep working.</p>
@@ -343,7 +372,7 @@
     </div>
   </details>
 
-  <details class="section" id="set-works" open={isOpen("works", false)} ontoggle={(e) => toggled("works", e)}>
+  <details class="section" id="set-works" open={page === "works"}>
     <summary>Works</summary>
     <div class="body">
       <p class="label-small">Genre tags</p>
@@ -387,7 +416,7 @@
     </div>
   </details>
 
-  <details class="section" id="set-links" open={isOpen("links", false)} ontoggle={(e) => toggled("links", e)}>
+  <details class="section" id="set-links" open={page === "links"}>
     <summary>Links and search</summary>
     <div class="body">
       <p class="muted">Renaming or moving a note rewrites the links to it in your other notes, as Obsidian does. Each changed note's text from before is kept in its History.</p>
@@ -405,21 +434,21 @@
     </div>
   </details>
 
-  <details class="section" id="set-files" open={isOpen("files", false)} ontoggle={(e) => toggled("files", e)}>
+  <details class="section" id="set-files" open={page === "files"}>
     <summary>Files and tags</summary>
     <div class="body">
       <FilesSettings />
     </div>
   </details>
 
-  <details class="section" id="set-buttons" open={isOpen("buttons", false)} ontoggle={(e) => toggled("buttons", e)}>
+  <details class="section" id="set-buttons" open={page === "buttons"}>
     <summary>Buttons</summary>
     <div class="body">
       <ButtonsSettings />
     </div>
   </details>
 
-  <details class="section" id="set-shortcuts" open={isOpen("shortcuts", false)} ontoggle={(e) => toggled("shortcuts", e)}>
+  <details class="section" id="set-shortcuts" open={page === "shortcuts"}>
     <summary>Shortcuts</summary>
     <div class="body">
       <p class="muted">Every command and its shortcut. The same commands are in ⋯ and in the palette (Ctrl+K, ⌘K on a Mac).</p>
@@ -427,7 +456,7 @@
     </div>
   </details>
 
-  <details class="section" id="set-sync" open={isOpen("sync", true)} ontoggle={(e) => toggled("sync", e)}>
+  <details class="section" id="set-sync" open={page === "sync"}>
     <summary>Sync and backup</summary>
     <div class="body">
       <p class="muted">Keeps this vault the same on your devices through a GitHub repository. Deleted files go to the trash, here and on GitHub; a note changed on two devices is merged, and nothing is ever lost.</p>
@@ -460,7 +489,7 @@
     </div>
   </details>
 
-  <details class="section" id="set-history" open={isOpen("history", false)} ontoggle={(e) => toggled("history", e)}>
+  <details class="section" id="set-history" open={page === "history"}>
     <summary>History</summary>
     <div class="body">
       <p class="muted">Each time a note is saved, the text before is kept on this device for this long (fewer copies as they age).</p>
@@ -479,6 +508,72 @@
 {/if}
 
 <style>
+  /* The list of sections: a card each, its icon on a tile in the section's colour (--sc0…5, per look in looks.css). */
+  .sections {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 0 24px;
+  }
+  .seccard {
+    height: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    text-align: left;
+    white-space: normal;
+    border-radius: var(--radius-card);
+  }
+  .seccard .stext {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .seccard .stext .muted {
+    font-size: 12.5px;
+  }
+  .seccard .chev {
+    color: var(--muted);
+    font-size: 18px;
+  }
+  .sico {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--h) 18%, transparent);
+    color: var(--h);
+  }
+  .pagehead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 8px 0 4px;
+  }
+  .pagehead h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: 700 20px/1.2 var(--title-font);
+  }
+  .settings[data-page] :global(details.section) {
+    border-bottom: 0;
+  }
+  .settings[data-page] :global(details.section > summary),
+  .settings:not([data-page]) :global(details.section) {
+    display: none;
+  }
+  .settings[data-page] :global(details.section:not([open])) {
+    display: none;
+  }
   .sub {
     margin: 14px 0 2px;
     font: 700 12px/1.2 var(--font);
@@ -496,6 +591,25 @@
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--raised, var(--panel));
+  }
+  .fontlabel {
+    margin: 12px 0 4px;
+  }
+  .fontlabel strong {
+    display: block;
+    color: var(--text);
+  }
+  .sample-ui {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sample .small {
+    font: 400 12px var(--font);
   }
   .sample strong {
     display: block;

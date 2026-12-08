@@ -44,14 +44,26 @@ export const FONTS: [string, string, string][] = [
   ["mono", "Mono", 'ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", monospace'],
 ];
 export const fontFamily = (id: string): string => (FONTS.find((f) => f[0] === id) ?? FONTS[0])[2];
-/** The writing-font option of a look, its own font first (the default). */
-const WRITE = (first: string): LookOption => ({
-  id: "write",
-  label: "Writing font",
+/** A font option of a look, its own font first (the default). Every look has the same three (0.23): the text you
+ *  write, titles and headings, and menus and lists, each from the same list of fonts. */
+const fontOption = (id: string, label: string, first: string): LookOption => ({
+  id,
+  label,
   choices: [...FONTS.filter((f) => f[0] === first), ...FONTS.filter((f) => f[0] !== first)].map(([v, l]) => [v, l]),
 });
+const TEXT = (write: string, title: string, ui: string): LookOption[] => [
+  fontOption("write", "Your writing", write),
+  fontOption("headline", "Titles and headings", title),
+  fontOption("ui", "Menus and lists", ui),
+];
 /** Settings shown in Settings › Look › Text rather than with the layout ones. */
-export const TEXT_OPTIONS = ["write", "headline"];
+export const TEXT_OPTIONS = ["write", "headline", "ui"];
+/** Where each font setting shows, said beside it in Settings. */
+export const TEXT_WHERE: Record<string, string> = {
+  write: "The text of your notes, as you write it.",
+  headline: "Note titles, headings inside notes, screen titles and the Library's works.",
+  ui: "Everything around: Files, menus, buttons, tabs and Settings.",
+};
 
 const MODE: LookOption = { id: "mode", label: "Light or dark", choices: [["system", "Same as the device"], ["light", "Light"], ["dark", "Dark"]] };
 
@@ -62,7 +74,7 @@ export const LOOKS: LookDef[] = [
     pitch: "The look so far: warm paper, Fraunces titles, Literata text.",
     swatch: ["#f6f0e6", "#fffaf2", "#b8743a"],
     accents: [],
-    options: [WRITE("literata")],
+    options: [...TEXT("literata", "fraunces", "nunito")],
   },
   {
     id: "fiume",
@@ -72,7 +84,7 @@ export const LOOKS: LookDef[] = [
     accents: ["#6d4aff", "#2f6bff", "#0f9d8a", "#e0475b", "#d9822b"],
     options: [
       MODE,
-      WRITE("manrope"),
+      ...TEXT("manrope", "manrope", "manrope"),
       { id: "tone", label: "Grey", choices: [["cool", "Cool"], ["warm", "Warm"], ["ink", "Ink (darker bars)"]] },
       { id: "nav", label: "Screen names", only: "phone", choices: [["top", "Chips on top"], ["bottom", "Bar at the bottom"]] },
       { id: "library", label: "Library", choices: [["river", "A river"], ["cards", "Cards"]] },
@@ -88,10 +100,9 @@ export const LOOKS: LookDef[] = [
     accents: ["#1f5c3f", "#9b2226", "#1d3557", "#7a4b94", "#1b1b1b"],
     options: [
       MODE,
-      WRITE("sourceserif"),
+      ...TEXT("sourceserif", "playfair", "jost"),
       { id: "paper", label: "Paper", choices: [["ivory", "Ivory"], ["white", "White"], ["newsprint", "Newsprint"]] },
       { id: "nav", label: "Screen names", only: "phone", choices: [["pill", "Floating pill at the bottom"], ["top", "A rule on top"]] },
-      { id: "headline", label: "Headlines", choices: [["playfair", "Playfair Display"], ["serif", "Source Serif"], ["caps", "Jost small caps"]] },
       { id: "library", label: "Library", choices: [["covers", "Covers"], ["contents", "A table of contents"]] },
       { id: "rules", label: "Rules", choices: [["hairline", "Hairline"], ["double", "Double"], ["none", "None"]] },
     ],
@@ -104,7 +115,7 @@ export const LOOKS: LookDef[] = [
     accents: ["#ff4f8b", "#7b5cff", "#00a88f", "#ff7a1a", "#1d8cff"],
     options: [
       MODE,
-      WRITE("dmsans"),
+      ...TEXT("dmsans", "bricolage", "dmsans"),
       { id: "bg", label: "Background", choices: [["lilac", "Lilac"], ["mint", "Mint"], ["peach", "Peach"], ["sky", "Sky"], ["cream", "Cream"]] },
       { id: "nav", label: "Screen names", only: "phone", choices: [["icons", "Bottom bar, icons and names"], ["iconsonly", "Bottom bar, icons only"], ["top", "Blocks on top"]] },
       { id: "corners", label: "Corners", choices: [["round", "Round"], ["soft", "Soft"], ["blob", "Very round"]] },

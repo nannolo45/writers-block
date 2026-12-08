@@ -3,7 +3,7 @@
 // from another app, as Android's share sheet hands it over). Most of it is phone-only; the Inbox and the formatting
 // shortcuts run at laptop size too.
 import { expect, test, type Page } from "@playwright/test";
-import { moreItem } from "./more";
+import { moreItem, openSection } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -88,7 +88,7 @@ test("Settings › Buttons: the keyboard toolbar is his to arrange, and follows 
   } else await page.locator(".tabs-bar button[aria-label=More]").click();
   await moreItem(page, "Settings");
   const s = page.locator("#set-buttons");
-  if ((await s.getAttribute("open")) === null) await s.locator("> summary").click();
+  await openSection(page, "buttons");
   await s.getByRole("button", { name: "Remove Heading" }).click();
   await s.getByLabel("Add a button to the toolbar above the keyboard").selectOption({ label: "Note · Quote" });
   await expect.poll(async () => (await data(page, "_app/interface.md"))?.keyboard).toEqual(["format.bold", "format.italic", "format.list", "format.link", "work.makeBlock", "edit.undo", "edit.redo", "format.quote"]);
@@ -96,6 +96,7 @@ test("Settings › Buttons: the keyboard toolbar is his to arrange, and follows 
   await expect.poll(async () => (await data(page, "_app/interface.md"))?.keyboard?.slice(-2)).toEqual(["format.quote", "edit.redo"]);
   await shot(page, "keyboard-settings");
   if (isPhone(page)) {
+    await page.goBack(); // the section's page, then the list of sections (0.23)
     await page.goBack();
     await still(page);
     await newNote(page, "Una citazione");

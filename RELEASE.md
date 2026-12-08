@@ -1,4 +1,24 @@
-Test build 0.22.0: **one look, all the way through.** After your notes on 0.21.3: fonts in one place with a preview, the same text sizes everywhere in a look, folders and notes told apart, a short ⋮ menu and a settings cog. It installs over 0.21.3.
+Test build 0.23.0: **your notes on 0.22.0.** The phone's icon, the swipe from the Library, fonts that say where they show, Settings as pages, and the file list cleaned up in every look. It installs over 0.22.0.
+
+- **Phone:** `writers-block-0.23.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.23.0:**
+
+- **The phone's icon is Flusso.** The APKs so far carried Tauri's default icon: the build made the icons before the Android project existed. Fixed, with Flusso's grey behind the adaptive icon. If the launcher still shows the old one, it is the phone's icon cache: restart the launcher or the phone.
+- **Swiping from the Library works.** A Library a few pixels too wide (a long title) scrolled sideways, which stopped the swipe; it never scrolls sideways now, and only a real sideways row (a few pixels more is not one) holds the swipe.
+- **Fonts: three, each saying where it shows,** in Settings › Look › Text, all changeable in every look: **Your writing** (the text of notes), **Titles and headings** (note titles, headings, screen titles, the Library's works), **Menus and lists** (Files, menus, buttons, tabs, Settings). Each from the same ten fonts, each name written in its font, and a sample with all three.
+- **Settings as pages:** a card per section, each with its icon on a tile of its own colour (the look's palette), opening as its own page; ‹ All settings or Back returns to the list.
+- **The file list, one font and a clear hierarchy, in every look:** rows in the Menus and lists font (no more serif notes, spaced caps folders and italics mixed in Rivista); folders bold with their icon in the accent or their tag's colour, a top folder a step larger, notes regular with a small grey icon, a thin guide beside each level inside a folder.
+
+**Try on the phone (0.23.0):**
+
+1. The app icon on the home screen and in the app list.
+2. In the Library, swipe left to Files, Note and Panels (also with the screen full of works).
+3. Settings › Look › Text: change each of the three fonts and see where it shows; switch look and back.
+4. Settings: the cards; open a few, Back to the list, Back again to leave.
+5. Files in each look, with a folder open inside a folder: is it clear what is a folder, a note, and what is inside what?
+
+**0.22.0:** **one look, all the way through.** After your notes on 0.21.3: fonts in one place with a preview, the same text sizes everywhere in a look, folders and notes told apart, a short ⋮ menu and a settings cog. It installs over 0.21.3.
 
 - **Phone:** `writers-block-0.22.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

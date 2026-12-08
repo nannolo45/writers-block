@@ -3,7 +3,7 @@
 // it, Outline); Settings › Buttons (the toolbar editor, the note header in `_app/interface.md`, the slim toolbar
 // with its View menu); Settings › Files and tags; Empty the trash; backup and restore; the ask rules.
 import { expect, test, type Page } from "@playwright/test";
-import { moreItem } from "./more";
+import { moreItem, openSection } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -50,7 +50,7 @@ async function openSettings(page: Page, section: string) {
   await more(page);
   await moreItem(page, "Settings");
   const s = page.locator(`#set-${section}`);
-  if ((await s.getAttribute("open")) === null) await s.locator("> summary").click();
+  await openSection(page, section);
   return s;
 }
 
@@ -163,7 +163,10 @@ test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar
   await shot(page, "buttons");
   // the usual toolbar: one slim row with the filter box and View
   await s.getByRole("button", { name: "Back to the usual toolbar" }).click();
-  if (isPhone(page)) await page.goBack();
+  if (isPhone(page)) {
+    await page.goBack(); // the section's page, then the list of sections (0.23)
+    await page.goBack();
+  }
   else await page.getByRole("button", { name: "Close", exact: true }).click();
   if (!isPhone(page)) await expect(page.locator(".tabs-bar button[aria-label='Typewriter mode']")).toBeVisible();
   await expect(page.locator(".files .slim")).toBeVisible();
