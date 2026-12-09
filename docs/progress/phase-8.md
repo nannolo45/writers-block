@@ -141,3 +141,10 @@ His notes on 0.25.0 (views swapped into the last slot, the side-panel buttons, t
 - `App.svelte`: `.libtab` first in the header (not `.tab`, so tab counts stay the notes'); the panel-left and panel-right buttons and the crumb are gone. The right column: `Library part="side"` on the Library screen (hidden under 1100 px), otherwise the panels, open by default beside a note (`panelOpen`), on other screens only when asked (`panelHere`). The panels' pills are the phone's; the laptop has `.pswb` (a menu, Ctrl+Shift+P `view.panelSwitch`, ← → step).
 - `Library.svelte`: `part` (all, main, side), `scope`, `scopeName`, `scopeDesc`, `onall`.
 - Tests: `openView`/`viewNames` in `tests/ui/more.ts` use the new controls; a phone drag test in `files.spec.ts`.
+
+## 0.26.1 (9 Dec): fewer lines, a palette per look
+
+His notes on 0.26.0: "too many lines make this visually confusing" (Rivista dark, Folders) and "tags getting the color palette of the theme first and foremost before custom colors".
+
+- `kit/looks.css`, the 0.26.1 block at the end: no rule per row in Rivista (folders keep their weight and 44 px), no rule under Files' head, the filter's underline in `--line`, the header's rule a single `--line` hairline, no frame around the screen names, no line above the phone's big view button.
+- `kit/looks.ts`: `palette` per look (six [name, hex]), `lookPalette()`, `nextPaletteColour()`. `FilesSettings.svelte` (tags) shows the look's colours in their own row first; `Appearance.svelte` lists them first; a tag made in either takes the next unused one.

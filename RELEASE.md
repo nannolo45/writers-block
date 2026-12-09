@@ -1,4 +1,19 @@
-Test build 0.26.0: **one view in sight, the rest a tap away; the Library as the laptop's hub.** It installs over 0.25.0.
+Test build 0.26.1: **fewer lines, and each look's own colours for tags.** It installs over 0.26.0.
+
+- **Phone:** `writers-block-0.26.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.26.1:**
+
+- **Fewer lines:** Rivista no longer rules every row of the file list, frames the screen names or rules the filter row; one hairline under the top bar is left. No look puts a line above the big view button.
+- **Each look has six colours of its own** (Classic: copper, ink blue, moss, oxblood, ochre, sea; Fiume, Rivista and Studio Pop their own). A tag's colour (Settings › Files and works › Tags) and an item's colours (Tags and colour…) offer the look's colours first, then the others and any colour. A new tag takes the next of the look's colours no tag uses yet.
+
+**Try (0.26.1):**
+
+1. Phone, Rivista dark, Folders: is the list calmer?
+2. Phone, every look: the file list and the top bars, light and dark.
+3. Settings › Files and works › Tags: open a tag, the look's colours on top; add a new tag and see its colour.
+
+**0.26.0:** **one view in sight, the rest a tap away; the Library as the laptop's hub.** It installs over 0.25.0.
 
 - **Phone:** `writers-block-0.26.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
