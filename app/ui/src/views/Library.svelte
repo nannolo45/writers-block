@@ -377,7 +377,7 @@
     padding: 10px 14px;
     border: 0;
     border-radius: 12px;
-    background: var(--accent-soft);
+    background: var(--accent-2-soft, var(--accent-soft));
     color: var(--text);
     text-align: left;
     white-space: normal;
@@ -439,8 +439,13 @@
     text-transform: uppercase;
     color: var(--muted);
   }
+  /* 0.26.2: the second accent for what informs (numbers, progress, counts); the first stays for what you press */
   .big {
     font: 600 24px/1.15 var(--title-font);
+    color: var(--accent-2-ink, var(--text));
+  }
+  h2 > .small {
+    color: var(--accent-2-ink, var(--muted));
   }
   .stat .small {
     overflow: hidden;
@@ -459,7 +464,7 @@
   .bar span {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--accent-2, var(--accent));
   }
   .sideinbox {
     flex: none;

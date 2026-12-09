@@ -184,7 +184,7 @@ export function parseCats(text: string): Category[] | null {
       if (c.border === "box" || c.border === "title") out.border = c.border;
       const bw = num(c.borderWidth, 1, 6);
       if (bw && bw !== 1) out.borderWidth = bw;
-      if (c.extend === "direct" || c.extend === "all") out.extend = c.extend;
+      if (c.extend === "direct" || c.extend === "all" || c.extend === "none") out.extend = c.extend; // "none": said so, not the default
       if (isStr(c.parent) && c.parent && c.parent !== c.id) out.parent = c.parent;
       return out;
     });

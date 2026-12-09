@@ -1738,7 +1738,7 @@
     flex: 0 8 auto;
     min-width: 0;
     font-size: 11px;
-    color: var(--muted);
+    color: var(--accent-2-ink, var(--muted));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

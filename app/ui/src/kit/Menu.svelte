@@ -11,6 +11,7 @@
     sep?: boolean;
     disabled?: boolean;
   }
+  let downOnVeil = false;
 </script>
 
 <script lang="ts">
@@ -62,8 +63,10 @@
 
 <svelte:window onkeydown={key} />
 
+<!-- 0.26.2: the finger lifted after a long press sends a click to the veil that just appeared; only a press that
+     starts on the veil closes the menu -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="veil" class:phone onclick={onclose} oncontextmenu={(e) => { e.preventDefault(); onclose(); }}>
+<div class="veil" class:phone onpointerdown={(e) => (downOnVeil = e.target === e.currentTarget)} onclick={(e) => { if (downOnVeil && e.target === e.currentTarget) onclose(); downOnVeil = false; }} oncontextmenu={(e) => { e.preventDefault(); onclose(); }}>
   <div class="menu" role="menu" tabindex="-1" aria-label={title || "Menu"} bind:this={el} style={phone ? "" : `left:${left}px;top:${top}px`} onclick={(e) => e.stopPropagation()}>
     {#if title}<div class="head">{title}</div>{/if}
     {#if topSlot}{@render topSlot()}{/if}

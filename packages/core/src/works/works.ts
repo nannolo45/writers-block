@@ -267,6 +267,28 @@ export class WorkStore {
     if (set !== undefined) return set === "none" ? null : set;
     return guessKind(name);
   }
+  /**
+   * 0.26.2: an earlier version wrote "short" for tags he never set (Poesie and Romanzo showed as Short stories). A
+   * stored "short" on a tag whose name says another kind is taken away, so the name decides again. Returns how many.
+   */
+  async repairTagKinds(nameOf: (id: string) => string): Promise<number> {
+    const next = { ...this.tagKinds };
+    let n = 0;
+    for (const [id, k] of Object.entries(next)) {
+      const guess = guessKind(nameOf(id));
+      if (k === "short" && guess && guess !== "short") {
+        delete next[id];
+        n++;
+      }
+    }
+    if (!n) return 0;
+    this.tagKinds = next;
+    const text = writeDataFile("# What his tags mean\n\nWhich of his tags say what kind of work a folder or note is. Kept by Writer’s Block.", { tags: this.tagKinds });
+    this.ownWrites.set(TAG_KINDS, text);
+    await this.p.write(TAG_KINDS, text);
+    this.emit();
+    return n;
+  }
   async setTagKind(id: string, kind: string | null) {
     this.tagKinds = { ...this.tagKinds, [id]: kind ?? "none" };
     const text = writeDataFile("# What his tags mean\n\nWhich of his tags say what kind of work a folder or note is. Kept by Writer’s Block.", { tags: this.tagKinds });

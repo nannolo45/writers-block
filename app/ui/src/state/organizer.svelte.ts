@@ -54,6 +54,7 @@ class OrganizerState {
       const t = recent.atOf(path, rules);
       return t || (org.editOnly(rules) ? mtime : 0);
     };
+    store.defaultExtend = settings.fo.tagsPass ?? "all";
     this.store = store;
     this.history = history;
     this.recent = recent;

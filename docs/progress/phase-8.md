@@ -148,3 +148,14 @@ His notes on 0.26.0: "too many lines make this visually confusing" (Rivista dark
 
 - `kit/looks.css`, the 0.26.1 block at the end: no rule per row in Rivista (folders keep their weight and 44 px), no rule under Files' head, the filter's underline in `--line`, the header's rule a single `--line` hairline, no frame around the screen names, no line above the phone's big view button.
 - `kit/looks.ts`: `palette` per look (six [name, hex]), `lookPalette()`, `nextPaletteColour()`. `FilesSettings.svelte` (tags) shows the look's colours in their own row first; `Appearance.svelte` lists them first; a tag made in either takes the next unused one.
+
+## 0.26.2 (9 Dec): colours, tags, long press
+
+His notes on 0.26.1: folders keep old colours; the colour panel's previews don't update and some options appear only after leaving; long press does nothing; tags belong under Look; a primary and a secondary accent per look; a larger palette that pairs well; tagging a folder should apply to everything inside (a setting for it).
+
+- Long press: `kit/Menu.svelte`'s veil closed on the click that the lifted finger sends after a long press. It now closes only on a press that starts on the veil. Test: a real touch through CDP in `files.spec.ts`.
+- `FilesSettings.svelte` (tags): rows are copies of the tags, taken again on `tagTick`, so a change shows at once; `setCat` changes the real tag by id. The page moved to Settings › Look › Colours and tags (`tags` tab of the `look` section; `openSection(page, "tags")`).
+- Own colours: `OrganizerStore.ownColoured()` and `letTagsColour(paths)`; the page lists them and offers to take them away.
+- `OrganizerStore.defaultExtend` (the app's `settings.fo.tagsPass`, default "all"); a tag's `extend` may now be "none" (kept in the file) to say nothing explicitly.
+- `WorkStore.repairTagKinds()`: once (`settings.tagKindsFixed`), a stored "short" on a tag whose name guesses another kind is removed.
+- `kit/looks.ts`: `secondaries` and `prefs.accent2` → `--accent-2`, `--accent-2-ink`, `--accent-2-soft` (`accent2Set`, set in `App.svelte` for every look); used by the Library's numbers, progress and banner, the week's bars, tag kinds and Files' kind labels. Palettes are ten colours each.

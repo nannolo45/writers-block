@@ -306,6 +306,9 @@ export class OrganizerStore {
     return (id && this.categories.find((c) => c.id === id)) || null;
   }
 
+  /** 0.26.2: what a folder's tag passes to what is inside when the tag does not say (the app's setting; the plugin's
+   *  default was nothing). */
+  defaultExtend: "none" | "direct" | "all" = "all";
   /** The category an item shows: its own, or one passed down by a folder above that is set to extend. */
   catFor(path: string): { cat: Category | null; inherited: boolean } {
     const own = this.primaryCat(this.look(path));
@@ -314,7 +317,8 @@ export class OrganizerStore {
     let k = 1;
     while (dir !== ROOT) {
       const c = this.primaryCat(this.look(dir));
-      if (c && (c.extend === "all" || (c.extend === "direct" && k === 1))) return { cat: c, inherited: true };
+      const ext = c?.extend ?? this.defaultExtend;
+      if (c && (ext === "all" || (ext === "direct" && k === 1))) return { cat: c, inherited: true };
       dir = dirOf(dir);
       k++;
     }
@@ -664,6 +668,19 @@ export class OrganizerStore {
     return out;
   }
 
+  /** Items with colours of their own (name, bar or background): those win over their tags' colours. */
+  ownColoured(): string[] {
+    const out: string[] = [];
+    const own = (v: string | undefined) => !!v && v !== "none";
+    for (const rec of this.dirs.values())
+      for (const [name, l] of Object.entries(rec.items))
+        if (own(l.color) || own(l.barColor) || own(l.bg)) out.push(rec.path === ROOT ? name : `${rec.path}/${name}`);
+    return out;
+  }
+  /** Takes away their own colours, so their tags colour them (tags, star, icon, bold and italic stay). */
+  letTagsColour(paths: string[]) {
+    for (const p of paths) this.setLook(p, { color: undefined, barColor: undefined, bg: undefined, bgOpacity: undefined });
+  }
   clearLook(path: string) {
     const rec = this.dirs.get(dirOf(path));
     if (!rec || !(baseName(path) in rec.items)) return;

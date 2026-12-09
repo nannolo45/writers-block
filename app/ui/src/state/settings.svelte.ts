@@ -46,6 +46,8 @@ export interface Settings {
    *  the phone; on the laptop Ctrl+1–9 follow the switcher's list. Ids not in it go last, in the default order. */
   viewOrder: string[];
   served: number;
+  /** 0.26.2: the genre tags an earlier version wrote wrongly were repaired once. */
+  tagKindsFixed: boolean;
   /** Focus mode: dim all but the paragraph or sentence being written. */
   focusDim: "off" | "paragraph" | "sentence";
   /** Keep the line being written in the middle of the screen. */
@@ -143,6 +145,8 @@ export interface FoSettings {
   sortLabels: boolean;
   /** A short name under each tab icon above the list. */
   tabNames: boolean;
+  /** 0.26.2: what a folder's tag passes to what is inside, unless the tag says otherwise. */
+  tagsPass: "none" | "direct" | "all";
   /** What counts as a note being modified, for sorting ("edit", "open", "comment", "version"). */
   modifiedRules: { kind: "open" | "edit" | "comment" | "version"; join: "and" | "or" }[];
 }
@@ -151,6 +155,7 @@ export const FO_DEFAULTS: FoSettings = {
   indent: 18,
   sortLabels: true,
   tabNames: true,
+  tagsPass: "all",
   modifiedRules: [{ kind: "edit", join: "or" }],
 };
 
@@ -192,6 +197,7 @@ export const DEFAULTS: Settings = {
   sidebar: true,
   viewOrder: [],
   served: 4,
+  tagKindsFixed: false,
   focusDim: "paragraph",
   typewriter: false,
   spelling: true,

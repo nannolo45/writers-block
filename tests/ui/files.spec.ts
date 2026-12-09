@@ -3,7 +3,7 @@
 // Appearance and starred items, filters and a saved view, several items at once, Archive, Trash and Recent, and Undo.
 // What the vault holds afterwards is checked in the plugin's own files (`_organizer/`).
 import { expect, test, type Page } from "@playwright/test";
-import { moreItem, openView, viewNames } from "./more";
+import { moreItem, openSection, openView, viewNames } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -334,5 +334,34 @@ test("0.26, phone: All views, a view dragged above the line is a tap away; below
   await page.getByRole("button", { name: "Done" }).click();
   await page.locator(".files .vbig").click();
   await expect(page.locator(".vsheet .vrow")).toHaveText([/Folders/, /Recent/, /Racconti/, /Search/, /Submissions/, /All views/]);
+  expect(errors).toEqual([]);
+});
+
+test("0.26.2: Look › Colours and tags: the look's colours first, the row shows a new colour at once; a folder's tag colours what is inside", async ({ page }) => {
+  const errors = await start(page);
+  await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
+  await openSection(page, "tags");
+  const tag = page.locator(".tagrow").first();
+  await tag.click();
+  await page.locator(".lookpal .sw").nth(1).click(); // Ink blue
+  await expect(tag.locator(".tdot")).toHaveCSS("background-color", "rgb(59, 91, 146)");
+  await expect(tag.locator(".tname")).toHaveCSS("color", "rgb(59, 91, 146)");
+  await expect(page.locator(".tagedit .opts")).toBeVisible(); // Bar, Coloured name: there without leaving the page
+  // a folder's tag passes to everything inside by default; the setting says so
+  await expect(page.locator(".passall select")).toHaveValue("all");
+  expect(errors).toEqual([]);
+});
+
+test("0.26.2, phone: a real long press opens the row's menu and it stays open when the finger lifts", async ({ page, context }) => {
+  test.skip(!isPhone(page));
+  const errors = await start(page);
+  const r = row(page, "Corso");
+  const b = (await r.boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: b.x + 80, y: b.y + b.height / 2 }] });
+  await page.waitForTimeout(800);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("menu")).toBeVisible();
   expect(errors).toEqual([]);
 });

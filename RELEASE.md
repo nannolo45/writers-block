@@ -1,4 +1,27 @@
-Test build 0.26.1: **fewer lines, and each look's own colours for tags.** It installs over 0.26.0.
+Test build 0.26.2: **your notes on 0.26.1: colours, tags and the long press.** It installs over 0.26.1.
+
+- **Phone:** `writers-block-0.26.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.26.2:**
+
+- **Long press works again** on folders and notes: the menu opened, then the lifted finger closed it at once.
+- **Tags live under Look:** Settings › Look › **Colours and tags** (no longer under Files and works).
+- **The tag page shows a change at once:** the row's colour, its name, and Bar / Coloured name appear as soon as you pick a colour.
+- **Folders with their old colours:** those folders carry colours of their own (from File Organizer), which win over their tags. Colours and tags says how many and which, and **Let their tags colour them…** takes those own colours away (tags, stars and icons stay).
+- **A folder's tag colours everything inside it** by default. One setting on the same page changes it for all tags (everything inside, directly inside, nothing), and each tag can still say otherwise.
+- **Poesie and Romanzo were "Short stories":** an earlier version had written that. It is repaired once: a tag stored as Short stories whose name says another kind goes back to what its name says.
+- **Two accents in every look:** the first for what you press and what is open, the second for what informs (numbers and progress in the Library, counts, kinds like "— Romanzo", the week's bars, what waits). Settings › Look › Design › Second accent.
+- **A larger palette per look:** ten colours that go together, mid tones readable on light and dark (Rivista's near-black is gone). The tag colour picker shows the look's ten first; the others are behind **More colours**.
+
+**Try (0.26.2):**
+
+1. Phone, Folders: long press a folder and a note; the menu stays open.
+2. Settings › Look › Colours and tags: pick a colour for a tag; the row changes at once.
+3. Same page: Let their tags colour them…, then check Racconti, Poesie and Giovanni e Annie in Folders, and the notes inside them.
+4. Same page: Poesie and Romanzo no longer say Short stories.
+5. Settings › Look › Design: change the second accent, then look at the Library on the laptop.
+
+**0.26.1:** **fewer lines, and each look's own colours for tags.** It installs over 0.26.0.
 
 - **Phone:** `writers-block-0.26.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

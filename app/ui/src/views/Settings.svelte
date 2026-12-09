@@ -31,9 +31,9 @@
   // Five sections (0.24), each its own page with tabs, so a page is short: [tab id, label]. A tab's id is also its
   // panel's (#set-<id>), and the "at" of openSettings.
   const SECTIONS: { id: string; name: string; icon: string; hint: string; tabs: [string, string][] }[] = [
-    { id: "look", name: "Look", icon: "palette", hint: "Design, colours, fonts, text size", tabs: [["look", "Design"], ["text", "Text"]] },
+    { id: "look", name: "Look", icon: "palette", hint: "Design, colours and tags, fonts, text size", tabs: [["look", "Design"], ["tags", "Colours and tags"], ["text", "Text"]] },
     { id: "writing", name: "Writing", icon: "pen-line", hint: "Editor, language, goals, versions", tabs: [["writing", "Editor"], ["language", "Language"], ["goals", "Goals"], ["versions", "Versions"]] },
-    { id: "files", name: "Files and works", icon: "folder-tree", hint: "Tags, the file list, views, works, links", tabs: [["tags", "Tags"], ["files", "List"], ["views", "Views"], ["works", "Works"], ["links", "Links"]] },
+    { id: "files", name: "Files and works", icon: "folder-tree", hint: "The file list, views, works, links", tabs: [["files", "List"], ["views", "Views"], ["works", "Works"], ["links", "Links"]] },
     { id: "keys", name: "Buttons and keys", icon: "square-mouse-pointer", hint: "Toolbars, shortcuts", tabs: [["buttons", "Buttons"], ["shortcuts", "Shortcuts"]] },
     { id: "vault", name: "Vault and sync", icon: "refresh-cw", hint: "Sync between devices, the vault folder", tabs: [["sync", "Sync"], ["general", "Vault"]] },
   ];
@@ -259,6 +259,15 @@
           </label>
         </div>
       {/if}
+      <p class="muted">Second accent: numbers, progress, counts and what waits for an answer.</p>
+      <div class="row">
+        {#each look.secondaries as c (c)}
+          <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent2.toLowerCase() === c} aria-label="Second accent {c}" onclick={() => setLookPref("accent2", c)}></button>
+        {/each}
+        <label class="acc custom" title="Any colour" class:on={!look.secondaries.includes(lookPrefs.accent2.toLowerCase())}>
+          <input type="color" value={lookPrefs.accent2} oninput={(e) => setLookPref("accent2", e.currentTarget.value)} aria-label="Any second accent colour" />
+        </label>
+      </div>
       {#each layoutOptions as o (o.id)}
         <p class="muted">{o.label}</p>
         <div class="row">
@@ -394,7 +403,7 @@
         {/each}
       </div>
     </section>
-  {:else if tab === "tags" && page === "files"}
+  {:else if tab === "tags" && page === "look"}
     <section class="spanel" id="set-tags"><FilesSettings part="tags" /></section>
   {:else if tab === "files" && page === "files"}
     <section class="spanel" id="set-files"><FilesSettings part="list" /></section>

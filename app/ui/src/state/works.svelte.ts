@@ -32,11 +32,25 @@ class Works {
     this.store = new W.WorkStore(p);
     this.store.onChange(() => this.rev++);
     await this.store.load();
+    void this.repairKinds();
     this.stats = await W.loadStats(p);
     const last = settings.work;
     this.open = last && this.find(last) ? last : null;
     this.mode = (settings.workMode as Mode) ?? "write";
     this.rev++;
+  }
+
+  /** Once per vault: the genre tags an earlier version wrote wrongly (Poesie as Short stories), once tags are read. */
+  private async repairKinds(tries = 0) {
+    if (settings.tagKindsFixed) return;
+    const tags = organizer.store;
+    if (!tags || !tags.categories.length) {
+      if (tries < 40) setTimeout(() => void this.repairKinds(tries + 1), 500);
+      return;
+    }
+    await this.store?.repairTagKinds((id) => tags.category(id)?.name ?? "");
+    settings.tagKindsFixed = true;
+    saveSettings();
   }
 
   changed(c: Change) {

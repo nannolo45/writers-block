@@ -25,7 +25,7 @@ export async function moreItem(page: Page, name: string | RegExp) {
 const SECTION: Record<string, [string, string]> = {
   look: ["look", "Design"], text: ["look", "Text"],
   writing: ["writing", "Editor"], language: ["writing", "Language"], goals: ["writing", "Goals"], versions: ["writing", "Versions"], history: ["writing", "Versions"],
-  tags: ["files", "Tags"], files: ["files", "List"], views: ["files", "Views"], works: ["files", "Works"], links: ["files", "Links"],
+  tags: ["look", "Colours and tags"], files: ["files", "List"], views: ["files", "Views"], works: ["files", "Works"], links: ["files", "Links"],
   buttons: ["keys", "Buttons"], shortcuts: ["keys", "Shortcuts"],
   sync: ["vault", "Sync"], general: ["vault", "Vault"],
 };

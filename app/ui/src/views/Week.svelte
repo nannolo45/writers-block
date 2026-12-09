@@ -88,10 +88,10 @@
   .bar {
     width: 16px;
     border-radius: 6px 6px 3px 3px;
-    background: color-mix(in srgb, var(--accent) 55%, transparent);
+    background: color-mix(in srgb, var(--accent-2, var(--accent)) 55%, transparent);
   }
   .bar.met {
-    background: var(--accent);
+    background: var(--accent-2, var(--accent));
   }
   .facts {
     display: flex;
@@ -111,10 +111,10 @@
     border-radius: 3px;
     background: var(--line);
   }
-  .l1 { background: color-mix(in srgb, var(--accent) 30%, var(--line)); }
-  .l2 { background: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-  .l3 { background: color-mix(in srgb, var(--accent) 80%, var(--line)); }
-  .l4 { background: var(--accent); }
+  .l1 { background: color-mix(in srgb, var(--accent-2, var(--accent)) 30%, var(--line)); }
+  .l2 { background: color-mix(in srgb, var(--accent-2, var(--accent)) 55%, var(--line)); }
+  .l3 { background: color-mix(in srgb, var(--accent-2, var(--accent)) 80%, var(--line)); }
+  .l4 { background: var(--accent-2, var(--accent)); }
   .small {
     height: 26px;
     font-size: 12px;

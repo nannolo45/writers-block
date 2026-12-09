@@ -39,7 +39,7 @@
   import { organizer } from "./state/organizer.svelte";
   import { withGoal, parentOf } from "@wb/core";
   import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
-  import { LOOKS, lookOf, prefsOf, accentSet, fontFamily } from "./kit/looks";
+  import { LOOKS, lookOf, prefsOf, accentSet, accent2Set, fontFamily } from "./kit/looks";
   import { ui } from "./state/ui.svelte";
   import { sync } from "./state/sync.svelte";
   import SyncDot from "./kit/SyncDot.svelte";
@@ -152,7 +152,7 @@
     const def = lookOf(settings.look);
     const prefs = prefsOf(def.id, settings.lookPrefs);
     for (const k of Object.keys(r.dataset)) if (k.startsWith("lk")) delete r.dataset[k];
-    for (const k of ["--accent", "--accent-ink", "--accent-soft", "--select"]) r.style.removeProperty(k);
+    for (const k of ["--accent", "--accent-ink", "--accent-soft", "--select", "--accent-2", "--accent-2-ink", "--accent-2-soft"]) r.style.removeProperty(k);
     if (def.id === "classic") {
       delete r.dataset.look;
       delete r.dataset.dark;
@@ -170,6 +170,12 @@
       for (const [k, v] of Object.entries(accentSet(prefs.accent, page, dark))) r.style.setProperty(k, v);
     }
     ui.pageBg = getComputedStyle(r).getPropertyValue("--bg").trim() || ui.pageBg;
+    // 0.26.2: the second accent, in every look (Classic too)
+    {
+      const page = getComputedStyle(r).getPropertyValue("--bg").trim() || "#ffffff";
+      const dark = def.id === "classic" ? settings.theme === "evening" || settings.theme === "night" || (settings.theme === "system" && deviceDark) : r.dataset.dark !== undefined;
+      for (const [k, v] of Object.entries(accent2Set(prefs.accent2, page, dark))) r.style.setProperty(k, v);
+    }
   });
   $effect(() => {
     const r = document.documentElement;

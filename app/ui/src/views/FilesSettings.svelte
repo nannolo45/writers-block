@@ -44,9 +44,26 @@
   }
 
   // ── tags ──────────────────────────────────────────────────────────────────────────────────────────────────
+  // 0.26.2: each row shows a copy of its tag taken now, so a colour picked shows at once (the tags themselves are
+  // plain objects, changed in place, which the page would not see)
+  let tagTick = $state(0);
+  let confirmOwn = $state(false);
+  let moreCols = $state(false);
+  // 0.26.2: a folder's tag passes to everything inside unless he says otherwise (here for all tags, or per tag)
+  const PASS: Record<string, string> = { all: "everything inside", direct: "what is directly inside", none: "nothing" };
+  function setPass(v: "all" | "direct" | "none") {
+    settings.fo = { ...settings.fo, tagsPass: v };
+    saveSettings();
+    if (store) {
+      store.defaultExtend = v;
+      organizer.rev++; // the list redraws
+    }
+  }
+  const ownColoured = $derived((void rev(), store?.ownColoured() ?? []));
   const tree = $derived.by(() => {
     void rev();
-    return store?.tagTree() ?? [];
+    void tagTick;
+    return (store?.tagTree() ?? []).map((t) => ({ ...t, cat: { ...t.cat } }));
   });
   let newTag = $state("");
   function addTag() {
@@ -56,9 +73,11 @@
     if (!c.color) setCat(c, { color: nextPaletteColour(settings.look, store!.categories.map((x) => x.color || "")) });
     newTag = "";
   }
-  function setCat(c: org.Category, patch: Partial<org.Category>) {
+  function setCat(shown: org.Category, patch: Partial<org.Category>) {
+    const c = store?.category(shown.id) ?? shown;
     Object.assign(c, patch);
     for (const k of Object.keys(patch) as (keyof org.Category)[]) if (patch[k] === undefined) delete c[k];
+    tagTick++;
     void store?.saveCategories();
   }
   function siblings(c: org.Category) {
@@ -66,20 +85,20 @@
   }
   function up(c: org.Category, d: number) {
     const sib = siblings(c);
-    const i = sib.indexOf(c);
+    const i = sib.findIndex((x) => x.id === c.id);
     if (i + d < 0 || i + d >= sib.length) return;
     store!.moveTag(c.id, c.parent ?? null, d < 0 ? i - 1 : i + 1);
   }
   function indent(c: org.Category) {
     const sib = siblings(c);
-    const prev = sib[sib.indexOf(c) - 1];
+    const prev = sib[sib.findIndex((x) => x.id === c.id) - 1];
     if (prev) store!.moveTag(c.id, prev.id, store!.childrenOf(prev.id).length);
   }
   function outdent(c: org.Category) {
     const p = c.parent ? store!.category(c.parent) : null;
     if (!p) return;
     const sib = siblings(p);
-    store!.moveTag(c.id, p.parent ?? null, sib.indexOf(p) + 1);
+    store!.moveTag(c.id, p.parent ?? null, sib.findIndex((x) => x.id === p.id) + 1);
   }
   let confirmDelete: string | null = $state(null);
   /** The tag open for editing (one at a time, so the list stays short). */
@@ -165,7 +184,25 @@
     <RuleBuilder kinds={org.KINDS} rules={settings.fo.modifiedRules} onchange={setRules} empty="Nothing chosen: editing counts." />
   </details>
 {:else if part === "tags"}
-  <p class="muted">Tap a tag to change it. Give tags to notes and folders from their menu (Tags and colour…). Obsidian shows the same tags.</p>
+  <p class="muted">{lookName}’s colours, offered first for tags. Tap a tag to change it; give tags from an item’s menu (Tags and colour…). Obsidian shows the same tags.</p>
+  <div class="palrow" aria-label="{lookName}’s colours">
+    {#each lookPal as [pname, col] (col)}<span class="pal" style="background:{col}" title={pname}></span>{/each}
+  </div>
+  <label class="field passall"><span>A folder’s tag colours what is inside it</span>
+    <select onchange={(e) => setPass(e.currentTarget.value as "all" | "direct" | "none")} aria-label="What a folder's tag passes on">
+      {#each Object.entries(PASS) as [v, label] (v)}<option value={v} selected={settings.fo.tagsPass === v}>{label}</option>{/each}
+    </select>
+  </label>
+  {#if ownColoured.length}
+    <div class="own">
+      <p class="small"><strong>{ownColoured.length}</strong> {ownColoured.length === 1 ? "folder or note has" : "folders and notes have"} colours of {ownColoured.length === 1 ? "its" : "their"} own (set in File Organizer or here), which win over their tags: {ownColoured.slice(0, 3).map((p) => p.split("/").pop()).join(", ")}{ownColoured.length > 3 ? "…" : ""}.</p>
+      {#if confirmOwn}
+        <div class="row"><button class="small primary" onclick={() => { store!.letTagsColour(ownColoured); confirmOwn = false; }}>Take away their own colours</button><button class="small" onclick={() => (confirmOwn = false)}>Cancel</button></div>
+      {:else}
+        <button class="small" onclick={() => (confirmOwn = true)}>Let their tags colour them…</button>
+      {/if}
+    </div>
+  {/if}
   <div class="tags">
     {#each tree as t (t.cat.id)}
       {@const c = t.cat}
@@ -190,9 +227,13 @@
           <div class="swatches" role="radiogroup" aria-label="Colour of {c.name}">
             <span class="swl">Others</span>
             <button class="sw none" role="radio" aria-checked={!c.color} onclick={() => setCat(c, { color: "" })} aria-label="No colour"><span use:icon={["ban", 14]}></span></button>
-            {#each SWATCHES as col (col)}
-              <button class="sw" role="radio" aria-checked={c.color?.toLowerCase() === col} style="background:{col}" onclick={() => setCat(c, { color: col })} aria-label="Colour {col}"></button>
-            {/each}
+            {#if moreCols || (c.color && !lookPal.some(([, p]) => p.toLowerCase() === c.color.toLowerCase()))}
+              {#each SWATCHES as col (col)}
+                <button class="sw" role="radio" aria-checked={c.color?.toLowerCase() === col} style="background:{col}" onclick={() => setCat(c, { color: col })} aria-label="Colour {col}"></button>
+              {/each}
+            {:else}
+              <button class="small morecols" onclick={() => (moreCols = true)}>More colours</button>
+            {/if}
             <label class="sw custom" title="Any colour"><input type="color" value={c.color || "#8a8f98"} oninput={(e) => setCat(c, { color: e.currentTarget.value })} aria-label="Any colour" /></label>
           </div>
           <label class="field"><span>What it is</span>
@@ -208,11 +249,12 @@
               <label>Background <input type="range" min="0" max="60" value={c.bgOpacity ?? 0} oninput={(e) => setCat(c, { bgOpacity: Number(e.currentTarget.value) || undefined })} aria-label="Background of {c.name}" /></label>
             </div>
           {/if}
-          <label class="field"><span>A folder with it passes it</span>
-            <select onchange={(e) => setCat(c, { extend: e.currentTarget.value === "none" ? undefined : (e.currentTarget.value as "direct") })}>
-              <option value="none" selected={!c.extend}>to nothing</option>
-              <option value="direct" selected={c.extend === "direct"}>to what is directly inside</option>
+          <label class="field"><span>A folder with it colours</span>
+            <select onchange={(e) => setCat(c, { extend: (e.currentTarget.value || undefined) as "all" | "direct" | "none" | undefined })}>
+              <option value="" selected={!c.extend}>as all tags do ({PASS[settings.fo.tagsPass]})</option>
               <option value="all" selected={c.extend === "all"}>to everything inside</option>
+              <option value="direct" selected={c.extend === "direct"}>to what is directly inside</option>
+              <option value="none" selected={c.extend === "none"}>to nothing</option>
             </select>
           </label>
           <div class="row tools">
@@ -313,8 +355,8 @@
   .tkind {
     font-size: 12px;
     font-weight: 500;
-    color: var(--muted);
-    border: 1px solid var(--line);
+    color: var(--accent-2-ink, var(--muted));
+    border: 1px solid var(--accent-2-soft, var(--line));
     border-radius: 999px;
     padding: 2px 8px;
     flex: none;
@@ -343,6 +385,26 @@
     width: 64px;
     font-size: 12px;
     color: var(--muted);
+  }
+  .palrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 12px;
+  }
+  .pal {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+  }
+  .own {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--accent-2-soft, var(--bg-2));
+  }
+  .own p {
+    margin: 0 0 8px;
   }
   .lookpal .sw {
     width: 34px;

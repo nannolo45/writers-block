@@ -172,6 +172,9 @@ test("organizer: tags: a hierarchy, membership through folders and parents, filt
   assert.equal(m({ text: "racc boa" })("Racconti/Il faro.md"), false);
   // the item shows its own tag (the first with a colour, or else its first); a folder passes its own down only when set to
   assert.equal(store.effective("Racconti/Il faro.md").cat?.id, draft.id);
+  // 0.26.2: the app's default passes a folder's tag to everything inside; the plugin's (nothing) is a setting
+  assert.equal(store.effective("Racconti/La boa.md").cat?.id, "done");
+  store.defaultExtend = "none";
   assert.equal(store.effective("Racconti/La boa.md").cat, null);
   store.category("done")!.extend = "direct";
   assert.deepEqual([store.effective("Racconti/La boa.md").cat?.id, store.effective("Racconti/La boa.md").inherited], ["done", true]);
