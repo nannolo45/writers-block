@@ -199,3 +199,11 @@ His notes on 0.27.1: the View menu overwhelming (17 items); a shortcut to size a
 - New tab: `go.newTab` Mod+T opens the Switcher with `newTab` (always a new tab); a + after the tabs.
 - `Versions.svelte`: `.vrow`/`.vpick` rows; `groups` collapses versions with the same name, minute and text (×N); ⋯ › Remove the N identical copies.
 - Rivista `--rule` is soft (#b8b1a3 light, #4a4640 dark); covers have no border.
+
+## 0.27.3 (9 Dec): long press at its cause
+
+His note: long press still works only the first time; a desktop equivalent; a stray "—" after a name.
+
+- Cause: Android fires its own `contextmenu` for a long press (~400–500 ms). When our timer (480 ms) won, the menu's veil was under the finger and got that `contextmenu`, and `Menu.svelte` closed on any contextmenu. Now the veil closes only for a non-touch contextmenu on itself more than 700 ms after opening; `Files.svelte` `contextmenu()` ignores a touch one when the row's menu is already open, and cancels the pending timer otherwise. Test: files.spec "0.27.3, phone" dispatches that contextmenu during CDP touch presses.
+- Laptop: a still mouse press of 600 ms opens the row's menu (`down()`), besides right-click, Menu key, Shift+F10.
+- `.pills` wrap inside a one-line box (height 22px, overflow hidden), pills `flex: none`: a pill is whole or out of sight (Rivista's `— ` prefix showed alone).

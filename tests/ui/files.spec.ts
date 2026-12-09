@@ -369,3 +369,41 @@ test("0.26.2, phone: a real long press opens the row's menu and it stays open wh
   await expect(page.getByRole("menu")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("0.27.3, phone: long press after long press, with the phone's own contextmenu landing on the menu's veil", async ({ page, context }) => {
+  test.skip(!isPhone(page));
+  const errors = await start(page);
+  const cdp = await context.newCDPSession(page);
+  for (const name of ["Corso", "Romanzo", "Corso"]) {
+    const b = (await row(page, name).boundingBox())!;
+    const x = b.x + 80, y = b.y + b.height / 2;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await page.waitForTimeout(520);
+    // Android sends its own contextmenu for a long press, to what is under the finger: by now the menu's veil
+    await page.evaluate(([x, y]) => document.elementFromPoint(x, y)!.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: "touch" })), [x, y]);
+    await page.waitForTimeout(200);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(300);
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.getByRole("menuitem", { name: "Cancel" }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("0.27.3, laptop: hold the mouse still on a row and its menu opens; Shift+F10 too", async ({ page }) => {
+  test.skip(isPhone(page));
+  const errors = await start(page);
+  const r = row(page, "Corso");
+  await r.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(750);
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await r.focus();
+  await page.keyboard.press("Shift+F10");
+  await expect(page.getByRole("menu")).toBeVisible();
+  expect(errors).toEqual([]);
+});

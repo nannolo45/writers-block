@@ -25,6 +25,10 @@
   let { items, x = 0, y = 0, width = 0, title = "", onclose, top: topSlot }: { items: MenuItem[]; x?: number; y?: number; width?: number; title?: string; onclose: () => void; top?: import("svelte").Snippet } = $props();
   const phone = document.body.classList.contains("is-mobile");
   let el: HTMLDivElement | undefined = $state();
+  // 0.27.3: the long press that opened the menu goes on, and the phone then sends its own "contextmenu" to whatever is
+  // under the finger: the veil. That closed the menu at once (his "long press works only the first time"). Only a
+  // right-click well after opening, outside the menu, closes it now.
+  const openedAt = Date.now();
   let left = $state(0);
   let top = $state(0);
 
@@ -69,7 +73,7 @@
 <!-- 0.26.2: the finger lifted after a long press sends a click to the veil that just appeared; only a press that
      starts on the veil closes the menu -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="veil" class:phone onpointerdown={(e) => (downOnVeil = e.target === e.currentTarget)} onclick={(e) => { if (downOnVeil && e.target === e.currentTarget) onclose(); downOnVeil = false; }} oncontextmenu={(e) => { e.preventDefault(); onclose(); }}>
+<div class="veil" class:phone onpointerdown={(e) => (downOnVeil = e.target === e.currentTarget)} onclick={(e) => { if (downOnVeil && e.target === e.currentTarget) onclose(); downOnVeil = false; }} oncontextmenu={(e) => { e.preventDefault(); if (e.target === e.currentTarget && (e as unknown as PointerEvent).pointerType !== "touch" && Date.now() - openedAt > 700) onclose(); }}>
   <div class="menu" role="menu" tabindex="-1" aria-label={title || "Menu"} bind:this={el} style={phone ? "" : `left:${left}px;top:${top}px${width ? `;width:${width}px;min-width:0` : ""}`} onclick={(e) => e.stopPropagation()}>
     {#if title}<div class="head">{title}</div>{/if}
     {#if topSlot}{@render topSlot()}{/if}

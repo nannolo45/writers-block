@@ -1,4 +1,21 @@
-Test build 0.27.2: **a short View menu, panels side by side, columns that fit, a calm Versions list.** It installs over 0.27.1.
+Test build 0.27.3: **long press every time, its laptop twin, no stray dash.** It installs over 0.27.2.
+
+- **Phone:** `writers-block-0.27.3.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.27.3:**
+
+- **Long press, the real cause:** Android sends its own "contextmenu" during a long press, a moment after our menu has opened, to whatever is under the finger: the menu's veil, which took it for a right-click outside and closed the menu at once. The first time the system's event came before our menu (so it worked); after that, ours won the race and was closed. The veil now ignores it (only a real right-click outside, well after opening, closes a menu), and the row's own handler no longer opens the menu twice.
+- **On the laptop:** hold the mouse still on a row for a moment and its menu opens, like a long press; right-click, the Menu key and Shift+F10 do the same.
+- **The stray "—":** in Rivista a tag pill squeezed to nothing showed only its dash. Pills now show whole or not at all.
+
+**Try (0.27.3):**
+
+1. Phone, Folders: long press five different folders and notes in a row (close each menu between): the menu every time.
+2. Long press, then lift and choose an item: it runs.
+3. Laptop: hold the mouse on a row; right-click; Shift+F10 on a focused row.
+4. Rivista: "Amicieparenti" has no dash after its name.
+
+**0.27.2:** **a short View menu, panels side by side, columns that fit, a calm Versions list.** It installs over 0.27.1.
 
 - **Phone:** `writers-block-0.27.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

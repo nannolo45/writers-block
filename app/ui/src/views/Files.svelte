@@ -633,6 +633,16 @@
     e.preventDefault();
     e.stopPropagation();
     if (drag) return;
+    // 0.27.3: on the phone the system sends its own "contextmenu" for a long press (Android: after 400–500 ms). Our
+    // own timer may already have opened the menu: then this one is the same press and changes nothing.
+    const touch = (e as PointerEvent).pointerType === "touch" || !!press_?.touch;
+    if (touch) {
+      if (menu && menuRow === (r?.path ?? null)) return;
+      cancelPress();
+      suppressClick = true;
+      swallowNext = true;
+      navigator.vibrate?.(15);
+    }
     menuFor(r, e.clientX, e.clientY);
   }
 
@@ -847,6 +857,17 @@
           menuFor(p.r, p.x, p.y);
         }, 230); // the menu after the same 480 ms as before
       }, 250);
+    } else {
+      // 0.27.3: the laptop's long press: hold the mouse still on a row and its menu opens (right-click and the Menu
+      // key or Shift+F10 do the same)
+      press_.menuT = setTimeout(() => {
+        if (!press_ || drag) return;
+        const p = press_;
+        press_ = null;
+        suppressClick = true;
+        swallowNext = true;
+        menuFor(p.r, p.x, p.y);
+      }, 600);
     }
   }
 
@@ -1800,13 +1821,22 @@
     color: var(--muted);
   }
   /* the pills stay one group on one line, whatever the name does (0.27.1: no row with a stray second line) */
+  /* 0.27.3: a pill shows whole or not at all (a squeezed one showed only Rivista's "—"): the pills wrap inside a
+     box one line high, so one that does not fit drops out of sight */
   .pills {
     flex: 0 1 auto;
     min-width: 0;
     max-width: 55%;
     display: flex;
-    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 4px;
+    height: 22px;
     overflow: hidden;
+  }
+  .pills .tagpill {
+    flex: none;
+    max-width: 100%;
   }
   .main.wrap .pills {
     flex: 0 0 auto;
