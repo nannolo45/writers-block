@@ -16,6 +16,7 @@ pub mod engine;
 pub mod github;
 pub mod local;
 pub mod merge;
+pub mod mesh;
 pub mod plan;
 pub mod remote;
 pub mod state;

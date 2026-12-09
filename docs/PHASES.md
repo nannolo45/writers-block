@@ -23,6 +23,7 @@ Each phase ends with something he can install and an exit test. The order keeps 
 | 6B | Canvas and boards | Built: Canvas (JSON Canvas as Obsidian writes it), boards in the Kanban plugin's format, the story's Board in columns; to try on his devices | 0.17.0 | `progress/phase-6B.md` |
 | **8** | **The phone** | **Built: the keyboard toolbar, the Inbox (quick notes, Share, the New note shortcut), the sync dot, battery, the speed and accessibility passes; to try on his phone (the exit test: a day of writing)** | 0.18.0–0.28.2 | `progress/phase-8.md` |
 | 9 | The long tail | Planned | | |
+| 10 | Device sync (no GitHub) | Started: step 1, the engine on version stamps, with its simulator; not in a release | branch `device-sync` | `progress/phase-10.md` |
 
 **The order of work.** Decided 9 Nov: 0, 1, 2, 3, 7, 4, 5, 6, 8, 9 (the literature tools right after the writing tools). Revised 10 Nov (`APP_DESIGN.md`, section 10): after 0.8.0, **4B, 4C, 5, 6, 6B, 8, 9**. The phase numbers stay as they are, so references elsewhere still hold.
 
@@ -159,6 +160,14 @@ Tidy Archive and Tag Sorter (under Tools), optional MEGA, definitions and thesau
 **Dropped 10 Nov:** the corkboard and the outliner, covered by the Board and the binder's table (`APP_DESIGN.md`, section 5.5).
 
 *Status:* Planned.
+
+### Phase 10. Device sync, without GitHub
+
+Asked 9 Dec: the vault syncs between his devices directly when they can reach each other (iroh: same Wi-Fi, or through a relay), and through a storage folder (Nextcloud or WebDAV first, then S3-style) when they can't, encrypted. GitHub stays for the app's code only. Five steps (the design document, linked in `progress/phase-10.md`): 1 the engine on version stamps, 2 storage sync and leaving GitHub, 3 direct sync with QR pairing, 4 the phone, 5 extras. The vault stays plain files Obsidian opens.
+
+**Exit test:** a week of writing on his phone and laptop with GitHub sync off (after step 2), then the phone and laptop syncing directly at home and away (step 3).
+
+*Status:* **Started, 9 Dec.** Step 1 built and passing its gate (5,000 simulator runs with four devices, no word lost; 140,000 here). Not in a release yet. Record: `progress/phase-10.md`.
 
 ## Risks
 

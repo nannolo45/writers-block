@@ -39,6 +39,8 @@ jobs:
         run: cargo test --workspace
       - name: Sync simulator, 5,000 random runs of three devices
         run: PROPTEST_CASES=5000 cargo test -p wb-sim --release --test random
+      - name: Device sync simulator, 5,000 random runs of four devices and a storage folder
+        run: PROPTEST_CASES=5000 cargo test -p wb-sim --release --test mesh_random
       - name: Spike 4, Word export
         run: npm run spike:word
       - name: Spike 4, PDF with Typst

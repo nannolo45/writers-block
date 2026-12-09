@@ -17,6 +17,7 @@ github = ["dep:ureq", "dep:base64"]
 specta = { version = "=2.0.0-rc.26", features = ["derive"], optional = true }
 wb-vault = { path = "../vault" }
 sha1 = "0.10"
+sha2 = "0.10"
 similar = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

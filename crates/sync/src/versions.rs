@@ -88,7 +88,16 @@ pub struct NewVersion<'a> {
 
 /// The path and text of a new version file. `taken`: the names the note's versions already have.
 pub fn write(v: &NewVersion, taken: &[String]) -> (String, String, String) {
-    let id = uid(v.now, v.note);
+    write_with_id(v, taken, &uid(v.now, v.note))
+}
+
+/// The time part of a version id (`uid` without its random part).
+pub fn uid_time(now: i64) -> String {
+    base36(now.max(0) as u64)
+}
+
+/// `write` with an id given: the same version made on two devices gets the same file.
+pub fn write_with_id(v: &NewVersion, taken: &[String], id: &str) -> (String, String, String) {
     let name = unique_name(v.name, taken);
     let at = crate::time::iso(v.now);
     let data = json!({

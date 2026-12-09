@@ -39,6 +39,7 @@ In the repository they are in `docs/` (`docs/progress/` for the records) and are
 - **8 Nov.** First draft, then revised the same day at his request: Rust only where it changes something (files, sync, search, spelling, PDF), the plugins' tested TypeScript carried over for the rest, and a way out on Android (section 3).
 - **9 Nov.** Story Planner 2.0.0 became the module "Story planning and editing" (end of section 6; section 8, points 9–11). On the phone you swipe between screens, in rows longer than three for a story (section 7). The literature tools (Phase 7) moved right after the writing tools. Story Planner's questions 13–20 answered (`PHASES.md`, Open questions).
 - **10 Nov.** After three rounds of mockups, `APP_DESIGN.md` organised the app (one Library of works with kinds, modes per kind, a story bible, Canvas and boards, a comfier look) and his ten answers. The rest of Phase 4 became Phases 4B and 4C; Phase 6 gained Publish; Phase 6B is new. Later the same day: decision 13, his genre tags say a work's kind and every other tag stays a plain tag (`APP_DESIGN.md`, section 4); the typed boundary moved to the start of Phase 5.
+- **9 Dec.** He wants to leave GitHub for the vault's sync: devices sync directly when they can reach each other and through an encrypted storage folder otherwise. This becomes Phase 10 (`PHASES.md`); section 8 stays the GitHub sync until step 2 replaces its transport. Its first step is built (`progress/phase-10.md`).
 
 ## 1. Decisions in one page
 

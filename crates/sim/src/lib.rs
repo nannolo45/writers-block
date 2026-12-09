@@ -10,6 +10,8 @@ use wb_sync::local::{Local, LocalFile};
 use wb_sync::remote::{git_blob_sha, Addition, RResult, Remote, RemoteError, TreeEntry};
 use wb_sync::{Env, RunOpts, Settings, State, Stats, SyncError};
 
+pub mod mesh;
+
 /// One clock for the whole simulation: every event moves it on, so times are distinct and ordered.
 #[derive(Clone, Default)]
 pub struct Clock(Rc<Cell<i64>>);
@@ -310,6 +312,11 @@ impl Device {
     /// Deleted through the app: moved to the trash.
     pub fn delete(&self, path: &str) {
         let _ = Local::remove(self, path, true);
+    }
+
+    /// Removed outside the app (a file manager): no copy in the trash.
+    pub fn delete_quietly(&self, path: &str) {
+        self.files.borrow_mut().remove(path);
     }
 
     /// Renamed through the app: the sync is told.
