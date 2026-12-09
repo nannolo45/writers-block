@@ -869,3 +869,18 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="fiume"] .files .vbig { border-radius: 999px; }
 :root[data-look="rivista"] .files .vbig, :root[data-look="rivista"] .files .vswb { border-radius: 0; }
 :root[data-look="pop"] .files .vbig { border-radius: 18px; }
+
+/* ── 0.26.1: fewer lines (Tom: "too many lines make this visually confusing"). Rows are told apart by space and
+   weight, not rules; one hairline at most between the app's bar and the list; no frame around the screen names. ── */
+:root body.is-mobile .files .vbar { border-top: 0; }
+:root[data-look="rivista"] .files .item,
+:root[data-look="rivista"] .files .item:has(.name.folder) { border-bottom: 0; }
+:root[data-look="rivista"] .files .item:has(.name.folder) { min-height: 44px; }
+:root[data-look="rivista"] .files .head { border-bottom: 0; }
+:root[data-look="rivista"] .files .sfind { border-bottom-color: var(--line); }
+:root[data-look="rivista"] header.bar,
+:root[data-look="rivista"][data-lk-rules="double"] header.bar { border-bottom: 1px solid var(--line); }
+:root[data-look="rivista"][data-lk-nav="top"] .strip .names { border-bottom: 0; }
+:root[data-look="rivista"] body.is-mobile .strip .names .track { border: 0; padding: 0; }
+:root[data-look="rivista"] body.is-mobile .strip .names .name.on,
+:root[data-look="rivista"] body.is-mobile .strip .names .name[aria-selected="true"] { box-shadow: none; }

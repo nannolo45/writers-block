@@ -5,6 +5,8 @@
   import { org } from "@wb/core";
   import Dialog from "../kit/Dialog.svelte";
   import { organizer } from "../state/organizer.svelte";
+  import { lookPalette, nextPaletteColour } from "../kit/looks";
+  import { settings } from "../state/settings.svelte";
 
   let { paths, onclose }: { paths: string[]; onclose: () => void } = $props();
   const store = organizer.store!;
@@ -30,14 +32,21 @@
     const t = newTag.trim();
     if (!t) return;
     const c = store.createTag(t);
+    // 0.26.1: a new tag takes the next colour of the look's palette
+    if (c && !c.color) {
+      c.color = nextPaletteColour(settings.look, store.categories.map((x) => x.color || ""));
+      void store.saveCategories();
+    }
     if (c) store.toggleTag(paths, c.id, true);
     newTag = "";
   }
   const colourChoices = (cur: string | undefined, key: "color" | "barColor" | "bg") => [
     { label: "From the tag", value: undefined as string | undefined, on: cur === undefined },
     { label: "None", value: "none", on: cur === "none" },
-    ...org.PALETTE.map((c) => ({ label: c, value: c, on: cur?.toLowerCase() === c })),
-    ...store.colors.filter((c) => !org.PALETTE.includes(c)).map((c) => ({ label: c, value: c, on: cur?.toLowerCase() === c })),
+    // 0.26.1: the look's own colours first, then the rest
+    ...lookPalette(settings.look).map(([n, c]) => ({ label: n, value: c, on: cur?.toLowerCase() === c })),
+    ...org.PALETTE.filter((c) => !lookPalette(settings.look).some(([, p]) => p === c)).map((c) => ({ label: c, value: c, on: cur?.toLowerCase() === c })),
+    ...store.colors.filter((c) => !org.PALETTE.includes(c) && !lookPalette(settings.look).some(([, p]) => p === c)).map((c) => ({ label: c, value: c, on: cur?.toLowerCase() === c })),
   ].map((x) => ({ ...x, key }));
 </script>
 

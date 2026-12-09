@@ -26,6 +26,8 @@ export interface LookDef {
   swatch: [string, string, string];
   /** The look's own accent, then a few others that suit it. */
   accents: string[];
+  /** 0.26.1: six colours of its own, offered first for tags and colour coding (custom colours after them): [name, hex]. */
+  palette: [string, string][];
   options: LookOption[];
 }
 
@@ -74,6 +76,7 @@ export const LOOKS: LookDef[] = [
     pitch: "A bound notebook: lists on an ink-blue cover, your writing on cream paper, copper marks.",
     swatch: ["#f6f0e6", "#fffaf2", "#b8743a"],
     accents: [],
+    palette: [["Copper", "#b8743a"], ["Ink blue", "#2f4a7a"], ["Moss", "#5b7a3a"], ["Oxblood", "#8e2f3a"], ["Ochre", "#b88a1f"], ["Sea", "#3f7f86"]],
     options: [...TEXT("literata", "fraunces", "nunito")],
   },
   {
@@ -82,6 +85,7 @@ export const LOOKS: LookDef[] = [
     pitch: "Graphite on cool grey and one violet. The Library flows like a river; notes open as sheets.",
     swatch: ["#eef0f4", "#ffffff", "#6d4aff"],
     accents: ["#6d4aff", "#2f6bff", "#0f9d8a", "#e0475b", "#d9822b"],
+    palette: [["Violet", "#6d4aff"], ["Blue", "#2f6bff"], ["Teal", "#0f9d8a"], ["Coral", "#e0475b"], ["Amber", "#d9822b"], ["Graphite", "#4b5563"]],
     options: [
       MODE,
       ...TEXT("manrope", "manrope", "manrope"),
@@ -97,6 +101,7 @@ export const LOOKS: LookDef[] = [
     pitch: "A literary magazine: Playfair headlines, Source Serif text and hairline rules.",
     swatch: ["#fbf9f3", "#ffffff", "#1f5c3f"],
     accents: ["#1f5c3f", "#9b2226", "#1d3557", "#7a4b94", "#1b1b1b"],
+    palette: [["Forest", "#1f5c3f"], ["Crimson", "#9b2226"], ["Navy", "#1d3557"], ["Plum", "#7a4b94"], ["Ochre", "#a86b12"], ["Ink", "#1b1b1b"]],
     options: [
       MODE,
       ...TEXT("sourceserif", "playfair", "jost"),
@@ -111,6 +116,7 @@ export const LOOKS: LookDef[] = [
     pitch: "Rounded candy blocks on a soft colour, Bricolage Grotesque, a big bottom bar with icons.",
     swatch: ["#efe9ff", "#ffffff", "#ff4f8b"],
     accents: ["#ff4f8b", "#7b5cff", "#00a88f", "#ff7a1a", "#1d8cff"],
+    palette: [["Bubblegum", "#ff4f8b"], ["Sky", "#3ec6ff"], ["Lime", "#8fd94a"], ["Sun", "#ffc93c"], ["Grape", "#8b5cf6"], ["Tangerine", "#ff8a3d"]],
     options: [
       MODE,
       ...TEXT("dmsans", "bricolage", "dmsans"),
@@ -150,4 +156,14 @@ export function hueOf(path: string, n = 6): number {
   let h = 0;
   for (const ch of path) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h % n;
+}
+
+/** The open look's six colours (Classic's when unknown). */
+export function lookPalette(id: string | undefined): [string, string][] {
+  return (LOOKS.find((l) => l.id === id) ?? LOOKS[0]).palette;
+}
+/** The first of the look's colours no tag uses yet, for a new tag (then none: he picks). */
+export function nextPaletteColour(id: string | undefined, used: string[]): string {
+  const taken = new Set(used.map((c) => c.toLowerCase()));
+  return lookPalette(id).find(([, c]) => !taken.has(c.toLowerCase()))?.[1] ?? "";
 }

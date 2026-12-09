@@ -9,6 +9,7 @@
   import { icon } from "../kit/icon";
   import { works } from "../state/works.svelte";
   import { works as W } from "@wb/core";
+  import { LOOKS, lookPalette, nextPaletteColour } from "../kit/looks";
 
   /** Which part of Settings › Files and works shows here (each is a tab there, 0.24). */
   let { part }: { part: "list" | "tags" | "views" } = $props();
@@ -49,7 +50,11 @@
   });
   let newTag = $state("");
   function addTag() {
-    if (newTag.trim() && store?.createTag(newTag.trim())) newTag = "";
+    const c = newTag.trim() ? store?.createTag(newTag.trim()) : null;
+    if (!c) return;
+    // 0.26.1: a new tag takes the next colour of the look's palette
+    if (!c.color) setCat(c, { color: nextPaletteColour(settings.look, store!.categories.map((x) => x.color || "")) });
+    newTag = "";
   }
   function setCat(c: org.Category, patch: Partial<org.Category>) {
     Object.assign(c, patch);
@@ -85,7 +90,11 @@
     return works.store ? works.store.kindOfTag(c.id, c.name) : W.guessKind(c.name);
   };
   const KIND_LABEL: Record<string, string> = Object.fromEntries(W.KINDS.filter((k) => k.id !== "notes").map((k) => [k.id, k.plural]));
-  const SWATCHES = ["#e5484d", "#f76b15", "#e0a030", "#30a46c", "#12a594", "#0090ff", "#3e63dd", "#8e4ec6", "#d6409f", "#8a8f98"];
+  // 0.26.1: the look's own six colours first, then the others
+  const OTHER_SWATCHES = ["#e5484d", "#f76b15", "#e0a030", "#30a46c", "#12a594", "#0090ff", "#3e63dd", "#8e4ec6", "#d6409f", "#8a8f98"];
+  const lookPal = $derived(lookPalette(settings.look));
+  const lookName = $derived(LOOKS.find((l) => l.id === settings.look)?.name ?? "Classic");
+  const SWATCHES = $derived(OTHER_SWATCHES.filter((c) => !lookPal.some(([, p]) => p.toLowerCase() === c)));
   /** How a tag looks in the file list, as the list draws it (bar, coloured name, background). */
   function preview(c: org.Category) {
     const col = c.color || "";
@@ -172,7 +181,14 @@
       {#if editing === c.id}
         <div class="tagedit" style="margin-left:{t.depth * 16}px">
           <input type="text" value={c.name} onchange={(e) => e.currentTarget.value.trim() && setCat(c, { name: e.currentTarget.value.trim() })} aria-label="Name of the tag" />
+          <div class="swatches lookpal" role="radiogroup" aria-label="{lookName}'s colours for {c.name}">
+            <span class="swl">{lookName}</span>
+            {#each lookPal as [pname, col] (col)}
+              <button class="sw" role="radio" aria-checked={c.color?.toLowerCase() === col} style="background:{col}" onclick={() => setCat(c, { color: col })} aria-label="{pname} ({lookName})" title={pname}></button>
+            {/each}
+          </div>
           <div class="swatches" role="radiogroup" aria-label="Colour of {c.name}">
+            <span class="swl">Others</span>
             <button class="sw none" role="radio" aria-checked={!c.color} onclick={() => setCat(c, { color: "" })} aria-label="No colour"><span use:icon={["ban", 14]}></span></button>
             {#each SWATCHES as col (col)}
               <button class="sw" role="radio" aria-checked={c.color?.toLowerCase() === col} style="background:{col}" onclick={() => setCat(c, { color: col })} aria-label="Colour {col}"></button>
@@ -320,7 +336,17 @@
   .swatches {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
+  }
+  .swl {
+    width: 64px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .lookpal .sw {
+    width: 34px;
+    height: 34px;
   }
   .sw {
     width: 30px;
