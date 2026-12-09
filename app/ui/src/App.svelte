@@ -39,6 +39,8 @@
   import { organizer } from "./state/organizer.svelte";
   import { withGoal, parentOf } from "@wb/core";
   import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
+  import Splitter from "./kit/Splitter.svelte";
+  import { setIconLook } from "./kit/icon";
   import { LOOKS, lookOf, prefsOf, accentSet, accent2Set, fontFamily } from "./kit/looks";
   import { ui } from "./state/ui.svelte";
   import { sync } from "./state/sync.svelte";
@@ -116,7 +118,11 @@
   let welcomeError = $state("");
   let choosing = $state(false);
   let start = $state("");
-  let menu: { items: MenuItem[]; x: number; y: number; title?: string } | null = $state(null);
+  // 0.27.1: the file list's width, so the header's left part lines up with it
+  let filesW = $state(0);
+  let hleftEl: HTMLDivElement | undefined = $state();
+  const hleftX = $derived(filesW && hleftEl ? hleftEl.getBoundingClientRect().left : 0);
+  let menu: { items: MenuItem[]; x: number; y: number; title?: string; width?: number } | null = $state(null);
   let tabsSheet = $state(false);
   let palette = $state(false);
   let switcher = $state(false);
@@ -151,6 +157,7 @@
     const r = document.documentElement;
     const def = lookOf(settings.look);
     const prefs = prefsOf(def.id, settings.lookPrefs);
+    setIconLook(def.id);
     for (const k of Object.keys(r.dataset)) if (k.startsWith("lk")) delete r.dataset[k];
     for (const k of ["--accent", "--accent-ink", "--accent-soft", "--select", "--accent-2", "--accent-2-ink", "--accent-2-soft"]) r.style.removeProperty(k);
     if (def.id === "classic") {
@@ -478,11 +485,13 @@
   /** Laptop: the panel's switcher (Ctrl+Shift+P): every panel, the open one ticked. */
   function panelMenu(e?: MouseEvent) {
     const b = ((e?.currentTarget as HTMLElement | undefined) ?? document.querySelector<HTMLElement>(".pswb"))?.getBoundingClientRect();
+    // 0.27.1: as wide as its button and right under it; each panel with its icon
     menu = {
-      title: "Panel",
-      x: b ? Math.max(8, b.right - 240) : window.innerWidth - 260,
+      title: "",
+      x: b ? b.left : window.innerWidth - 260,
       y: b ? b.bottom + 4 : 90,
-      items: PANEL_TABS.map(([t, label]) => ({ label: `${panelTab === t ? "✓ " : ""}${label}`, run: () => { panelTab = t; panelOpen = true; } })),
+      width: b ? Math.round(b.width) : 0,
+      items: PANEL_TABS.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], on: panelTab === t, run: () => { panelTab = t; panelOpen = true; } })),
     };
   }
   function closePanel() {
@@ -503,6 +512,7 @@
     return ws.active ? headingsOf(ws.hooks.text() ?? "") : [];
   });
   const inPublish = $derived(!!work && works.mode === "publish" && !["home", "library"].includes(screen));
+  const PANEL_ICONS: Record<string, string> = { book: "book-open", booksettings: "settings-2", versions: "history", comments: "message-square", links: "link", bible: "book-user", outline: "list-tree", check: "spell-check" };
   const PANEL_TABS = $derived(
     ([...(inPublish ? [["book", "Book"], ["booksettings", "Book settings"]] : []), ["versions", "Versions"], ["comments", "Comments"], ["links", "Links"], ["bible", "Bible"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => (t !== "outline" || headings.length > 0) && (t !== "bible" || bibleShows)),
   );
@@ -957,13 +967,16 @@
   <div class="frame" class:focus={ui.focus}>
     {#if ui.focus}<button class="ghost leave-focus" onclick={toggleFocus} title="Ctrl+Shift+Enter or Esc">Leave focus mode</button>{/if}
     <header class="bar tabs-bar" data-tauri-drag-region={winButtons ? "" : undefined}>
+      <!-- 0.27.1: back, forward and the Library sit over the file list; the note tabs start where the note column does -->
+      <div class="hleft" bind:this={hleftEl} style={filesW && settings.sidebar && !ui.focus ? `width:${Math.max(0, filesW - hleftX)}px` : ""}>
       {#if winButtons === "left"}{@render winCtl()}{/if}
       <button class="ghost icon" onclick={goBack} disabled={!backList.length} aria-label="Back" title="Back ({pretty(commands.keysOf('go.back'))})"><span use:icon={"arrow-left"}></span></button>
       <button class="ghost icon" onclick={goForward} disabled={!fwdList.length} aria-label="Forward" title="Forward ({pretty(commands.keysOf('go.forward'))})"><span use:icon={"arrow-right"}></span></button>
       <!-- 0.26: the Library is the first tab of the row, named after the view it is zoomed into -->
       <div class="libtab" class:on={screen === "library"} role="tab" tabindex="0" aria-selected={screen === "library"} aria-label="Library" title="{libScope ? `The Library, zoomed into ${views.current?.name}` : "The Library"} ({pretty(commands.keysOf('go.library'))})"
         onclick={() => works.showLibrary()} onkeydown={(e) => e.key === "Enter" && works.showLibrary()}>
-        <span class="lti" use:icon={[libScope ? (views.current?.icon ?? "library") : "library", 15]}></span><span class="name">{libScope ? views.current?.name : "Library"}</span>
+        <span class="lti" use:icon={["library", 15]}></span><span class="name">Library{#if libScope}<span class="lsc"> · {views.current?.name}</span>{/if}</span>
+      </div>
       </div>
       {#if work}
         <span class="muted">›</span>
@@ -1010,7 +1023,8 @@
     </header>
     <div class="main">
       {#if settings.sidebar && !ui.focus}
-        <aside data-col="files" tabindex="-1"><Files onopen={toNote} onsettings={() => openSettings("files")} onwork={() => {}} /></aside>
+        <aside data-col="files" tabindex="-1" bind:clientWidth={filesW} style={settings.colFiles ? `width:${settings.colFiles}px` : ""}><Files onopen={toNote} onsettings={() => openSettings("files")} onwork={() => {}} onlibrary={() => works.showLibrary()} /></aside>
+        <Splitter label="Width of the file list" usual={270} width={settings.colFiles || 270} min={200} max={520} onchange={(w) => { settings.colFiles = w === 270 ? 0 : w; saveSettings(); }} />
       {/if}
       <section data-col="note" role="main" class:story={screen === "story"} class:with-editor={storyEditor}>
         {#if screen === "settings"}
@@ -1037,9 +1051,11 @@
         {/if}
       </section>
       {#if screen === "library" && !ui.focus}
-        <aside class="side hub" data-col="panels" tabindex="-1"><Library part="side" scope={libScope} scopeName={libScope ? views.current?.name : undefined} onopen={(p) => { ws.openNote(p); toNote(); }} onsubs={() => showLeft("~subs")} /></aside>
+        <Splitter side="right" label="Width of the right column" usual={300} width={settings.colSide || 300} min={240} max={640} onchange={(w) => { settings.colSide = w === 300 ? 0 : w; saveSettings(); }} />
+        <aside class="side hub" style={settings.colSide ? `width:${settings.colSide}px` : ""} data-col="panels" tabindex="-1"><Library part="side" scope={libScope} scopeName={libScope ? views.current?.name : undefined} onopen={(p) => { ws.openNote(p); toNote(); }} onsubs={() => showLeft("~subs")} /></aside>
       {:else if panelOpen && !ui.focus && (screen === "note" || panelHere)}
-        <aside class="side" class:wide={panelTab === "book" || panelTab === "booksettings"} data-col="panels" tabindex="-1">{@render panelBody()}</aside>
+        <Splitter side="right" label="Width of the right column" usual={360} width={settings.colSide || 360} min={240} max={720} onchange={(w) => { settings.colSide = w === 360 ? 0 : w; saveSettings(); }} />
+        <aside class="side" class:wide={panelTab === "book" || panelTab === "booksettings"} style={settings.colSide ? `width:${settings.colSide}px` : ""} data-col="panels" tabindex="-1">{@render panelBody()}</aside>
       {/if}
     </div>
     <footer class="status row">
@@ -1069,7 +1085,7 @@
   {#if !phone}
     <div class="pswitch">
       <button class="pswb" onclick={panelMenu} onkeydown={ptabKey} aria-haspopup="menu" aria-label="Panel: {PANEL_TABS.find(([t]) => t === panelTab)?.[1] ?? ''}" title="Change the panel ({pretty(commands.keysOf('view.panelSwitch'))})">
-        <span class="grow">{PANEL_TABS.find(([t]) => t === panelTab)?.[1] ?? ""}</span><span class="pkey">{pretty(commands.keysOf("view.panelSwitch"))}</span><span use:icon={["chevron-down", 15]}></span>
+        <span class="pswi" use:icon={[PANEL_ICONS[panelTab] ?? "panel-right", 16]}></span><span class="grow">{PANEL_TABS.find(([t]) => t === panelTab)?.[1] ?? ""}</span><span class="pkey">{pretty(commands.keysOf("view.panelSwitch"))}</span><span use:icon={["chevron-down", 15]}></span>
       </button>
       <button class="ghost icon" onclick={() => (panelOpen = false)} aria-label="Hide the panel" title="Hide ({pretty(commands.keysOf('view.panel'))})"><span use:icon={["x", 15]}></span></button>
     </div>
@@ -1189,7 +1205,7 @@
 {/snippet}
 
 {#if menu}
-  <Menu items={menu.items} x={menu.x} y={menu.y} title={menu.title} onclose={() => (menu = null)} />
+  <Menu items={menu.items} x={menu.x} y={menu.y} width={menu.width ?? 0} title={menu.title} onclose={() => (menu = null)} />
 {/if}
 
 {#if palette}
@@ -1539,6 +1555,19 @@
   .tabs-bar {
     gap: 2px;
   }
+  .hleft {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    align-self: stretch;
+  }
+  .hleft .libtab {
+    flex: 1 1 auto !important;
+    max-width: none;
+    margin-right: 6px;
+  }
   .winctl {
     display: flex;
     gap: 2px;
@@ -1799,7 +1828,20 @@
     flex: none;
   }
   .libtab .name {
-    font-weight: 600;
+    font-weight: 650;
+  }
+  /* 0.27.1: the Library stands apart from the notes' tabs: always tinted, its icon in the accent, a gap after it */
+  .libtab {
+    margin-right: 10px;
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
+    color: var(--text);
+  }
+  .libtab .lti {
+    color: var(--accent-ink, var(--accent));
+  }
+  .libtab .lsc {
+    font-weight: 400;
+    color: var(--muted);
   }
   .side.hub {
     width: 300px;
@@ -1827,6 +1869,10 @@
     color: var(--text);
     font: 600 14px/1 var(--title-font);
     text-align: left;
+  }
+  .pswi {
+    display: flex;
+    color: var(--accent-ink, var(--accent));
   }
   .pswb:hover {
     border-color: var(--accent);

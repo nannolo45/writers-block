@@ -10,6 +10,8 @@
     /** A thin line before this item: the start of a group. */
     sep?: boolean;
     disabled?: boolean;
+    /** 0.27.1: an icon before the name (drawn in the look's own icon set). */
+    icon?: string;
   }
   let downOnVeil = false;
 </script>
@@ -18,8 +20,9 @@
   // One menu for the whole app: beside the pointer on the laptop, a sheet from the bottom on the phone. Groups are
   // separated by a thin line, the shortcut sits beside each item (APP_DESIGN, section 5.3). ↑ ↓ move, Enter picks.
   import { onMount, tick } from "svelte";
+  import { icon as ico } from "./icon";
 
-  let { items, x = 0, y = 0, title = "", onclose, top: topSlot }: { items: MenuItem[]; x?: number; y?: number; title?: string; onclose: () => void; top?: import("svelte").Snippet } = $props();
+  let { items, x = 0, y = 0, width = 0, title = "", onclose, top: topSlot }: { items: MenuItem[]; x?: number; y?: number; width?: number; title?: string; onclose: () => void; top?: import("svelte").Snippet } = $props();
   const phone = document.body.classList.contains("is-mobile");
   let el: HTMLDivElement | undefined = $state();
   let left = $state(0);
@@ -67,13 +70,14 @@
      starts on the veil closes the menu -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="veil" class:phone onpointerdown={(e) => (downOnVeil = e.target === e.currentTarget)} onclick={(e) => { if (downOnVeil && e.target === e.currentTarget) onclose(); downOnVeil = false; }} oncontextmenu={(e) => { e.preventDefault(); onclose(); }}>
-  <div class="menu" role="menu" tabindex="-1" aria-label={title || "Menu"} bind:this={el} style={phone ? "" : `left:${left}px;top:${top}px`} onclick={(e) => e.stopPropagation()}>
+  <div class="menu" role="menu" tabindex="-1" aria-label={title || "Menu"} bind:this={el} style={phone ? "" : `left:${left}px;top:${top}px${width ? `;width:${width}px;min-width:0` : ""}`} onclick={(e) => e.stopPropagation()}>
     {#if title}<div class="head">{title}</div>{/if}
     {#if topSlot}{@render topSlot()}{/if}
     {#each items as i, n (n)}
       {#if i.sep && n > 0}<div class="sep" role="separator"></div>{/if}
       <button role="menuitem" class:danger={i.danger} disabled={i.disabled} onclick={() => pick(i)}>
         <span class="tick" aria-hidden="true">{i.on ? "✓" : ""}</span>
+        {#if i.icon}<span class="mico" aria-hidden="true" use:ico={[i.icon, 16]}></span>{/if}
         <span class="lbl">{i.label}</span>
         {#if i.keys && !phone}<span class="keys">{i.keys}</span>{/if}
       </button>
@@ -124,6 +128,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .mico {
+    flex: none;
+    display: flex;
+    color: var(--muted);
   }
   .sep {
     height: 1px;

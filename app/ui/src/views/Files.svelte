@@ -35,7 +35,7 @@
   import { kindName } from "@wb/core/src/works/kinds";
   import { views, CATS, type Tab as VTab } from "../state/views.svelte";
 
-  let { onopen = () => {}, onsettings = () => {}, onwork = () => {} }: { onopen?: (path: string) => void; onsettings?: (at?: string) => void; onwork?: () => void } = $props();
+  let { onopen = () => {}, onsettings = () => {}, onwork = () => {}, onlibrary }: { onopen?: (path: string) => void; onsettings?: (at?: string) => void; onwork?: () => void; onlibrary?: () => void } = $props();
 
   type Kind = "item" | "trash" | "archive";
   interface Row {
@@ -75,7 +75,7 @@
   const swList = $derived(swFilter.trim() ? views.flat.filter((t) => t.name.toLowerCase().includes(swFilter.trim().toLowerCase())) : views.flat);
   function openSwitcher() {
     swFilter = "";
-    swAt = Math.max(0, views.flat.findIndex((t) => t.id === ui.left));
+    swAt = ui.left === "main" ? -1 : Math.max(0, views.flat.findIndex((t) => t.id === ui.left));
     const r = document.querySelector(".vswb")?.getBoundingClientRect();
     swPos = r ? { x: r.left, y: r.bottom + 4 } : { x: 8, y: 96 };
     switching = true;
@@ -83,21 +83,25 @@
   function swKey(e: KeyboardEvent) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      const n = swList.length;
-      if (n) swAt = (swAt + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
+      // -1 is the Library, on top
+      const lo = libShown ? -1 : 0;
+      const n = swList.length - lo;
+      if (n) swAt = ((swAt - lo + (e.key === "ArrowDown" ? 1 : -1) + n) % n) + lo;
       requestAnimationFrame(() => document.querySelector(".vsw-pop .vsw-row.at")?.scrollIntoView({ block: "nearest" }));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const t = swList[swAt];
-      if (t) pick(t.id);
+      if (swAt === -1) {
+        pick("main");
+        onlibrary?.();
+      } else if (swList[swAt]) pick(swList[swAt].id);
     } else if (e.key === "Escape") {
       e.preventDefault();
       switching = false;
     }
   }
+  const libShown = $derived(!swFilter.trim() || "library".includes(swFilter.trim().toLowerCase()));
   $effect(() => {
-    void swFilter;
-    swAt = 0;
+    if (swFilter.trim()) swAt = swList.length ? 0 : -1;
   });
   let seenViews = ui.wantViews;
   $effect(() => {
@@ -176,7 +180,11 @@
   let panel: "tags" | "sort" | "search" | null = $state(null);
 
   // ── rows ───────────────────────────────────────────────────────────────────────────────────────────────────
-  const open = $derived(new Set(settings.expanded));
+  // 0.27.1: in a filtered view (his Racconti) every folder starts open, but a tap still closes it: "shut" holds those
+  // closed by hand while filtering (before, a tap there changed nothing he could see)
+  const saved = $derived(new Set(settings.expanded));
+  let shut = $state(new Set<string>());
+  const open = $derived({ has: (p: string) => (filtering ? !shut.has(p) : saved.has(p)) });
 
   const rows = $derived.by((): Row[] => {
     void organizer.rev;
@@ -209,7 +217,7 @@
       for (const c of store.ordered(n, filter.sorts)) {
         if (!shows(c)) continue;
         out.push(row(c, depth, kind));
-        if (c.folder && (open.has(c.path) || m)) walk(c, depth + 1, kind); // filtering: what matches shows, folders open
+        if (c.folder && open.has(c.path)) walk(c, depth + 1, kind); // filtering: what matches shows, folders open unless shut
       }
     };
 
@@ -253,7 +261,7 @@
         const n = tree.get(r);
         if (!n || !shows(n)) continue;
         out.push(row(n, 0, "item"));
-        if (n.folder && (open.has(n.path) || m)) walk(n, 1, "item");
+        if (n.folder && open.has(n.path)) walk(n, 1, "item");
       }
     return out;
   });
@@ -323,6 +331,13 @@
     const isOpen = open.has(path);
     const want = force ?? !isOpen;
     if (want === isOpen) return;
+    if (filtering) {
+      const next = new Set(shut);
+      if (want) next.delete(path);
+      else next.add(path);
+      shut = next;
+      return;
+    }
     settings.expanded = want ? [...settings.expanded, path] : settings.expanded.filter((p) => p !== path);
     saveSettings();
   }
@@ -649,6 +664,10 @@
         if (!selecting) chosen = new Set();
         return;
       case "collapse": {
+        if (filtering) {
+          shut = anyOpen ? new Set(rows.filter((r) => r.folder).map((r) => r.path)) : new Set();
+          return;
+        }
         if (anyOpen) settings.expanded = settings.expanded.filter((p) => !rows.some((r) => r.path === p));
         else {
           const all: string[] = [];
@@ -990,7 +1009,6 @@
       <button class="vswb" onclick={openSwitcher} aria-haspopup="listbox" aria-expanded={switching} aria-label="Views: {openTab.name}" data-all={tabs.map((t) => t.name).join("|")} title="Go to a view (Ctrl+G)">
         <span class="vi" use:icon={[openTab.icon, 17]}></span>
         <span class="vtn">{openTab.name}</span>
-        <span class="vkey">Ctrl+G</span>
         <span class="vchev" use:icon={["chevron-down", 16]}></span>
       </button>
       {#if ui.left !== "main"}<button class="ghost icon vout" onclick={() => pick("main")} aria-label="Back to the whole Library" title="Back to the whole Library (Ctrl+0)"><span use:icon={["x", 15]}></span></button>{/if}
@@ -1006,6 +1024,14 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input class="vsw-find" type="text" placeholder="Go to a view…" bind:value={swFilter} onkeydown={swKey} autofocus aria-label="Go to a view" />
       <div class="vsw-list" role="listbox" aria-label="Views">
+        <!-- 0.27.1: the Library on top, set apart from his views: the way back from any view -->
+        {#if libShown}
+          <button class="vsw-row vsw-lib" class:at={swAt === -1} onmouseenter={() => (swAt = -1)} class:on={ui.left === "main"} role="option" aria-selected={ui.left === "main"} onclick={() => { pick("main"); onlibrary?.(); }}>
+            <span class="vi" use:icon={["library", 16]}></span>
+            <span class="vsw-name">Library</span>
+            <span class="vkey">Ctrl+0</span>
+          </button>
+        {/if}
         {#each views.grouped as g (g.cat)}
           {@const shown = g.list.filter((t) => swList.includes(t))}
           {#if shown.length}
@@ -1207,12 +1233,19 @@
         {#if renaming === r.path}
           <input class="rename" bind:value={newName} onblur={finishRename} onkeydown={renameKey} onclick={(e) => e.stopPropagation()} />
         {:else}
-          <span class="main" class:wrap={settings.fo.rowInfo.wrap}>
-            <span class="name" class:folder={r.folder}>{r.name}</span>
-            {#if lk.star || r.pinned}<span class="star" aria-label="Starred">★</span>{/if}
-            {#each lk.pills as p, pi (pi)}<span class="tagpill" class:plain={!p.color} style={pillStyle(p.color)}>{p.name}</span>{/each}
-            {#if r.sub}<span class="sub">{r.sub}</span>{/if}
-          </span>
+          {#if r.sub}
+            <!-- 0.27.1: a list (Recent, …) has the same two lines on every row: the name, then when, where and its tags -->
+            <span class="main two">
+              <span class="l1"><span class="name" class:folder={r.folder}>{r.name}</span>{#if lk.star || r.pinned}<span class="star" aria-label="Starred">★</span>{/if}</span>
+              <span class="l2"><span class="sub">{r.sub}</span>{#each lk.pills as p, pi (pi)}<span class="mtag" style={p.color ? `--tc:${p.color}` : ""}>{p.name}</span>{/each}</span>
+            </span>
+          {:else}
+            <span class="main" class:wrap={settings.fo.rowInfo.wrap}>
+              <span class="name" class:folder={r.folder}>{r.name}</span>
+              {#if lk.star || r.pinned}<span class="star" aria-label="Starred">★</span>{/if}
+              {#if lk.pills.length}<span class="pills">{#each lk.pills as p, pi (pi)}<span class="tagpill" class:plain={!p.color} style={pillStyle(p.color)}>{p.name}</span>{/each}</span>{/if}
+            </span>
+          {/if}
           {#if lk.badge}<span class="badge">{lk.badge}</span>{/if}
           {#if r.kind === "item" || r.kind === "trash" || r.kind === "archive"}
             <button class="more" tabindex="-1" aria-label="Options" title="Options" onpointerdown={(e) => e.stopPropagation()} onclick={(e) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); menuFor(r, b.left, b.bottom); }}>⋯</button>
@@ -1612,7 +1645,7 @@
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     border-radius: 6px;
-    margin: 0 4px;
+    margin: 0 4px 2px;
     background: var(--rowbg, transparent);
     outline: var(--border, none);
     outline-offset: -1px;
@@ -1747,11 +1780,56 @@
     background: var(--bg-2);
     color: var(--muted);
   }
-  .main.wrap .tagpill,
-  .main.wrap .sub {
+  /* the pills stay one group on one line, whatever the name does (0.27.1: no row with a stray second line) */
+  .pills {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 55%;
+    display: flex;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .main.wrap .pills {
     flex: 0 0 auto;
-    max-width: 100%;
-    white-space: normal;
+  }
+  .main.two {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 7px 0;
+  }
+  .l1,
+  .l2 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .two .name {
+    font-weight: var(--weight, 500);
+  }
+  .l2 .sub {
+    flex: 0 1 auto;
+  }
+  .mtag {
+    flex: 0 2 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .mtag::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: var(--tc, var(--muted));
+    vertical-align: 0;
   }
   .sub {
     flex: 0 8 auto;
@@ -2061,6 +2139,7 @@
   }
   .vswb .vtn {
     flex: 1;
+    font-size: min(1em, 22px);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2113,6 +2192,13 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
+  }
+  .vsw-lib {
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .vsw-lib .vi {
+    color: var(--accent-ink, var(--accent));
   }
   .vsw-cat {
     margin: 8px 8px 2px;

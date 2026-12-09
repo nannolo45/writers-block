@@ -65,6 +65,39 @@
   const ownColoured = $derived((void rev(), store?.ownColoured() ?? []));
   const lookOf = (p: string) => (void rev(), store?.look(p) ?? {});
   let colouring: string[] | null = $state(null);
+  // 0.27.1: every folder (and, when searching, every note) right here, painted as the list paints it
+  let find = $state("");
+  let opened = $state(new Set<string>());
+  function toggleOpen(p: string) {
+    const n = new Set(opened);
+    if (n.has(p)) n.delete(p);
+    else n.add(p);
+    opened = n;
+  }
+  const effOf = (p: string) => (void rev(), store?.effective(p) ?? ({} as Partial<org.Effective>));
+  const orgRows = $derived.by(() => {
+    void rev();
+    if (!store) return [];
+    const tree = organizer.tree();
+    const out: { path: string; name: string; folder: boolean; depth: number; parent: string }[] = [];
+    const q = find.trim().toLowerCase();
+    const hidden = (n: org.Node) => n.name.startsWith(".") || n.name.startsWith("_");
+    const nameOf = (n: org.Node) => (n.folder ? n.name : n.name.replace(/\.md$/i, ""));
+    const walk = (n: org.Node, depth: number) => {
+      for (const c of store!.ordered(n)) {
+        if (hidden(c)) continue;
+        if (q) {
+          if (nameOf(c).toLowerCase().includes(q) && out.length < 30) out.push({ path: c.path, name: nameOf(c), folder: c.folder, depth: 0, parent: c.path.includes("/") ? c.path.slice(0, c.path.lastIndexOf("/")) : "" });
+          if (c.folder) walk(c, depth + 1);
+        } else if (c.folder) {
+          out.push({ path: c.path, name: nameOf(c), folder: true, depth, parent: "" });
+          if (opened.has(c.path)) walk(c, depth + 1);
+        } else if (depth > 0) out.push({ path: c.path, name: nameOf(c), folder: false, depth, parent: "" });
+      }
+    };
+    walk(tree.root, 0);
+    return out;
+  });
   const tree = $derived.by(() => {
     void rev();
     void tagTick;
@@ -171,27 +204,34 @@
   <p class="muted">Open a vault first.</p>
 {:else if part === "list"}
   <p class="muted intro">File Organizer: how folders and notes look in the list. Obsidian shows the same.</p>
-  <p class="lab">Folders and notes with their own colours</p>
-  {#if ownColoured.length}
-    <div class="owned">
-      {#each ownColoured as p (p)}
-        {@const l = lookOf(p)}
-        <button class="ownrow" style="background:{l.bg && l.bg !== 'none' ? `color-mix(in srgb, ${l.bg} ${l.bgOpacity ?? 25}%, transparent)` : 'transparent'}" onclick={() => (colouring = [p])} title="Change its colours">
-          <span class="obar" style="background:{l.barColor && l.barColor !== 'none' ? l.barColor : 'transparent'}"></span>
-          <span class="oname" style="color:{l.color && l.color !== 'none' ? l.color : 'inherit'}">{(p.split("/").pop() ?? p).replace(/\.md$/i, "")}</span>
-          <span class="opath">{p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : ""}</span>
+  <p class="lab">Folders and notes</p>
+  <input class="ofind" type="search" bind:value={find} placeholder="Find a folder or note…" aria-label="Find a folder or note" />
+  <div class="owned" role="tree" aria-label="Folders and notes">
+    {#each orgRows as r (r.path)}
+      {@const e = effOf(r.path)}
+      <div class="orow" style="padding-left:{r.depth * 16}px">
+        {#if r.folder && !find.trim()}
+          <button class="ochev" onclick={() => toggleOpen(r.path)} aria-label="{opened.has(r.path) ? 'Close' : 'Open'} {r.name}" aria-expanded={opened.has(r.path)}><span use:icon={[opened.has(r.path) ? "chevron-down" : "chevron-right", 14]}></span></button>
+        {:else}<span class="ochev"></span>{/if}
+        <button class="ownrow" style="background:{e.bg ?? 'transparent'}" onclick={() => (colouring = [r.path])} title="Its colours, bar, background, icon">
+          <span class="obar" style="background:{e.bar && e.accent ? e.accent : 'transparent'}"></span>
+          <span class="oico" style="color:{e.text ?? e.accent ?? 'var(--muted)'}" use:icon={[r.folder ? "folder" : "file-text", 16]}></span>
+          <span class="oname" class:ofolder={r.folder} style="color:{e.text ?? 'inherit'}">{r.name}</span>
+          {#if ownColoured.includes(r.path)}<span class="opath">own colours</span>{:else if find.trim() && r.parent}<span class="opath">{r.parent}</span>{/if}
         </button>
-      {/each}
-    </div>
+      </div>
+    {:else}
+      <p class="muted small">Nothing found.</p>
+    {/each}
+  </div>
+  <p class="muted small">Tap one to set its colour, bar, background and icon. Its tags colour it too.</p>
+  {#if ownColoured.length}
     {#if confirmOwn}
       <div class="row"><button class="small primary" onclick={() => { store!.letTagsColour(ownColoured); confirmOwn = false; }}>Take away their own colours</button><button class="small" onclick={() => (confirmOwn = false)}>Cancel</button></div>
     {:else}
-      <button class="linkbtn" onclick={() => (confirmOwn = true)}>Let their tags colour them instead…</button>
+      <button class="linkbtn" onclick={() => (confirmOwn = true)}>{ownColoured.length} with own colours: let their tags colour them instead…</button>
     {/if}
-  {:else}
-    <p class="muted small">None: each takes its tags’ colours.</p>
   {/if}
-  <p class="muted small">Tap one to change it. Any other: long press it in the list › Tags and colour…</p>
 
   <p class="lab">Rows show</p>
   {#each ROW.slice(0, 3) as [k, label, hint] (k)}
@@ -656,6 +696,34 @@
     flex-direction: column;
     gap: 2px;
   }
+  .ofind {
+    width: 100%;
+    margin: 0 0 6px;
+  }
+  .orow {
+    display: flex;
+    align-items: center;
+  }
+  .ochev {
+    flex: none;
+    width: 28px;
+    min-width: 0;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .oico {
+    display: flex;
+    flex: none;
+  }
+  .oname.ofolder {
+    font-weight: 650;
+  }
   .ownrow {
     display: flex;
     align-items: center;
@@ -676,7 +744,7 @@
   }
   .oname {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 400;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

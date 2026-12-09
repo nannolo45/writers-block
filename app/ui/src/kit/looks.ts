@@ -144,7 +144,7 @@ export function prefsOf(id: string, saved: Record<string, Record<string, string>
   const mine = saved?.[id] ?? {};
   const out: Record<string, string> = {
     accent: def.accents.includes(mine.accent) || parseColor(mine.accent ?? "") ? mine.accent : (def.accents[0] ?? ""),
-    accent2: def.secondaries.includes(mine.accent2) || parseColor(mine.accent2 ?? "") ? mine.accent2 : def.secondaries[0],
+    accent2: mine.accent2 === "none" || def.secondaries.includes(mine.accent2) || parseColor(mine.accent2 ?? "") ? mine.accent2 : def.secondaries[0],
   };
   for (const o of def.options) out[o.id] = o.choices.some(([v]) => v === mine[o.id]) ? mine[o.id] : o.choices[0][0];
   return out;
@@ -164,6 +164,8 @@ export function accentSet(accent: string, page: string, dark: boolean) {
 
 /** The second accent's companions: as text (4.5:1 on the page) and its soft fill. */
 export function accent2Set(accent: string, page: string, dark: boolean) {
+  // 0.27.1: "none": informative highlights in the page's own text colours
+  if (accent === "none") return { "--accent-2": "var(--muted)", "--accent-2-ink": "var(--text)", "--accent-2-soft": "var(--bg-2)" };
   return {
     "--accent-2": accent,
     "--accent-2-ink": readable(accent, page, 4.5),

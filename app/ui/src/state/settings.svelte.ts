@@ -48,6 +48,9 @@ export interface Settings {
   served: number;
   /** 0.26.2: the genre tags an earlier version wrote wrongly were repaired once. */
   tagKindsFixed: boolean;
+  /** 0.27.1: the laptop's column widths in px, dragged or set with the arrow keys (0: the look's own). */
+  colFiles: number;
+  colSide: number;
   /** Focus mode: dim all but the paragraph or sentence being written. */
   focusDim: "off" | "paragraph" | "sentence";
   /** Keep the line being written in the middle of the screen. */
@@ -198,6 +201,8 @@ export const DEFAULTS: Settings = {
   viewOrder: [],
   served: 4,
   tagKindsFixed: false,
+  colFiles: 0,
+  colSide: 0,
   focusDim: "paragraph",
   typewriter: false,
   spelling: true,

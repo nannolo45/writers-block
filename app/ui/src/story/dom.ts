@@ -3,6 +3,7 @@
 // instead of rewritten (PLAN, section 6: "Rebuild, keeping the behaviour"). They are added to HTMLElement once, under
 // these exact names; nothing else in the app uses them and no browser API has them.
 import { createElement, type IconNode } from "lucide";
+import { iconNode } from "../kit/icon";
 import { Activity, Book, BookOpen, ChevronDown, Feather, FileText, Folder, GitBranch, History, Link, List, Map as MapIcon, Maximize2, Move, Pencil, RotateCcw, Scissors, Share2, StickyNote, Strikethrough, X } from "lucide";
 
 // Only the icons the story screens use, so the rest of Lucide stays out of the app.
@@ -74,9 +75,9 @@ installDom();
 /** An icon by its Lucide name (the set Obsidian uses), drawn in the current text colour. */
 export function setIcon(parent: HTMLElement, name: string) {
   parent.empty();
-  const node = ICONS[name];
-  if (!node) return;
-  const svg = createElement(node);
+  // 0.27.1: the look's own drawing when it has one (kit/icon.ts), else Lucide's
+  const svg = iconNode(name, 16) ?? (ICONS[name] ? createElement(ICONS[name]) : null);
+  if (!svg) return;
   svg.setAttribute("width", "16");
   svg.setAttribute("height", "16");
   svg.setAttribute("aria-hidden", "true");

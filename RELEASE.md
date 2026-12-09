@@ -1,4 +1,26 @@
-Test build 0.27.0: **calmer settings: General first, File Organizer under Look, Buttons you tap and drag.** It installs over 0.26.3.
+Test build 0.27.1: **icons drawn for each look, steady rows, a Library you can always get back to, resizable columns.** It installs over 0.27.0.
+
+- **Phone:** `writers-block-0.27.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.27.1:**
+
+- **Icons per look:** Classic keeps its stroked icons; Fiume, Rivista and Studio Pop each draw every icon in their own style (Phosphor's regular, light and duotone).
+- **Rows:** in Recent and other lists every row is two lines: the name, then when, where and its tags (a coloured dot each). In the folder tree, tags stay on the name's line and never spill onto a new one. A little more space between rows.
+- **Folders open and close again in filtered views** (Racconti and other tag views showed every folder open and a tap did nothing).
+- **Second accent:** None (plain text colours) is the first choice.
+- **Laptop:** the Library is the first row of the views switcher (Ctrl+G), set apart, with Ctrl+0; the switcher shows the whole view name; the Library tab is always tinted and sits over the file list, so the note tabs start where the note does; the file list and the right column can be resized by dragging their edge or with ←/→ when the edge has focus (Home: the usual width; double-click too); the panel menu is as wide as its button, with icons.
+- **Look › File Organizer:** every folder is listed (open one for what is inside, or find any note), painted as the list paints it; tap one to set its colour, bar, background and icon.
+- Colour swatches are round everywhere.
+
+**Try (0.27.1):**
+
+1. Files › Recent: every row two lines, notes easy to tell apart.
+2. Open the Racconti view: tap a folder, it closes; tap again, it opens.
+3. Look › Design in Fiume, Rivista and Pop: the icons change with the look.
+4. Look › File Organizer: tap Racconti, give it a colour; round swatches.
+5. Look › Design › Second accent: None.
+
+**0.27.0:** **calmer settings: General first, File Organizer under Look, Buttons you tap and drag.** It installs over 0.26.3.
 
 - **Phone:** `writers-block-0.27.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

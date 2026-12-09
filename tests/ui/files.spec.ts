@@ -109,7 +109,7 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   // (Search and Submissions sit beside Files, as in his Obsidian sidebar; names show whole or not at all)
   expect(await viewNames(page)).toEqual([isPhone(page) ? "Folders" : "Library", "Racconti", "Search", "Submissions", "Plan", "Recent", "Trash", "Archive"]);
   // 0.26: phone, the big view button opens the first four and All views; laptop, the switcher has the views by
-  // category, without the Library (its own tab, Ctrl+0)
+  // category; 0.27.1: the Library on top, set apart (the way back from any view, Ctrl+0)
   if (isPhone(page)) {
     await page.locator(".files .vbig").click();
     await expect(page.locator(".vsheet .vrow")).toHaveText([/Folders/, /Racconti/, /Search/, /Submissions/, /All views/]);
@@ -117,8 +117,9 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   } else {
     await page.keyboard.press("Control+g");
     await expect(page.locator(".vsw-pop .vsw-cat")).toHaveText(["Writing", "Find", "Out in the world", "Kept aside"]);
-    await expect(page.locator(".vsw-pop .vsw-row").first()).toContainText("Racconti");
-    await expect(page.locator(".vsw-pop .vsw-row").first()).toContainText("Ctrl+1");
+    await expect(page.locator(".vsw-pop .vsw-lib")).toContainText("Library");
+    await expect(page.locator(".vsw-pop .vsw-row:not(.vsw-lib)").first()).toContainText("Racconti");
+    await expect(page.locator(".vsw-pop .vsw-row:not(.vsw-lib)").first()).toContainText("Ctrl+1");
     await page.keyboard.press("Escape");
   }
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-organizer.png` });

@@ -262,11 +262,12 @@
       {/if}
       <p class="lab">Second accent <span class="muted">· numbers, progress, counts</span></p>
       <div class="row">
+        <button class="acc none" aria-pressed={lookPrefs.accent2 === "none"} aria-label="No second accent" title="None: plain text colours" onclick={() => setLookPref("accent2", "none")}><span use:icon={["ban", 16]}></span></button>
         {#each look.secondaries as c (c)}
           <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent2.toLowerCase() === c} aria-label="Second accent {c}" onclick={() => setLookPref("accent2", c)}></button>
         {/each}
-        <label class="anycol" class:on={!look.secondaries.includes(lookPrefs.accent2.toLowerCase())}>
-          More colours<input type="color" value={lookPrefs.accent2} oninput={(e) => setLookPref("accent2", e.currentTarget.value)} aria-label="Any second accent colour" />
+        <label class="anycol" class:on={lookPrefs.accent2 !== "none" && !look.secondaries.includes(lookPrefs.accent2.toLowerCase())}>
+          More colours<input type="color" value={lookPrefs.accent2 === "none" ? "#888888" : lookPrefs.accent2} oninput={(e) => setLookPref("accent2", e.currentTarget.value)} aria-label="Any second accent colour" />
         </label>
       </div>
       {#each layoutOptions.filter((o) => o.id === "mode") as o (o.id)}
@@ -726,6 +727,13 @@
     border-radius: 50%;
     border: 2px solid transparent;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent);
+  }
+  .acc.none {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    color: var(--muted);
   }
   .acc[aria-pressed="true"],
   .acc.on {

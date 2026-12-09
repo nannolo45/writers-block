@@ -6,7 +6,7 @@ The phases of work on the app: what each one builds and its exit test, where eac
 
 Each phase ends with something he can install and an exit test. The order keeps the editor and data safety first. Each phase is roughly one or two working conversations; Phases 1, 2 and 8 also need time on his devices.
 
-## Where things stand (9 Dec, after 0.27.0)
+## Where things stand (9 Dec, after 0.27.1)
 
 | Phase | What | State | Releases | Record |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Each phase ends with something he can install and an exit test. The order keeps 
 | 5 | Links, search and the bible | Built, with its leftovers; to try on his devices | 0.11.0, 0.11.1 | `progress/phase-5.md` |
 | 6 | Long works and Publish | Built: comments, versions, Export as…, Import, status and synopses, Compile, Publish mode, tiling and Tiles, the Note Board, the binder's table; to try on his devices | 0.12.0–0.16.0 | `progress/phase-6.md` |
 | 6B | Canvas and boards | Built: Canvas (JSON Canvas as Obsidian writes it), boards in the Kanban plugin's format, the story's Board in columns; to try on his devices | 0.17.0 | `progress/phase-6B.md` |
-| **8** | **The phone** | **Built: the keyboard toolbar, the Inbox (quick notes, Share, the New note shortcut), the sync dot, battery, the speed and accessibility passes; to try on his phone (the exit test: a day of writing)** | 0.18.0–0.27.0 | `progress/phase-8.md` |
+| **8** | **The phone** | **Built: the keyboard toolbar, the Inbox (quick notes, Share, the New note shortcut), the sync dot, battery, the speed and accessibility passes; to try on his phone (the exit test: a day of writing)** | 0.18.0–0.27.1 | `progress/phase-8.md` |
 | 9 | The long tail | Planned | | |
 
 **The order of work.** Decided 9 Nov: 0, 1, 2, 3, 7, 4, 5, 6, 8, 9 (the literature tools right after the writing tools). Revised 10 Nov (`APP_DESIGN.md`, section 10): after 0.8.0, **4B, 4C, 5, 6, 6B, 8, 9**. The phase numbers stay as they are, so references elsewhere still hold.

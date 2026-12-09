@@ -621,6 +621,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look] .menu .keys,
 :root[data-look] .settings .muted,
 :root[data-look] .files .sub,
+:root[data-look] .files .mtag,
 :root[data-look] .files .badge { font-size: var(--fs-small); }
 :root[data-look] details.section > summary { font-size: var(--fs-head); }
 :root[data-look] .settings button:not(.pill),
