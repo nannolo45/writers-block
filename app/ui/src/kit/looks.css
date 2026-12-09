@@ -665,7 +665,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root body.is-mobile .files .vtabs {
   order: 10;
   flex-wrap: nowrap;
-  overflow-x: auto;
+  overflow-x: hidden;
   scrollbar-width: none;
   gap: 4px;
   margin: 0;
@@ -676,10 +676,10 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 }
 :root body.is-mobile .files .vtab,
 :root[data-look] body.is-mobile .files .vtab {
-  flex: 1 0 auto !important;
-  min-width: 62px;
-  height: 52px;
-  padding: 0 8px;
+  flex: 1 1 0 !important;
+  min-width: 0;
+  height: 58px;
+  padding: 0 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -696,7 +696,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root body.is-mobile .files .vtab .vi svg,
 :root[data-look] body.is-mobile .files .vtab .vi svg { width: 20px; height: 20px; }
 :root body.is-mobile .files .vtab .vn,
-:root[data-look] body.is-mobile .files .vtab .vn { display: block; font: 600 11px/1.1 var(--font); letter-spacing: 0; text-transform: none; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-look] body.is-mobile .files .vtab .vn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 600 11px/1.15 var(--font); letter-spacing: 0; text-transform: none; max-width: 100%; overflow: hidden; white-space: normal; text-align: center; overflow-wrap: break-word; }
 :root body.is-mobile .files .vtab.on,
 :root[data-look] body.is-mobile .files .vtab.on { color: var(--accent-ink); background: var(--accent-soft); box-shadow: none; }
 /* Rivista: a rule on top of the open one, no fill. Pop: the open one on its colour tile. */
@@ -706,3 +706,55 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="pop"] body.is-mobile .files .vtabs { border-top: 0; border-radius: 22px 22px 0 0; background: var(--paper); box-shadow: 0 -4px 18px rgb(30 20 60 / 0.08); }
 :root[data-look="pop"] body.is-mobile .files .vtab { border-radius: 14px; }
 :root[data-look="pop"] body.is-mobile .files .vtab.on { background: var(--tile, var(--accent-soft)); color: var(--text); }
+
+/* ── 0.24.1: the phone's screen names on top, one clear bar in every look ─────────────────────────────────────
+   A segmented bar the width of the screen, each name an equal part; the open screen filled (accent, or ink in
+   Rivista), the others in the text colour, not faded. */
+:root body.is-mobile .strip .names,
+:root[data-look] body.is-mobile .strip .names {
+  padding: 6px 10px;
+  background: var(--bg);
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+:root body.is-mobile .strip .names .track,
+:root[data-look] body.is-mobile .strip .names .track {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--bg-2);
+  transform: none !important;
+}
+:root body.is-mobile .strip .names .name,
+:root[data-look] body.is-mobile .strip .names .name {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 34px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: color-mix(in srgb, var(--text) 78%, var(--bg));
+  font: 600 14px/1 var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
+}
+:root body.is-mobile .strip .names .name.on,
+:root[data-look] body.is-mobile .strip .names .name.on {
+  background: var(--accent-ink);
+  color: var(--bg);
+  font-weight: 750;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+}
+:root[data-look="rivista"] body.is-mobile .strip .names .track { border-radius: 0; background: transparent; border: 1px solid var(--rule); padding: 2px; }
+:root[data-look="rivista"] body.is-mobile .strip .names .name { border-radius: 0; font-size: 12px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; }
+:root[data-look="rivista"] body.is-mobile .strip .names .name.on { background: var(--text); color: var(--bg); box-shadow: none; }
+:root[data-look="pop"] body.is-mobile .strip .names .track { border-radius: 18px; background: var(--paper); padding: 4px; }
+:root[data-look="pop"] body.is-mobile .strip .names .name { border-radius: 14px; font-family: var(--title-font); font-weight: 700; }
+:root[data-look="fiume"] body.is-mobile .strip .names .track { background: var(--paper); border: 1px solid var(--line); }
+/* The bar of views at the bottom: the open one filled the same way. */
+:root[data-look="rivista"] body.is-mobile .files .vtab.on { background: var(--text); color: var(--bg); box-shadow: none; border-radius: 0; }
+:root body.is-mobile .files .vtab.on .vn { font-weight: 750; }

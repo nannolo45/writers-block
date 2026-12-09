@@ -136,6 +136,11 @@
   const OLD_FONT: Record<string, string> = { serif: "literata", sans: "nunito", mono: "mono" };
   // The device's own light or dark, for the looks set to "Same as the device".
   let deviceDark = $state(matchMedia("(prefers-color-scheme: dark)").matches);
+  // Laptop app: the window's buttons from the system, or the app's own on the left or right of the top bar.
+  const winButtons = $derived(host.inApp && !phone && settings.windowButtons !== "system" ? settings.windowButtons : null);
+  $effect(() => {
+    if (host.inApp && !phone) void host.windowFrame(!winButtons).catch(() => {});
+  });
   // The look (kit/looks.ts): its name and each of its settings as data attributes on the root, read by kit/looks.css;
   // its accent and the colours made from it as variables.
   $effect(() => {
@@ -855,6 +860,20 @@
   const syncWord = $derived(sync.word);
 </script>
 
+{#snippet winCtl()}
+  <div class="winctl" class:left={winButtons === "left"} role="group" aria-label="Window">
+    {#if winButtons === "left"}
+      <button class="wc close" onclick={() => void host.windowAction("close")} aria-label="Close the window" title="Close"><span use:icon={["x", 16]}></span></button>
+      <button class="wc" onclick={() => void host.windowAction("minimize")} aria-label="Minimise" title="Minimise"><span use:icon={["minus", 16]}></span></button>
+      <button class="wc" onclick={() => void host.windowAction("maximize")} aria-label="Maximise or restore" title="Maximise"><span use:icon={["square", 13]}></span></button>
+    {:else}
+      <button class="wc" onclick={() => void host.windowAction("minimize")} aria-label="Minimise" title="Minimise"><span use:icon={["minus", 16]}></span></button>
+      <button class="wc" onclick={() => void host.windowAction("maximize")} aria-label="Maximise or restore" title="Maximise"><span use:icon={["square", 13]}></span></button>
+      <button class="wc close" onclick={() => void host.windowAction("close")} aria-label="Close the window" title="Close"><span use:icon={["x", 16]}></span></button>
+    {/if}
+  </div>
+{/snippet}
+
 <svelte:window onkeydown={keys} />
 
 <div class="safe-top"></div>
@@ -895,7 +914,8 @@
 {:else}
   <div class="frame" class:focus={ui.focus}>
     {#if ui.focus}<button class="ghost leave-focus" onclick={toggleFocus} title="Ctrl+Shift+Enter or Esc">Leave focus mode</button>{/if}
-    <header class="bar tabs-bar">
+    <header class="bar tabs-bar" data-tauri-drag-region={winButtons ? "" : undefined}>
+      {#if winButtons === "left"}{@render winCtl()}{/if}
       <button class="ghost icon" onclick={() => commands.run("view.files")} aria-label="Show or hide the file list" title="File list ({pretty(commands.keysOf('view.files'))})"><span use:icon={"panel-left"}></span></button>
       <button class="ghost icon" onclick={goBack} disabled={!backList.length} aria-label="Back" title="Back ({pretty(commands.keysOf('go.back'))})"><span use:icon={"arrow-left"}></span></button>
       <button class="ghost icon" onclick={goForward} disabled={!fwdList.length} aria-label="Forward" title="Forward ({pretty(commands.keysOf('go.forward'))})"><span use:icon={"arrow-right"}></span></button>
@@ -923,7 +943,7 @@
           <button class="x" onclick={(e) => { e.stopPropagation(); closeStory(); }} aria-label="Close the story">×</button>
         </div>
       {/if}
-      <div class="tabs" role="tablist" bind:this={tabsEl} onwheel={tabsWheel} onscroll={measureTabs}>
+      <div class="tabs" role="tablist" data-tauri-drag-region={winButtons ? "" : undefined} bind:this={tabsEl} onwheel={tabsWheel} onscroll={measureTabs}>
         {#each ws.tabs as t (t.path)}
           <div class="tab" class:on={t.path === ws.active && (screen === "note" || storyEditor)} role="tab" tabindex="0" aria-selected={t.path === ws.active}
             onclick={() => { ws.openNote(t.path); screen = "note"; }}
@@ -942,6 +962,7 @@
       <button class="ghost icon" class:on={panelOpen} onclick={() => commands.run("view.panel")} aria-label="Show or hide the panel" title="Versions, Outline, Check ({pretty(commands.keysOf('view.panel'))})"><span use:icon={"panel-right"}></span></button>
       <button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
       <button class="ghost" onclick={noteMenu} aria-label="More" title="More">⋯</button>
+      {#if winButtons === "right"}{@render winCtl()}{/if}
     </header>
     <div class="main">
       {#if settings.sidebar && !ui.focus}
@@ -1463,6 +1484,35 @@
   }
   .tabs-bar {
     gap: 2px;
+  }
+  .winctl {
+    display: flex;
+    gap: 2px;
+    flex: none;
+    margin-left: 6px;
+  }
+  .winctl.left {
+    margin: 0 6px 0 0;
+  }
+  .wc {
+    width: 34px;
+    height: 28px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+  }
+  .wc:hover {
+    background: var(--bg-2);
+    color: var(--text);
+  }
+  .wc.close:hover {
+    background: #e5484d;
+    color: #fff;
   }
   .tabs {
     flex: 1;

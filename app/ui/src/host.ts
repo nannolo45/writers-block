@@ -99,6 +99,10 @@ export interface Host {
   quit(): Promise<void>;
   /** The window fills the screen (true) or not; returns what it is now. */
   fullScreen(on: boolean): Promise<boolean>;
+  /** The window's frame: the system's (true) or none, the app drawing its own buttons (false). */
+  windowFrame(system: boolean): Promise<void>;
+  /** The app's own window buttons. Close asks to close, so the app saves first (onCloseRequested). */
+  windowAction(a: "minimize" | "maximize" | "close"): Promise<void>;
   /** Opens a web or mail address in the device's browser or mail app. */
   openWeb(url: string): Promise<void>;
   /** Export as… PDF: Typst markup and its pictures, typeset by Rust (crates/typeset) and written into the vault. */
@@ -250,6 +254,17 @@ const tauriHost: Host = {
     return { ...l, width: l.width ?? 420, height: l.height ?? 595 };
   },
   bookPage: async (page) => await commands.bookPage(page),
+  async windowFrame(system) {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().setDecorations(system);
+  },
+  async windowAction(a) {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    const w = getCurrentWindow();
+    if (a === "minimize") await w.minimize();
+    else if (a === "maximize") await w.toggleMaximize();
+    else await w.close();
+  },
   async fullScreen(on) {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const w = getCurrentWindow();
@@ -407,6 +422,8 @@ function browserHost(): Host {
     async openFile(path) {
       (window as unknown as { __opened?: string[] }).__opened = [...((window as unknown as { __opened?: string[] }).__opened ?? []), path];
     },
+    async windowFrame() {},
+    async windowAction() {},
     async fullScreen(on) {
       try {
         if (on) await document.documentElement.requestFullscreen();

@@ -3,7 +3,7 @@
 // it, Outline); Settings › Buttons (the toolbar editor, the note header in `_app/interface.md`, the slim toolbar
 // with its View menu); Settings › Files and tags; Empty the trash; backup and restore; the ask rules.
 import { expect, test, type Page } from "@playwright/test";
-import { moreItem, openSection } from "./more";
+import { moreItem, openSection, openView } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -173,7 +173,7 @@ test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar
   await page.locator(".files .slim input").fill("Lezione");
   await expect(page.locator(".files .item .name", { hasText: "Lezione 2" })).toBeVisible();
   await page.locator(".files .slim input").fill("");
-  await page.getByRole("button", { name: "View" }).click();
+  await page.getByRole("button", { name: "View", exact: true }).click();
   await moreItem(page, "Sort…");
   await expect(page.locator(".files .panel")).toBeVisible();
   await shot(page, "slim");
@@ -204,7 +204,7 @@ test("Settings › Files and tags: rename a tag, its colour, a view; what a row 
 
 test("Empty the trash: asks first, then only the trash is gone", async ({ page }) => {
   const errors = await start(page);
-  await page.locator(".vtab[aria-label=Trash]").click();
+  await openView(page, "Trash");
   await expect(page.locator(".files .item .name", { hasText: "Vecchia nota" })).toBeVisible();
   await page.getByRole("button", { name: "Empty the trash…" }).click();
   const d = page.getByRole("dialog", { name: "Empty the trash?" });

@@ -116,3 +116,9 @@ His notes on 0.23.0: screen names on top and the views at the bottom; section co
 - Settings: `SECTIONS` in `views/Settings.svelte` is five sections with tabs (`ui.settingsTab`); each tab's panel is `#set-<tab id>` (look, text, writing, language, goals, versions, tags, files, views, works, links, buttons, shortcuts, sync, general). `openSettings(at)` takes a tab id. Tests: `openSection()` in `tests/ui/more.ts`.
 - `FilesSettings` has `part` (list, tags, views). Tags: one row per tag with its preview; one open at a time; the tag's kind (`works.store.setTagKind`) is chosen there. The old genre list showed every tag as Short stories because a `<select value>` was set before its options existed: options now carry `selected`.
 - Files' row menu: Rename, Move, Star, Tags and colour…, Sort, then "New here ›" and "As writing ›" submenus with ‹ Back.
+
+## 0.24.1 (9 Dec): the phone's bars, the window's buttons
+
+- Files' bar of views on the phone: `barTabs` (four) and a More button (`restTabs` in a menu); the open view takes the fourth place when it is among the rest; never sideways. `.vtabs[data-all]` lists every view in order (tests: `openView`, `viewNames` in `tests/ui/more.ts`).
+- The screen names: a full-width segmented bar in every look (end of `kit/looks.css`), the open one filled with `--accent-ink` (ink in Rivista).
+- `settings.windowButtons` (system, left, right): `host.windowFrame()` sets the window's decorations; the app's own buttons in the laptop's top bar (`winCtl` in `App.svelte`), which is a `data-tauri-drag-region`. Capabilities: set-decorations, minimize, toggle-maximize, close, start-dragging.

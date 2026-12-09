@@ -42,3 +42,17 @@ export async function openSection(page: Page, id: string) {
   if (await t.count()) await t.click();
   await panel.waitFor();
 }
+
+/** Opens a view of Files by name: its tab, or on the phone (0.24.1) from More views when it is not in the bar. */
+export async function openView(page: Page, name: string) {
+  const files = page.locator(".files:visible").first();
+  const tab = files.locator(`.vtab[aria-label="${name}"]`);
+  if (await tab.count()) return tab.click();
+  await files.getByRole("button", { name: "More views" }).click();
+  await page.locator(".menu").last().getByRole("menuitem", { name, exact: true }).click();
+}
+
+/** Every view of Files in order (on the phone, some are under More views). */
+export async function viewNames(page: Page): Promise<string[]> {
+  return ((await page.locator(".files:visible .vtabs").first().getAttribute("data-all")) ?? "").split("|");
+}

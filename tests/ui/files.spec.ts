@@ -3,7 +3,7 @@
 // Appearance and starred items, filters and a saved view, several items at once, Archive, Trash and Recent, and Undo.
 // What the vault holds afterwards is checked in the plugin's own files (`_organizer/`).
 import { expect, test, type Page } from "@playwright/test";
-import { moreItem } from "./more";
+import { moreItem, openView, viewNames } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -107,7 +107,8 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   await expect(row(page, "La barca").locator(".emo")).toHaveText("⛵");
   // the tabs: Files, then Recent, Trash and Archive
   // (Search and Submissions sit beside Files, as in his Obsidian sidebar; names show whole or not at all)
-  expect(await page.locator(".vtab").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).toEqual(["Files", "Racconti", "Search", "Submissions", "Plan", "Recent", "Trash", "Archive"]);
+  expect(await viewNames(page)).toEqual(["Files", "Racconti", "Search", "Submissions", "Plan", "Recent", "Trash", "Archive"]);
+  if (isPhone(page)) expect(await page.locator(".files .vtab").count()).toBe(5); // four and More, never sideways (0.24.1)
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-organizer.png` });
   expect(errors).toEqual([]);
 });
@@ -215,7 +216,7 @@ test("filters: by tag (a parent finds its children) and by name; saved as a view
   await expect(page.locator(".vtab.on")).toHaveAttribute("aria-label", "Lezioni");
   await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.views?.find((v: { name: string }) => v.name === "Lezioni")).toMatchObject({ name: "Lezioni", filter: { text: "lezione" } });
   // Files keeps its own filter while the app is open, as in the plugin, until it is saved or taken back
-  await page.locator(".vtab", { hasText: "Files" }).click();
+  await openView(page, "Files");
   await expect(page.locator(".files .chips")).toContainText("“lezione”");
 });
 
@@ -235,12 +236,12 @@ test("several items at once: chosen, then moved together; archived and restored;
   await menuOf(page, "Idee");
   await moreItem(page, "Archive");
   await expect.poll(() => disk(page, "_archive/Idee.md")).toBe("Un'idea al giorno.");
-  await page.locator(".vtab", { hasText: "Archive" }).click();
+  await openView(page, "Archive");
   await menuOf(page, "Idee");
   await moreItem(page, "Restore");
   await expect.poll(() => disk(page, "Idee.md")).toBe("Un'idea al giorno.");
   // the trash: a note there goes back where it was
-  await page.locator(".vtab", { hasText: "Trash" }).click();
+  await openView(page, "Trash");
   await menuOf(page, "Vecchia nota");
   await moreItem(page, "Restore");
   await expect.poll(() => disk(page, "Vecchia nota.md")).toBe("in the trash");
@@ -255,7 +256,7 @@ test("Recent: the notes worked on, from every device's log, newest first", async
   await page.keyboard.type(" Ancora.");
   await expect.poll(() => disk(page, "Corso/Lezione 2.md"), { timeout: 8000 }).toContain("Ancora.");
   if (isPhone(page)) await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
-  await page.locator(".vtab", { hasText: "Recent" }).click();
+  await openView(page, "Recent");
   await expect(page.locator(".files .item .name")).toHaveText(["Lezione 2", "Capitolo 1"]);
   await expect(page.locator(".files .item .sub").first()).toContainText("just now · Corso");
 });
@@ -284,7 +285,7 @@ test("0.9.1: a view by a folder's tag lists what is inside; no pill repeating th
   await expect(page.locator(".canvas-view .cname")).toHaveText("Canvas di prova");
   if (isPhone(page)) await page.locator(".canvas-view").getByRole("button", { name: "Back" }).click();
   // his Racconti view (a tag, no folders chosen) lists the folder's notes, inside folders too
-  await page.locator(".vtab[aria-label='Racconti']").click();
+  await openView(page, "Racconti");
   await expect(page.locator(".files .vtitle .vtn")).toHaveText("Racconti");
   await expect.poll(() => names(page)).toEqual(expect.arrayContaining(["Racconti", "La barca", "Il faro", "Appunti"]));
   expect(await names(page)).not.toContain("Lezione 2");

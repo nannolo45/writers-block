@@ -95,6 +95,21 @@
     if (!has("archive")) out.push({ id: "~archive", name: "Archive", icon: "archive", def: { id: "~archive", name: "Archive", icon: "archive", roots: [ARCHIVE], builtin: "archive" } });
     return out;
   });
+  // The phone's bar of views at the bottom (0.24.1): never sideways. Four views and More, which holds the rest; the
+  // open view always has a place in the bar (the fourth, when it is one of the rest).
+  const BAR = 4;
+  const barTabs = $derived.by(() => {
+    if (!phone || tabs.length <= BAR + 1) return tabs;
+    const first = tabs.slice(0, BAR);
+    const open = tabs.find((t) => t.id === ui.left);
+    if (open && !first.includes(open)) first[BAR - 1] = open;
+    return first;
+  });
+  const restTabs = $derived(phone && tabs.length > BAR + 1 ? tabs.filter((t) => !barTabs.includes(t)) : []);
+  function moreViews(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { title: "Views", x: r.right - 240, y: r.top - 8, items: restTabs.map((t) => ({ label: t.name, run: () => ((ui.left = t.id), (panel = null)) })) };
+  }
   /** Search or Submissions: the tab shows that instead of a list. */
   const special = $derived(ui.left === "~search" || ui.left === "~subs" || ui.left === "~plan" || ui.left === "~work" ? ui.left : null);
   $effect(() => {
@@ -946,13 +961,19 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="files" oncontextmenu={(e) => contextmenu(e, null)}>
   {#if tabs.length > 1}
-    <div class="vtabs" class:withnames={!cramped} role="tablist" data-no-swipe use:fitNames>
-      {#each tabs as t (t.id)}
+    <div class="vtabs" class:withnames={!cramped} role="tablist" data-no-swipe data-all={tabs.map((t) => t.name).join("|")} use:fitNames>
+      {#each barTabs as t (t.id)}
         <button role="tab" class="vtab" class:on={ui.left === t.id} aria-selected={ui.left === t.id} title={t.name} aria-label={t.name} style={t.color ? `--vcolor:${t.color}` : ""} onclick={() => ((ui.left = t.id), (panel = null))}>
           <span class="vi" use:icon={[t.icon, 20]}></span>
           <span class="vn" class:gone={cramped}>{t.name}</span>
         </button>
       {/each}
+      {#if restTabs.length}
+        <button class="vtab vmore" onclick={moreViews} aria-label="More views" title="More views">
+          <span class="vi" use:icon={["ellipsis", 20]}></span>
+          <span class="vn">More</span>
+        </button>
+      {/if}
     </div>
   {/if}
 

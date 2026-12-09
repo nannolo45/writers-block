@@ -268,6 +268,14 @@
         </div>
       {/each}
 
+      {#if host.inApp && !isPhone}
+        <p class="muted">The window's buttons (close, minimise, maximise).</p>
+        <div class="row" role="radiogroup" aria-label="Window buttons">
+          {#each [["system", "The system's"], ["left", "On the left"], ["right", "On the right"]] as [v, label] (v)}
+            <button class="pill" role="radio" aria-checked={settings.windowButtons === v} onclick={() => set("windowButtons", v as "system")}>{label}</button>
+          {/each}
+        </div>
+      {/if}
       {#if look.id !== "classic" || settings.lookPrefs.classic}
         <div class="row gap"><button onclick={resetLook}>Back to {look.name}'s own settings</button></div>
       {/if}

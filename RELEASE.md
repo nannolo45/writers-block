@@ -1,4 +1,20 @@
-Test build 0.24.0: **simpler menus.** After your notes on 0.23.0: the phone's bars swapped, Settings in five sections with tabs, tags edited one at a time with a preview, and shorter menus. It installs over 0.23.0.
+Test build 0.24.1: **the phone's bars, and the window's buttons.** It installs over 0.24.0.
+
+- **Phone:** `writers-block-0.24.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.24.1:**
+
+- **The views at the bottom never scroll sideways:** four views and **More**, which lists the rest (however many you add). The view you open always gets a place in the bar. Names wrap onto two lines instead of being cut.
+- **The screen names on top:** one bar the width of the screen in every look, each name an equal part, the names in the text colour, the open screen filled (the accent; ink in Rivista).
+- **Laptop app: the window's buttons** (close, minimise, maximise): the system's, or the app's own on the left or on the right of the top bar (Settings › Look › Design). With the app's own, drag the window by the top bar; a double click there maximises it.
+
+**Try (0.24.1):**
+
+1. Phone, Files: the bottom bar with More; open a view from More, then another.
+2. Phone: the top bar in each look, light and dark: is the open screen clear?
+3. Laptop app: Settings › Look › Design › window buttons on the left, then on the right; drag the window by the top bar, maximise, minimise, close.
+
+**0.24.0:** **simpler menus.** After your notes on 0.23.0: the phone's bars swapped, Settings in five sections with tabs, tags edited one at a time with a preview, and shorter menus. It installs over 0.23.0.
 
 - **Phone:** `writers-block-0.24.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

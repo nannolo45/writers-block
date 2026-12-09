@@ -24,6 +24,9 @@ export interface Settings {
   look: string;
   /** Each look's own settings on this device (accent, light or dark, layout choices), by look. */
   lookPrefs: Record<string, Record<string, string>>;
+  /** Laptop app: the window's own buttons (close, minimise, maximise) from the system, or the app's on the left or
+   *  the right of its top bar (0.24.1). */
+  windowButtons: "system" | "left" | "right";
   theme: Theme;
   textSize: number;
   lineWidth: LineWidth;
@@ -172,6 +175,7 @@ export const DEFAULTS: Settings = {
   vault: null,
   look: "classic",
   lookPrefs: {},
+  windowButtons: "system",
   theme: "system",
   textSize: isPhone ? 17 : 18,
   lineWidth: "medium",

@@ -3,7 +3,7 @@
 // four names, with the chip under the title; "This is a novel…" and "Make it a story…" writing `_works`; the Plan tab;
 // words per day kept in `_stats/<device>.md`. What the vault holds afterwards is checked in the files.
 import { expect, test, type Page } from "@playwright/test";
-import { moreItem, openSection } from "./more";
+import { moreItem, openSection, openView, viewNames } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const disk = (page: Page, path: string) => page.evaluate((p) => (window as any).wbVault.read(p), path);
@@ -205,19 +205,19 @@ test("a plain note: the chip says Just a note · Make it a story…; the Plan ta
     await page.locator(".strip .names .name", { hasText: "Binder" }).click();
     await expect(page.locator(".screen.here .onehead .chip").last()).toContainText("Short story");
     await page.locator(".screen.here .onehead .back").click();
-    await page.locator(".files .vtab[aria-label='Plan']").click();
+    await openView(page, "Plan");
   } else {
-    await page.locator(".files .vtab[aria-label='Plan']").click();
+    await openView(page, "Plan");
     await page.getByRole("button", { name: "Plan a story" }).click();
     await moreItem(page, "This note");
     await moreItem(page, "Short story");
     await expect.poll(() => data(page, "_works/Idee · note.md")).toMatchObject({ path: "Idee.md", kind: "short" });
     await expect(page.locator(".tabs-bar .modes").first().locator(".mode")).toHaveText(["Plan", "Write", "Edit", "Submit"]);
     await expect(page.locator(".story-body .sp-main")).toBeVisible();
-    await page.locator(".files .vtab[aria-label='Plan']").click();
+    await openView(page, "Plan");
   }
   // Plan sits beside Submissions; it lists what can be planned, Idee among them
-  const labels = await page.locator(".files .vtab").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+  const labels = await viewNames(page);
   expect(labels.indexOf("Plan")).toBe(labels.indexOf("Submissions") + 1);
   await expect(page.locator(".plantab .prow strong")).toContainText(["Idee"]);
   expect(errors).toEqual([]);
