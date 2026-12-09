@@ -49,7 +49,11 @@ test("the toolbar above the keyboard: bold, italic, list, link, undo; Make block
   await newNote(page, "La notte era gelida.\nUna riga");
   const bar = kb(page);
   await expect(bar).toBeVisible();
+  // 0.28.1: bigger buttons; what doesn't fit is behind More, which opens a second row
+  if (await bar.getByRole("button", { name: "More buttons" }).count()) await bar.getByRole("button", { name: "More buttons" }).click();
   for (const b of ["Bold", "Italic", "Heading", "Bulleted list", "Link to a note", "Undo", "Redo"]) await expect(bar.getByRole("button", { name: b })).toBeVisible();
+  // 0.28.1: no sideways scrolling: what fits shows, the rest behind More
+  expect(await bar.locator(".kb").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   // a plain note is not part of a story: no Make block
   await expect(bar.getByRole("button", { name: "Make block" })).toHaveCount(0);
   // the header keeps few buttons: no formatting there
@@ -103,6 +107,7 @@ test("Settings › Buttons: the keyboard toolbar is his to arrange, and follows 
     await page.goBack();
     await still(page);
     await newNote(page, "Una citazione");
+    if (!(await kb(page).getByRole("button", { name: "Quote" }).count())) await kb(page).getByRole("button", { name: "More buttons" }).click(); // 0.28.1
     await expect(kb(page).getByRole("button", { name: "Quote" })).toBeVisible();
     await expect(kb(page).getByRole("button", { name: "Heading" })).toHaveCount(0);
     await kb(page).getByRole("button", { name: "Quote" }).click();

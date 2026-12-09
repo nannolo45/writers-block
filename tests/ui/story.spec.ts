@@ -200,7 +200,11 @@ test("Edit: the manuscript is the real editor with block heads; Make block, set 
     const at = t.indexOf("Quell’estate");
     w.wbHooks().select(at, t.indexOf("\n", at));
   });
-  if (isPhone(page)) await here(page).getByRole("button", { name: "Make block" }).click();
+  if (isPhone(page)) {
+    // 0.28.1: what doesn't fit above the keyboard is behind More
+    if (!(await here(page).getByRole("button", { name: "Make block" }).count())) await here(page).getByRole("button", { name: "More buttons" }).click();
+    await here(page).getByRole("button", { name: "Make block" }).click();
+  }
   else await page.locator(".sp-make").click();
   await expect.poll(async () => (await plan(page)).blocks.some((b: any) => b.title.startsWith("Quell’estate"))).toBe(true);
   const made = (await plan(page)).blocks.find((b: any) => b.title.startsWith("Quell’estate"));
@@ -377,7 +381,11 @@ test("A novel's chapter cut into sections: Make block in a chapter, § opens it 
     const at = t.indexOf("Poi la strappa");
     h.select(at, t.indexOf("\n", at));
   });
-  if (isPhone(page)) await here(page).getByRole("button", { name: "Make block" }).click();
+  if (isPhone(page)) {
+    // 0.28.1: what doesn't fit above the keyboard is behind More
+    if (!(await here(page).getByRole("button", { name: "Make block" }).count())) await here(page).getByRole("button", { name: "More buttons" }).click();
+    await here(page).getByRole("button", { name: "Make block" }).click();
+  }
   else await page.locator(".sp-make").click();
   await expect.poll(async () => (await page.evaluate(() => (window as any).wbPlanner.store.get("Romanzo"))).blocks.find((b: any) => b.title.startsWith("Poi la strappa"))?.parent).toBe("c2");
   await expect.poll(() => disk(page, C2)).toMatch(/%% sp:\w+ · Poi la strappa/);

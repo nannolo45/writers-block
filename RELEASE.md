@@ -1,4 +1,19 @@
-Test build 0.28.0: **a calmer Check, a grid for files, works that make sense, and an alignment pass.** It installs over 0.27.4.
+Test build 0.28.1: **a bigger keyboard toolbar with no sideways scrolling, and clear story block marks.** It installs over 0.28.0.
+
+- **Phone:** `writers-block-0.28.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.28.1:**
+
+- **Toolbar above the keyboard:** the buttons are bigger (48px, larger icons) and show only icons, so Make block is no longer wide. What fits shows. The rest is behind ⋯, which opens a second row, and tapping ⋯ again folds it. Nothing scrolls sideways.
+- **Story block marks:** the uppercase boxes in a note are the starts of Story Planner blocks. They now read as a quiet "§ Title" with an accent rule. Tapping one opens a short menu: what it is, See it in Plan, Move it on the board (Edit), and Show the mark to edit it.
+
+**Try (0.28.1):**
+
+1. Phone, a note: the buttons above the keyboard are bigger. Tap ⋯ for the rest, then tap it again.
+2. In a story's note, Make block is a scissors icon, in the first row or behind ⋯.
+3. Tap a "§" label: the menu says what it is. Try See it in Plan.
+
+**0.28.0:** **a calmer Check, a grid for files, works that make sense, and an alignment pass.** It installs over 0.27.4.
 
 - **Phone:** `writers-block-0.28.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

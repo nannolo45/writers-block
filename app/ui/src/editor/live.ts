@@ -68,11 +68,19 @@ class Chip extends WidgetType {
       s.append(n, t);
     } else {
       s.className = `cm-chip cm-chip-${this.kind}`;
-      s.textContent = this.label;
+      // 0.28.1 (his question: "are these blocks?"): yes, a story block's start; say so, quietly, in his case
+      s.textContent = this.kind === "mark" || this.kind === "crossed" ? `§ ${this.label}` : this.label;
     }
-    s.title = "Hidden from readers. Tap to show.";
+    const block = this.kind === "mark" || this.kind === "crossed";
+    s.title = block ? `Story block “${this.label}”: tap for what it is and what you can do` : this.kind === "end" ? "End of a story block. Readers and exports don't see it." : "Hidden from readers. Tap to show.";
     s.addEventListener("mousedown", (e) => {
       e.preventDefault();
+      if (block) {
+        // 0.28.1 (his note: "not clear what you do with them"): a block's mark opens a short menu (Editor.svelte)
+        const r = s.getBoundingClientRect();
+        view.dom.dispatchEvent(new CustomEvent("wb-block", { bubbles: true, detail: { label: this.label, at: this.at, x: r.left, y: r.bottom + 4 } }));
+        return;
+      }
       view.dispatch({ selection: { anchor: this.at } });
       view.focus();
     });

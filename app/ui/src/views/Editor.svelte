@@ -423,6 +423,34 @@
     return iface.data.keyboard.map((id) => commands.get(id)).filter((c) => !!c && commands.applies(c)) as NonNullable<ReturnType<typeof commands.get>>[];
   });
   const barUp = $derived(phone && focused && !!shown);
+  $effect(() => {
+    const el = scroller;
+    if (!el) return;
+    el.addEventListener("wb-block", blockMenu);
+    return () => el.removeEventListener("wb-block", blockMenu);
+  });
+  /** 0.28.1: a story block's mark, tapped: what it is, and what to do with it. */
+  function blockMenu(e: Event) {
+    const d = (e as CustomEvent<{ label: string; at: number; x: number; y: number }>).detail;
+    const w = works.workOf(shown);
+    menu = {
+      title: `Story block “${d.label}”`,
+      x: d.x,
+      y: d.y,
+      items: [
+        { label: "A part of your story, planned in Plan", disabled: true, run: () => {} },
+        { label: "Readers and exports don't see this mark", disabled: true, run: () => {} },
+        ...(w ? [{ label: "See it in Plan", icon: "map", run: () => void works.enter(w.path, "plan") }, { label: "Move it on the board (Edit)", icon: "columns-2", run: () => void works.enter(w.path, "edit") }] : []),
+        { label: "Show the mark to edit it", icon: "pen-line", sep: true, run: () => { view?.dispatch({ selection: { anchor: d.at } }); view?.focus(); } },
+      ],
+    };
+  }
+  // 0.28.1 (his note: the row only scrolled by its scrollbar): no sideways scrolling. Icons only; what fits shows,
+  // the rest comes up in a second row behind "More" (tapped again, it folds).
+  let kbW = $state(0);
+  let kbMore = $state(false);
+  const kbFit = $derived(Math.max(1, Math.floor((kbW + 4) / 52)));
+  const kbShown = $derived(kbMore || kbButtons.length <= kbFit ? kbButtons : kbButtons.slice(0, kbFit - 1));
 
   const tab = $derived(ws.tabs.find((t) => t.path === shown));
   const saveText = $derived(!tab ? "" : tab.state === "saved" ? "Saved" : tab.state === "saving" ? "Saving…" : tab.state === "failed" ? "Not saved yet" : "Unsaved");
@@ -475,20 +503,23 @@
       </div>
     {/if}
     <div class="bar row" style="bottom: {barBottom}px" role="toolbar" aria-label="Formatting">
-      <div class="kb">
-        {#each kbButtons as c (c.id)}
-          <button class:on={c.on?.()} class:wide={c.id === "work.makeBlock"} onpointerdown={keepFocus} onclick={() => void c.run()} aria-label={commands.nameOf(c)}>
-            <span use:icon={[c.icon ?? "circle", 18]}></span>{#if c.id === "work.makeBlock"}<span class="lbl">Make block</span>{/if}
+      <div class="kb" class:open={kbMore} bind:clientWidth={kbW}>
+        {#each kbShown as c (c.id)}
+          <button class:on={c.on?.()} onpointerdown={keepFocus} onclick={() => void c.run()} aria-label={commands.nameOf(c)} title={commands.nameOf(c)}>
+            <span use:icon={[c.icon ?? "circle", 22]}></span>
           </button>
         {/each}
+        {#if kbButtons.length > kbFit}
+          <button class="kbmore" class:on={kbMore} onpointerdown={keepFocus} onclick={() => (kbMore = !kbMore)} aria-label={kbMore ? "Fewer buttons" : "More buttons"} aria-expanded={kbMore}><span use:icon={["more-horizontal", 22]}></span></button>
+        {/if}
       </div>
-      <button class="done" onpointerdown={keepFocus} onclick={() => view?.contentDOM.blur()} aria-label="Hide keyboard"><span use:icon={["chevron-down", 18]}></span></button>
+      <button class="done" onpointerdown={keepFocus} onclick={() => view?.contentDOM.blur()} aria-label="Hide keyboard"><span use:icon={["chevron-down", 22]}></span></button>
     </div>
   {/if}
 </div>
 
 {#if menu}
-  <Menu items={menu.items} x={menu.x} y={menu.y} onclose={() => (menu = null)} />
+  <Menu items={menu.items} x={menu.x} y={menu.y} title={menu.title} onclose={() => (menu = null)} />
 {/if}
 
 <style>
@@ -582,14 +613,23 @@
     flex: 1;
     min-width: 0;
     display: flex;
-    gap: 2px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    gap: 4px;
+    overflow: hidden;
   }
+  .bar .kb.open {
+    flex-wrap: wrap;
+  }
+  .bar .kb .kbmore {
+    margin-left: auto;
+  }
+  .bar .kb.open .kbmore {
+    order: 99;
+  }
+  /* 0.28.1 (his ask: "a bit bigger"): 48px buttons, 22px icons */
   .bar button {
     flex: none;
-    min-width: 40px;
-    height: 40px;
+    min-width: 48px;
+    height: 48px;
     padding: 0 8px;
     display: inline-flex;
     align-items: center;
@@ -604,19 +644,16 @@
   .bar button.on {
     background: var(--bg-3, color-mix(in srgb, var(--text) 10%, transparent));
   }
-  .bar button.wide .lbl {
-    font-size: 13px;
-  }
   .bar .done {
     border-left: 1px solid var(--line);
     border-radius: 0;
     color: var(--muted);
   }
   .scroll.barup {
-    padding-bottom: 60px;
+    padding-bottom: 68px;
   }
   .scroll.spellup {
-    padding-bottom: 112px;
+    padding-bottom: 120px;
   }
   .spellbar {
     border-top: 1px solid var(--line);

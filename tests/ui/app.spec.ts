@@ -96,10 +96,13 @@ test("live preview: Markdown marks and hidden text fold away; Source shows them"
   expect(errors).toEqual([]);
 });
 
-test("tapping a hidden-text chip opens it for editing", async ({ page }) => {
+test("tapping a story block's mark: what it is and what to do; Show the mark opens it for editing", async ({ page }) => {
   await start(page);
   await openNote(page, "Racconti", "Il faro", "Il faro");
   await page.locator(".cm-chip", { hasText: "La luce" }).click();
+  // 0.28.1: a short menu says what it is
+  await expect(page.locator(".menu").last()).toContainText("Story block");
+  await page.locator(".menu").last().getByRole("menuitem", { name: "Show the mark to edit it" }).click();
   await expect(page.locator(".cm-content")).toContainText("%% sp:b1k · La luce %%");
 });
 
