@@ -95,20 +95,43 @@
     if (!has("archive")) out.push({ id: "~archive", name: "Archive", icon: "archive", def: { id: "~archive", name: "Archive", icon: "archive", roots: [ARCHIVE], builtin: "archive" } });
     return out;
   });
-  // The phone's bar of views at the bottom (0.24.1): never sideways. Four views and More, which holds the rest; the
-  // open view always has a place in the bar (the fourth, when it is one of the rest).
-  const BAR = 4;
+  // The row of views (0.24.2): never sideways, on the phone or the desktop. As many views as fit their names at a
+  // readable width, and More, which holds the rest; the open view always has a place in the row.
+  const SLOT = 60;
+  let slots = $state(phone ? 5 : 4);
+  function measureSlots(el: HTMLElement) {
+    let queued = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(queued);
+      queued = requestAnimationFrame(() => {
+        const w = el.clientWidth - 12;
+        const n = Math.min(phone ? 5 : 8, Math.max(3, Math.floor(w / SLOT)));
+        if (n !== slots) slots = n;
+        requestAnimationFrame(trim);
+      });
+    });
+    // A name is never broken inside a word ("Raccont/i"): while one does not fit, one view fewer in the row.
+    const trim = () => {
+      const cut = [...el.querySelectorAll<HTMLElement>(".vn")].some((v) => v.scrollWidth > v.clientWidth + 1);
+      if (cut && slots > 3) {
+        slots -= 1;
+        requestAnimationFrame(trim);
+      }
+    };
+    ro.observe(el);
+    return { destroy: () => (ro.disconnect(), cancelAnimationFrame(queued)) };
+  }
   const barTabs = $derived.by(() => {
-    if (!phone || tabs.length <= BAR + 1) return tabs;
-    const first = tabs.slice(0, BAR);
+    if (tabs.length <= slots) return tabs;
+    const first = tabs.slice(0, slots - 1);
     const open = tabs.find((t) => t.id === ui.left);
-    if (open && !first.includes(open)) first[BAR - 1] = open;
+    if (open && !first.includes(open)) first[first.length - 1] = open;
     return first;
   });
-  const restTabs = $derived(phone && tabs.length > BAR + 1 ? tabs.filter((t) => !barTabs.includes(t)) : []);
+  const restTabs = $derived(tabs.length > slots ? tabs.filter((t) => !barTabs.includes(t)) : []);
   function moreViews(e: MouseEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { title: "Views", x: r.right - 240, y: r.top - 8, items: restTabs.map((t) => ({ label: t.name, run: () => ((ui.left = t.id), (panel = null)) })) };
+    menu = { title: "Views", x: Math.max(8, r.right - 240), y: phone ? r.top - 8 : r.bottom + 4, items: restTabs.map((t) => ({ label: t.name, run: () => ((ui.left = t.id), (panel = null)) })) };
   }
   /** Search or Submissions: the tab shows that instead of a list. */
   const special = $derived(ui.left === "~search" || ui.left === "~subs" || ui.left === "~plan" || ui.left === "~work" ? ui.left : null);
@@ -281,36 +304,6 @@
     const n = parseInt(h, 16);
     return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
   }
-  /** Names under the tabs show whole or not at all: when one would be cut ("Racc"), the title line names the tab. */
-  let cramped = $state(false);
-  function fitNames(el: HTMLElement) {
-    const check = () => {
-      const names = [...el.querySelectorAll<HTMLElement>(".vn")];
-      if (!names.length) return;
-      // measured as if every name showed
-      el.classList.add("measure");
-      const over = names.some((n) => n.scrollWidth > n.clientWidth + 1) || el.scrollWidth > el.clientWidth + 1;
-      el.classList.remove("measure");
-      if (cramped !== over) cramped = over;
-    };
-    recheckNames = check;
-    // Measured on the next frame, never inside the observer's own callback: showing or hiding the names changes the
-    // row's size, and doing that there makes a "ResizeObserver loop" (WebKit reports it as an error).
-    let queued = 0;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(queued);
-      queued = requestAnimationFrame(check);
-    });
-    ro.observe(el);
-    requestAnimationFrame(check);
-    return { destroy: () => (ro.disconnect(), cancelAnimationFrame(queued)) };
-  }
-  let recheckNames: (() => void) | null = null;
-  $effect(() => {
-    void tabs.length;
-    void settings.fo.tabNames;
-    requestAnimationFrame(() => recheckNames?.());
-  });
   const openTab = $derived(tabs.find((t) => t.id === ui.left) ?? tabs[0]);
 
   // ── opening and the keyboard ───────────────────────────────────────────────────────────────────────────────
@@ -961,11 +954,11 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="files" oncontextmenu={(e) => contextmenu(e, null)}>
   {#if tabs.length > 1}
-    <div class="vtabs" class:withnames={!cramped} role="tablist" data-no-swipe data-all={tabs.map((t) => t.name).join("|")} use:fitNames>
+    <div class="vtabs withnames" role="tablist" data-no-swipe data-all={tabs.map((t) => t.name).join("|")} use:measureSlots>
       {#each barTabs as t (t.id)}
         <button role="tab" class="vtab" class:on={ui.left === t.id} aria-selected={ui.left === t.id} title={t.name} aria-label={t.name} style={t.color ? `--vcolor:${t.color}` : ""} onclick={() => ((ui.left = t.id), (panel = null))}>
           <span class="vi" use:icon={[t.icon, 20]}></span>
-          <span class="vn" class:gone={cramped}>{t.name}</span>
+          <span class="vn">{t.name}</span>
         </button>
       {/each}
       {#if restTabs.length}
@@ -1002,8 +995,8 @@
       <div class="slim">
         <button class="sbtn" onclick={() => void newNote(here())} aria-label="New note" title="New note"><span use:icon={"file-plus"}></span></button>
         <button class="sbtn" onclick={() => void newFolder(here())} aria-label="New folder" title="New folder"><span use:icon={"folder-plus"}></span></button>
-        <label class="sfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="ghost" onclick={() => setFilter({ text: "" })} aria-label="Clear">✕</button>{/if}</label>
-        <button class="sbtn view" class:on={hisFilter || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort, filter, select, open or close all, undo">View ⌄</button>
+        <label class="sfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="ghost" onclick={() => setFilter({ text: "" })} aria-label="Clear">✕</button>{/if}</label>
+        <button class="sbtn view" class:on={hisFilter || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort, filter, select, open or close all, undo"><span class="vic" use:icon={["sliders-horizontal", 16]}></span><span class="vlabel">View</span></button>
       </div>
     {:else if !builtin && !isRecent}
       {#each bar as line, li (li)}
@@ -1197,6 +1190,7 @@
   }
   .vtabs {
     display: flex;
+    overflow: hidden;
     gap: 2px;
     padding: 6px 4px;
   }
@@ -1217,7 +1211,7 @@
   }
   /* With names: each tab as wide as its name needs (the names share the width, never cut to "Racc"). */
   .vtabs.withnames .vtab {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     height: auto;
     min-height: 52px;
     padding: 4px 3px;
@@ -1234,21 +1228,16 @@
     line-height: 1.15;
     text-align: center;
     max-width: 100%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
     overflow-wrap: normal;
-    word-break: keep-all;
-    white-space: nowrap;
+    word-break: normal;
+    white-space: normal;
   }
   .vi {
     display: flex;
-  }
-  .vn.gone {
-    display: none;
-  }
-  .vtabs:global(.measure) .vn {
-    display: block !important;
-  }
-  .vtabs:global(.measure) .vtab {
-    flex: 1 1 auto;
   }
   .special {
     flex: 1;
@@ -1282,6 +1271,8 @@
     font-weight: normal;
   }
   .head {
+    container-type: inline-size;
+    min-width: 0;
     border-bottom: 1px solid var(--line);
     padding: 6px 8px;
     display: flex;
@@ -1352,6 +1343,20 @@
     display: flex;
     align-items: center;
     gap: 4px;
+    min-width: 0;
+  }
+  .vic {
+    display: flex;
+  }
+  .sbtn.view {
+    gap: 5px;
+    padding: 0 8px;
+  }
+  /* A narrow sidebar: View keeps its icon, the filter keeps its room. */
+  @container (max-width: 220px) {
+    .vlabel {
+      display: none;
+    }
   }
   .sbtn {
     flex: none;

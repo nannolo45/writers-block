@@ -79,7 +79,8 @@ Il mare è **calmo**, troppo calmo. «Chi va per mare di notte» diceva suo padr
     // A view made from a filter with no folders chosen, as his Racconti view in Obsidian: it looks through the vault.
     views: [{ id: "v-racconti", name: "Racconti", icon: "book-open", roots: [], filter: { tags: ["racconti"], mode: "any", text: "" } }],
     // His arrangement in Obsidian: seven buttons; Filter by name across the whole width; Undo, Redo, More, Settings.
-    toolbars: {
+    // (?slim opens the demo without it, as a vault that never had File Organizer: the slim row and View.)
+    toolbars: typeof location !== "undefined" && location.search.includes("slim") ? {} : {
       main: [
         ...["note", "folder", "select", "collapse", "sort", "tags", "save"].map((id) => ({ id, on: true, size: "m" })),
         { id: "search", on: true, size: "l", nl: true },

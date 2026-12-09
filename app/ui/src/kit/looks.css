@@ -364,12 +364,10 @@
    bars, pills, menus and dialogs. Nothing here changes what a control does.
    ════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
-/* The row of views above Files scrolls sideways in every look, with each view's name always shown. */
-:root[data-look] .files .vtabs { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
-:root[data-look] .files .vtabs::-webkit-scrollbar { display: none; }
-:root[data-look] .files .vtab { flex: none !important; }
-:root[data-look] .files .vtab .vn,
-:root[data-look] .files .vtab .vn.gone { display: block; }
+/* The row of views above Files never scrolls sideways (0.24.2): as many as fit, the rest under More. */
+:root[data-look] .files .vtabs { overflow: hidden; flex-wrap: nowrap; }
+:root[data-look] .files .vtab { flex: 1 1 0 !important; min-width: 0; }
+:root[data-look] .files .vtab .vn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: normal; word-break: normal; max-width: 100%; text-align: center; }
 
 /* ── Fiume: thin rounded icons, a tight modern scale, chips and a guided tree ──────────────────────────────── */
 
@@ -696,7 +694,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root body.is-mobile .files .vtab .vi svg,
 :root[data-look] body.is-mobile .files .vtab .vi svg { width: 20px; height: 20px; }
 :root body.is-mobile .files .vtab .vn,
-:root[data-look] body.is-mobile .files .vtab .vn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 600 11px/1.15 var(--font); letter-spacing: 0; text-transform: none; max-width: 100%; overflow: hidden; white-space: normal; text-align: center; overflow-wrap: break-word; }
+:root[data-look] body.is-mobile .files .vtab .vn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 600 11px/1.15 var(--font); letter-spacing: 0; text-transform: none; max-width: 100%; overflow: hidden; white-space: normal; text-align: center; overflow-wrap: normal; word-break: normal; }
 :root body.is-mobile .files .vtab.on,
 :root[data-look] body.is-mobile .files .vtab.on { color: var(--accent-ink); background: var(--accent-soft); box-shadow: none; }
 /* Rivista: a rule on top of the open one, no fill. Pop: the open one on its colour tile. */
@@ -758,3 +756,109 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 /* The bar of views at the bottom: the open one filled the same way. */
 :root[data-look="rivista"] body.is-mobile .files .vtab.on { background: var(--text); color: var(--bg); box-shadow: none; border-radius: 0; }
 :root body.is-mobile .files .vtab.on .vn { font-weight: 750; }
+
+/* ── 0.24.2: the row of views on the desktop, the same shape in every look as on the phone (icon over name, equal
+   parts, the rest under More), each look keeping its own way of marking them. */
+:root[data-look] body:not(.is-mobile) .files .vtabs { gap: 4px; padding: 8px 8px 6px; border-bottom: 1px solid var(--line); }
+:root[data-look] body:not(.is-mobile) .files .vtab {
+  height: auto;
+  min-height: 52px;
+  padding: 5px 2px;
+  flex-direction: column;
+  gap: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+:root[data-look] body:not(.is-mobile) .files .vtab .vi { display: flex; }
+:root[data-look] body:not(.is-mobile) .files .vtab .vi svg { width: 18px; height: 18px; }
+:root[data-look] body:not(.is-mobile) .files .vtab .vn { font: 600 11px/1.15 var(--font); letter-spacing: 0; text-transform: none; }
+:root[data-look] body:not(.is-mobile) .files .vtab:hover { background: var(--bg-2); color: var(--text); }
+:root[data-look] body:not(.is-mobile) .files .vtab.on { background: var(--accent-soft); color: var(--accent-ink); }
+:root[data-look] body:not(.is-mobile) .files .vtab.on .vn { font-weight: 750; }
+:root[data-look="fiume"] body:not(.is-mobile) .files .vtab { border-radius: 14px; }
+:root[data-look="fiume"] body:not(.is-mobile) .files .vtab.on { background: var(--accent-ink); color: var(--paper); }
+:root[data-look="rivista"] body:not(.is-mobile) .files .vtabs { border-bottom: 1px solid var(--rule); }
+:root[data-look="rivista"] body:not(.is-mobile) .files .vtab { border-radius: 0; }
+:root[data-look="rivista"] body:not(.is-mobile) .files .vtab .vn { font-size: 10px; letter-spacing: 0.03em; text-transform: uppercase; }
+:root[data-look="rivista"] body:not(.is-mobile) .files .vtab:hover { background: transparent; }
+:root[data-look="rivista"] body:not(.is-mobile) .files .vtab.on { background: transparent; color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+:root[data-look="pop"] body:not(.is-mobile) .files .vtabs { border-bottom: 0; gap: 6px; padding: 10px 10px 4px; }
+:root[data-look="pop"] body:not(.is-mobile) .files .vtab { min-height: 60px; border-radius: var(--radius-card); background: var(--tile, var(--c1)); color: var(--text); }
+:root[data-look="pop"] body:not(.is-mobile) .files .vtab .vn { font-family: var(--title-font); font-weight: 700; }
+:root[data-look="pop"] body:not(.is-mobile) .files .vtab.vmore { background: var(--bg-2); }
+:root[data-look="pop"] body:not(.is-mobile) .files .vtab.on { box-shadow: 0 0 0 3px var(--accent-ink); color: var(--text); }
+:root[data-look="pop"] body:not(.is-mobile) .files .sbtn { width: 36px; min-width: 36px; height: 40px; border-radius: 14px; }
+:root[data-look="pop"] body:not(.is-mobile) .files .sbtn.view { width: auto; padding: 0 10px; }
+:root[data-look="pop"] body:not(.is-mobile) .files .sfind { height: 40px; }
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   Classic (0.24.2): a bound notebook, its own look and no longer Obsidian's. The lists sit on the notebook's cover
+   (ink blue, stitched along its edge), the writing on cream paper; the open note's tab is an index tab with a copper
+   edge; names of screens in the title font. Only Classic (no data-look); every other look keeps its own chrome.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+:root:not([data-look]) {
+  --cover: #23314a;
+  --cover-2: #2b3a56;
+  --cover-3: #33446a;
+  --cover-text: #f3ecdf;
+  --cover-muted: #b9c0cf;
+  --cover-line: #3a4a68;
+  --cover-accent: #f0b57a;
+  --mark: var(--cover);
+  --mark-text: var(--cover-text);
+}
+:root:not([data-look])[data-theme="evening"],
+:root:not([data-look])[data-theme="night"] { --mark: var(--accent-soft); --mark-text: var(--accent-ink); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-look])[data-theme="system"] { --mark: var(--accent-soft); --mark-text: var(--accent-ink); }
+}
+:root:not([data-look])[data-theme="evening"] { --cover: #15130f; --cover-2: #1d1a15; --cover-3: #27231c; --cover-text: #efe6d9; --cover-muted: #bcae9c; --cover-line: #2f2a22; --cover-accent: #e2a86c; }
+:root:not([data-look])[data-theme="night"] { --cover: #0e131d; --cover-2: #151b28; --cover-3: #1c2434; --cover-text: #ebe5d8; --cover-muted: #a9b1c2; --cover-line: #222b3c; --cover-accent: #e8b06a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-look])[data-theme="system"] { --cover: #15130f; --cover-2: #1d1a15; --cover-3: #27231c; --cover-text: #efe6d9; --cover-muted: #bcae9c; --cover-line: #2f2a22; --cover-accent: #e2a86c; }
+}
+/* The cover: the file list on the laptop, its own colours for everything inside it. */
+:root:not([data-look]) body:not(.is-mobile) aside[data-col="files"] {
+  --bg: var(--cover);
+  --bg-2: var(--cover-2);
+  --paper: var(--cover-3);
+  --raised: var(--cover-3);
+  --text: var(--cover-text);
+  --muted: var(--cover-muted);
+  --faint: var(--cover-muted);
+  --line: var(--cover-line);
+  --accent-ink: var(--cover-accent);
+  --accent-soft: color-mix(in srgb, var(--cover-accent) 20%, var(--cover));
+  --select: color-mix(in srgb, var(--cover-accent) 28%, var(--cover));
+  color-scheme: dark;
+  color: var(--text);
+  border-right: 0;
+  background:
+    repeating-linear-gradient(to bottom, color-mix(in srgb, var(--cover-text) 28%, transparent) 0 7px, transparent 7px 13px) right 7px top / 1px 100% no-repeat,
+    var(--cover);
+  box-shadow: inset -3px 0 0 rgb(0 0 0 / 0.18);
+}
+:root:not([data-look]) body:not(.is-mobile) aside[data-col="files"] .files .vtabs { border-bottom: 1px solid var(--cover-line); padding: 10px 14px 8px 8px; }
+:root:not([data-look]) body:not(.is-mobile) aside[data-col="files"] .files .head { border-bottom: 0; padding: 4px 14px 8px 8px; }
+:root:not([data-look]) body:not(.is-mobile) aside[data-col="files"] .files .vtitle { font: 600 italic 20px/1.2 var(--title-font); padding: 12px 14px 4px 12px; border-bottom: 0; }
+/* The views: the open one a filled tab of the cover, the rest quiet. */
+:root:not([data-look]) .files .vtab { border-radius: 10px; }
+:root:not([data-look]) .files .vtab.on { box-shadow: none; background: var(--accent-soft); color: var(--accent-ink); }
+:root:not([data-look]) .files .vtab.on .vn { font-weight: 750; }
+/* Folders in copper, notes plain. */
+:root:not([data-look]) .files .item .ico[data-kind="folder"] { color: var(--accent-ink); }
+/* The bar on top: paper, the open note's tab an index tab with a copper edge, its name in the title font. */
+:root:not([data-look]) body:not(.is-mobile) .tabs-bar { background: var(--bg); border-bottom: 1px solid var(--line); }
+:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab { border-radius: 4px 4px 0 0; font-family: var(--title-font); }
+:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab.on { background: var(--paper); box-shadow: inset 0 3px 0 var(--accent); border-color: var(--line); }
+:root:not([data-look]) body:not(.is-mobile) .tabs-bar .crumb { font-family: var(--title-font); font-weight: 600; }
+/* The status line: small capitals, quiet, on the paper. */
+:root:not([data-look]) .status { background: var(--paper); font-size: 11px; letter-spacing: 0.06em; }
+/* The phone: the cover's colour marks the open screen and the open view. */
+:root:not([data-look]) body.is-mobile .strip .names .name.on { background: var(--mark); color: var(--mark-text); }
+:root:not([data-look]) body.is-mobile .files .vtab.on { background: var(--mark); color: var(--mark-text); }
+:root:not([data-look]) body.is-mobile header.bar strong { font-family: var(--title-font); font-size: 17px; }
+:root:not([data-look]) body.is-mobile .files .vtitle { font: 600 italic 24px/1.2 var(--title-font); }

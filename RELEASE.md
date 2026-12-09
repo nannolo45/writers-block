@@ -1,4 +1,22 @@
-Test build 0.24.1: **the phone's bars, and the window's buttons.** It installs over 0.24.0.
+Test build 0.25.0: **no sideways scrolling anywhere, and Classic as its own look.** It installs over 0.24.1.
+
+- **Phone:** `writers-block-0.25.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.25.0:**
+
+- **The views of Files never scroll sideways, on the laptop too:** as many as fit with their whole names (icon over name), and **More** for the rest. A wider sidebar shows more. The open view always has a place. Studio Pop's tiles, Fiume's chips and Rivista's words follow the same rule.
+- **The Files header:** the filter box (now just "Filter") and View (an icon and its name; only the icon when the sidebar is narrow) fit the sidebar in every look; nothing runs past the divider.
+- **Classic is a bound notebook, no longer Obsidian:** on the laptop the file list sits on an ink-blue cover stitched along its edge, the writing on cream paper, folders in copper, the open note's tab an index tab with a copper edge, names of screens in the title font. On the phone the cover's colour marks the open screen and view.
+- **Night is ink, not Obsidian's grey and violet:** a deep blue-black page, cream text, an amber accent.
+
+**Try (0.25.0):**
+
+1. Laptop, every look: the row of views above Files: no sideways scrolling, whole names, More lists the rest.
+2. Laptop: the filter and View above the file list in every look, light and dark (Rivista dark especially).
+3. Classic on the laptop, Paper, Evening and Night: does it still look like Obsidian?
+4. Phone, Classic: the top bar and the bottom bar of views.
+
+**0.24.1:** **the phone's bars, and the window's buttons.** It installs over 0.24.0.
 
 - **Phone:** `writers-block-0.24.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

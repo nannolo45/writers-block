@@ -122,3 +122,11 @@ His notes on 0.23.0: screen names on top and the views at the bottom; section co
 - Files' bar of views on the phone: `barTabs` (four) and a More button (`restTabs` in a menu); the open view takes the fourth place when it is among the rest; never sideways. `.vtabs[data-all]` lists every view in order (tests: `openView`, `viewNames` in `tests/ui/more.ts`).
 - The screen names: a full-width segmented bar in every look (end of `kit/looks.css`), the open one filled with `--accent-ink` (ink in Rivista).
 - `settings.windowButtons` (system, left, right): `host.windowFrame()` sets the window's decorations; the app's own buttons in the laptop's top bar (`winCtl` in `App.svelte`), which is a `data-tauri-drag-region`. Capabilities: set-decorations, minimize, toggle-maximize, close, start-dragging.
+
+## 0.25.0 (9 Dec): no sideways scrolling, Classic as its own look
+
+His notes on 0.24.1: Pop's tiles and the laptop's views cut and scrolling sideways ("I want to avoid that... not necessarily all at once"); the filter and View cramped; Rivista's header crossing the divider; Classic still too like Obsidian.
+
+- Files' row of views, every layout: `measureSlots` in `views/Files.svelte` counts the slots from the row's width (`SLOT` 60 px, at most 5 on the phone, 8 on the laptop, at least 3), then drops one while a name would be broken inside a word. `barTabs` holds the first ones (the open view always), `restTabs` go to More. No look scrolls it any more (`kit/looks.css`: the 0.21 "scrolls sideways" block replaced; a 0.24.2 laptop block gives every look icon over name in equal parts).
+- The slim header: placeholder "Filter"; View is an icon and a label, the label hidden under 220 px (a container query on `.head`). The demo opens without his File Organizer toolbar with `?slim` (to see the slim header).
+- Classic: the block at the end of `kit/looks.css` (`:root:not([data-look])`): `--cover*` per theme, the laptop's files `aside` takes the cover's tokens and a stitched edge; `--mark` colours the phone's open screen and view. Night (`kit/look.css`) is ink #141a26 with amber #e0a458.

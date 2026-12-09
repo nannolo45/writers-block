@@ -71,7 +71,7 @@ export const LOOKS: LookDef[] = [
   {
     id: "classic",
     name: "Classic",
-    pitch: "The look so far: warm paper, Fraunces titles, Literata text.",
+    pitch: "A bound notebook: lists on an ink-blue cover, your writing on cream paper, copper marks.",
     swatch: ["#f6f0e6", "#fffaf2", "#b8743a"],
     accents: [],
     options: [...TEXT("literata", "fraunces", "nunito")],

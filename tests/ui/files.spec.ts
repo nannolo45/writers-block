@@ -109,6 +109,10 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   // (Search and Submissions sit beside Files, as in his Obsidian sidebar; names show whole or not at all)
   expect(await viewNames(page)).toEqual(["Files", "Racconti", "Search", "Submissions", "Plan", "Recent", "Trash", "Archive"]);
   if (isPhone(page)) expect(await page.locator(".files .vtab").count()).toBe(5); // four and More, never sideways (0.24.1)
+  // never sideways on the laptop either (0.24.2): as many as fit, the rest under More
+  const vt = page.locator(".files:visible .vtabs").first();
+  expect(await vt.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  if (!isPhone(page)) await expect(vt.getByRole("button", { name: "More views" })).toBeVisible();
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-organizer.png` });
   expect(errors).toEqual([]);
 });
@@ -128,8 +132,7 @@ test("0.8.0's bugs: his toolbar in three rows, tabs with whole names and an outl
   expect(await rows.nth(1).locator("svg").getAttribute("width")).toBe(isPhone(page) ? "34" : "30");
   // tabs: whole names, the open one outlined; under them the open tab's title, not the vault's name in capitals
   for (const el of await page.locator(".vtab .vn").all()) expect(await el.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
-  if (isPhone(page)) await expect(page.locator(".vtab.on")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)"); // the bottom bar (0.24)
-  else await expect(page.locator(".vtab.on")).toHaveCSS("box-shadow", /inset/);
+  await expect(page.locator(".vtab.on")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)"); // filled (0.24, the laptop 0.24.2)
   await expect(page.locator(".files .vtitle .vtn")).toHaveText("Files");
   // folder and note icons; the folder with a tag gets the tag's colour on its icon, and a pill with the tag's name
   await openFolder(page, "Racconti");

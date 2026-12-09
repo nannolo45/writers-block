@@ -78,20 +78,20 @@
     color-scheme: dark;
   }
 }
-/* Night: a neutral dark, close to Obsidian's. */
+/* Night (0.24.2): ink, not Obsidian's grey and violet. A deep blue-black page, cream text, an amber accent. */
 :root[data-theme="night"] {
-  --bg: #1e1e1e;
-  --bg-2: #262626;
-  --paper: #2c2c2c;
-  --raised: #2c2c2c;
-  --text: #dcddde;
-  --muted: #a3a3a3;
-  --faint: #8f8f8f;
-  --line: #363636;
-  --accent: #a58ad8;
-  --accent-ink: #a58ad8; /* the accent as text and filled buttons: 4.5:1 or more on the page (accessibility) */
-  --accent-soft: #3a3248;
-  --select: #463c58;
+  --bg: #141a26;
+  --bg-2: #1a2131;
+  --paper: #1f2738;
+  --raised: #1f2738;
+  --text: #ebe5d8;
+  --muted: #a9b1c2;
+  --faint: #8d96a8;
+  --line: #2a3346;
+  --accent: #e0a458;
+  --accent-ink: #e8b06a; /* the accent as text and filled buttons: 4.5:1 or more on the page (accessibility) */
+  --accent-soft: #3a3022;
+  --select: #4a3b25;
   --ok: #6cc28f;
   --warn: #e0a85a;
   --bad: #f07b6b;
