@@ -25,6 +25,59 @@ pub struct SyncFile {
     pub state: State,
     #[serde(default)]
     pub last: Option<LastRun>,
+    /// Device sync (Phase 10): the storage folder on his NAS, instead of GitHub when `on`.
+    #[serde(default)]
+    pub device: DeviceSync,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
+pub struct DeviceSync {
+    #[serde(default)]
+    pub on: bool,
+    /// The storage folder, for example "http://100.64.1.2:5005/WritersBlock".
+    #[serde(default)]
+    pub address: String,
+    #[serde(default)]
+    pub user: String,
+    #[serde(default)]
+    pub nas_password: String,
+    /// The password the storage folder is encrypted with: the same on every device.
+    #[serde(default)]
+    pub sync_password: String,
+    /// Renames made in the app since the last device sync.
+    #[serde(default)]
+    pub renames: Vec<(String, String)>,
+}
+
+/// What the screen sends to save or check device sync; passwords only when typed.
+#[derive(Debug, Clone, Default, Deserialize, specta::Type)]
+pub struct DeviceIn {
+    pub on: bool,
+    pub address: String,
+    pub user: String,
+    #[serde(default)]
+    pub nas_password: Option<String>,
+    #[serde(default)]
+    pub sync_password: Option<String>,
+    /// This device's name.
+    #[serde(default)]
+    pub device: Option<String>,
+}
+
+/// What the screen sees of device sync (never the passwords).
+#[derive(Debug, Clone, Serialize, specta::Type)]
+pub struct DeviceView {
+    pub on: bool,
+    pub address: String,
+    pub user: String,
+    pub has_nas_password: bool,
+    pub has_sync_password: bool,
+}
+
+impl DeviceSync {
+    pub fn ready(&self) -> bool {
+        !self.address.trim().is_empty() && !self.sync_password.is_empty()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -89,6 +142,7 @@ pub struct SyncInfo {
     pub obsidian: bool,
     /// Files known from the last sync (0: never synced on this device).
     pub known: usize,
+    pub device: DeviceView,
 }
 
 const OBSIDIAN: &str = ".obsidian/plugins/simple-github-sync/data.json";
@@ -97,11 +151,22 @@ pub fn info(b: &SyncBox, vault: &Vault) -> SyncInfo {
     SyncInfo {
         settings: b.data.settings.clone(),
         has_token: !b.data.token.is_empty(),
-        configured: b.data.settings.configured() && !b.data.token.is_empty(),
+        configured: if b.data.device.on {
+            b.data.device.ready()
+        } else {
+            b.data.settings.configured() && !b.data.token.is_empty()
+        },
         running: b.running,
         last: b.data.last.clone(),
         obsidian: vault.root().join(OBSIDIAN).is_file(),
         known: b.data.state.files.len(),
+        device: DeviceView {
+            on: b.data.device.on,
+            address: b.data.device.address.clone(),
+            user: b.data.device.user.clone(),
+            has_nas_password: !b.data.device.nas_password.is_empty(),
+            has_sync_password: !b.data.device.sync_password.is_empty(),
+        },
     }
 }
 
@@ -169,6 +234,14 @@ pub fn run(
     app: tauri::AppHandle,
     input: RunIn,
 ) -> Result<Stats, String> {
+    if shared
+        .lock()
+        .unwrap()
+        .as_ref()
+        .is_some_and(|b| b.data.device.on)
+    {
+        return run_device(shared, vault, keeper, app, input);
+    }
     let (settings, token, mut state, file) = {
         let mut g = shared.lock().unwrap();
         let b = g.as_mut().ok_or("No vault is open.")?;
@@ -379,4 +452,236 @@ pub fn restore(
         &paths,
     )?;
     Ok(Restored { restored, failed })
+}
+
+// ── device sync (Phase 10): the storage folder on his NAS, over WebDAV, encrypted ───────────────────────────
+
+use wb_sync::mesh::crypt::Encrypted;
+use wb_sync::mesh::webdav::WebDav;
+use wb_sync::mesh::{DirBlobs, Mesh, Opts};
+
+/// This device's manifest, next to the sync file.
+fn mesh_file(file: &Path) -> PathBuf {
+    file.with_extension("mesh.json")
+}
+
+/// The contents this device keeps for merges, next to the sync file.
+fn blobs_dir(file: &Path) -> PathBuf {
+    file.with_extension("blobs")
+}
+
+fn load_mesh(file: &Path, name: &str) -> Mesh {
+    let mut m: Mesh = std::fs::read_to_string(mesh_file(file))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_else(|| {
+            let seed = format!(
+                "{}\n{}\n{:?}",
+                now_ms(),
+                file.to_string_lossy(),
+                std::time::SystemTime::now()
+            );
+            Mesh::new(&wb_sync::mesh::hash(seed.as_bytes())[..16], name)
+        });
+    m.name = if name.trim().is_empty() {
+        "This device".into()
+    } else {
+        name.trim().into()
+    };
+    m
+}
+
+fn save_mesh(file: &Path, m: &Mesh) -> Result<(), String> {
+    let f = mesh_file(file);
+    let tmp = f.with_extension("tmp");
+    let text = serde_json::to_string(m).map_err(|e| e.to_string())?;
+    std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &f).map_err(|e| e.to_string())
+}
+
+pub fn device_set(b: &mut SyncBox, input: DeviceIn) -> Result<(), String> {
+    let d = &mut b.data.device;
+    d.on = input.on;
+    d.address = input.address.trim().trim_end_matches('/').to_string();
+    d.user = input.user.trim().to_string();
+    if let Some(p) = input.nas_password.filter(|p| !p.is_empty()) {
+        d.nas_password = p;
+    }
+    if let Some(p) = input.sync_password.filter(|p| !p.is_empty()) {
+        d.sync_password = p;
+    }
+    if let Some(name) = input.device {
+        b.data.settings.device = name.trim().to_string();
+    }
+    store(&b.file, &b.data)
+}
+
+fn open_folder(d: &DeviceSync) -> Result<Encrypted<WebDav>, String> {
+    if d.address.trim().is_empty() {
+        return Err("Add the storage folder's address first.".into());
+    }
+    if d.sync_password.is_empty() {
+        return Err("Choose a sync password first (the same on every device).".into());
+    }
+    let dav = WebDav::new(&d.address, &d.user, &d.nas_password).map_err(|e| e.to_string())?;
+    dav.check().map_err(|e| e.to_string())?;
+    Encrypted::open(dav, &d.sync_password).map_err(|e| e.to_string())
+}
+
+pub fn device_check(stored: &DeviceSync, input: &DeviceIn) -> Result<String, String> {
+    let d = DeviceSync {
+        on: true,
+        address: input.address.trim().trim_end_matches('/').to_string(),
+        user: input.user.trim().to_string(),
+        nas_password: input
+            .nas_password
+            .clone()
+            .filter(|p| !p.is_empty())
+            .unwrap_or_else(|| stored.nas_password.clone()),
+        sync_password: input
+            .sync_password
+            .clone()
+            .filter(|p| !p.is_empty())
+            .unwrap_or_else(|| stored.sync_password.clone()),
+        renames: vec![],
+    };
+    use wb_sync::mesh::Store;
+    let folder = open_folder(&d)?;
+    let devices = folder.list("manifests/").map_err(|e| e.to_string())?.len();
+    Ok(match devices {
+        0 => "Connected. The storage folder is ready; this device will be the first in it.".into(),
+        1 => "Connected, and the sync password is right. One device already syncs here.".into(),
+        n => format!("Connected, and the sync password is right. {n} devices already sync here."),
+    })
+}
+
+/// One device sync: the storage folder's news in, this device's changes out.
+fn run_device(
+    shared: &Shared,
+    vault: Arc<Vault>,
+    keeper: Arc<dyn Keeper>,
+    app: tauri::AppHandle,
+    input: RunIn,
+) -> Result<Stats, String> {
+    let (d, name, file) = {
+        let mut g = shared.lock().unwrap();
+        let b = g.as_mut().ok_or("No vault is open.")?;
+        if b.running {
+            return Err("A sync is already running.".into());
+        }
+        if !b.data.device.ready() {
+            return Err("Device sync is not set up yet: add the storage folder and the sync password in Settings › Sync.".into());
+        }
+        b.running = true;
+        let renames = std::mem::take(&mut b.data.device.renames);
+        let mut d = b.data.device.clone();
+        d.renames = renames;
+        (d, b.data.settings.device.clone(), b.file.clone())
+    };
+    let emit = |stage: wb_sync::engine::Stage, text: &str| {
+        let _ = SyncProgress(Progress {
+            stage,
+            pull: 0.0,
+            push: 0.0,
+            text: text.into(),
+        })
+        .emit(&app);
+    };
+    emit(
+        wb_sync::engine::Stage::Checking,
+        "Reaching the storage folder",
+    );
+    let result = (|| -> Result<Stats, String> {
+        let folder = open_folder(&d)?;
+        let mut mesh = load_mesh(&file, &name);
+        for (from, to) in &d.renames {
+            mesh.note_rename(from, to);
+        }
+        let blobs = DirBlobs(blobs_dir(&file));
+        let local = VaultLocal {
+            vault: &vault,
+            keeper: Some(keeper),
+        };
+        let save_file = file.clone();
+        let save = move |m: &Mesh| {
+            let _ = save_mesh(&save_file, m);
+        };
+        let o = Opts {
+            now: now_ms(),
+            offset_min: input.offset_min,
+            save: Some(&save),
+            crash_after: None,
+        };
+        emit(
+            wb_sync::engine::Stage::Receiving,
+            "Syncing with the storage folder",
+        );
+        let r = mesh.sync_store(&local, &blobs, &folder, &o);
+        // What the scan found is kept even when the storage folder could not be reached.
+        save_mesh(&file, &mesh)?;
+        let p = r.map_err(|e| e.to_string())?;
+        let mut s = Stats {
+            pulled: p.received.len() + p.renamed.len(),
+            pushed: p.sent,
+            deleted: p.deleted.len(),
+            ..Stats::default()
+        };
+        s.files.pulled = p.received.clone();
+        s.files.deleted = p.deleted.clone();
+        s.renamed = p
+            .renamed
+            .iter()
+            .map(|(a, b)| format!("{a} → {b}"))
+            .collect();
+        s.merged = p
+            .merged
+            .iter()
+            .map(|(path, conflicts)| wb_sync::engine::MergeReport {
+                path: path.clone(),
+                with: "another device".into(),
+                how: wb_sync::merge::How::Words,
+                conflicts: *conflicts,
+                version: None,
+            })
+            .collect();
+        if !p.waiting.is_empty() {
+            s.warnings.push(format!(
+                "{} file(s) changed during the sync; they go with the next one.",
+                p.waiting.len()
+            ));
+        }
+        Ok(s)
+    })();
+    let mut g = shared.lock().unwrap();
+    let Some(b) = g.as_mut() else {
+        return result;
+    };
+    b.running = false;
+    match &result {
+        Ok(_) => {
+            // Renames made while it ran go with the next sync.
+            for r in std::mem::take(&mut b.pending_renames) {
+                b.data.device.renames.push(r);
+            }
+        }
+        Err(_) => {
+            // Not sent: told again next time.
+            let mut back = d.renames.clone();
+            back.append(&mut b.data.device.renames);
+            back.extend(std::mem::take(&mut b.pending_renames));
+            b.data.device.renames = back;
+        }
+    }
+    if !input.preview {
+        b.data.last = Some(LastRun {
+            at: now_ms(),
+            ok: result.is_ok(),
+            text: match &result {
+                Ok(s) => summary(s),
+                Err(e) => e.clone(),
+            },
+        });
+    }
+    let _ = store(&b.file, &b.data);
+    result
 }

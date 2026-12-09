@@ -65,6 +65,10 @@ export const commands = {
 	syncSet: (settings: Settings_Deserialize, token: string | null) => __TAURI_INVOKE<SyncInfo_Serialize>("sync_set", { settings, token }),
 	/**  Asks GitHub whether the repository is there and the token may write to it. */
 	syncCheck: (settings: Settings_Deserialize, token: string | null) => __TAURI_INVOKE<RepoInfo>("sync_check", { settings, token }),
+	/**  Saves the device-sync settings (the storage folder on his NAS); passwords only when new ones were typed. */
+	deviceSet: (input: DeviceIn_Deserialize) => __TAURI_INVOKE<SyncInfo_Serialize>("device_set", { input }),
+	/**  Reaches the storage folder, checks the login and the sync password, and sets the folder up when it is empty. */
+	deviceCheck: (input: DeviceIn_Deserialize) => __TAURI_INVOKE<string>("device_check", { input }),
 	/**  Takes over Simple GitHub Sync's settings, token and records from this vault's Obsidian folder. */
 	syncFromObsidian: () => __TAURI_INVOKE<SyncInfo_Serialize>("sync_from_obsidian"),
 	/**  One sync pass, on its own thread; progress comes as "sync-progress" events. */
@@ -211,6 +215,40 @@ export type ChangeOut_Serialize = {
 
 /**  The window is closing: the screen saves, then calls `app_quit` (the event `close-requested`). */
 export type CloseRequested = null;
+
+/**  What the screen sends to save or check device sync; passwords only when typed. */
+export type DeviceIn = DeviceIn_Serialize | DeviceIn_Deserialize;
+
+/**  What the screen sends to save or check device sync; passwords only when typed. */
+export type DeviceIn_Deserialize = {
+	on: boolean,
+	address: string,
+	user: string,
+	nas_password?: string | null,
+	sync_password?: string | null,
+	/**  This device's name. */
+	device?: string | null,
+};
+
+/**  What the screen sends to save or check device sync; passwords only when typed. */
+export type DeviceIn_Serialize = {
+	on: boolean,
+	address: string,
+	user: string,
+	nas_password: string | null,
+	sync_password: string | null,
+	/**  This device's name. */
+	device: string | null,
+};
+
+/**  What the screen sees of device sync (never the passwords). */
+export type DeviceView = {
+	on: boolean,
+	address: string,
+	user: string,
+	has_nas_password: boolean,
+	has_sync_password: boolean,
+};
 
 export type EntryKind = "file" | "folder";
 
@@ -712,6 +750,7 @@ export type SyncInfo_Deserialize = {
 	obsidian: boolean,
 	/**  Files known from the last sync (0: never synced on this device). */
 	known: number,
+	device: DeviceView,
 };
 
 /**  What the screen shows about sync. The token itself never goes back to the screen. */
@@ -725,6 +764,7 @@ export type SyncInfo_Serialize = {
 	obsidian: boolean,
 	/**  Files known from the last sync (0: never synced on this device). */
 	known: number,
+	device: DeviceView,
 };
 
 /**  How far a sync has got: the event `sync-progress`. */

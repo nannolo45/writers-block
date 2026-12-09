@@ -65,6 +65,8 @@ pub struct Pulled {
     pub renamed: Vec<(String, String)>,
     /// Files left for the next sync because they changed during this one.
     pub waiting: Vec<String>,
+    /// Contents sent to the storage folder.
+    pub sent: usize,
 }
 
 pub struct Opts<'a> {
@@ -629,11 +631,20 @@ impl Mesh {
                 let merged = match (get(first), get(second)) {
                     (Some(a), Some(b)) if a == b => Some(a),
                     (Some(a), Some(b)) => match crate::merge::mergeable(&path) {
-                        // Two notes: one after the other, the later first; nothing to mark.
+                        // Two notes. Copies of one note (the same vault on two devices when device sync is
+                        // turned on, one a little further on): merged against the lines they share, so nothing
+                        // is doubled. Two different notes: one after the other, the later first.
                         Some(false) => match (std::str::from_utf8(&a), std::str::from_utf8(&b)) {
-                            (Ok(x), Ok(y)) => {
-                                Some(format!("{}\n\n{}", x.trim_end(), y).into_bytes())
-                            }
+                            (Ok(x), Ok(y)) => match shared_lines(x, y) {
+                                Some(base) => merge_file(
+                                    &path,
+                                    base.as_bytes(),
+                                    (&a, &first.by),
+                                    (&b, &second.by),
+                                )
+                                .map(|m| m.text.into_bytes()),
+                                None => Some(format!("{}\n\n{}", x.trim_end(), y).into_bytes()),
+                            },
                             _ => None,
                         },
                         Some(true) => merge_file(&path, b"", (&a, &first.by), (&b, &second.by))
@@ -720,7 +731,7 @@ impl Mesh {
             all.renamed.extend(p.renamed);
             all.waiting.extend(p.waiting);
         }
-        self.push_store(blobs, store)?;
+        all.sent = self.push_store(blobs, store)?;
         Ok(all)
     }
 
@@ -748,6 +759,20 @@ impl Mesh {
 }
 
 /// Of the candidates, the note that reads most like `old` (at least half the same words), if any.
+/// The lines two texts share, in order, when they are copies of one note (at least half the words of the
+/// shorter one in common); None for two different notes.
+fn shared_lines(a: &str, b: &str) -> Option<String> {
+    let diff = similar::TextDiff::from_lines(a, b);
+    let base: String = diff
+        .iter_all_changes()
+        .filter(|c| c.tag() == similar::ChangeTag::Equal)
+        .map(|c| c.value())
+        .collect();
+    let words = |s: &str| s.split_whitespace().count();
+    let shorter = words(a).min(words(b));
+    (shorter > 0 && words(&base) * 2 >= shorter).then_some(base)
+}
+
 fn most_like(
     old: &[u8],
     cands: &[usize],

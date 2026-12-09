@@ -100,3 +100,29 @@ test("sync: nothing sticks out of the panel", async ({ page }) => {
   });
   expect(wide).toEqual([]);
 });
+
+test("device sync: the storage folder on the NAS, checked, then switched to", async ({ page }) => {
+  const errors = await start(page);
+  await syncButton(page).click();
+  await page.getByRole("button", { name: "Set up sync" }).click();
+  await page.getByRole("button", { name: /^Your NAS/ }).click();
+  await expect(page.getByText(/turn on Control Panel › File Service › WebDAV/)).toBeVisible();
+  const go = page.getByRole("button", { name: "Switch to device sync" });
+  await expect(go).toBeDisabled();
+  await page.getByLabel("Storage folder address").fill("100.64.0.5:5005/WritersBlock");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(page.getByText("The address must start with http:// or https://.")).toBeVisible();
+  await page.getByLabel("Storage folder address").fill("http://100.64.0.5:5005/WritersBlock/");
+  await page.getByLabel("NAS user").fill("tom");
+  await page.getByLabel("NAS password").fill("nas-pass");
+  await page.getByLabel("Sync password").fill("il faro");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(page.getByText(/^Connected\. The storage folder is ready/)).toBeVisible();
+  await shot(page, "device-sync");
+  await go.click();
+  await expect(page.getByText("Saved. This device now syncs with the storage folder.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Your NAS · in use" })).toBeVisible();
+  await expect(page.getByLabel("Sync password")).toHaveAttribute("placeholder", /Saved/);
+  await expect(page.getByRole("button", { name: "Go back to GitHub" })).toBeVisible();
+  expect(errors).toEqual([]);
+});

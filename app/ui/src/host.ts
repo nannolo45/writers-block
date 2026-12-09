@@ -49,6 +49,7 @@ export function hitsIn(line: string, q: FindQuery): [number, number][] {
 export type AskMode = B.AskMode;
 export type SyncSettings = B.Settings_Serialize;
 export type SyncInfo = B.SyncInfo_Serialize;
+export type DeviceIn = B.DeviceIn_Deserialize;
 export type RepoInfo = B.RepoInfo;
 export type SyncMode = B.Mode;
 export type SyncRun = B.RunIn_Deserialize;
@@ -118,6 +119,9 @@ export interface Host {
   syncSet(settings: SyncSettings, token?: string): Promise<SyncInfo>;
   syncCheck(settings: SyncSettings, token?: string): Promise<RepoInfo>;
   syncFromObsidian(): Promise<SyncInfo>;
+  /** Device sync (Phase 10): the storage folder on his NAS. */
+  deviceSet(input: DeviceIn): Promise<SyncInfo>;
+  deviceCheck(input: DeviceIn): Promise<string>;
   /** Spelling (crates/spell): read dictionaries ahead, check words, suggest. */
   spellWarm(langs: string[]): Promise<void>;
   spellCheck(words: string[], langs: string[]): Promise<boolean[]>;
@@ -275,6 +279,8 @@ const tauriHost: Host = {
   syncSet: (settings, token) => commands.syncSet(settings, token ?? null),
   syncCheck: (settings, token) => commands.syncCheck(settings, token ?? null),
   syncFromObsidian: () => commands.syncFromObsidian(),
+  deviceSet: (input) => commands.deviceSet(input),
+  deviceCheck: (input) => commands.deviceCheck(input),
   spellWarm: (langs) => commands.spellWarm(langs),
   spellCheck: (words, langs) => commands.spellCheck(words, langs),
   spellSuggest: (word, langs) => commands.spellSuggest(word, langs),
@@ -434,7 +440,7 @@ function browserHost(): Host {
       return !!document.fullscreenElement;
     },
     // A pretend GitHub for the screen tests: settings kept in memory, a sync that receives one note the first time.
-    syncGet: async () => ({ ...pretendSync, settings: { ...pretendSync.settings } }),
+    syncGet: async () => ({ ...pretendSync, settings: { ...pretendSync.settings }, device: { ...pretendSync.device } }),
     async syncSet(settings, token) {
       pretendSync.settings = { ...settings };
       if (token) pretendSync.has_token = true;
@@ -444,6 +450,20 @@ function browserHost(): Host {
     async syncCheck(settings) {
       if (!/^[\w.-]+\/[\w.-]+$/.test(settings.repo)) throw new Error("Write the repository as owner/name, for example tom/notes.");
       return { full_name: settings.repo, default_branch: "main", private: true, can_push: true };
+    },
+    async deviceSet(input) {
+      const d = pretendSync.device;
+      Object.assign(d, { on: input.on, address: input.address.trim().replace(/\/+$/, ""), user: input.user.trim() });
+      if (input.nas_password) d.has_nas_password = true;
+      if (input.sync_password) d.has_sync_password = true;
+      if (input.device != null) pretendSync.settings.device = input.device.trim();
+      pretendSync.configured = d.on ? !!d.address && d.has_sync_password : pretendSync.has_token && /^[\w.-]+\/[\w.-]+$/.test(pretendSync.settings.repo);
+      return this.syncGet();
+    },
+    async deviceCheck(input) {
+      if (!/^https?:\/\//.test(input.address.trim())) throw new Error("The address must start with http:// or https://.");
+      if (!input.sync_password && !pretendSync.device.has_sync_password) throw new Error("Choose a sync password first (the same on every device).");
+      return "Connected. The storage folder is ready; this device will be the first in it.";
     },
     async syncFromObsidian() {
       pretendSync.settings = { ...pretendSync.settings, repo: "tom/notes", branch: "main", device: pretendSync.settings.device || "phone" };
@@ -557,6 +577,7 @@ const pretendSync: SyncInfo = {
   last: null,
   obsidian: true,
   known: 0,
+  device: { on: false, address: "", user: "", has_nas_password: false, has_sync_password: false },
 };
 export const host: Host = inTauri ? tauriHost : browserHost();
 

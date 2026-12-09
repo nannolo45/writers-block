@@ -160,6 +160,26 @@ fn two_new_notes_with_one_name_become_one() {
 }
 
 #[test]
+fn the_same_vault_on_two_devices_is_not_doubled() {
+    // Device sync turned on where GitHub already kept both alike, the phone one paragraph further on.
+    let (p, l, _, s) = three();
+    let text = "Primo paragrafo, uguale.\n\nSecondo paragrafo, uguale.\n";
+    l.dev.type_text("Romanzo/Uno.md", text);
+    l.dev.type_text("Poesie/Mare.md", "Onda.\n");
+    p.dev.type_text(
+        "Romanzo/Uno.md",
+        &format!("{text}\nTerzo, scritto sul telefono.\n"),
+    );
+    p.dev.type_text("Poesie/Mare.md", "Onda.\n");
+    store_all(&[&l, &p], &s);
+    let t = p.dev.text("Romanzo/Uno.md").unwrap();
+    assert_eq!(t.matches("Primo paragrafo").count(), 1, "{t}");
+    assert!(t.contains("Terzo, scritto sul telefono."), "{t}");
+    assert_eq!(p.dev.text("Poesie/Mare.md").unwrap(), "Onda.\n");
+    same(&[&p, &l]);
+}
+
+#[test]
 fn names_windows_cannot_store_get_look_alikes_everywhere() {
     let (p, l, f, s) = three();
     p.dev.type_text("Why do I write?.md", "Perché.\n");

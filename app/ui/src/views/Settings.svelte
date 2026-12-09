@@ -159,6 +159,49 @@
       busy = false;
     }
   }
+  // Device sync (Phase 10): the storage folder on his NAS, encrypted with a sync password. GitHub stays as it was
+  // until he switches.
+  let dev = $state({ address: "", user: "", nas: "", pass: "" });
+  let devLoaded = false;
+  $effect(() => {
+    if (sync.info && !devLoaded) {
+      devLoaded = true;
+      dev = { address: sync.info.device.address, user: sync.info.device.user, nas: "", pass: "" };
+    }
+  });
+  const usingDevice = $derived(!!sync.info?.device.on);
+  let showDevice = $state<boolean | null>(null);
+  const deviceTab = $derived(showDevice ?? usingDevice);
+  function devInput(on: boolean) {
+    return { on, address: dev.address.trim(), user: dev.user.trim(), nas_password: dev.nas || null, sync_password: dev.pass || null, device: draft?.device ?? null };
+  }
+  async function saveDevice(on = usingDevice) {
+    busy = true;
+    try {
+      sync.info = await host.deviceSet(devInput(on));
+      dev.nas = "";
+      dev.pass = "";
+      tell(on ? (sync.configured ? "Saved. This device now syncs with the storage folder." : "Saved. Add the address and the sync password to start.") : "Saved.");
+    } catch (e) {
+      tell(err(e), true);
+    } finally {
+      busy = false;
+    }
+  }
+  async function checkDevice() {
+    busy = true;
+    try {
+      tell(await host.deviceCheck(devInput(true)));
+    } catch (e) {
+      tell(err(e), true);
+    } finally {
+      busy = false;
+    }
+  }
+  async function switchTo(on: boolean) {
+    await saveDevice(on);
+    if (on && sync.configured) void sync.run();
+  }
   async function setPaused(paused: boolean) {
     if (!draft) return;
     draft.paused = paused;
@@ -461,6 +504,42 @@
     </section>
   {:else if tab === "sync" && page === "vault"}
     <section class="spanel" id="set-sync">
+      <div class="row" role="group" aria-label="Sync through">
+        <button class="pill" aria-pressed={!deviceTab} onclick={() => (showDevice = false)}>GitHub{usingDevice ? "" : " · in use"}</button>
+        <button class="pill" aria-pressed={deviceTab} onclick={() => (showDevice = true)}>Your NAS{usingDevice ? " · in use" : ""}</button>
+      </div>
+      {#if deviceTab}
+        <p class="muted">Keeps this vault the same on your devices through a folder on your NAS (WebDAV). Everything is encrypted on this device with your sync password before it leaves. A note changed on two devices is merged, deleted files go to the trash, and nothing is lost.</p>
+        <p class="muted">The folder's address. On your UGREEN NAS: turn on Control Panel › File Service › WebDAV, then use the NAS's Tailscale address, port 5005 and the shared folder, for example http://100.64.0.5:5005/WritersBlock.</p>
+        <input type="text" inputmode="url" class="wide" bind:value={dev.address} placeholder="http://100.64.0.5:5005/WritersBlock" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Storage folder address" />
+        <p class="muted">The NAS user and password (a user that can only open that folder).</p>
+        <input type="text" class="wide" bind:value={dev.user} placeholder="NAS user" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="NAS user" />
+        <input type="password" class="wide" bind:value={dev.nas} placeholder={sync.info?.device.has_nas_password ? "Saved (type a new one to replace it)" : "NAS password"} autocomplete="off" aria-label="NAS password" />
+        <p class="muted">Sync password: the same on every device. Without it nobody can read what is on the NAS, and it can't be recovered, so keep it somewhere safe.</p>
+        <input type="password" class="wide" bind:value={dev.pass} placeholder={sync.info?.device.has_sync_password ? "Saved (type a new one to replace it)" : "Sync password"} autocomplete="off" aria-label="Sync password" />
+        {#if draft}
+          <p class="muted">This device's name, shown on versions made when two devices changed the same note.</p>
+          <input type="text" class="wide" bind:value={draft.device} placeholder={host.inApp ? "Laptop" : "Phone"} aria-label="This device's name" />
+        {/if}
+        <div class="row gap">
+          <button onclick={() => saveDevice()} disabled={busy}>Save</button>
+          <button onclick={checkDevice} disabled={busy || !dev.address.trim()}>Check</button>
+          {#if usingDevice}
+            <button onclick={() => switchTo(false)} disabled={busy}>Go back to GitHub</button>
+          {:else}
+            <button class="primary" onclick={() => switchTo(true)} disabled={busy || !dev.address.trim() || (!dev.pass && !sync.info?.device.has_sync_password)}>Switch to device sync</button>
+          {/if}
+        </div>
+        {#if syncMsg}<p class:bad={syncBad}>{syncMsg}</p>{/if}
+        {#if !usingDevice}<p class="muted">Before you switch: sync this device with GitHub one last time, so every device starts from the same notes.</p>{/if}
+        {#if usingDevice && draft}
+          <p class="muted">Auto sync: when the app opens, a few seconds after you stop typing, when you leave the app, and every 5 minutes. Off: only Sync now.</p>
+          <div class="row">
+            <button class="pill" aria-pressed={!draft.paused} onclick={() => setPaused(false)}>On</button>
+            <button class="pill" aria-pressed={draft.paused} onclick={() => setPaused(true)}>Off</button>
+          </div>
+        {/if}
+      {:else}
       <p class="muted">Keeps this vault the same on your devices through a GitHub repository. Deleted files go to the trash, here and on GitHub; a note changed on two devices is merged, and nothing is ever lost.</p>
       {#if sync.info?.obsidian && !sync.info.configured}
         <p class="muted">Simple GitHub Sync is set up in this vault's Obsidian. Take its repository, token, device name and its record of the last sync, so this app goes on from where Obsidian was.</p>
@@ -485,6 +564,7 @@
           <button class="pill" aria-pressed={!draft.paused} onclick={() => setPaused(false)}>On</button>
           <button class="pill" aria-pressed={draft.paused} onclick={() => setPaused(true)}>Off</button>
         </div>
+      {/if}
       {/if}
     
       <SyncMore />

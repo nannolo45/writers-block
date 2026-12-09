@@ -546,6 +546,7 @@ async fn vault_rename(st: St<'_>, from: String, to: String) -> Result<String, St
                 b.pending_renames.push((from.clone(), to.clone()));
             } else {
                 b.data.state.note_rename(&from, &to);
+                b.data.device.renames.push((from.clone(), to.clone()));
                 let _ = sync::store(&b.file, &b.data);
             }
         }
@@ -714,6 +715,35 @@ async fn sync_set(
         Ok(sync::info(b, &v))
     })
     .await
+}
+
+/// Saves the device-sync settings (the storage folder on his NAS); passwords only when new ones were typed.
+#[tauri::command]
+#[specta::specta]
+async fn device_set(st: St<'_>, input: sync::DeviceIn) -> Result<sync::SyncInfo, String> {
+    let v = st.vault()?;
+    let shared = st.sync.clone();
+    blocking(move || {
+        let mut g = shared.lock().unwrap();
+        let b = g.as_mut().ok_or("No vault is open.")?;
+        sync::device_set(b, input)?;
+        Ok(sync::info(b, &v))
+    })
+    .await
+}
+
+/// Reaches the storage folder, checks the login and the sync password, and sets the folder up when it is empty.
+#[tauri::command]
+#[specta::specta]
+async fn device_check(st: St<'_>, input: sync::DeviceIn) -> Result<String, String> {
+    let stored = st
+        .sync
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|b| b.data.device.clone())
+        .unwrap_or_default();
+    blocking(move || sync::device_check(&stored, &input)).await
 }
 
 /// Asks GitHub whether the repository is there and the token may write to it.
@@ -951,6 +981,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             sync_get,
             sync_set,
             sync_check,
+            device_set,
+            device_check,
             sync_from_obsidian,
             sync_run,
             backup_info,
