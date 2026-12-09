@@ -1,4 +1,21 @@
-Test build 0.27.3: **long press every time, its laptop twin, no stray dash.** It installs over 0.27.2.
+Test build 0.27.4: **saving a view is always there.** It installs over 0.27.3.
+
+- **Phone:** `writers-block-0.27.4.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.27.4:**
+
+- **View menu:** "Save as a view…" is always in it (since 0.27.2 it showed only while a filter was on). With a sort or filter on, it saves it (as a new view, or updates the open one); with nothing on, it says so and offers Sort first…, Filter by tags first…, A view of this folder…, or From a folder, a tag or a search….
+- **While a sort or filter is on:** a "Save as a view" pill beside the filter chips, and a Save as a view… button at the bottom of the Sort and Tags panels (with Done).
+- **Views:** "New view…" in the phone's views sheet, in All views, and in the laptop switcher (Ctrl+G), beside Edit views….
+
+**Try (0.27.4):**
+
+1. Phone, Folders: View › Save as a view… with nothing on: the menu says nothing is sorted yet. Tap Sort first…, add Name, tap Save as a view…, name it: the new view opens and stays.
+2. Filter by a tag: the "Save as a view" pill shows beside the tag chip.
+3. Phone: tap the big view button at the bottom: "New view…" is there.
+4. Laptop: Ctrl+G: "New view…" at the bottom left.
+
+**0.27.3:** **long press every time, its laptop twin, no stray dash.** It installs over 0.27.2.
 
 - **Phone:** `writers-block-0.27.3.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

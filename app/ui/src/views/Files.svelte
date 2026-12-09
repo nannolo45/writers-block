@@ -694,7 +694,7 @@
         panel = panel === id ? null : (id as typeof panel);
         return;
       case "save":
-        return saveMenu(b.left, b.bottom);
+        return saveView(b.left, b.bottom);
       case "undo":
         return void organizer.history?.undo();
       case "redo":
@@ -705,6 +705,28 @@
         return onsettings("files");
     }
     void store;
+  }
+
+  /** Save as a view, from anywhere: with a sort or a filter on, the save menu; with none, how to make one first. */
+  function saveView(x: number, y: number, fromView = false) {
+    if (org.hasFilter(filter)) {
+      saveMenu(x, y);
+      if (fromView && menu) menu = { ...menu, items: [back(x, y), ...menu.items] };
+      return;
+    }
+    menu = {
+      title: "Save as a view",
+      x,
+      y,
+      items: [
+        ...(fromView ? [back(x, y)] : []),
+        { label: "Nothing is sorted or filtered yet", disabled: true, run: () => {} },
+        { label: "Sort first…", icon: "arrow-up-down", run: () => (panel = "sort") },
+        { label: "Filter by tags first…", icon: "tag", run: () => (panel = "tags") },
+        { label: "A view of this folder…", icon: "folder", run: () => saveMenu(x, y) },
+        { label: "From a folder, a tag or a search…", icon: "settings", run: () => onsettings("views"), sep: true },
+      ],
+    };
   }
 
   function saveMenu(x: number, y: number) {
@@ -742,7 +764,7 @@
         }),
     });
     if (changedFilter) items.push({ label: "Back to the saved filter", run: () => ((filter = savedFilter), temp.delete(ui.left)) });
-    menu = { title: "Save the filter", x, y, items };
+    menu = { title: "Save as a view", x, y, items };
   }
 
   function moreMenu(x: number, y: number) {
@@ -759,12 +781,9 @@
       { label: "Sort…", icon: "arrow-up-down", on: sorts.length > 0, keys: sorts.length ? org.sortsLabel(sorts) : "", run: () => (panel = "sort") },
       { label: "Filter by tags…", icon: "tag", on: filter.tags.length > 0, keys: tagNames.length > 1 ? `${tagNames.length} tags` : (tagNames[0] ?? ""), run: () => (panel = "tags") },
       ...(ownToolbar ? [{ label: "Filter by name", icon: "search", on: !!filter.text.trim(), run: () => (panel = "search") } as MenuItem] : []),
-      ...(filtering || sorts.length
-        ? [
-            { label: "Clear the filter and sorting", icon: "x", run: () => setFilter({ tags: [], text: "", sorts: undefined }) },
-            { label: "Save as a view…", icon: "bookmark-plus", run: () => setTimeout(() => saveMenu(x, y)) },
-          ]
-        : []),
+      ...(filtering || sorts.length ? [{ label: "Clear the filter and sorting", icon: "x", run: () => setFilter({ tags: [], text: "", sorts: undefined }) } as MenuItem] : []),
+      // 0.27.4 (his ask: "the option to save a view is not there"): always here, not only while a filter is on.
+      { label: "Save as a view…", icon: "bookmark-plus", run: () => setTimeout(() => saveView(x, y, true)) },
       { label: anyOpen ? "Close all folders" : "Open all folders", icon: anyOpen ? "chevrons-down-up" : "chevrons-up-down", run: () => press("collapse", null), sep: true },
       { label: "Select several", icon: "check-square", on: selecting, run: () => ((selecting = !selecting), selecting || (chosen = new Set())) },
       { label: "New ›", icon: "plus", run: () => setTimeout(() => (menu = { title: "New", x, y, items: [back(x, y), ...newItems()] })), sep: true },
@@ -1087,7 +1106,10 @@
           {/if}
         {/each}
       </div>
-      <button class="vsw-foot" onclick={() => { switching = false; onsettings("views"); }}>+ New view from a folder, a tag or a search · Edit views…</button>
+      <div class="vsw-foot">
+        <button class="vsw-new" onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); switching = false; saveView(b.left, b.top - 8); }}><span use:icon={["bookmark-plus", 14]}></span> New view…</button>
+        <button onclick={() => { switching = false; onsettings("views"); }}>Edit views…</button>
+      </div>
     </div>
   {/if}
 
@@ -1101,6 +1123,9 @@
           <span class="vi" use:icon={[t.icon, 20]}></span><span class="vrn">{t.name}</span>
         </button>
       {/each}
+      <button class="vrow vnewrow" onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); sheet = null; saveView(b.left, b.top); }}>
+        <span class="vi" use:icon={["bookmark-plus", 20]}></span><span class="vrn">New view…</span>
+      </button>
       <button class="vrow vallrow" onclick={() => (sheet = "all")}>
         <span class="vi" use:icon={["layout-grid", 20]}></span><span class="vrn">All views</span><span class="muted small">{tabs.length}</span><span use:icon={["chevron-right", 18]}></span>
       </button>
@@ -1133,7 +1158,7 @@
           {/if}
         {/each}
       </div>
-      <button class="vnew" onclick={() => { sheet = null; onsettings("views"); }}>+ New view from a folder, a tag or a search</button>
+      <button class="vnew" onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); sheet = null; saveView(b.left, b.top); }}>+ New view…</button>
     </div>
   {/if}
 
@@ -1207,6 +1232,7 @@
           {/each}
           <label><input type="checkbox" checked={filter.tags.includes(org.NO_TAG)} onchange={() => toggleFilterTag(org.NO_TAG)} /> <em>No tag</em></label>
         </div>
+        {@render saveRow()}
       </div>
     {:else if panel === "sort"}
       <div class="panel">
@@ -1225,12 +1251,24 @@
             <button class="pill" onclick={() => addLevel(c.key)}>+ {c.label}</button>
           {/each}
         </div>
+        {@render saveRow()}
       </div>
     {/if}
-    {#if (addedTags.length || addedText) && panel === null}
+    {#snippet saveRow()}
+      {#if org.hasFilter(filter)}
+        <div class="row psave">
+          <span class="grow"></span>
+          <button class="ghost" onclick={() => (panel = null)}>Done</button>
+          <button class="primary savev" onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); saveView(b.left, b.bottom); }}><span use:icon={["bookmark-plus", 14]}></span> Save as a view…</button>
+        </div>
+      {/if}
+    {/snippet}
+    {#if (addedTags.length || addedText || addedSorts) && panel === null}
       <div class="chips row">
         {#each addedTags as id (id)}<button class="pill" onclick={() => toggleFilterTag(id)}>{id === org.NO_TAG ? "No tag" : (organizer.store?.category(id)?.name ?? "?")} ✕</button>{/each}
         {#if addedText}<button class="pill" onclick={() => setFilter({ text: ownRule.text })}>“{addedText}” ✕</button>{/if}
+        {#if addedSorts}<button class="pill" onclick={() => setFilter({ sorts: ownRule.sorts })}>{org.sortsLabel(filter.sorts ?? [])} ✕</button>{/if}
+        <button class="pill savev" onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); saveView(b.left, b.bottom); }}><span use:icon={["bookmark-plus", 14]}></span> Save as a view</button>
       </div>
     {/if}
   </div>
@@ -2288,16 +2326,39 @@
   }
   .vsw-foot {
     margin-top: 6px;
-    padding: 8px;
+    padding: 6px 4px 2px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .vsw-foot button {
     border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
     background: transparent;
     color: var(--muted);
     font-size: 12px;
-    text-align: left;
-    white-space: normal;
     height: auto;
+    padding: 6px 8px;
+  }
+  .vsw-foot .vsw-new {
+    color: var(--accent);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: auto;
+  }
+  .savev {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .chips .savev {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .psave {
+    gap: 6px;
+    margin-top: 8px;
   }
   .item.menuon {
     background: var(--accent-soft);

@@ -112,7 +112,7 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   // category; 0.27.1: the Library on top, set apart (the way back from any view, Ctrl+0)
   if (isPhone(page)) {
     await page.locator(".files .vbig").click();
-    await expect(page.locator(".vsheet .vrow")).toHaveText([/Folders/, /Racconti/, /Search/, /Submissions/, /All views/]);
+    await expect(page.locator(".vsheet .vrow")).toHaveText([/Folders/, /Racconti/, /Search/, /Submissions/, /New view/, /All views/]);
     await page.locator(".vsheet-back").click({ position: { x: 10, y: 10 } });
   } else {
     await page.keyboard.press("Control+g");
@@ -305,7 +305,7 @@ test("0.9.1: a view by a folder's tag lists what is inside; no pill repeating th
   await page.getByRole("button", { name: "Filter by name" }).click();
   await page.getByPlaceholder("Filter by name").fill("barca");
   await page.getByRole("button", { name: "Filter by name" }).click();
-  await expect(page.locator(".files .chips .pill")).toHaveText(["“barca” ✕"]);
+  await expect(page.locator(".files .chips .pill:not(.savev)")).toHaveText(["“barca” ✕"]);
   // the row of screens on the phone, in sentence case
   if (isPhone(page)) await expect(page.locator(".strip .names .name").first()).toHaveCSS("text-transform", "none");
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-files-091.png` });
@@ -334,7 +334,7 @@ test("0.26, phone: All views, a view dragged above the line is a tap away; below
   expect(await page.evaluate(() => (window as any).wbSettings.served)).toBe(5);
   await page.getByRole("button", { name: "Done" }).click();
   await page.locator(".files .vbig").click();
-  await expect(page.locator(".vsheet .vrow")).toHaveText([/Folders/, /Recent/, /Racconti/, /Search/, /Submissions/, /All views/]);
+  await expect(page.locator(".vsheet .vrow")).toHaveText([/Folders/, /Recent/, /Racconti/, /Search/, /Submissions/, /New view/, /All views/]);
   expect(errors).toEqual([]);
 });
 
@@ -405,5 +405,32 @@ test("0.27.3, laptop: hold the mouse still on a row and its menu opens; Shift+F1
   await r.focus();
   await page.keyboard.press("Shift+F10");
   await expect(page.getByRole("menu")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("0.27.4: saving a view is always there: the save button with nothing filtered, the switcher's New view…, and the sort panel's Save", async ({ page }) => {
+  const errors = await start(page);
+  // nothing sorted or filtered: it says so and offers the way there (his toolbar's save button; More in the slim bar)
+  await page.getByRole("button", { name: "Save the filter as a view" }).click();
+  await expect(page.getByText("Nothing is sorted or filtered yet")).toBeVisible();
+  await moreItem(page, "Sort first…");
+  await page.locator(".panel .pill", { hasText: "Name" }).click();
+  await page.getByRole("button", { name: "Done" }).first().click();
+  await expect(page.locator(".files:visible .chips .savev")).toBeVisible(); // the chips row offers it while a sort is on
+  await page.getByRole("button", { name: "Sort", exact: false }).first().click();
+  await page.locator(".psave").getByRole("button", { name: "Save as a view…" }).click();
+  await moreItem(page, "Save as a new view…");
+  await page.getByRole("dialog", { name: "A new view" }).locator("input").fill("By name");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.views?.find((v: { name: string }) => v.name === "By name")?.filter?.sorts?.[0]?.key).toBe("name");
+  // the switcher (Ctrl+G) on the laptop, the views sheet on the phone: New view… always there
+  if ((page.viewportSize()?.width ?? 0) > 700) {
+    await page.keyboard.press("Control+g");
+    await page.locator(".vsw-new").click();
+  } else {
+    await page.locator(".vbig").first().click();
+    await page.locator(".vsheet .vnewrow").click();
+  }
+  await expect(page.locator(".menu").last()).toContainText("Save as a view");
   expect(errors).toEqual([]);
 });

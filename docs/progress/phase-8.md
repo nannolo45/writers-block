@@ -207,3 +207,11 @@ His note: long press still works only the first time; a desktop equivalent; a st
 - Cause: Android fires its own `contextmenu` for a long press (~400–500 ms). When our timer (480 ms) won, the menu's veil was under the finger and got that `contextmenu`, and `Menu.svelte` closed on any contextmenu. Now the veil closes only for a non-touch contextmenu on itself more than 700 ms after opening; `Files.svelte` `contextmenu()` ignores a touch one when the row's menu is already open, and cancels the pending timer otherwise. Test: files.spec "0.27.3, phone" dispatches that contextmenu during CDP touch presses.
 - Laptop: a still mouse press of 600 ms opens the row's menu (`down()`), besides right-click, Menu key, Shift+F10.
 - `.pills` wrap inside a one-line box (height 22px, overflow hidden), pills `flex: none`: a pill is whole or out of sight (Rivista's `— ` prefix showed alone).
+
+## 0.27.4 (9 Dec): saving a view always reachable
+
+His note: "The option to save a view is not there" (0.27.2 had put it under `filtering || sorts.length`).
+
+- `Files.svelte` `saveView(x, y, fromView)`: with `org.hasFilter(filter)` it opens `saveMenu` (title now "Save as a view"); otherwise a short menu: nothing sorted yet, Sort first…, Filter by tags first…, A view of this folder… (`saveMenu`), From a folder, a tag or a search… (Settings › Views). Always in `viewItems`; his toolbar's save button calls it too.
+- Also: `.chips` row shows a sort chip and a `.savev` pill; the Sort and Tags panels end in `saveRow()` (Done + Save as a view…); `.vsheet .vnewrow`, All views' `.vnew` and the switcher's `.vsw-new` call `saveView`.
+- Test: files.spec "0.27.4: saving a view is always there".
