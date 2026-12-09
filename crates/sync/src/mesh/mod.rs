@@ -7,16 +7,21 @@
 //! - `manifest`: a file's versions, by an id that survives renames;
 //! - `resolve`: two entries for one file brought together, merging with `crate::merge` when both changed it;
 //! - `device`: one device: scanning its vault, pulling a peer's manifest, syncing with the storage folder;
-//! - `store`: this device's contents by hash, and the storage folder.
+//! - `store`: this device's contents by hash, and the storage folder;
+//! - `crypt`: the storage folder encrypted with the sync password;
+//! - `webdav`: a storage folder over WebDAV (his NAS).
 //!
 //! The vault stays plain files: nothing of this is written into it, except what sync always wrote there (the
 //! trash, conflict versions).
 
+pub mod crypt;
 pub mod device;
 pub mod manifest;
 pub mod resolve;
 pub mod stamp;
 pub mod store;
+#[cfg(feature = "webdav")]
+pub mod webdav;
 
 pub use device::{Mesh, Opts, Pulled, Scanned};
 pub use manifest::{hash, Entry, Manifest, Version};

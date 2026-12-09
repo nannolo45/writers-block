@@ -106,6 +106,10 @@ pub trait Store {
     /// The keys under `prefix`.
     fn list(&self, prefix: &str) -> Result<Vec<String>, PeerError>;
     fn delete(&self, key: &str) -> Result<(), PeerError>;
+    /// The name `key` is stored under, as `list` gives it (an encrypted folder hides contents' hashes).
+    fn name(&self, key: &str) -> String {
+        key.to_string()
+    }
 }
 
 /// A storage folder in memory (the simulator).

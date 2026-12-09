@@ -1,5 +1,5 @@
 //! Property tests for device sync (Phase 10, the gate of its first step): four devices (a phone, a Windows
-//! laptop, a Linux machine, a tablet) and a storage folder, put through random edits, new notes, deletions,
+//! laptop, a Linux machine, a tablet) and an encrypted storage folder, put through random edits, new notes, deletions,
 //! renames in the app and outside it, devices meeting in random pairs, syncs with storage, connections that drop
 //! and syncs cut off halfway. Afterwards every device syncs a few times; then all of them must hold exactly the
 //! same files, and every word ever typed must still be somewhere in the vault: in its note, in a merged note
@@ -9,6 +9,7 @@ use proptest::prelude::*;
 use std::cell::Cell;
 use wb_sim::mesh::{meet, FlakyStore, MeshDevice};
 use wb_sim::Clock;
+use wb_sync::mesh::crypt::Encrypted;
 
 const NAMES: &[&str] = &[
     "Uno.md",
@@ -96,7 +97,8 @@ fn op() -> impl Strategy<Value = Op> {
 
 struct World {
     devs: Vec<MeshDevice>,
-    store: FlakyStore,
+    /// Encrypted, as on his NAS.
+    store: Encrypted<FlakyStore>,
     words: Vec<String>,
     n: Cell<u32>,
 }
@@ -111,7 +113,7 @@ impl World {
                 MeshDevice::new("Fedora", false, &c),
                 MeshDevice::new("Tablet", false, &c),
             ],
-            store: FlakyStore::default(),
+            store: Encrypted::open_with_cost(FlakyStore::default(), "il faro", (64, 1, 1)).unwrap(),
             words: vec![],
             n: Cell::new(0),
         }
@@ -210,9 +212,9 @@ impl World {
                 self.devs[dev].sync_store(&self.store, None).expect("store");
             }
             Op::StoreDrop { dev, after } => {
-                self.store.fail_after.set(Some(after));
+                self.store.inner.fail_after.set(Some(after));
                 let _ = self.devs[dev].sync_store(&self.store, None);
-                self.store.fail_after.set(None);
+                self.store.inner.fail_after.set(None);
             }
             Op::StoreCrash { dev, after } => {
                 let _ = self.devs[dev].sync_store(&self.store, Some(after));

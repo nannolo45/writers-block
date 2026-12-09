@@ -14,3 +14,6 @@ wb-vault = { path = "../vault" }
 proptest = "1"
 serde = "1"
 serde_json = "1"
+[features]
+# Device sync against a real WebDAV server (tests/mesh_webdav.rs, WB_WEBDAV_URL).
+webdav = ["wb-sync/webdav"]

@@ -8,9 +8,11 @@ publish.workspace = true
 
 [features]
 specta = ["dep:specta", "wb-vault/specta"]
-default = ["github"]
+default = ["github", "webdav"]
 # The real GitHub transport. The planner, the merges, the engine and the simulator do not need it.
 github = ["dep:ureq", "dep:base64"]
+# Device sync's storage folder over WebDAV (his NAS).
+webdav = ["dep:ureq", "dep:base64"]
 
 [dependencies]
 # Only for the app: TypeScript types generated from these (PLAN, section 4, rule 6).
@@ -18,6 +20,10 @@ specta = { version = "=2.0.0-rc.26", features = ["derive"], optional = true }
 wb-vault = { path = "../vault" }
 sha1 = "0.10"
 sha2 = "0.10"
+hmac = "0.12"
+# Device sync: what goes to the storage folder is encrypted with a key made from his sync password.
+chacha20poly1305 = "0.10"
+argon2 = "0.5"
 similar = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

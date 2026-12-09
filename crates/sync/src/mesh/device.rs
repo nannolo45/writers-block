@@ -727,21 +727,18 @@ impl Mesh {
     /// Sends storage the contents it lacks, then this device's manifest (in that order, so a manifest never
     /// names a content storage doesn't have).
     pub fn push_store(&self, blobs: &dyn Blobs, store: &dyn Store) -> Result<usize, PeerError> {
-        let there: BTreeSet<String> = store
-            .list(&format!("{BLOBS}/"))?
-            .into_iter()
-            .map(|k| k[BLOBS.len() + 1..].to_string())
-            .collect();
+        let there: BTreeSet<String> = store.list(&format!("{BLOBS}/"))?.into_iter().collect();
         let mut sent = 0;
         for e in self.manifest.files.values() {
             let Some(h) = &e.cur.hash else { continue };
-            if there.contains(h) {
+            let key = format!("{BLOBS}/{h}");
+            if there.contains(&store.name(&key)) {
                 continue;
             }
             let data = blobs
                 .get(h)
                 .ok_or_else(|| PeerError::Other(format!("This device lacks the content {h}.")))?;
-            store.put(&format!("{BLOBS}/{h}"), &data)?;
+            store.put(&key, &data)?;
             sent += 1;
         }
         let m = serde_json::to_vec(&self.manifest).map_err(|e| PeerError::Other(e.to_string()))?;
