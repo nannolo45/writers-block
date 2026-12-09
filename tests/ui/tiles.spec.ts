@@ -2,6 +2,7 @@
 // and saved; side by side, stacked or a grid; scrolling linked; a tile made the main note; folded, moved, closed; the
 // tiles saved as a layout and opened again; a folder tiled. Against the demo vault in memory (host.ts).
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -39,7 +40,7 @@ test("a note beside the main one: typed in and saved, layouts, linked scrolling,
   const errors = await start(page);
   // Files › Open beside
   await row(page, "Lungo B").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Open beside" }).click();
+  await moreItem(page, "Open beside");
   if (isPhone(page)) await still(page);
   const tile = page.locator(".tile[data-path='Lungo B.md']");
   await expect(tile.locator(".cm-content")).toContainText("pescatore");
@@ -72,7 +73,7 @@ test("a note beside the main one: typed in and saved, layouts, linked scrolling,
 
   // the tile becomes the main note; the main note takes its place
   await tile.getByRole("button", { name: "Tile menu" }).click();
-  await page.getByRole("menuitem", { name: "Make it the main note" }).click();
+  await moreItem(page, "Make it the main note");
   await expect(page.locator(".mainpane .cm-content")).toContainText("pescatore");
   const swapped = page.locator(".tile[data-path='Lungo A.md']");
   await expect(swapped.locator(".cm-content")).toContainText("guardiano");
@@ -83,14 +84,14 @@ test("a note beside the main one: typed in and saved, layouts, linked scrolling,
   await expect(swapped.locator(".cm-content")).toContainText("guardiano");
   // saved as a layout, closed, opened again
   await page.getByRole("button", { name: "Tiles menu" }).click();
-  await page.getByRole("menuitem", { name: "Save the tiles as a layout…" }).click();
+  await moreItem(page, "Save the tiles as a layout…");
   await page.getByRole("textbox", { name: "Name of the layout" }).fill("Confronto");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await swapped.getByRole("button", { name: "Close this tile" }).click();
   await expect(page.locator(".tiled.on")).toHaveCount(0);
   await expect(page.locator(".mainpane .tbar")).toHaveCount(0);
   await page.evaluate(() => (window as any).wbCommands.run("view.tilesOpenLayout"));
-  await page.getByRole("menuitem", { name: "Confronto" }).click();
+  await moreItem(page, "Confronto");
   await expect(page.locator(".mainpane .cm-content")).toContainText("pescatore");
   await expect(page.locator(".tile[data-path='Lungo A.md'] .cm-content")).toContainText("guardiano");
   expect(errors).toEqual([]);
@@ -101,7 +102,7 @@ test("a folder tiled from Files, every note in it beside the main one; a tile cl
   const r = row(page, "Racconti");
   if ((await r.getAttribute("aria-expanded")) !== "true") await r.click();
   await row(page, "Il faro").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Tile its notes" }).click();
+  await moreItem(page, "Tile its notes");
   if (isPhone(page)) await still(page);
   await expect(page.locator(".tile[data-path]")).toHaveCount(2);
   await expect(page.locator(".tile[data-path='Racconti/Il faro/Appunti.md'] .cm-content")).toContainText("troppo calmo");

@@ -60,9 +60,9 @@ const TEXT = (write: string, title: string, ui: string): LookOption[] => [
 export const TEXT_OPTIONS = ["write", "headline", "ui"];
 /** Where each font setting shows, said beside it in Settings. */
 export const TEXT_WHERE: Record<string, string> = {
-  write: "The text of your notes, as you write it.",
-  headline: "Note titles, headings inside notes, screen titles and the Library's works.",
-  ui: "Everything around: Files, menus, buttons, tabs and Settings.",
+  write: "The text of your notes",
+  headline: "Note titles, headings, screen titles",
+  ui: "Files, menus, buttons, Settings",
 };
 
 const MODE: LookOption = { id: "mode", label: "Light or dark", choices: [["system", "Same as the device"], ["light", "Light"], ["dark", "Dark"]] };
@@ -86,7 +86,6 @@ export const LOOKS: LookDef[] = [
       MODE,
       ...TEXT("manrope", "manrope", "manrope"),
       { id: "tone", label: "Grey", choices: [["cool", "Cool"], ["warm", "Warm"], ["ink", "Ink (darker bars)"]] },
-      { id: "nav", label: "Screen names", only: "phone", choices: [["top", "Chips on top"], ["bottom", "Bar at the bottom"]] },
       { id: "library", label: "Library", choices: [["river", "A river"], ["cards", "Cards"]] },
       { id: "sheet", label: "The note", only: "laptop", choices: [["sheet", "A sheet beside the lists"], ["flat", "Flat, edge to edge"]] },
       { id: "density", label: "Spacing", choices: [["comfy", "Comfortable"], ["compact", "Compact"], ["airy", "Airy"]] },
@@ -95,14 +94,13 @@ export const LOOKS: LookDef[] = [
   {
     id: "rivista",
     name: "Rivista",
-    pitch: "A literary magazine: Playfair headlines, Source Serif text, tracked small caps and hairline rules.",
+    pitch: "A literary magazine: Playfair headlines, Source Serif text and hairline rules.",
     swatch: ["#fbf9f3", "#ffffff", "#1f5c3f"],
     accents: ["#1f5c3f", "#9b2226", "#1d3557", "#7a4b94", "#1b1b1b"],
     options: [
       MODE,
       ...TEXT("sourceserif", "playfair", "jost"),
       { id: "paper", label: "Paper", choices: [["ivory", "Ivory"], ["white", "White"], ["newsprint", "Newsprint"]] },
-      { id: "nav", label: "Screen names", only: "phone", choices: [["pill", "Floating pill at the bottom"], ["top", "A rule on top"]] },
       { id: "library", label: "Library", choices: [["covers", "Covers"], ["contents", "A table of contents"]] },
       { id: "rules", label: "Rules", choices: [["hairline", "Hairline"], ["double", "Double"], ["none", "None"]] },
     ],
@@ -117,7 +115,6 @@ export const LOOKS: LookDef[] = [
       MODE,
       ...TEXT("dmsans", "bricolage", "dmsans"),
       { id: "bg", label: "Background", choices: [["lilac", "Lilac"], ["mint", "Mint"], ["peach", "Peach"], ["sky", "Sky"], ["cream", "Cream"]] },
-      { id: "nav", label: "Screen names", only: "phone", choices: [["icons", "Bottom bar, icons and names"], ["iconsonly", "Bottom bar, icons only"], ["top", "Blocks on top"]] },
       { id: "corners", label: "Corners", choices: [["round", "Round"], ["soft", "Soft"], ["blob", "Very round"]] },
       { id: "candy", label: "Works", choices: [["candy", "A colour each"], ["plain", "All white"]] },
       { id: "panels", label: "Panels", only: "laptop", choices: [["float", "Floating cards"], ["flat", "Flat"]] },

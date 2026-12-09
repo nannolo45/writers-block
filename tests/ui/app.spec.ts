@@ -222,10 +222,12 @@ test("settings: theme, text size", async ({ page }) => {
   await page.getByRole("button", { name: "Evening" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "evening");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(31, 27, 24)");
+  await openSection(page, "text"); // the Look page's Text tab (0.24)
   await page.getByRole("button", { name: "Larger text" }).click();
   await shot(page, "settings");
   const size = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--text-size"));
   expect(size).toBe(isPhone(page) ? "18px" : "19px");
+  await openSection(page, "look");
   await page.getByRole("button", { name: "Night" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
   await page.getByRole("button", { name: "Paper" }).click();

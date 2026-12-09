@@ -2,6 +2,7 @@
 // cards, notes shown live, groups and arrows drawn; cards made, written in, dragged, joined by arrows, coloured and
 // deleted; undo; everything saved in Obsidian's own layout with the fields the app does not know kept.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -110,13 +111,13 @@ test("cards made, written in, dragged, joined by an arrow, coloured, deleted, un
 
   // a colour from the card's menu (right click, a long press on the phone)
   await node(page, "la scala").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Colour…" }).click();
-  await page.getByRole("menuitem", { name: "Purple" }).click();
+  await moreItem(page, "Colour…");
+  await moreItem(page, "Purple");
   await expect.poll(async () => (await json(page, CANVAS)).nodes.find((n: any) => n.id === made.id).color).toBe("6");
 
   // deleting the first card takes its arrow with it
   await node(page, "Una barca, una luce.").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await moreItem(page, "Delete");
   await expect(node(page, "Una barca, una luce.")).toHaveCount(0);
   await expect(page.locator(".canvas-view .wire .line")).toHaveCount(0);
   await expect.poll(async () => (await json(page, CANVAS)).edges.length).toBe(0);
@@ -131,7 +132,7 @@ test("a new canvas from Files; a note added to it; the note opens from its card;
   await toFiles(page);
   // Files' own menu: right click the empty part of the list (long press on the phone works the same)
   await row(page, "Corso").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "New canvas here" }).click();
+  await moreItem(page, "New canvas here");
   await expect(page.locator(".canvas-view .cname")).toHaveText("Untitled");
   await expect(page.locator(".canvas-view .empty")).toContainText("An empty canvas.");
   expect(await disk(page, "Corso/Untitled.canvas")).toBe('{\n\t"nodes":[],\n\t"edges":[]\n}');

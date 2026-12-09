@@ -107,3 +107,12 @@ His notes on 0.21.3: fonts did not seem to change and had no preview, there were
 - **Fonts:** every look has `write`, `headline` and `ui` options (`TEXT(...)` in `kit/looks.ts`), the same ten fonts each; `App.svelte` sets `--editor-font`, `--title-font` and `--font` inline. Settings › Look › Text says where each shows (`TEXT_WHERE`). Rivista's old headline values (serif, caps) fall back to Playfair.
 - **Settings:** `ui.settingsPage`; the list of sections is cards (`SECTIONS`, colours `--sc0…5` per look in `kit/looks.css`); a section opens as its own page with a history entry, and `App.svelte`'s popstate closes the page first. Tests: `openSection()` in `tests/ui/more.ts`; leaving Settings from a section's page on the phone is two Backs.
 - **Files:** rows in `--font` in every look; folders `--weight` 650 (750 at the top, a step larger), notes 400 with a 14 px icon; `data-depth` and a guide line per level. Rivista's serif rows, caps folders and italics are gone from the list.
+
+## 0.24.0 (9 Dec): simpler menus
+
+His notes on 0.23.0: screen names on top and the views at the bottom; section colours repeating (pointless); long pages and long lists; no preview of tag colours, cut names; "Just a tag" confusing; simplify every menu.
+
+- Phone: `data-lk-nav="top"` always (the looks' `nav` option is gone); Files' `.vtabs` is a bottom bar on the phone (`order: 10`, end of `kit/looks.css`). The `tabNames` setting is no longer shown (names always).
+- Settings: `SECTIONS` in `views/Settings.svelte` is five sections with tabs (`ui.settingsTab`); each tab's panel is `#set-<tab id>` (look, text, writing, language, goals, versions, tags, files, views, works, links, buttons, shortcuts, sync, general). `openSettings(at)` takes a tab id. Tests: `openSection()` in `tests/ui/more.ts`.
+- `FilesSettings` has `part` (list, tags, views). Tags: one row per tag with its preview; one open at a time; the tag's kind (`works.store.setTagKind`) is chosen there. The old genre list showed every tag as Short stories because a `<select value>` was set before its options existed: options now carry `selected`.
+- Files' row menu: Rename, Move, Star, Tags and colour…, Sort, then "New here ›" and "As writing ›" submenus with ‹ Back.

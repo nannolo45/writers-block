@@ -236,7 +236,7 @@ test("words written today are kept per device in _stats, and the Library's week 
   expect(Object.values(s.days as Record<string, number>).reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(5);
 });
 
-test("Settings › Works: only genre tags change the screens; Racconti starts as one; Just a tag makes it plain again", async ({ page }) => {
+test("Settings › Tags: only genre tags change the screens; Racconti starts as one; Just a tag makes it plain again", async ({ page }) => {
   const errors = await start(page);
   if (isPhone(page)) {
     await page.locator("[data-screen=library] header button[aria-label=More]").click();
@@ -245,15 +245,15 @@ test("Settings › Works: only genre tags change the screens; Racconti starts as
     await page.locator(".tabs-bar button[aria-label=More]").click();
     await moreItem(page, "Settings");
   }
-  await openSection(page, "works");
-  // genre tags: only Racconti (guessed from its name); the other tags are plain and not listed as genres
-  await expect(page.locator(".tk .grow")).toHaveText(["Racconti"]);
-  await expect(page.getByRole("combobox", { name: "What “Racconti” holds" })).toHaveValue("short");
-  await expect(page.getByRole("combobox", { name: "Make a tag a genre tag" }).locator("option")).toContainText(["Important", "In progress"]);
+  await openSection(page, "tags");
+  // genre tags (0.24: chosen in the tag itself): Racconti is one (guessed from its name), Important a plain tag
+  await expect(page.locator(".tagrow", { hasText: "Racconti" }).locator(".tkind")).toHaveText("Short stories");
+  await expect(page.locator(".tagrow", { hasText: "Important" }).locator(".tkind")).toHaveCount(0);
   // Just a tag: Racconti is a plain tag, saved in the vault; the Library has no short stories any more
-  await page.getByRole("button", { name: "Make “Racconti” a plain tag" }).click();
+  await page.locator(".tagrow", { hasText: "Racconti" }).click();
+  await page.getByRole("combobox", { name: "What “Racconti” is" }).selectOption("");
   await expect.poll(async () => (await data(page, "_works/_tags.md"))?.tags?.racconti).toBe("none");
-  await expect(page.locator(".tk")).toHaveCount(0);
+  await expect(page.locator(".tagrow", { hasText: "Racconti" }).locator(".tkind")).toHaveCount(0);
   if (isPhone(page)) {
     await page.getByRole("button", { name: "‹ Back" }).click(); // the section's page, then the list (0.23)
     await page.getByRole("button", { name: "‹ Back" }).click();

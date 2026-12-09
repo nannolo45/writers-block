@@ -19,14 +19,26 @@ export async function moreItem(page: Page, name: string | RegExp) {
   throw new Error(`Not in the menu: ${name}`);
 }
 
-/** Opens a section of Settings (open already), each its own page since 0.23: from the list, or from another page. */
+/** Opens a part of Settings (open already): since 0.24 five sections, each a page with tabs; "id" is a tab's (its
+ *  panel is #set-<id>): look, text, writing, language, goals, versions, tags, files, views, works, links, buttons,
+ *  shortcuts, sync, general. */
+const SECTION: Record<string, [string, string]> = {
+  look: ["look", "Design"], text: ["look", "Text"],
+  writing: ["writing", "Editor"], language: ["writing", "Language"], goals: ["writing", "Goals"], versions: ["writing", "Versions"], history: ["writing", "Versions"],
+  tags: ["files", "Tags"], files: ["files", "List"], views: ["files", "Views"], works: ["files", "Works"], links: ["files", "Links"],
+  buttons: ["keys", "Buttons"], shortcuts: ["keys", "Shortcuts"],
+  sync: ["vault", "Sync"], general: ["vault", "Vault"],
+};
 export async function openSection(page: Page, id: string) {
-  const s = page.locator(`#set-${id}`);
-  if ((await s.getAttribute("open")) !== null) return;
-  const back = page.getByRole("button", { name: "‹ All settings" });
-  if (await back.count()) {
-    await back.click();
+  const panel = page.locator(`#set-${id === "history" ? "versions" : id}`);
+  if (await panel.count()) return;
+  const [sec, tab] = SECTION[id];
+  if (!(await page.locator(`.seccard[data-id="${sec}"]`).count())) {
+    const back = page.getByRole("button", { name: "All settings" });
+    if (await back.count()) await back.click();
   }
-  await page.locator(`.seccard[data-id="${id}"]`).click();
-  await page.locator(`#set-${id}[open]`).waitFor();
+  if (await page.locator(`.seccard[data-id="${sec}"]`).count()) await page.locator(`.seccard[data-id="${sec}"]`).click();
+  const t = page.locator(".stab", { hasText: new RegExp(`^${tab}$`) });
+  if (await t.count()) await t.click();
+  await panel.waitFor();
 }

@@ -519,39 +519,51 @@
       return;
     }
     const folder = r ? (r.folder ? r.path : parentOf(r.path)) : "";
-    const items: MenuItem[] = [
+    // 0.24: the few things done most, then "New here ›" and "As writing ›" as submenus, so the menu stays short.
+    const title = r ? r.name : ws.name;
+    const sub = (name: string, list: MenuItem[]): MenuItem => ({
+      label: `${name} ›`,
+      run: () => setTimeout(() => (menu = { title: name, x, y, items: [{ label: "‹ Back", run: () => setTimeout(() => menuFor(r, x, y)) }, ...list.map((it, i) => ({ ...it, sep: i === 0 }))] })),
+    });
+    const items: MenuItem[] = [];
+    const news: MenuItem[] = [
       { label: "New note here", run: () => newNote(folder) },
       { label: "New folder here", run: () => newFolder(folder) },
       { label: "New canvas here", run: () => void canvases.create(folder) },
       { label: "New board in columns here", run: () => void boards.create(folder).then(onopen) },
     ];
-    if (r?.canvas) items.unshift({ label: "Open the canvas", run: () => canvases.open(r.path) });
+    const writing: MenuItem[] = [];
+    if (r?.canvas) items.push({ label: "Open the canvas", run: () => canvases.open(r.path) });
     if (r?.note) items.push({ label: "Open in a new tab", run: () => activate(r, true) });
     if (r?.note && ws.active && r.path !== ws.active) items.push({ label: "Open beside", run: () => tiles.add([r.path]) });
     if (r?.folder) items.push({ label: "Tile its notes", run: () => tiles.add([r.path]) });
-    if (r?.note) items.push({ label: "Submit to a magazine…", run: () => submissions.request(r.path) });
-    if (r?.note && noteBoard.has(r.path)) items.push({ label: "Remove from the Note Board", run: () => noteBoard.remove([r.path]) });
-    else if (r && (r.folder || r.note)) items.push({ label: "Add to Note Board", run: () => noteBoard.add([r.path], ws.entries) });
     if (r && (r.folder || r.note)) {
+      const w = works.find(r.path);
+      if (w) items.push({ label: "Open the work", run: () => void works.enter(w.path).then(onwork) });
+      writing.push({ label: w ? `${kindName(w.kind)} · Kind…` : "This is a work…", run: () => setTimeout(() => (menu = { title: w ? w.title : "What is it?", x, y, items: kindItems(r.path, r.folder) })) });
       const of = r.note ? planner.storyOfNote(r.path) : planner.all().some((p) => p.folder === r.path) ? r.path : null;
-      items.push({ label: of && of !== r.path ? "Open its story" : "Plan this story", run: () => void planner.showStory(of ?? r.path) });
+      writing.push({ label: of && of !== r.path ? "Open its story" : "Plan this story", run: () => void planner.showStory(of ?? r.path) });
     }
+    if (r?.note) writing.push({ label: "Submit to a magazine…", run: () => submissions.request(r.path) });
+    if (r?.note && noteBoard.has(r.path)) writing.push({ label: "Remove from the Note Board", run: () => noteBoard.remove([r.path]) });
+    else if (r && (r.folder || r.note)) writing.push({ label: "Add to Note Board", run: () => noteBoard.add([r.path], ws.entries) });
     if (r && store) {
       const look = store.look(r.path);
-      if (r.folder || r.note) {
-        const w = works.find(r.path);
-        items.push({ label: w ? `${kindName(w.kind)} · Kind…` : "This is a work…", run: () => setTimeout(() => (menu = { title: w ? w.title : "What is it?", x, y, items: kindItems(r.path, r.folder) })) });
-        if (w) items.push({ label: "Open the work", run: () => void works.enter(w.path).then(onwork) });
-      }
-      items.push({ label: "Appearance…", run: () => (dialog = { kind: "appearance", paths: [r.path] }) });
-      items.push({ label: look.star ? "Unstar" : "Star", run: () => store.setLook(r.path, { star: look.star ? undefined : true }) });
-      if (r.folder) items.push({ label: "Sort this folder…", run: () => setTimeout(() => sortMenu(r.path, x, y)) });
+      items.push({ label: "Rename", run: () => startRename(r), sep: items.length > 0 });
       items.push({ label: "Move to…", run: () => (dialog = { kind: "move", paths: [r.path] }) });
+      items.push({ label: look.star ? "Unstar" : "Star", run: () => store.setLook(r.path, { star: look.star ? undefined : true }) });
+      items.push({ label: "Tags and colour…", run: () => (dialog = { kind: "appearance", paths: [r.path] }) });
+      if (r.folder) items.push({ label: "Sort this folder…", run: () => setTimeout(() => sortMenu(r.path, x, y)) });
       if (isRecent) items.push({ label: "Take out of Recent", run: () => store.setLook(r.path, { noRecent: Date.now() }) });
-      items.push({ label: "Rename", run: () => startRename(r) });
-      items.push({ label: "Archive", run: () => void archive([r.path]) });
+      items.push({ ...sub("New here", news), sep: true });
+      if (writing.length) items.push(sub("As writing", writing));
+      items.push({ label: "Archive", run: () => void archive([r.path]), sep: true });
       items.push({ label: "Move to the trash", run: () => void trash([r.path]), danger: true });
-    } else if (store) items.push({ label: "Sort the top of the vault…", run: () => setTimeout(() => sortMenu("/", x, y)) });
+    } else {
+      items.push(...news);
+      if (store) items.push({ label: "Sort the top of the vault…", run: () => setTimeout(() => sortMenu("/", x, y)), sep: true });
+    }
+    void title;
     menu = { items, x, y, title: r ? r.name : ws.name };
   }
 
@@ -563,7 +575,7 @@
       x,
       y,
       items: [
-        { label: "Tags and appearance…", run: () => (dialog = { kind: "appearance", paths }) },
+        { label: "Tags and colour…", run: () => (dialog = { kind: "appearance", paths }) },
         { label: allStar ? "Unstar" : "Star", run: () => paths.forEach((p) => store.setLook(p, { star: allStar ? undefined : true })) },
         { label: "Move to…", run: () => (dialog = { kind: "move", paths }) },
         { label: "Add to Note Board", run: () => noteBoard.add(paths, ws.entries) },
@@ -934,11 +946,11 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="files" oncontextmenu={(e) => contextmenu(e, null)}>
   {#if tabs.length > 1}
-    <div class="vtabs" class:withnames={settings.fo.tabNames && !cramped} role="tablist" data-no-swipe use:fitNames>
+    <div class="vtabs" class:withnames={!cramped} role="tablist" data-no-swipe use:fitNames>
       {#each tabs as t (t.id)}
         <button role="tab" class="vtab" class:on={ui.left === t.id} aria-selected={ui.left === t.id} title={t.name} aria-label={t.name} style={t.color ? `--vcolor:${t.color}` : ""} onclick={() => ((ui.left = t.id), (panel = null))}>
           <span class="vi" use:icon={[t.icon, 20]}></span>
-          {#if settings.fo.tabNames}<span class="vn" class:gone={cramped}>{t.name}</span>{/if}
+          <span class="vn" class:gone={cramped}>{t.name}</span>
         </button>
       {/each}
     </div>

@@ -127,7 +127,8 @@ test("0.8.0's bugs: his toolbar in three rows, tabs with whole names and an outl
   expect(await rows.nth(1).locator("svg").getAttribute("width")).toBe(isPhone(page) ? "34" : "30");
   // tabs: whole names, the open one outlined; under them the open tab's title, not the vault's name in capitals
   for (const el of await page.locator(".vtab .vn").all()) expect(await el.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
-  await expect(page.locator(".vtab.on")).toHaveCSS("box-shadow", /inset/);
+  if (isPhone(page)) await expect(page.locator(".vtab.on")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)"); // the bottom bar (0.24)
+  else await expect(page.locator(".vtab.on")).toHaveCSS("box-shadow", /inset/);
   await expect(page.locator(".files .vtitle .vtn")).toHaveText("Files");
   // folder and note icons; the folder with a tag gets the tag's colour on its icon, and a pill with the tag's name
   await openFolder(page, "Racconti");
@@ -184,7 +185,7 @@ test("sorting a folder from its menu: the badge, the data file, back to Custom k
 test("Appearance: a tag, a colour, bold; starred items pinned on top", async ({ page }) => {
   const errors = await start(page);
   await menuOf(page, "Idee");
-  await moreItem(page, "Appearance…");
+  await moreItem(page, "Tags and colour…");
   const dlg = page.getByRole("dialog", { name: "Appearance" });
   await dlg.getByLabel("Draft").check();
   await dlg.getByLabel("★ Starred").check();
@@ -259,10 +260,10 @@ test("Recent: the notes worked on, from every device's log, newest first", async
   await expect(page.locator(".files .item .sub").first()).toContainText("just now · Corso");
 });
 
-test("nothing sticks out of the list at phone width", async ({ page }) => {
+test("nothing sticks out of the list at phone width (the bar of views scrolls sideways)", async ({ page }) => {
   test.skip(!isPhone(page));
   await start(page);
-  const over = await page.evaluate(() => [...document.querySelectorAll(".files *")].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => e.className));
+  const over = await page.evaluate(() => [...document.querySelectorAll(".files *")].filter((e) => !e.closest(".vtabs") && e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => e.className));
   expect(over).toEqual([]);
 });
 

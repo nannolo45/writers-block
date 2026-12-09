@@ -155,6 +155,8 @@
       if (dark) r.dataset.dark = "";
       else delete r.dataset.dark;
       for (const o of def.options) if (o.id !== "mode") r.dataset["lk" + o.id[0].toUpperCase() + o.id.slice(1)] = prefs[o.id];
+      // The screen names are always on top (0.24: the views of Files sit at the bottom, easier to reach).
+      r.dataset.lkNav = "top";
       const page = getComputedStyle(r).getPropertyValue("--bg").trim();
       for (const [k, v] of Object.entries(accentSet(prefs.accent, page, dark))) r.style.setProperty(k, v);
     }

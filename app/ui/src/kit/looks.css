@@ -637,10 +637,10 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="rivista"] { --sc0: #9e2a2b; --sc1: #1f5c45; --sc2: #24486e; --sc3: #8a5a14; --sc4: #5a3a6e; --sc5: #4a4a4a; }
 :root[data-look="rivista"][data-dark] { --sc0: #e07a6a; --sc1: #6fbf97; --sc2: #7fa6d6; --sc3: #d6a35a; --sc4: #b68fd0; --sc5: #b8b2a6; }
 :root[data-look="pop"] { --sc0: #e8457c; --sc1: #7b5cff; --sc2: #12a27a; --sc3: #f08a1c; --sc4: #2c8ee8; --sc5: #c9a400; }
-:root[data-look="pop"] .settings .sico { background: color-mix(in srgb, var(--h) 26%, transparent); border-radius: 14px; }
+:root[data-look="pop"] .settings .sico { background: var(--paper); border-radius: 14px; }
 :root[data-look="rivista"] .settings .seccard { border-radius: 0; border-width: 0 0 1px; background: transparent; box-shadow: none; }
-:root[data-look="rivista"] .settings .sico { border-radius: 0; background: transparent; border: 1px solid color-mix(in srgb, var(--h) 60%, transparent); }
-:root[data-look="rivista"] .settings .seccard strong { font: 600 17px/1.2 var(--title-font); }
+:root[data-look="rivista"] .settings .sico { border-radius: 0; background: transparent; border: 1px solid var(--rule); }
+:root[data-look="rivista"] .settings .seccard strong { font-weight: 600; }
 
 /* ── 0.23: the file list, one font and a clear hierarchy in every look ───────────────────────────────────────
    Rows are in the "Menus and lists" font (Settings › Look › Text), never the writing or title font. Folders: bold,
@@ -659,3 +659,50 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="rivista"] body.is-mobile .files .name { font-size: 16px; }
 :root[data-look="rivista"] .files .item:not(:has(.name.folder)) .name { color: var(--name, color-mix(in srgb, var(--text) 85%, var(--muted))); }
 :root[data-look="pop"] .files .item:not([data-depth="0"]) { background-image: none; }
+
+/* ── 0.24: on the phone the views of Files (Files, Racconti, Search…) are a bar at the bottom, easier to reach;
+   the screen names (Library, Files, Note, Panels) are on top. Icon over name in every look. */
+:root body.is-mobile .files .vtabs {
+  order: 10;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  background: var(--bg);
+}
+:root body.is-mobile .files .vtab,
+:root[data-look] body.is-mobile .files .vtab {
+  flex: 1 0 auto !important;
+  min-width: 62px;
+  height: 52px;
+  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+:root body.is-mobile .files .vtab .vi,
+:root[data-look] body.is-mobile .files .vtab .vi { display: flex; }
+:root body.is-mobile .files .vtab .vi svg,
+:root[data-look] body.is-mobile .files .vtab .vi svg { width: 20px; height: 20px; }
+:root body.is-mobile .files .vtab .vn,
+:root[data-look] body.is-mobile .files .vtab .vn { display: block; font: 600 11px/1.1 var(--font); letter-spacing: 0; text-transform: none; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root body.is-mobile .files .vtab.on,
+:root[data-look] body.is-mobile .files .vtab.on { color: var(--accent-ink); background: var(--accent-soft); box-shadow: none; }
+/* Rivista: a rule on top of the open one, no fill. Pop: the open one on its colour tile. */
+:root[data-look="rivista"] body.is-mobile .files .vtabs { border-top: 1px solid var(--rule); }
+:root[data-look="rivista"] body.is-mobile .files .vtab { border-radius: 0; }
+:root[data-look="rivista"] body.is-mobile .files .vtab.on { background: transparent; color: var(--text); box-shadow: inset 0 3px 0 var(--accent); }
+:root[data-look="pop"] body.is-mobile .files .vtabs { border-top: 0; border-radius: 22px 22px 0 0; background: var(--paper); box-shadow: 0 -4px 18px rgb(30 20 60 / 0.08); }
+:root[data-look="pop"] body.is-mobile .files .vtab { border-radius: 14px; }
+:root[data-look="pop"] body.is-mobile .files .vtab.on { background: var(--tile, var(--accent-soft)); color: var(--text); }

@@ -1,4 +1,25 @@
-Test build 0.23.0: **your notes on 0.22.0.** The phone's icon, the swipe from the Library, fonts that say where they show, Settings as pages, and the file list cleaned up in every look. It installs over 0.22.0.
+Test build 0.24.0: **simpler menus.** After your notes on 0.23.0: the phone's bars swapped, Settings in five sections with tabs, tags edited one at a time with a preview, and shorter menus. It installs over 0.23.0.
+
+- **Phone:** `writers-block-0.24.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.24.0:**
+
+- **Phone: the screen names (Library, Files, Note, Panels) on top in every look, the views of Files (Files, Racconti, Poesie, Search…) at the bottom,** icon over name, easier to reach. The "Screen names" setting of each look is gone.
+- **Settings: five sections instead of eleven,** no colours: Look (Design, Text), Writing (Editor, Language, Goals, Versions), Files and works (Tags, List, Views, Works, Links), Buttons and keys (Buttons, Shortcuts), Vault and sync (Sync, Vault). Each opens as a page with **tabs**, so a page is short; the long explanations are cut to a line.
+- **Fonts:** three rows (Your writing, Titles and headings, Menus and lists), each saying where it shows and its font; tap one for the list. The sample is on top.
+- **Tags:** each tag one row drawn as the file list draws it (bar, colour, name); tap it to change its name, colour (swatches, or any colour), **what it is** (just a tag, or a genre tag: short stories, poems, novels, collections), bar, coloured name, background, what folders pass on, its place. The separate genre list with "Just a tag" is gone (it also showed every tag as Short stories: fixed).
+- **A file's menu (long press):** Rename, Move to…, Star, Tags and colour…, then **New here ›** and **As writing ›** (a work, plan, submit, Note Board), Archive, Trash: 8 lines instead of 16.
+- Gone: names under the tabs of Files (always shown now), a view's colour.
+
+**Try on the phone (0.24.0):**
+
+1. Files: the screen names on top, the views at the bottom; tap a view, swipe between screens.
+2. Settings: the five sections; inside each, the tabs. Is anything you need hard to find?
+3. Settings › Files and works › Tags: tap a tag, change its colour and what it is (Poesie → Poems, Romanzo → Novels).
+4. Settings › Look › Text: the three fonts.
+5. Long press a file: the shorter menu, New here › and As writing ›.
+
+**0.23.0:** **your notes on 0.22.0.** The phone's icon, the swipe from the Library, fonts that say where they show, Settings as pages, and the file list cleaned up in every look. It installs over 0.22.0.
 
 - **Phone:** `writers-block-0.23.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

@@ -182,14 +182,20 @@ test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar
 
 test("Settings › Files and tags: rename a tag, its colour, a view; what a row shows", async ({ page }) => {
   const errors = await start(page);
-  const s = await openSettings(page, "files");
-  const name = s.getByLabel("Name of the tag").nth(1);
+  let s = await openSettings(page, "tags");
+  // 0.24: each tag a row with its preview; a tap opens its editor
+  await s.locator(".tagrow", { hasText: "In progress" }).click();
+  const name = s.getByLabel("Name of the tag");
   await expect(name).toHaveValue("In progress");
   await name.fill("Writing");
   await name.press("Enter");
   await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.categories?.find((c: any) => c.id === "active")?.name).toBe("Writing");
+  await openSection(page, "views");
+  s = page.locator("#set-views");
   await s.getByRole("button", { name: "+ New view" }).click();
   await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.views?.length).toBe(1);
+  await openSection(page, "files");
+  s = page.locator("#set-files");
   await s.getByText("Tag pills beside the name").click();
   expect(await page.evaluate(() => (window as any).wbSettings.fo.rowInfo.tags)).toBe(false);
   await shot(page, "files-settings");

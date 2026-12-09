@@ -18,4 +18,6 @@ export const ui = $state({
   syncSheet: false,
   /** Settings: the section open as its own page (null: the list of sections). */
   settingsPage: null as string | null,
+  /** …and its tab. */
+  settingsTab: "" as string,
 });

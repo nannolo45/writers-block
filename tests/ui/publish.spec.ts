@@ -3,6 +3,7 @@
 // as PDF and EPUB. Against the demo vault in memory (host.ts), whose stand-in layout draws one page for each piece of
 // front matter and one for each chapter, labelled with what starts there.
 import { expect, test, type Page } from "@playwright/test";
+import { moreItem } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -32,7 +33,7 @@ test("Publish: the book page beside the text, settings kept with the work, publi
   const book = page.locator(".book:visible").first();
   if (isPhone(page)) {
     await page.locator(".screen.here .onehead .chip").click();
-    await page.getByRole("menuitem", { name: "Publish" }).click();
+    await moreItem(page, "Publish");
     expect(await rowNames(page)).toEqual(["Binder", "Book", "Book settings"]);
     await expect(page.locator(".strip .names .name.on")).toHaveText("Book");
   } else {
@@ -84,7 +85,7 @@ test("Publish: the book page beside the text, settings kept with the work, publi
   await expect(page.locator(".cm-content:visible")).toContainText("Capitolo 2");
   if (isPhone(page)) {
     await page.locator(".screen.here .onehead .chip").click();
-    await page.getByRole("menuitem", { name: "Publish" }).click();
+    await moreItem(page, "Publish");
     await expect(page.locator(".strip .names .name.on")).toHaveText("Book");
   } else {
     // on the laptop the book page follows the open chapter

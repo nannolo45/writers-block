@@ -25,7 +25,7 @@ test("a look from Settings, its own settings kept per look, and back to Classic"
   expect(await root(page, "data-dark")).toBe("");
   await page.getByRole("button", { name: "Accent #00a88f" }).click();
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--accent"))).toBe("#00a88f");
-  if (isPhone(page)) expect(await root(page, "data-lk-nav")).toBe("icons");
+  if (isPhone(page)) expect(await root(page, "data-lk-nav")).toBe("top");
   else expect(await root(page, "data-lk-panels")).toBe("float");
 
   // Another look starts from its own settings; coming back finds Pop's as they were left.
@@ -48,63 +48,73 @@ test("fonts: three, each saying where it shows, each name in its own font, each 
   await page.goto("/");
   await page.waitForFunction(() => (window as any).wbCommands);
   await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
-  await openSection(page, "look");
+  await openSection(page, "text");
   const v = (name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n), name);
   const group = (name: string) => page.getByRole("radiogroup", { name });
-  for (const g of ["Your writing", "Titles and headings", "Menus and lists"]) await expect(group(g).getByRole("radio")).toHaveCount(10);
+  // each a row saying where it shows; a tap opens its fonts (0.24)
+  const open = (name: string) => page.locator(".fontrow", { hasText: name }).click();
+  for (const g of ["Your writing", "Titles and headings", "Menus and lists"]) {
+    await open(g);
+    await expect(group(g).getByRole("radio")).toHaveCount(10);
+  }
+  await open("Your writing");
   await expect(group("Your writing").getByRole("radio", { name: "Jost" })).toHaveCSS("font-family", /Jost/);
   // Classic
   await group("Your writing").getByRole("radio", { name: "Jost" }).click();
   expect(await v("--editor-font")).toContain("Jost");
   await expect(page.locator(".settings .sample p")).toHaveCSS("font-family", /Jost/);
+  await open("Titles and headings");
   await group("Titles and headings").getByRole("radio", { name: "Playfair Display" }).click();
   expect(await v("--title-font")).toContain("Playfair");
+  await open("Menus and lists");
   await group("Menus and lists").getByRole("radio", { name: "DM Sans" }).click();
   expect(await v("--font")).toContain("DM Sans");
   await expect(page.locator("body")).toHaveCSS("font-family", /DM Sans/);
   // Fiume starts on its own (Manrope for all three), and keeps its own choice
+  await openSection(page, "look");
   await page.getByRole("radiogroup", { name: "Look" }).getByRole("radio", { name: /Fiume/ }).click();
   expect(await v("--editor-font")).toContain("Manrope");
+  await openSection(page, "text");
+  await open("Your writing");
   expect(await v("--font")).toContain("Manrope");
   await group("Your writing").getByRole("radio", { name: "Mono" }).click();
   expect(await v("--editor-font")).toContain("monospace");
+  await openSection(page, "look");
   await page.getByRole("radiogroup", { name: "Look" }).getByRole("radio", { name: /Classic/ }).click();
   expect(await v("--editor-font")).toContain("Jost");
   expect(await v("--title-font")).toContain("Playfair");
 });
 
-test("Settings: a card per section, each opening as its own page; Back returns to the list", async ({ page }) => {
+test("Settings: five sections, each its own page with tabs; Back returns to the list", async ({ page }) => {
   await page.goto("/");
   await page.waitForFunction(() => (window as any).wbCommands);
   await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
-  await expect(page.locator(".seccard")).toHaveCount(11);
-  await expect(page.locator("details.section[open]")).toHaveCount(0);
+  await expect(page.locator(".seccard")).toHaveCount(5);
   await page.locator(".seccard", { hasText: "Writing" }).click();
   await expect(page.locator("#set-writing")).toBeVisible();
   await expect(page.locator(".seccard")).toHaveCount(0);
+  // tabs, not one long page
+  await page.getByRole("tab", { name: "Language" }).click();
+  await expect(page.locator("#set-language")).toBeVisible();
+  await expect(page.locator("#set-writing")).toHaveCount(0);
   await page.goBack();
-  await expect(page.locator(".seccard")).toHaveCount(11);
+  await expect(page.locator(".seccard")).toHaveCount(5);
   await expect(page.locator(".settings")).toBeVisible();
 });
 
-test("the phone's screen names at the bottom step aside while typing", async ({ page }) => {
+test("phone (0.24): the screen names on top in every look, the views of Files in a bar at the bottom", async ({ page }) => {
   test.skip(page.viewportSize()!.width > 500, "phone only");
   await page.goto("/");
   await page.waitForFunction(() => (window as any).wbSettings);
-  await page.evaluate(() => Object.assign((window as any).wbSettings, { look: "pop", lookPrefs: {} }));
-  const names = page.locator(".strip .names");
-  await expect(names).toBeVisible();
-  const bar = await names.boundingBox();
-  expect(bar!.y).toBeGreaterThan(600); // at the bottom
-  await expect(page.locator(".strip .nico svg").first()).toBeVisible();
-  // the keyboard: an editable thing has focus and the screen gets shorter
-  await page.locator(".strip .names .name", { hasText: /^Note$/ }).click();
-  await page.evaluate(() => {
-    const el = document.createElement("textarea");
-    document.body.appendChild(el);
-    el.focus();
-  });
-  await page.setViewportSize({ width: 390, height: 500 });
-  await expect(page.locator(".strip.typing")).toHaveCount(1);
-  await expect(names).toBeHidden();
+  for (const look of ["classic", "fiume", "rivista", "pop"]) {
+    await page.evaluate((l) => Object.assign((window as any).wbSettings, { look: l, lookPrefs: {} }), look);
+    await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
+    const names = await page.locator(".strip .names").boundingBox();
+    expect(names!.y).toBeLessThan(100); // on top
+    const views = page.locator("[data-screen=files] .files .vtabs");
+    await expect(views).toBeVisible();
+    const box = await views.boundingBox();
+    expect(box!.y + box!.height).toBeGreaterThan(780); // at the bottom
+    await expect(views.getByRole("tab", { name: "Racconti" }).locator(".vn")).toBeVisible();
+  }
 });

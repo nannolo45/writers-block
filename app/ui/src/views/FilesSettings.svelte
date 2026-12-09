@@ -7,6 +7,11 @@
   import { settings, saveSettings, type RowInfo } from "../state/settings.svelte";
   import RuleBuilder, { type Rule } from "../kit/RuleBuilder.svelte";
   import { icon } from "../kit/icon";
+  import { works } from "../state/works.svelte";
+  import { works as W } from "@wb/core";
+
+  /** Which part of Settings › Files and works shows here (each is a tab there, 0.24). */
+  let { part }: { part: "list" | "tags" | "views" } = $props();
 
   const store = $derived.by(() => {
     void organizer.rev;
@@ -72,6 +77,24 @@
     store!.moveTag(c.id, p.parent ?? null, sib.indexOf(p) + 1);
   }
   let confirmDelete: string | null = $state(null);
+  /** The tag open for editing (one at a time, so the list stays short). */
+  let editing: string | null = $state(null);
+  // What a tag is: a plain tag, or a genre tag that makes works (decision 13), chosen with the tag itself (0.24).
+  const kindOf = (c: org.Category) => {
+    void works.rev;
+    return works.store ? works.store.kindOfTag(c.id, c.name) : W.guessKind(c.name);
+  };
+  const KIND_LABEL: Record<string, string> = Object.fromEntries(W.KINDS.filter((k) => k.id !== "notes").map((k) => [k.id, k.plural]));
+  const SWATCHES = ["#e5484d", "#f76b15", "#e0a030", "#30a46c", "#12a594", "#0090ff", "#3e63dd", "#8e4ec6", "#d6409f", "#8a8f98"];
+  /** How a tag looks in the file list, as the list draws it (bar, coloured name, background). */
+  function preview(c: org.Category) {
+    const col = c.color || "";
+    return {
+      bar: col && c.bar !== false ? col : "",
+      name: col && c.colorText !== false ? col : "",
+      bg: col && c.bgOpacity ? `color-mix(in srgb, ${col} ${c.bgOpacity}%, transparent)` : "",
+    };
+  }
 
   // ── the tabs above the list ───────────────────────────────────────────────────────────────────────────────
   const OTHERS: Record<string, [string, string]> = { "type:search": ["Search", "search"], "type:submissions-view": ["Submissions", "send"], "type:plan-view": ["Plan", "map"] };
@@ -113,69 +136,94 @@
 
 {#if !store}
   <p class="muted">Open a vault first.</p>
-{:else}
+{:else if part === "list"}
   <p class="label-small">What a row shows</p>
   {#each ROW as [k, label] (k)}
     <label class="check"><input type="checkbox" checked={settings.fo.rowInfo[k]} onchange={(e) => setRow(k, e.currentTarget.checked)} /> {label}</label>
   {/each}
   <label class="check"><input type="checkbox" checked={settings.fo.sortLabels} onchange={(e) => setFo("sortLabels", e.currentTarget.checked)} /> A label beside folders that sort themselves (“Edited ↓”)</label>
-  <label class="check"><input type="checkbox" checked={settings.fo.tabNames} onchange={(e) => setFo("tabNames", e.currentTarget.checked)} /> Names under the tabs above the list (when they fit whole)</label>
-  <p class="muted">How far each folder level is indented.</p>
-  <div class="row"><input type="range" min="8" max="32" step="1" value={settings.fo.indent} oninput={(e) => setFo("indent", Number(e.currentTarget.value))} aria-label="Indent" /> <span class="num">{settings.fo.indent} px</span></div>
+  <div class="row"><span class="grow muted">Indent per folder level</span><input type="range" min="8" max="32" step="1" value={settings.fo.indent} oninput={(e) => setFo("indent", Number(e.currentTarget.value))} aria-label="Indent" /> <span class="num">{settings.fo.indent} px</span></div>
 
   <p class="label-small">The order of folders</p>
-  <p class="muted">Folders you have not sorted follow this. Your own order is kept either way, so switching back brings it back.</p>
   <div class="row">
     <button class="pill" aria-pressed={store.globalSort === "custom"} onclick={() => store!.setGlobalSort("custom")}>Your own order</button>
     <button class="pill" aria-pressed={store.globalSort === "obsidian"} onclick={() => store!.setGlobalSort("obsidian")}>A to Z, as Obsidian</button>
   </div>
 
-  <p class="label-small">What counts as modified</p>
-  <p class="muted">For sorting by “Modified” and the Edited ↓ label: what you do to a note that makes it count as changed, on any of your devices.</p>
-  <RuleBuilder kinds={org.KINDS} rules={settings.fo.modifiedRules} onchange={setRules} empty="Nothing chosen: editing counts." />
-
-  <p class="label-small">Tags</p>
-  <p class="muted">Give tags to notes and folders from their menu (Appearance…). Here: names, colours, and which tag sits inside another. Changes show at once in the list, and in Obsidian.</p>
+  <details class="more">
+    <summary>What counts as modified</summary>
+    <p class="muted">For sorting by “Modified” and the Edited ↓ label.</p>
+    <RuleBuilder kinds={org.KINDS} rules={settings.fo.modifiedRules} onchange={setRules} empty="Nothing chosen: editing counts." />
+  </details>
+{:else if part === "tags"}
+  <p class="muted">Tap a tag to change it. Give tags to notes and folders from their menu (Tags and colour…). Obsidian shows the same tags.</p>
   <div class="tags">
     {#each tree as t (t.cat.id)}
       {@const c = t.cat}
-      <div class="tag row" style="padding-left:{t.depth * 18}px">
-        <input type="color" value={c.color || "#8a8f98"} oninput={(e) => setCat(c, { color: e.currentTarget.value })} aria-label="Colour of {c.name}" class:nocolor={!c.color} />
-        <input type="text" class="grow" value={c.name} onchange={(e) => e.currentTarget.value.trim() && setCat(c, { name: e.currentTarget.value.trim() })} aria-label="Name of the tag" />
-        <button class="mini" onclick={() => up(c, -1)} aria-label="Up" title="Up"><span use:icon={"arrow-up"}></span></button>
-        <button class="mini" onclick={() => up(c, 1)} aria-label="Down" title="Down"><span use:icon={"arrow-down"}></span></button>
-        <button class="mini" onclick={() => indent(c)} aria-label="Inside the tag above" title="Inside the tag above"><span use:icon={"indent-increase"}></span></button>
-        <button class="mini" onclick={() => outdent(c)} disabled={!c.parent} aria-label="One level out" title="One level out"><span use:icon={"indent-decrease"}></span></button>
-        <button class="mini" onclick={() => setCat(c, { color: "" })} disabled={!c.color} aria-label="No colour" title="No colour"><span use:icon={"droplet-off"}></span></button>
-        {#if confirmDelete === c.id}
-          <button class="mini danger" onclick={() => ((confirmDelete = null), store!.deleteTag(c.id))}>Delete</button>
-        {:else}
-          <button class="mini" onclick={() => (confirmDelete = c.id)} aria-label="Delete {c.name}" title="Delete (items lose it, the tags inside move up)"><span use:icon={"trash-2"}></span></button>
-        {/if}
-      </div>
-      <div class="tagopts row" style="padding-left:{t.depth * 18 + 40}px">
-        <label><input type="checkbox" checked={c.bar !== false} onchange={(e) => setCat(c, { bar: e.currentTarget.checked ? undefined : false })} /> Bar</label>
-        <label><input type="checkbox" checked={c.colorText !== false} onchange={(e) => setCat(c, { colorText: e.currentTarget.checked ? undefined : false })} /> Coloured name</label>
-        <label>Background <input type="range" min="0" max="60" value={c.bgOpacity ?? 0} oninput={(e) => setCat(c, { bgOpacity: Number(e.currentTarget.value) || undefined })} aria-label="Background of {c.name}" /></label>
-        <label>Folders pass it
-          <select value={c.extend ?? "none"} onchange={(e) => setCat(c, { extend: e.currentTarget.value === "none" ? undefined : (e.currentTarget.value as "direct") })}>
-            <option value="none">to nothing</option>
-            <option value="direct">to what is directly inside</option>
-            <option value="all">to everything inside</option>
-          </select>
-        </label>
-      </div>
+      {@const pv = preview(c)}
+      {@const kind = kindOf(c)}
+      <button class="tagrow" class:open={editing === c.id} style="margin-left:{t.depth * 16}px; background:{pv.bg || 'transparent'}" onclick={() => ((editing = editing === c.id ? null : c.id), (confirmDelete = null))} aria-expanded={editing === c.id}>
+        <span class="tbar" style="background:{pv.bar || 'transparent'}"></span>
+        <span class="tdot" style="background:{c.color || 'transparent'}" class:none={!c.color}></span>
+        <span class="tname" style="color:{pv.name || 'inherit'}">{c.name}</span>
+        {#if kind}<span class="tkind">{KIND_LABEL[kind] ?? kind}</span>{/if}
+        <span class="tchev" use:icon={[editing === c.id ? "chevron-up" : "chevron-down", 16]}></span>
+      </button>
+      {#if editing === c.id}
+        <div class="tagedit" style="margin-left:{t.depth * 16}px">
+          <input type="text" value={c.name} onchange={(e) => e.currentTarget.value.trim() && setCat(c, { name: e.currentTarget.value.trim() })} aria-label="Name of the tag" />
+          <div class="swatches" role="radiogroup" aria-label="Colour of {c.name}">
+            <button class="sw none" role="radio" aria-checked={!c.color} onclick={() => setCat(c, { color: "" })} aria-label="No colour"><span use:icon={["ban", 14]}></span></button>
+            {#each SWATCHES as col (col)}
+              <button class="sw" role="radio" aria-checked={c.color?.toLowerCase() === col} style="background:{col}" onclick={() => setCat(c, { color: col })} aria-label="Colour {col}"></button>
+            {/each}
+            <label class="sw custom" title="Any colour"><input type="color" value={c.color || "#8a8f98"} oninput={(e) => setCat(c, { color: e.currentTarget.value })} aria-label="Any colour" /></label>
+          </div>
+          <label class="field"><span>What it is</span>
+            <select onchange={(e) => void works.store?.setTagKind(c.id, e.currentTarget.value || null)} aria-label="What “{c.name}” is">
+              <option value="" selected={!kind}>Just a tag (sorts and colours)</option>
+              {#each Object.entries(KIND_LABEL) as [id, label] (id)}<option value={id} selected={kind === id}>A genre tag: {label}</option>{/each}
+            </select>
+          </label>
+          {#if c.color}
+            <div class="row opts">
+              <label><input type="checkbox" checked={c.bar !== false} onchange={(e) => setCat(c, { bar: e.currentTarget.checked ? undefined : false })} /> Bar</label>
+              <label><input type="checkbox" checked={c.colorText !== false} onchange={(e) => setCat(c, { colorText: e.currentTarget.checked ? undefined : false })} /> Coloured name</label>
+              <label>Background <input type="range" min="0" max="60" value={c.bgOpacity ?? 0} oninput={(e) => setCat(c, { bgOpacity: Number(e.currentTarget.value) || undefined })} aria-label="Background of {c.name}" /></label>
+            </div>
+          {/if}
+          <label class="field"><span>A folder with it passes it</span>
+            <select onchange={(e) => setCat(c, { extend: e.currentTarget.value === "none" ? undefined : (e.currentTarget.value as "direct") })}>
+              <option value="none" selected={!c.extend}>to nothing</option>
+              <option value="direct" selected={c.extend === "direct"}>to what is directly inside</option>
+              <option value="all" selected={c.extend === "all"}>to everything inside</option>
+            </select>
+          </label>
+          <div class="row tools">
+            <button class="mini" onclick={() => up(c, -1)} aria-label="Up" title="Up"><span use:icon={"arrow-up"}></span></button>
+            <button class="mini" onclick={() => up(c, 1)} aria-label="Down" title="Down"><span use:icon={"arrow-down"}></span></button>
+            <button class="mini" onclick={() => indent(c)} aria-label="Inside the tag above" title="Inside the tag above"><span use:icon={"indent-increase"}></span></button>
+            <button class="mini" onclick={() => outdent(c)} disabled={!c.parent} aria-label="One level out" title="One level out"><span use:icon={"indent-decrease"}></span></button>
+            <span class="grow"></span>
+            {#if confirmDelete === c.id}
+              <button class="small danger" onclick={() => ((confirmDelete = null), (editing = null), store!.deleteTag(c.id))}>Delete “{c.name}”</button>
+            {:else}
+              <button class="mini" onclick={() => (confirmDelete = c.id)} aria-label="Delete {c.name}" title="Delete (items lose it, the tags inside move up)"><span use:icon={"trash-2"}></span></button>
+            {/if}
+          </div>
+        </div>
+      {/if}
     {:else}
       <p class="muted">No tags yet.</p>
     {/each}
   </div>
   <div class="row add">
-    <input type="text" class="grow" bind:value={newTag} placeholder="New tag (Status/Draft makes one inside another)" onkeydown={(e) => e.key === "Enter" && addTag()} aria-label="New tag" />
+    <input type="text" class="grow" bind:value={newTag} placeholder="New tag" onkeydown={(e) => e.key === "Enter" && addTag()} aria-label="New tag" />
     <button onclick={addTag} disabled={!newTag.trim()}>Add</button>
   </div>
-
-  <p class="label-small">The tabs above the list</p>
-  <p class="muted">Files, your views (lists of chosen folders, with their own filter), Search and Submissions, in this order. A view's tab opens its folders; Recent, Trash and Archive always follow.</p>
+  <p class="muted small">A genre tag makes works: short stories or poems from each note right inside a tagged folder, a novel or a collection from the tagged folder. Other tags only sort and colour.</p>
+{:else}
+  <p class="muted">The tabs of the file list, in this order. Recent, Trash and Archive always follow.</p>
   <div class="views">
     {#each tabs as t, i (t.id)}
       <div class="vrow row" class:hid={store.isTabHidden(t.id)}>
@@ -196,7 +244,6 @@
           <div class="icons">
             {#each ICONS as ic (ic)}<button class="mini" class:on={v.icon === ic} onclick={() => setView(v, { icon: ic })} aria-label={ic}><span use:icon={ic}></span></button>{/each}
           </div>
-          <label>Colour <input type="color" value={v.color || "#8a8f98"} oninput={(e) => setView(v, { color: e.currentTarget.value })} /> <button class="small" onclick={() => setView(v, { color: undefined })}>None</button></label>
           <p class="muted">The folders it shows:</p>
           <div class="roots">
             {#each allFolders as f (f)}
@@ -212,6 +259,141 @@
 {/if}
 
 <style>
+  .tagrow {
+    height: auto;
+    min-height: 44px;
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px 6px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    text-align: left;
+    position: relative;
+    font-weight: 600;
+  }
+  .tbar {
+    width: 3px;
+    align-self: stretch;
+    border-radius: 2px;
+    flex: none;
+  }
+  .tdot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex: none;
+  }
+  .tdot.none {
+    border: 1px dashed var(--muted);
+  }
+  .tname {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tkind {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 8px;
+    flex: none;
+  }
+  .tchev {
+    display: flex;
+    color: var(--muted);
+  }
+  .tagedit {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 4px 14px 13px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tagedit input[type="text"] {
+    width: 100%;
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sw {
+    width: 30px;
+    height: 30px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sw[aria-checked="true"] {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text);
+  }
+  .sw.none {
+    border: 1px dashed var(--muted);
+    background: transparent;
+    color: var(--muted);
+  }
+  .sw.custom {
+    position: relative;
+    overflow: hidden;
+    background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  }
+  .sw.custom input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .field select {
+    height: 38px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 8px;
+  }
+  .opts {
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .opts label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .opts input[type="range"] {
+    width: 90px;
+  }
+  .tools {
+    gap: 2px;
+  }
+  details.more {
+    margin-top: 14px;
+  }
+  details.more > summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 6px 0;
+  }
   .label-small {
     margin: 16px 0 4px;
     font-size: 12px;
@@ -239,14 +421,10 @@
     flex-direction: column;
     gap: 2px;
   }
-  .tag,
   .vrow {
     gap: 4px;
     flex-wrap: nowrap;
     min-height: 38px;
-  }
-  .tag input[type="text"] {
-    height: 32px;
   }
   input[type="color"] {
     width: 32px;
@@ -256,33 +434,6 @@
     border-radius: 6px;
     background: transparent;
     flex: none;
-  }
-  input[type="color"].nocolor {
-    opacity: 0.35;
-  }
-  .tagopts {
-    gap: 12px;
-    flex-wrap: wrap;
-    font-size: 12.5px;
-    color: var(--muted);
-    padding-bottom: 6px;
-  }
-  .tagopts label {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .tagopts input[type="range"] {
-    width: 80px;
-  }
-  .tagopts select {
-    height: 28px;
-    font: inherit;
-    font-size: 12.5px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--paper);
-    color: var(--text);
   }
   .mini {
     min-width: 30px;
