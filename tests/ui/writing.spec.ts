@@ -167,8 +167,15 @@ test("check my note: repeated words and wrong forms found; Correct my grammar fi
   await newNote(page, "I could of gone to the the market. She don't know.");
   await menu(page, "Check my note");
   await page.getByRole("button", { name: "Check my note" }).click();
+  // 0.28.0: one finding at a time by default; Show all gives the old list; More holds the kinds and Fix many at once
+  await expect(page.locator(".check .count")).toHaveText("1 of 3");
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.locator(".check .count")).toHaveText("2 of 3");
+  await page.getByRole("button", { name: "Show all" }).click();
   await expect(page.locator(".check .group")).toHaveText([/Wrong word forms · 2/, /Repeated words · 1/]);
   await shot(page, "check");
+  await page.getByRole("button", { name: "One at a time" }).click();
+  await page.getByRole("button", { name: "More ›" }).click();
   await page.getByRole("button", { name: "Correct my grammar (3)" }).click();
   if (isPhone(page)) await page.getByRole("tab", { name: "Note" }).click();
   await expect(page.locator(".cm-content")).toHaveText("I could have gone to the market. She doesn't know.");

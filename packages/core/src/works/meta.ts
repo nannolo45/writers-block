@@ -85,3 +85,15 @@ export function withProperty(text: string, key: string, value: string | null): s
 
 /** The page of a compiled book (Compile…, PDF). */
 export type { BookSize } from "../export/book";
+
+/** 0.28.0: the chapter number in a name: "Capitolo 15", "In Spagna-Capitolo 16", "Chapter 3", "Kapitel 2", "12 - Title";
+ *  null when it has none, or when the name is about a chapter rather than one ("Outline capitolo 13", "Correzioni capitolo 3"). */
+export function chapterNumber(name: string): number | null {
+  if (/^(outline|notes?|appunti|note|correzioni|idee|ideas|ricerca|research|bozza di|scaletta|plan)\b/i.test(name.trim())) return null;
+  const m = /(?:^|[\s\-–_.])(?:capitolo|cap\.?|chapter|chap\.?|ch\.|kapitel|chapitre)\s*[-–_.]?\s*(\d+)/i.exec(name) ?? /^\s*(\d+)(?:[\s.\-–_)]|$)/.exec(name);
+  return m ? Number(m[1]) : null;
+}
+/** What an item at the top of a work is: part of the manuscript, notes, research, or left out. */
+export type Role = "chapter" | "notes" | "research" | "out";
+/** A guess for an item that is not a chapter: research by its name, notes otherwise. */
+export const guessRole = (name: string): Role => (/\b(ricerca|ricerche|research|recherche|fonti|sources|documentazione|bibliografia)\b/i.test(name) ? "research" : "notes");

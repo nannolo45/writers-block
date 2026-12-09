@@ -41,7 +41,9 @@ class Views {
     const SUBS = { id: "~subs", name: "Submissions", icon: "send" };
     const PLAN = { id: "~plan", name: "Plan", icon: "map" };
     // Laptop: the open work's binder is a view too (APP_DESIGN 5.1); the phone has it as a screen.
-    const WORK = !phone && works.current ? [{ id: "~work", name: "Work", icon: "notebook-pen" }] : [];
+    // 0.28.0 (his note: it "gets randomly added"): the open work is not a view. It has its own row under the Library
+    // in the switcher, named after the work, and leaves the list when the work is closed.
+    const WORK = !phone && works.current ? [{ id: "~work", name: works.current.title, icon: "book-open" }] : [];
     if (!store) out.push(...WORK, MAIN, SEARCH, SUBS, PLAN);
     else {
       const hidden = new Set(store.layout.hidden ?? []);
@@ -79,12 +81,12 @@ class Views {
   });
 
   /** Phone: the views a tap away (the sheet of the big button). */
-  served = $derived(this.all.slice(0, Math.max(1, Math.min(settings.served, this.all.length))));
+  served = $derived(this.all.filter((t) => t.id !== "~work").slice(0, Math.max(1, Math.min(settings.served, this.all.length))));
 
   /** Laptop: the switcher's list, grouped by category, each in his order. The Library is not in it: it has its own
    *  tab at the head of the tab row and Ctrl+0 (Tom, 9 Dec). */
   grouped = $derived.by((): { cat: Cat; name: string; list: Tab[] }[] => {
-    const rest = this.all.filter((t) => t.id !== "main");
+    const rest = this.all.filter((t) => t.id !== "main" && t.id !== "~work");
     return CATS.map((c) => ({ cat: c.id, name: c.name, list: rest.filter((t) => t.cat === c.id) })).filter((g) => g.list.length);
   });
   /** The switcher's list flat: Ctrl+1…9 count it. */
@@ -111,7 +113,7 @@ class Views {
     if (t.id === "~search") return "Words in every note";
     if (t.id === "~subs") return "What you sent out, and the answers";
     if (t.id === "~plan") return "The plans of your works";
-    if (t.id === "~work") return "The open work's binder";
+    if (t.id === "~work") return "The open work: its chapters, notes and boards";
     const d = t.def;
     if (!d) return "";
     if (d.builtin === "recent" || d.recent) return `The last ${d.recent?.count ?? 15} notes you worked on`;

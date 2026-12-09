@@ -745,6 +745,18 @@ export class OrganizerStore {
     this.emit();
   }
 
+  /** 0.28.0: put a folder's items in this order (paths), as its Custom order; items not named keep their place after. */
+  setOrder(dir: string, paths: string[]) {
+    const folder = this.tree().get(dir);
+    if (!folder?.folder) return;
+    if (this.mode(dir) !== "custom") this.setSort(dir, { key: "manual", desc: false });
+    const names = paths.map((p) => p.split("/").pop()!);
+    const rest = this.ordered(folder).map((c) => c.name).filter((n) => !names.includes(n));
+    this.ensure(dir).order = [...names, ...rest];
+    this.touch(dir);
+    this.emit();
+  }
+
   /** Put `name` at `index` among a folder's children (counted without the item itself). */
   place(name: string, dir: string, index: number) {
     const folder = this.tree().get(dir);

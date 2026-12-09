@@ -73,7 +73,7 @@
   /** Laptop: the Library zoomed into the open view (his own views only), or null for everything. */
   const libScope = $derived(phone ? null : views.scopeOf(views.current));
   let screen: "note" | "settings" | "story" | "library" | "home" | "canvas" = $state("note");
-  type PanelTab = "versions" | "comments" | "links" | "bible" | "outline" | "check" | "book" | "booksettings";
+  type PanelTab = "versions" | "comments" | "links" | "bible" | "outline" | "check" | "today" | "book" | "booksettings";
   let panelTab: PanelTab = $state("outline");
   // 0.26: on the laptop the right column is always there: the panels beside a note, Today and next beside the Library.
   let panelOpen = $state(!document.body.classList.contains("is-mobile"));
@@ -89,6 +89,21 @@
   const work = $derived(works.current);
   // Plain values, so a plan changing (a drag on the map) does not redraw the story or rebuild the row mid-gesture.
   const workPath = $derived(work?.path ?? null);
+  // 0.28.0 (his note: the work's header stayed after switching to another view): another view on the left, or a
+  // note from outside the work, leaves the work.
+  let leftSeen = ui.left;
+  $effect(() => {
+    const left = ui.left;
+    const active = ws.active;
+    untrack(() => {
+      const w = workPath;
+      const switched = left !== leftSeen;
+      leftSeen = left;
+      if (!w || left === "~work" || screen === "home" || screen === "story") return;
+      const inside = !!active && (active === w || active.startsWith(w + "/"));
+      if ((switched && !inside) || (active && !inside)) works.leave();
+    });
+  });
   const workHasModes = $derived(!!work && works.modesOf(work).length > 0);
   const storyIsWork = $derived(!!workPath && planner.key === workPath);
   const inStory = $derived(storyIsWork && (works.mode === "plan" || works.mode === "edit" || works.mode === "order"));
@@ -155,6 +170,7 @@
   }
   // 0.27.1: the file list's width, so the header's left part lines up with it
   let filesW = $state(0);
+  let mainW = $state(0);
   let hleftEl: HTMLDivElement | undefined = $state();
   const hleftX = $derived(filesW && hleftEl ? hleftEl.getBoundingClientRect().left : 0);
   let menu: { items: MenuItem[]; x: number; y: number; title?: string; width?: number } | null = $state(null);
@@ -505,6 +521,15 @@
       screen = "settings";
     }
   }
+  /** 0.28.0 (his rule: "clicking it again should close it", everywhere): the cog opens Settings, and closes it. */
+  function cog() {
+    if (phone ? here === "settings" : screen === "settings") {
+      if (!phone && ui.settingsPage) {
+        ui.settingsPage = null;
+        history.go(-2);
+      } else back();
+    } else openSettings();
+  }
   /** The right column beside a note by default; on the other screens (a story…) only when asked for. */
   let panelHere = $state(false);
   $effect(() => {
@@ -578,15 +603,22 @@
     return ws.active ? headingsOf(ws.hooks.text() ?? "") : [];
   });
   const inPublish = $derived(!!work && works.mode === "publish" && !["home", "library"].includes(screen));
-  const PANEL_ICONS: Record<string, string> = { book: "book-open", booksettings: "settings-2", versions: "history", comments: "message-square", links: "link", bible: "book-user", outline: "list-tree", check: "spell-check" };
+  const PANEL_ICONS: Record<string, string> = { book: "book-open", booksettings: "settings-2", versions: "history", comments: "message-square", links: "link", bible: "book-user", outline: "list-tree", check: "spell-check", today: "calendar" };
   const PANEL_TABS = $derived(
-    ([...(inPublish ? [["book", "Book"], ["booksettings", "Book settings"]] : []), ["versions", "Versions"], ["comments", "Comments"], ["links", "Links"], ["bible", "Bible"], ["outline", "Outline"], ["check", "Check"]] as [PanelTab, string][]).filter(([t]) => (t !== "outline" || headings.length > 0) && (t !== "bible" || bibleShows)),
+    ([...(inPublish ? [["book", "Book"], ["booksettings", "Book settings"]] : []), ["versions", "Versions"], ["comments", "Comments"], ["links", "Links"], ["bible", "Bible"], ["outline", "Outline"], ["check", "Check"], ["today", "Today and next"]] as [PanelTab, string][]).filter(([t]) => (t !== "outline" || headings.length > 0) && (t !== "bible" || bibleShows)),
   );
   $effect(() => {
     if (!PANEL_TABS.some(([t]) => t === panelTab)) panelTab = "versions";
   });
   // 0.27.2: more panels side by side on the laptop (his ask: Versions beside Comments)
   const extraPanels = $derived((settings.extraPanels ?? []).filter((t) => PANEL_TABS.some(([x]) => x === t)) as PanelTab[]);
+  /** 0.28.0 (his note: "this is jumbled"): only the panels beside that fit, with the note kept at least 420px wide;
+   *  the others come back when the window is wider. */
+  const shownExtras = $derived.by(() => {
+    if (!mainW) return extraPanels;
+    const room = mainW - (settings.sidebar ? filesW : 0) - 420 - (settings.colSide || 360);
+    return extraPanels.slice(0, Math.max(0, Math.floor(room / ((settings.colExtra || 320) + 6))));
+  });
   const besideChoices = $derived(PANEL_TABS.filter(([t]) => t !== panelTab && !extraPanels.includes(t)));
   /** A tap on a commented word, or + Comment from a menu: the Comments panel opens. */
   let seenWant = comments.wantPanel;
@@ -1053,6 +1085,7 @@
       {#if work}
         <span class="muted">›</span>
         <button class="ghost crumb wname" class:on={screen === "home"} onclick={() => void works.enter(work.path)} title="The work's home">{work.title}</button>
+        <button class="ghost icon wclose" onclick={() => { works.leave(); if (ui.left === "~work") ui.left = "main"; if (screen === "home" || screen === "story") screen = "note"; }} aria-label="Close the work" title="Close the work"><span use:icon={["x", 14]}></span></button>
         {#if works.modesOf(work).length}
           <div class="modes" role="tablist" aria-label="Modes">
             {#each works.modesOf(work) as m, i (m)}
@@ -1090,11 +1123,15 @@
       </div>
       {#if tabsOverflow}<button class="ghost" onclick={tabsList} aria-label="All open notes" title="All open notes">⌄</button>{/if}
       {@render headerButtons(iface.data.header.laptop)}
-      <button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
-      <button class="ghost" onclick={noteMenu} aria-label="More" title="More">⋯</button>
+      <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
+      <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-horizontal"}></span></button>
       {#if winButtons === "right"}{@render winCtl()}{/if}
     </header>
-    <div class="main">
+    <div class="main" bind:clientWidth={mainW}>
+      {#if !settings.sidebar && !ui.focus}
+        <!-- 0.28.0 (his note: a closed column had no way back): a slim edge to bring it back -->
+        <button class="edge left" onclick={() => { settings.sidebar = true; saveSettings(); }} aria-label="Show the file list" title="Show the file list ({pretty(commands.keysOf('view.files'))})"><span use:icon={["panel-left", 16]}></span></button>
+      {/if}
       {#if settings.sidebar && !ui.focus}
         <aside data-col="files" tabindex="-1" bind:clientWidth={filesW} style={settings.colFiles ? `width:${settings.colFiles}px` : ""}><Files onopen={toNote} onsettings={() => openSettings("files")} onwork={() => {}} onlibrary={() => works.showLibrary()} /></aside>
         <Splitter label="Width of the file list" usual={270} width={settings.colFiles || 270} min={200} max={520} onfit={fitFiles} onchange={(w) => { settings.colFiles = w === 270 ? 0 : w; saveSettings(); }} />
@@ -1130,11 +1167,13 @@
         <Splitter side="right" label="Width of the right column" usual={360} width={settings.colSide || 360} min={240} max={720} onfit={fitSide} onchange={(w) => { settings.colSide = w === 360 ? 0 : w; saveSettings(); }} />
         <aside class="side" class:wide={panelTab === "book" || panelTab === "booksettings"} style={settings.colSide ? `width:${settings.colSide}px` : ""} data-col="panels" tabindex="-1">{@render panelBody(panelTab, -1)}</aside>
         {#if !phone}
-          {#each extraPanels as t, i (t)}
+          {#each shownExtras as t, i (t)}
             <Splitter side="right" label="Width of the panels beside" usual={320} width={settings.colExtra || 320} min={220} max={640} onfit={fitExtra} onchange={(w) => { settings.colExtra = w === 320 ? 0 : w; saveSettings(); }} />
             <aside class="side extra" style={settings.colExtra ? `width:${settings.colExtra}px` : "width:320px"} data-col="panels" tabindex="-1">{@render panelBody(t, i)}</aside>
           {/each}
         {/if}
+      {:else if !ui.focus && (screen === "note" || screen === "story")}
+        <button class="edge right" onclick={() => { panelOpen = true; panelHere = true; }} aria-label="Show the panel" title="Show the panel ({pretty(commands.keysOf('view.panel'))})"><span use:icon={["panel-right", 16]}></span></button>
       {/if}
     </div>
     <footer class="status row">
@@ -1183,6 +1222,9 @@
     {:else}
       <BookSettings {work} />
     {/if}
+  {:else if tab === "today"}
+    <!-- 0.28.0 (his ask): the Library's right column, beside a note too -->
+    <div class="today-panel"><Library part="side" scope={libScope} scopeName={libScope ? views.current?.name : undefined} onopen={(p) => { ws.openNote(p); toNote(); }} onsubs={() => showLeft("~subs")} /></div>
   {:else if !ws.active}
     <p class="muted empty">No note open. What belongs to the open note shows here: its versions, its links, its outline, Check my note.</p>
   {:else if tab === "check"}
@@ -1218,8 +1260,8 @@
   <header class="bar onehead">
     <button class="ghost back" onclick={() => { works.leave(); show("files"); }} aria-label="Out of the work">‹</button>
     {@render titleChip(work?.title ?? "")}
-    <button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
-    <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
+    <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
+    <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-vertical"}></span></button>
   </header>
 {/snippet}
 
@@ -1234,7 +1276,7 @@
 
 {#snippet phoneScreen(id: string)}
   {#if id === "library"}
-    <header class="bar"><strong class="grow">Writer’s Block</strong><SyncDot /><button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button><button class="ghost" onclick={noteMenu} aria-label="More">⋮</button></header>
+    <header class="bar"><strong class="grow">Writer’s Block</strong><SyncDot /><button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button><button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-vertical"}></span></button></header>
     <Library onopen={(p) => { ws.openNote(p); show(noteScreen); }} onfiles={() => show("files")} onsubs={() => { ui.left = "~subs"; show("files"); }} />
   {:else if id === "binder" && work}
     {@render workHeader()}
@@ -1258,8 +1300,8 @@
       <strong class="grow">Writer’s Block</strong>
       {#if ws.tabs.length}<button class="ghost" onclick={() => show(noteScreen)} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
       <SyncDot />
-      <button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
-      <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
+      <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
+      <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-vertical"}></span></button>
     </header>
     <Files onopen={() => show(noteScreen)} onsettings={() => openSettings("files")} />
   {:else if id === "plan" || id === "map" || id === "board" || id === "revision" || id === "pane" || id === "versions"}
@@ -1274,8 +1316,8 @@
         {#if ws.stats.choices}<button class="ghost choose" onclick={() => ws.hooks.nextChoice()} aria-label="Places to choose">{ws.stats.choices} to choose</button>{/if}
         {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
         {@render headerButtons(iface.data.header.phone)}
-        <button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
-        <button class="ghost" onclick={noteMenu} aria-label="More">⋮</button>
+        <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
+        <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-vertical"}></span></button>
       </header>
     {/if}
     <Tiled hide={id === "manuscript" || ui.focus}>
@@ -1637,9 +1679,17 @@
   .tabs-bar {
     gap: 2px;
   }
+  /* 0.28.0 (his note: "the plus isn't in line, nor are these tabs"): the Library tab, the note tabs and + share one
+     bottom line and one height */
   .newtab {
     flex: none;
-    align-self: center;
+    align-self: flex-end;
+    height: 32px;
+    width: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: var(--muted);
   }
   .hleft {
@@ -1651,6 +1701,7 @@
     align-self: stretch;
   }
   .hleft .libtab {
+    align-self: flex-end;
     flex: 1 1 auto !important;
     max-width: none;
     margin-right: 6px;
@@ -1929,6 +1980,36 @@
   .libtab .lsc {
     font-weight: 400;
     color: var(--muted);
+  }
+  .edge {
+    flex: none;
+    align-self: stretch;
+    width: 22px;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 10px;
+    opacity: 0.7;
+  }
+  .edge:hover {
+    background: var(--bg-2);
+    opacity: 1;
+  }
+  section[data-col="note"] {
+    min-width: 300px;
+  }
+  .today-panel {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
   }
   .side.hub {
     width: 300px;

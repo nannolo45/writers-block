@@ -1,4 +1,36 @@
-Test build 0.27.4: **saving a view is always there.** It installs over 0.27.3.
+Test build 0.28.0: **a calmer Check, a grid for files, works that make sense, and an alignment pass.** It installs over 0.27.4.
+
+- **Phone:** `writers-block-0.28.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.28.0:**
+
+- **Files:** the filter box has its own row. A list/grid button sits beside View, and the same switch is in the View menu. The grid shows one folder at a time as tiles. Tap a folder to go in, and use ‹ (or Backspace) to go back up.
+- **File tree:** the chevron column is gone. A folder's icon shows whether it is open, so a note and a folder at the same level line up.
+- **Check:** by default it shows one finding at a time: the words around it, up to three fixes, and Skip. Move with ‹ › or the arrow keys; 1–3 choose a fix and D adds a word to the dictionary. "Show all" brings back the full list. The kinds to check and "Fix many at once" are under More.
+- **Works:**
+  - **Chapter order:** a novel's chapters follow the plan if there is one. Otherwise they go by the chapter number in their names ("Capitolo 15", "In Spagna-Capitolo 16", or a folder "Capitolo 1").
+  - **Notes and research:** General, Raw, Outline… go under Notes, and research goes under Research. Left out stays folded.
+  - **Your control:** drag ⠿ to reorder (this also becomes the folder's order in Files and Obsidian). Sort by number, by name or your own order. Each item's menu says what it is (A chapter, Notes, Research, Leave it out) and has Move up and Move down.
+  - **Numbers:** the table lists only chapters, and the words count only the manuscript.
+  - **Opening a work:** a work is no longer a view. While one is open, it has its own row under the Library in the switcher, with × to close it, and an × next to its name in the header. Switching to another view, or opening a note from outside the work, closes it.
+- **Today and next:** it is now a panel you can open beside a note. Settings › Views and works › Works lets you choose and order its blocks.
+- **Laptop:**
+  - The Library tab, the note tabs and + sit on one line at one height, and the cog and ⋯ line up.
+  - Pressing the cog again closes Settings.
+  - A closed file list or panel leaves a slim edge button that brings it back.
+  - A panel beside that doesn't fit waits until the window is wider, so the note keeps its room.
+
+**Try (0.28.0):**
+
+1. Phone, Folders: the filter box has its own row. Tap the grid button, open a folder, then go back with ‹.
+2. A note beside a folder at the same level: their icons line up.
+3. Check a note: one finding at a time. Tap a fix, then Skip; try Show all and One at a time.
+4. Open Giovanni e Annie: chapters in number order, with General, Raw and Outline under Notes. Drag one, change one with its ⋯ menu, and try Sort.
+5. Switch to Racconti: the work's header goes away.
+6. Laptop: Ctrl+G shows the open work under the Library. The panel menu has Today and next. Settings › Views and works › Works › Today and next lets you hide or reorder blocks.
+7. Laptop: close the panel and bring it back from the right edge. Click the cog twice.
+
+**0.27.4:** **saving a view is always there.** It installs over 0.27.3.
 
 - **Phone:** `writers-block-0.27.4.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

@@ -112,17 +112,69 @@
   }
 
   const fixable = $derived(others.filter((x) => x.fix !== undefined).length);
+
+  // ── 0.28.0 (his ask: "too crowded … showing them all together only as an option"): one finding at a time ─────
+  type Entry = { key: string; kind: Kind; word: string; list: Issue[]; msg?: string };
+  const entries = $derived<Entry[]>([
+    ...spellingGroups.map(([w, list]) => ({ key: "s:" + w, kind: "spelling" as Kind, word: w, list })),
+    ...others.map((x, i) => ({ key: `o:${i}:${x.kind}`, kind: x.kind, word: x.text.trim() ? x.text : "␣", list: [x], msg: x.msg })),
+  ]);
+  let at = $state(0);
+  let moreFixes = $state(false);
+  let fold = $state(false);
+  const cur = $derived(entries.length ? entries[Math.min(at, entries.length - 1)] : null);
+  const choices = $derived.by((): { label: string; run: () => void }[] => {
+    if (!cur) return [];
+    if (cur.kind === "spelling") return (suggestions[cur.word] ?? []).map((s) => ({ label: s, run: () => replaceWord(cur.word, s) }));
+    const x = cur.list[0];
+    return x.fix === undefined ? [] : [{ label: x.fix.trim() ? x.fix : "Remove", run: () => fix([x], "input.grammar") }];
+  });
+  /** The words around a finding, from the checked text. */
+  function around(x: Issue) {
+    const o = offsetOf(checkedText, x);
+    const before = checkedText.slice(Math.max(0, o.from - 40), o.from).replace(/\s+/g, " ");
+    const after = checkedText.slice(o.to, o.to + 40).replace(/\s+/g, " ");
+    return { before: (o.from > 40 ? "…" : "") + before.replace(/^\S*\s/, (m) => (o.from > 40 ? "" : m)), hit: checkedText.slice(o.from, o.to) || "␣", after: after.replace(/\s\S*$/, "") + (o.to + 40 < checkedText.length ? "…" : "") };
+  }
+  function go(i: number) {
+    if (!entries.length) return;
+    at = (i + entries.length) % entries.length;
+    moreFixes = false;
+    const e = entries[at];
+    if (e) show(e.list[0]);
+  }
+  function jumpKind(k: Kind) {
+    const i = entries.findIndex((e) => e.kind === k);
+    if (i >= 0) go(i);
+  }
+  const counts = $derived.by(() => {
+    const by = new Map<Kind, number>();
+    for (const e of entries) by.set(e.kind, (by.get(e.kind) ?? 0) + 1);
+    return [...by.entries()];
+  });
+  function setAll(on: boolean) {
+    settings.checkAll = on;
+    saveSettings();
+  }
+  function key(e: KeyboardEvent) {
+    if (settings.checkAll || !cur || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.target as HTMLElement).closest("input, textarea")) return;
+    const k = e.key;
+    if (k === "ArrowRight" || k === "ArrowDown" || k === "n" || k === "s") go(at + 1);
+    else if (k === "ArrowLeft" || k === "ArrowUp" || k === "p") go(at - 1);
+    else if (/^[1-9]$/.test(k) && choices[+k - 1]) choices[+k - 1].run();
+    else if (k === "Enter" && choices[0]) choices[0].run();
+    else if (k === "d" && cur.kind === "spelling") void add(cur.word);
+    else return;
+    e.preventDefault();
+  }
 </script>
 
-<div class="check">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<div class="check" tabindex="-1" onkeydown={key} role="region" aria-label="Check">
   <div class="head row">
     <strong class="grow">Check {ws.active ? `“${titleOf(ws.active)}”` : ""}</strong>
     <button class="primary" onclick={run} disabled={running || !ws.active}>{running ? "Checking…" : checkedPath ? "Check again" : "Check my note"}</button>
-  </div>
-  <div class="kinds row">
-    {#each KINDS as k}
-      <button class="pill" aria-pressed={settings.checks.includes(k.id)} onclick={() => toggleKind(k.id)}>{k.label}</button>
-    {/each}
   </div>
   {#if running}<div class="prog"><div style="width: {Math.round(progress * 100)}%"></div></div>{/if}
   {#if note}<p class="note">{note}</p>{/if}
@@ -131,10 +183,46 @@
   {:else if checkedPath && !running}
     {#if !issues.length}
       <p class="muted pad">Nothing found.</p>
+    {:else if !settings.checkAll && cur}
+      <div class="step row">
+        <button class="ghost nav" onclick={() => go(at - 1)} aria-label="Previous" title="Previous (←)">‹</button>
+        <span class="count">{Math.min(at, entries.length - 1) + 1} of {entries.length}</span>
+        <button class="ghost nav" onclick={() => go(at + 1)} aria-label="Next" title="Next (→)">›</button>
+        <span class="grow"></span>
+        <button class="ghost small" onclick={() => setAll(true)}>Show all</button>
+      </div>
+      {#key cur.key}
+        {@const c = around(cur.list[0])}
+        <div class="card">
+          <div class="kind">{LABEL[cur.kind]}{#if cur.list.length > 1}<span class="muted"> · {cur.list.length} times</span>{/if}</div>
+          <button class="ctx" onclick={() => show(cur.list[0])} title="Show it in the note">{c.before}<mark>{c.hit}</mark>{c.after}</button>
+          {#if cur.msg}<p class="msg">{cur.msg}</p>{/if}
+          {#if choices.length}
+            <div class="row fixes">
+              {#each moreFixes ? choices : choices.slice(0, 3) as ch, i (ch.label)}
+                <button class="pill fix" onclick={ch.run} title={i < 9 ? `Key ${i + 1}` : ""}>{ch.label}</button>
+              {/each}
+              {#if !moreFixes && choices.length > 3}<button class="pill ghost" onclick={() => (moreFixes = true)}>+{choices.length - 3}</button>{/if}
+            </div>
+          {:else if cur.kind === "spelling"}
+            <p class="muted small">No suggestion.</p>
+          {/if}
+          <div class="row acts">
+            {#if cur.kind === "spelling"}<button class="ghost small" onclick={() => add(cur.word)} title="Key D">Add to dictionary</button>{/if}
+            <span class="grow"></span>
+            <button class="ghost small" onclick={() => go(at + 1)}>Skip</button>
+          </div>
+        </div>
+      {/key}
+      <div class="sum">
+        {#each counts as [k, n] (k)}<button class="ghost small" class:on={cur.kind === k} onclick={() => jumpKind(k)}>{LABEL[k]} {n}</button>{/each}
+      </div>
+      <p class="keys muted">← → move · 1–3 choose · D dictionary</p>
     {:else}
-      <div class="all row">
-        {#if spellingGroups.length}<button onclick={correctSpelling}>Correct my spelling</button>{/if}
-        {#if fixable}<button onclick={correctGrammar}>Correct my grammar ({fixable})</button>{/if}
+      <div class="step row">
+        <span class="count">{entries.length} found</span>
+        <span class="grow"></span>
+        <button class="ghost small" onclick={() => setAll(false)}>One at a time</button>
       </div>
       <div class="list">
         {#if spellingGroups.length}
@@ -168,8 +256,28 @@
       </div>
     {/if}
   {:else if !running}
-    <p class="muted pad">Looks for the kinds ticked above in the open note. Nothing changes until you choose a correction.</p>
+    <p class="muted pad">Finds spelling, repeated words, wrong forms, tense and spacing in the open note. Nothing changes until you choose.</p>
   {/if}
+  <div class="foot">
+    <button class="ghost small fold" onclick={() => (fold = !fold)} aria-expanded={fold}>{fold ? "‹ Less" : "More ›"}</button>
+    {#if fold}
+      <div class="fpart">
+        <div class="flabel">What to check</div>
+        <div class="kinds row">
+          {#each KINDS as k}
+            <button class="pill" aria-pressed={settings.checks.includes(k.id)} onclick={() => toggleKind(k.id)}>{k.label}</button>
+          {/each}
+        </div>
+        {#if checkedPath && issues.length}
+          <div class="flabel">Fix many at once</div>
+          <div class="all row">
+            {#if spellingGroups.length}<button onclick={correctSpelling}>Correct my spelling</button>{/if}
+            {#if fixable}<button onclick={correctGrammar}>Correct my grammar ({fixable})</button>{/if}
+          </div>
+        {/if}
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -183,10 +291,111 @@
     gap: 8px;
     padding: 10px 12px 6px;
   }
+  .step {
+    gap: 2px;
+    padding: 2px 8px 4px;
+    align-items: center;
+  }
+  .step .nav {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font-size: 20px;
+  }
+  .count {
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 56px;
+    text-align: center;
+  }
+  .card {
+    margin: 4px 12px 8px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--bg-2);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .kind {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .ctx {
+    display: block;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    height: auto;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.5;
+    font-size: 15px;
+    color: var(--text);
+  }
+  .ctx mark {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 2px;
+    font-weight: 600;
+  }
+  .card .msg {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .fix {
+    font-weight: 600;
+  }
+  .acts {
+    gap: 4px;
+  }
+  .sum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 0 8px;
+  }
+  .sum button {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .sum button.on {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .keys {
+    margin: 4px 12px;
+    font-size: 11px;
+  }
+  :global(body.is-mobile) .keys {
+    display: none;
+  }
+  .foot {
+    margin-top: auto;
+    padding: 4px 8px 10px;
+  }
+  .fold {
+    color: var(--muted);
+  }
+  .fpart {
+    padding: 4px 4px 0;
+  }
+  .flabel {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 8px 4px 4px;
+  }
+  .small {
+    font-size: 12px;
+  }
   .kinds {
     gap: 4px;
-    padding: 0 12px 8px;
-    border-bottom: 1px solid var(--line);
+    padding: 0 4px;
+    flex-wrap: wrap;
   }
   .kinds .pill {
     font-size: 12px;
@@ -214,7 +423,8 @@
   }
   .all {
     gap: 6px;
-    padding: 8px 12px;
+    padding: 0 4px;
+    flex-wrap: wrap;
   }
   .list {
     flex: 1;
@@ -230,8 +440,7 @@
     color: var(--muted);
   }
   .item {
-    padding: 4px 12px 8px;
-    border-bottom: 1px solid var(--line);
+    padding: 4px 12px 10px;
   }
   .what {
     display: block;

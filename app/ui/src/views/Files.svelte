@@ -162,6 +162,23 @@
     const store = organizer.store;
     filter = temp.get(id) ?? org.cloneFilter(id === "main" ? store?.layout.mainFilter : def?.filter);
   });
+  /** 0.28.0: list or grid. The grid shows one folder at a time as tiles; `gridAt` is the folder open in it. */
+  const grid = $derived(settings.fo.layout === "grid");
+  let gridAt: string | null = $state(null);
+  $effect(() => {
+    void ui.left;
+    gridAt = null;
+  });
+  function setLayout(l: "list" | "grid") {
+    settings.fo.layout = l;
+    saveSettings();
+  }
+  function gridUp() {
+    if (!gridAt) return;
+    const up = parentOf(gridAt);
+    gridAt = !up || def?.roots.includes(gridAt) ? null : up;
+  }
+
   function setFilter(patch: Partial<org.ViewFilter>) {
     filter = { ...filter, ...patch };
     if (!filter.sorts?.length) delete filter.sorts;
@@ -213,13 +230,19 @@
       kind,
       ...extra,
     });
+    const isOpen = (p: string) => !grid && open.has(p); // the grid shows one level; a folder opens in place of it
     const walk = (n: org.Node, depth: number, kind: Kind) => {
       for (const c of store.ordered(n, filter.sorts)) {
         if (!shows(c)) continue;
         out.push(row(c, depth, kind));
-        if (c.folder && open.has(c.path)) walk(c, depth + 1, kind); // filtering: what matches shows, folders open unless shut
+        if (c.folder && isOpen(c.path)) walk(c, depth + 1, kind); // filtering: what matches shows, folders open unless shut
       }
     };
+    if (grid && gridAt) {
+      const at = organizer.allTree().get(gridAt);
+      if (at) walk(at, 0, builtin === "trash" || builtin === "archive" ? builtin : "item");
+      return out;
+    }
 
     if (isRecent && def?.recent) {
       const rules = org.rulesOf(def.recent);
@@ -261,7 +284,7 @@
         const n = tree.get(r);
         if (!n || !shows(n)) continue;
         out.push(row(n, 0, "item"));
-        if (n.folder && open.has(n.path)) walk(n, 1, "item");
+        if (n.folder && isOpen(n.path)) walk(n, 1, "item");
       }
     return out;
   });
@@ -355,7 +378,8 @@
       chosen = next;
       return;
     }
-    if (r.folder) toggle(r.path);
+    if (r.folder && grid) gridAt = r.path;
+    else if (r.folder) toggle(r.path);
     else if (r.note) {
       ws.openNote(r.path, newTab);
       onopen(r.path);
@@ -370,9 +394,12 @@
       el?.focus();
       el?.scrollIntoView({ block: "nearest" });
     };
+    const cols = grid ? Math.max(1, Math.round((listEl?.clientWidth ?? 1) / ((e.currentTarget as HTMLElement).offsetWidth || 1))) : 1;
     if (e.key === "Enter") activate(r, e.ctrlKey || e.metaKey);
-    else if (e.key === "ArrowDown") go(Math.min(rows.length - 1, i + 1));
-    else if (e.key === "ArrowUp") go(Math.max(0, i - 1));
+    else if (grid && e.key === "Backspace") gridUp();
+    else if (grid && (e.key === "ArrowRight" || e.key === "ArrowLeft")) go(Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowRight" ? 1 : -1))));
+    else if (e.key === "ArrowDown") go(Math.min(rows.length - 1, i + cols));
+    else if (e.key === "ArrowUp") go(Math.max(0, i - cols));
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(rows.length - 1);
     else if (e.key === "ArrowRight" && r.folder) {
@@ -417,7 +444,7 @@
   }
 
   /** New items go in the folder of the open note (as in the plugin), or at the top. */
-  const here = () => (ws.active ? parentOf(ws.active) : "");
+  const here = () => (grid && gridAt ? gridAt : ws.active ? parentOf(ws.active) : "");
   async function newNote(where: string) {
     onopen(await ws.newNote(where));
   }
@@ -784,7 +811,10 @@
       ...(filtering || sorts.length ? [{ label: "Clear the filter and sorting", icon: "x", run: () => setFilter({ tags: [], text: "", sorts: undefined }) } as MenuItem] : []),
       // 0.27.4 (his ask: "the option to save a view is not there"): always here, not only while a filter is on.
       { label: "Save as a view…", icon: "bookmark-plus", run: () => setTimeout(() => saveView(x, y, true)) },
-      { label: anyOpen ? "Close all folders" : "Open all folders", icon: anyOpen ? "chevrons-down-up" : "chevrons-up-down", run: () => press("collapse", null), sep: true },
+      grid
+        ? { label: "Show as a list", icon: "layout-list", run: () => setLayout("list"), sep: true }
+        : { label: "Show as a grid", icon: "layout-grid", run: () => setLayout("grid"), sep: true },
+      { label: anyOpen ? "Close all folders" : "Open all folders", icon: anyOpen ? "chevrons-down-up" : "chevrons-up-down", run: () => press("collapse", null) },
       { label: "Select several", icon: "check-square", on: selecting, run: () => ((selecting = !selecting), selecting || (chosen = new Set())) },
       { label: "New ›", icon: "plus", run: () => setTimeout(() => (menu = { title: "New", x, y, items: [back(x, y), ...newItems()] })), sep: true },
       { label: "More ›", icon: "more-horizontal", run: () => setTimeout(() => (menu = { title: "More", x, y, items: [back(x, y), ...moreItems(x, y)] })) },
@@ -1091,6 +1121,17 @@
             <span class="vkey">Ctrl+0</span>
           </button>
         {/if}
+        <!-- 0.28.0: the open work, set apart like the Library (it is not one of his views); × closes it -->
+        {#if works.current && !swFilter.trim()}
+          <div class="vsw-row vsw-lib vsw-work" class:on={ui.left === "~work"}>
+            <button class="vsw-wopen" onclick={() => { pick("~work"); void works.enter(works.current!.path); }}>
+              <span class="vi" use:icon={["book-open", 16]}></span>
+              <span class="vsw-name">{works.current.title}</span>
+              <span class="vkey">Open work</span>
+            </button>
+            <button class="ghost icon vsw-wx" onclick={() => { works.leave(); if (ui.left === "~work") pick("main"); }} aria-label="Close the work" title="Close the work"><span use:icon={["x", 14]}></span></button>
+          </div>
+        {/if}
         {#each views.grouped as g (g.cat)}
           {@const shown = g.list.filter((t) => swList.includes(t))}
           {#if shown.length}
@@ -1182,9 +1223,12 @@
       <div class="slim">
         <button class="sbtn" onclick={() => void newNote(here())} aria-label="New note" title="New note"><span use:icon={"file-plus"}></span></button>
         <button class="sbtn" onclick={() => void newFolder(here())} aria-label="New folder" title="New folder"><span use:icon={"folder-plus"}></span></button>
-        <label class="sfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="ghost" onclick={() => setFilter({ text: "" })} aria-label="Clear">✕</button>{/if}</label>
+        <span class="grow"></span>
+        <button class="sbtn" onclick={() => setLayout(grid ? "list" : "grid")} aria-label={grid ? "Show as a list" : "Show as a grid"} title={grid ? "Show as a list" : "Show as a grid"}><span use:icon={grid ? "layout-list" : "layout-grid"}></span></button>
         <button class="sbtn view" class:on={hisFilter || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort and filter, open or close all, select, new, more"><span class="vic" use:icon={["sliders-horizontal", 16]}></span><span class="vlabel">View</span></button>
       </div>
+      <!-- 0.28.0 (his ask): the filter on its own row, the whole width -->
+      <label class="sfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="ghost" onclick={() => setFilter({ text: "" })} aria-label="Clear">✕</button>{/if}</label>
     {:else if !builtin && !isRecent}
       {#each bar as line, li (li)}
         <div class="tb">
@@ -1273,7 +1317,13 @@
     {/if}
   </div>
 
-  <div class="list" role="tree" tabindex="-1" bind:this={listEl} use:holdScroll onpointermove={pmove} onpointerup={pup} onpointercancel={() => (endDrag(), cancelPress())} class:dragging={!!drag} data-no-swipe={drag ? "" : undefined}>
+  {#if grid && gridAt}
+    <div class="gcrumb">
+      <button class="ghost gup" onclick={gridUp} aria-label="Up one folder" title="Up one folder (Backspace)"><span use:icon={["chevron-left", 16]}></span>{parentOf(gridAt) && !def?.roots.includes(gridAt) ? (parentOf(gridAt).split("/").pop()) : openTab.name}</button>
+      <span class="gname">{gridAt.split("/").pop()}</span>
+    </div>
+  {/if}
+  <div class="list" class:grid role="tree" tabindex="-1" bind:this={listEl} use:holdScroll onpointermove={pmove} onpointerup={pup} onpointercancel={() => (endDrag(), cancelPress())} class:dragging={!!drag} data-no-swipe={drag ? "" : undefined}>
     {#each rows as r, i (r.pinned ? "★" + r.path : r.path)}
       {@const lk = lookOf(r)}
       {#if i > 0 && rows[i - 1].pinned && !r.pinned}<div class="sep"></div>{/if}
@@ -1305,9 +1355,9 @@
       >
         {#if lk.bar}<span class="bar" style="background:{lk.bar}"></span>{/if}
         {#if selecting}<input type="checkbox" class="pick" checked={chosen.has(r.path)} tabindex="-1" aria-label="Choose" onclick={(e) => e.preventDefault()} />{/if}
-        <span class="chev" class:open={r.folder && !r.pinned && open.has(r.path)}>{#if r.folder && !r.pinned}<span use:icon={["chevron-right", 14]}></span>{/if}</span>
+        <!-- 0.28.0 (his note: a note beside a folder looked indented): no chevron column; the folder's icon shows open or shut, so siblings line up -->
         {#if lk.emoji}<span class="ico emo">{lk.emoji}</span>
-        {:else}<span class="ico" data-kind={r.folder ? "folder" : r.note ? "note" : r.canvas ? "canvas" : "file"} style={lk.icoColor ? `color:${lk.icoColor}` : ""} use:icon={r.folder ? (open.has(r.path) && !r.pinned ? "folder-open" : "folder") : r.note ? "file-text" : r.canvas ? "layout-dashboard" : "file"}></span>{/if}
+        {:else}<span class="ico" data-kind={r.folder ? "folder" : r.note ? "note" : r.canvas ? "canvas" : "file"} style={lk.icoColor ? `color:${lk.icoColor}` : ""} use:icon={[r.folder ? (open.has(r.path) && !r.pinned && !grid ? "folder-open" : "folder") : r.note ? "file-text" : r.canvas ? "layout-dashboard" : "file", grid ? 30 : 16]}></span>{/if}
         {#if renaming === r.path}
           <input class="rename" bind:value={newName} onblur={finishRename} onkeydown={renameKey} onclick={(e) => e.stopPropagation()} />
         {:else}
@@ -1588,7 +1638,8 @@
     background: var(--accent-soft);
   }
   .sfind {
-    flex: 1;
+    flex: none;
+    margin-top: 6px;
     min-width: 0;
     display: flex;
     align-items: center;
@@ -1702,6 +1753,99 @@
     overflow-y: auto;
     padding: 4px 0 24px;
     position: relative;
+  }
+  /* 0.28.0: the grid, one folder at a time as tiles: the icon large, the name under it on up to two lines */
+  .list.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    align-content: start;
+    gap: 6px;
+    padding: 8px 8px 24px;
+  }
+  .list.grid > :global(.sep),
+  .list.grid > .empty {
+    grid-column: 1 / -1;
+  }
+  .list.grid .item {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 96px;
+    margin: 0;
+    padding: 12px 6px 8px !important;
+    text-align: center;
+    border-radius: 10px;
+  }
+  .list.grid .item .chev,
+  .list.grid .item .badge,
+  .list.grid .item .bar {
+    display: none;
+  }
+  .list.grid .item .ico {
+    width: auto;
+    height: auto;
+    margin: 0;
+  }
+  .list.grid .item .ico :global(svg) {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .list.grid .item .ico.emo {
+    font-size: 26px;
+    line-height: 30px;
+  }
+  .list.grid .item .main {
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+  }
+  .list.grid .item .name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+    word-break: break-word;
+    font-size: 0.92em;
+  }
+  .list.grid .item .pills {
+    justify-content: center;
+  }
+  .list.grid .item .more {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+  }
+  .list.grid .item .pick {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+  }
+  .gcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px 0;
+    min-width: 0;
+  }
+  .gcrumb .gup {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--muted);
+    padding: 4px 6px;
+    max-width: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gcrumb .gname {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .list.dragging {
     cursor: grabbing;
@@ -2279,6 +2423,24 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
+  }
+  .vsw-row.vsw-work {
+    display: flex;
+    align-items: center;
+    padding: 0;
+  }
+  .vsw-wopen {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 0 8px;
+    height: 100%;
+    text-align: left;
   }
   .vsw-lib {
     margin-bottom: 6px;

@@ -106,14 +106,17 @@ class Works {
     return ws.entries.filter((e) => e.kind === "file" && inside(e.path)).map((e) => e.path).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))[0] ?? null;
   }
   /** The notes of a folder work, for the binder: chapters in the plan's order first, then the rest by name. */
-  notesOf(w: Work): { path: string; depth: number; folder: boolean }[] {
+  /** A work's notes, in manuscript order (0.28.0, his note: "it makes no sense at all"). Each item at the top has a
+   *  role: chapter (the manuscript), notes, research, or left out. Guessed: the Story Planner plan's notes are the
+   *  chapters if there is a plan; otherwise what has a chapter number in its name ("Capitolo 15", "In Spagna-Capitolo
+   *  16", a folder "Capitolo 1"); with no numbers at all, everything. He can change any role and the order (drag in
+   *  the binder, or Sort: by chapter number, by name, or his own order). His own order is File Organizer's Custom
+   *  order of the folder, so Files and the Obsidian plugin show the same; roles and the sorting live in the work's file. */
+  notesOf(w: Work): { path: string; depth: number; folder: boolean; chapter: boolean; role: W.Role }[] {
     if (!w.folder) return [];
+    void organizer.rev;
     const plan = planner.all().find((p) => p.folder === w.path);
     const order = plan ? plan.order.map((id) => plan.blocks.find((b) => b.id === id)?.note).filter((n): n is string => !!n) : [];
-    const rank = (p: string) => {
-      const i = order.indexOf(p);
-      return i < 0 ? 1e6 : i;
-    };
     const items = ws.entries.filter((e) => e.path.startsWith(w.path + "/") && !e.path.slice(w.path.length + 1).split("/").some((x) => x.startsWith("_") || x.startsWith(".")) && (e.kind === "folder" || isNote(e.path)));
     const byDir = new Map<string, typeof items>();
     for (const e of items) {
@@ -121,16 +124,65 @@ class Works {
       if (!byDir.has(d)) byDir.set(d, []);
       byDir.get(d)!.push(e);
     }
-    const out: { path: string; depth: number; folder: boolean }[] = [];
-    const walk = (dir: string, depth: number) => {
-      const kids = (byDir.get(dir) ?? []).sort((a, b) => (a.kind === b.kind ? rank(a.path) - rank(b.path) || a.path.localeCompare(b.path, undefined, { numeric: true }) : a.kind === "file" ? -1 : 1));
+    // his order from Files (File Organizer), folder by folder
+    const tree = organizer.store ? organizer.tree() : null;
+    const filesRank = new Map<string, number>();
+    const rankIn = (dir: string) => {
+      const node = tree?.get(dir);
+      if (node && organizer.store) organizer.store.ordered(node).forEach((c, i) => filesRank.set(c.path, i));
+    };
+    const fr = (p: string) => filesRank.get(p) ?? 1e6;
+    const name = (p: string) => p.split("/").pop()!.replace(/\.md$/i, "");
+    const data = (w.data ?? {}) as { roles?: Record<string, W.Role>; sortBy?: "number" | "name" | "own" };
+    const roles = data.roles ?? {};
+    const top = byDir.get(w.path) ?? [];
+    rankIn(w.path);
+    const planRank = (p: string) => {
+      const i = order.findIndex((n) => n === p || n.startsWith(p + "/"));
+      return i < 0 ? 1e6 : i;
+    };
+    const anyNumbered = top.some((e) => W.chapterNumber(name(e.path)) !== null);
+    const roleOf = (p: string): W.Role => {
+      if (roles[p]) return roles[p];
+      const chapter = order.length ? planRank(p) < 1e6 : !anyNumbered || W.chapterNumber(name(p)) !== null;
+      return chapter ? "chapter" : W.guessRole(name(p));
+    };
+    const sortBy = data.sortBy ?? (order.length ? "plan" : anyNumbered ? "number" : "own");
+    const nat = (a: string, b: string) => name(a).localeCompare(name(b), undefined, { numeric: true });
+    const cmp = (a: string, b: string) =>
+      sortBy === "plan" ? planRank(a) - planRank(b) || fr(a) - fr(b)
+      : sortBy === "number" ? (W.chapterNumber(name(a)) ?? 1e5) - (W.chapterNumber(name(b)) ?? 1e5) || fr(a) - fr(b) || nat(a, b)
+      : sortBy === "name" ? nat(a, b)
+      : fr(a) - fr(b) || nat(a, b);
+    const out: { path: string; depth: number; folder: boolean; chapter: boolean; role: W.Role }[] = [];
+    const walk = (dir: string, depth: number, role: W.Role) => {
+      rankIn(dir);
+      const kids = (byDir.get(dir) ?? []).sort((a, b) => (sortBy === "plan" ? planRank(a.path) - planRank(b.path) : 0) || (sortBy === "name" ? nat(a.path, b.path) : fr(a.path) - fr(b.path)) || nat(a.path, b.path));
       for (const k of kids) {
-        out.push({ path: k.path, depth, folder: k.kind === "folder" });
-        if (k.kind === "folder") walk(k.path, depth + 1);
+        out.push({ path: k.path, depth, folder: k.kind === "folder", chapter: role === "chapter", role });
+        if (k.kind === "folder") walk(k.path, depth + 1, role);
       }
     };
-    walk(w.path, 0);
+    for (const role of ["chapter", "notes", "research", "out"] as const)
+      for (const k of top.filter((e) => roleOf(e.path) === role).sort((a, b) => cmp(a.path, b.path))) {
+        out.push({ path: k.path, depth: 0, folder: k.kind === "folder", chapter: role === "chapter", role });
+        if (k.kind === "folder") walk(k.path, 1, role);
+      }
     return out;
+  }
+  /** An item's role at the top of a work (chapter, notes, research, out). */
+  async setRole(w: Work, path: string, role: W.Role) {
+    const d = (w.data ?? {}) as { roles?: Record<string, W.Role> };
+    await this.store?.update(w.path, w.kind, { roles: { ...(d.roles ?? {}), [path]: role } });
+  }
+  /** How the work's items are sorted: by chapter number, by name, or his own order (File Organizer's Custom order). */
+  async setSortBy(w: Work, by: "number" | "name" | "own") {
+    await this.store?.update(w.path, w.kind, { sortBy: by });
+  }
+  /** His own order, after a drag in the binder: the folder's Custom order in File Organizer, and the work sorts by it. */
+  async reorder(w: Work, dir: string, paths: string[]) {
+    organizer.store?.setOrder(dir, paths);
+    if ((w.data as { sortBy?: string } | undefined)?.sortBy !== "own") await this.setSortBy(w, "own");
   }
 
   // ── opening a work, and its modes ─────────────────────────────────────────────────────────────────────────

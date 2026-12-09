@@ -190,7 +190,7 @@ test("laptop: Files, the note and the panel side by side; Ctrl+Alt+arrows move b
   await expect(sw).toBeFocused();
   await expect(sw).toContainText("Versions");
   await page.keyboard.press("ArrowLeft");
-  await expect(sw).toContainText("Check");
+  await expect(sw).toContainText("Today and next"); // 0.28.0: the last panel
   await expect(sw).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(sw).toContainText("Versions");

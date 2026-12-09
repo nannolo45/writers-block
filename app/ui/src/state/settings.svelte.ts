@@ -67,6 +67,11 @@ export interface Settings {
   skipMixed: boolean;
   /** What "Check my note" looks for. */
   checks: Kind[];
+  /** 0.28.0: Check shows one finding at a time (false) or all of them in a list (true). */
+  checkAll: boolean;
+  /** 0.28.0: the Library's "Today and next" column: its blocks in his order, and the ones hidden. */
+  todayOrder: string[];
+  todayHidden: string[];
   /** Quotes, dashes and ellipses while typing. */
   typography: boolean;
   /** Italian quotes: « » or “ ”. */
@@ -153,6 +158,8 @@ export interface FoSettings {
   tabNames: boolean;
   /** 0.26.2: what a folder's tag passes to what is inside, unless the tag says otherwise. */
   tagsPass: "none" | "direct" | "all";
+  /** 0.28.0: the file list as rows (a tree) or as a grid of tiles, one folder at a time. */
+  layout: "list" | "grid";
   /** What counts as a note being modified, for sorting ("edit", "open", "comment", "version"). */
   modifiedRules: { kind: "open" | "edit" | "comment" | "version"; join: "and" | "or" }[];
 }
@@ -162,6 +169,7 @@ export const FO_DEFAULTS: FoSettings = {
   sortLabels: true,
   tabNames: true,
   tagsPass: "all",
+  layout: "list",
   modifiedRules: [{ kind: "edit", join: "or" }],
 };
 
@@ -216,6 +224,9 @@ export const DEFAULTS: Settings = {
   skipCaps: true,
   skipMixed: true,
   checks: ["spelling", "repeat", "forms", "tense", "spacing"],
+  checkAll: false,
+  todayOrder: [],
+  todayHidden: [],
   typography: true,
   quotesIt: "guillemets",
   dailyGoal: 0,
@@ -304,4 +315,21 @@ export async function saveSettingsNow() {
   if (timer) clearTimeout(timer);
   timer = null;
   await host.settingsWrite(JSON.stringify($state.snapshot(settings)));
+}
+
+/** 0.28.0: the blocks of "Today and next", in the usual order. */
+export const TODAY_BLOCKS: { id: string; name: string; icon: string }[] = [
+  { id: "words", name: "Words today", icon: "pen-line" },
+  { id: "waiting", name: "Waiting to hear", icon: "send" },
+  { id: "longest", name: "Longest wait", icon: "clock" },
+  { id: "inbox", name: "Inbox", icon: "inbox" },
+  { id: "week", name: "This week", icon: "bar-chart-3" },
+  { id: "streak", name: "Days in a row", icon: "flame" },
+  { id: "heat", name: "The last twelve weeks", icon: "grid" },
+];
+/** His order, with any block he has not placed yet at its usual place at the end. */
+export function todayOrder(): string[] {
+  const known = TODAY_BLOCKS.map((b) => b.id);
+  const mine = (settings.todayOrder ?? []).filter((id) => known.includes(id));
+  return [...mine, ...known.filter((id) => !mine.includes(id))];
 }

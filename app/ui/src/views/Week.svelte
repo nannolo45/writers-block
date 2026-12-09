@@ -5,7 +5,7 @@
   import { works } from "../state/works.svelte";
   import { writing } from "../state/writing.svelte";
 
-  let { days, goal = 0, sprint = false }: { days: Record<string, number>; goal?: number; sprint?: boolean } = $props();
+  let { days, goal = 0, sprint = false, show = ["bars", "facts", "heat"] }: { days: Record<string, number>; goal?: number; sprint?: boolean; show?: string[] } = $props();
   const today = dayOf();
   const week = $derived(W.lastDays(days, today, 7));
   const max = $derived(Math.max(goal, ...week.map((d) => d.words), 1));
@@ -38,6 +38,7 @@
 </script>
 
 <div class="week">
+  {#if show.includes("bars")}
   <div class="bars" role="img" aria-label="Words a day, the last seven days: {week.map((d) => d.words).join(', ')}">
     {#each week as d (d.day)}
       <div class="col" title="{d.day}: {d.words.toLocaleString()} words">
@@ -46,6 +47,8 @@
       </div>
     {/each}
   </div>
+  {/if}
+  {#if show.includes("facts")}
   <div class="facts">
     <span><strong>{streak}</strong> {streak === 1 ? "day" : "days"} in a row</span>
     <span class="muted">{week.reduce((a, d) => a + d.words, 0).toLocaleString()} words this week</span>
@@ -60,9 +63,12 @@
       {#if done}<span class="muted">{done}</span>{/if}
     {/if}
   </div>
+  {/if}
+  {#if show.includes("heat")}
   <div class="heat" aria-label="The last twelve weeks">
     {#each heat as d (d.day)}<span class="cell l{level(d.words)}" title="{d.day}: {d.words.toLocaleString()} words"></span>{/each}
   </div>
+  {/if}
 </div>
 
 <style>

@@ -183,9 +183,9 @@ test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar
   else await page.getByRole("button", { name: "Close", exact: true }).click();
   if (!isPhone(page)) await expect(page.locator(".tabs-bar button[aria-label='Typewriter mode']")).toBeVisible();
   await expect(page.locator(".files .slim")).toBeVisible();
-  await page.locator(".files .slim input").fill("Lezione");
+  await page.locator(".files .sfind input").fill("Lezione");
   await expect(page.locator(".files .item .name", { hasText: "Lezione 2" })).toBeVisible();
-  await page.locator(".files .slim input").fill("");
+  await page.locator(".files .sfind input").fill("");
   await page.getByRole("button", { name: "View", exact: true }).click();
   await moreItem(page, "Sort…");
   await expect(page.locator(".files .panel")).toBeVisible();

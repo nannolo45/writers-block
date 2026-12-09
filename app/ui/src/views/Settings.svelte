@@ -2,7 +2,8 @@
   // Settings: collapsible sections, each control explained in one plain sentence. These settings belong to this
   // device (the laptop and the phone can each have their own).
   import { host, type AppInfo } from "../host";
-  import { settings, saveSettings, type Theme, type LineWidth, type Mode } from "../state/settings.svelte";
+  import { settings, saveSettings, todayOrder, TODAY_BLOCKS, type Theme, type LineWidth, type Mode } from "../state/settings.svelte";
+  import SortList from "../kit/SortList.svelte";
   import { ws } from "../state/workspace.svelte";
   import FolderPicker from "../kit/FolderPicker.svelte";
   import { sync } from "../state/sync.svelte";
@@ -21,6 +22,7 @@
   import { ui } from "../state/ui.svelte";
   import { links } from "../state/links.svelte";
   import Toggle from "../kit/Toggle.svelte";
+  let todayRow: string | null = $state(null);
   import { LOOKS, lookOf, prefsOf, fontFamily, TEXT_OPTIONS, TEXT_WHERE } from "../kit/looks";
   import { isPhone } from "../device";
 
@@ -419,6 +421,16 @@
     <section class="spanel" id="set-works">
       <Toggle label="Poem mode in every note" hint="Otherwise only in poems" checked={settings.poemMode} onchange={(v) => set("poemMode", v)} />
       <Toggle label="Underline names from the bible" checked={settings.markNames} onchange={(v) => set("markNames", v)} />
+      <!-- 0.28.0 (his ask): what the Library's right column shows, and in what order -->
+      <h3 class="sub">Today and next</h3>
+      <p class="muted small">The Library's right column, and its panel beside a note. Drag to reorder; tap to hide or show.</p>
+      <SortList label="Today and next" ids={todayOrder()} name={(id) => TODAY_BLOCKS.find((b) => b.id === id)?.name ?? id} ico={(id) => TODAY_BLOCKS.find((b) => b.id === id)?.icon ?? ""}
+        dim={(id) => settings.todayHidden.includes(id)} note={(id) => (settings.todayHidden.includes(id) ? "Hidden" : "")}
+        bind:open={todayRow} onmove={(id, to) => { const o = todayOrder().filter((x) => x !== id); o.splice(to, 0, id); settings.todayOrder = o; saveSettings(); }}>
+        {#snippet edit(id)}
+          <Toggle label="Shown" checked={!settings.todayHidden.includes(id)} onchange={(v) => { settings.todayHidden = v ? settings.todayHidden.filter((x) => x !== id) : [...settings.todayHidden, id]; saveSettings(); }} />
+        {/snippet}
+      </SortList>
       <details class="more">
         <summary>More</summary>
         <Toggle label="A novel's versions keep only changed chapters" hint="Smaller, but Obsidian's Story Planner can't read them" checked={settings.storyChangedOnly} onchange={(v) => set("storyChangedOnly", v)} />

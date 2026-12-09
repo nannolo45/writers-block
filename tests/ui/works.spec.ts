@@ -84,8 +84,8 @@ test("a short story from the shelf: its home, then Plan, Write and Edit; rows pe
     await expect(page.locator(".editor-wrap:not(.gone) .cm-content")).toContainText("Una barca senza luci");
     await modes.filter({ hasText: "Edit" }).click();
     await expect(page.locator("section.with-editor")).toBeVisible();
-    // the left side's first tab is the work's binder
-    expect((await viewNames(page))[0]).toBe("Work");
+    // 0.28.0: the work is not a view: its binder is on the left, named after it, and the switcher has it under the Library
+    expect(await viewNames(page)).toContain("La barca");
   }
   // a story planned for the first time gets its plan (Story Planner in Obsidian opens it too); the kind came from the tag,
   // and nothing was written in _works

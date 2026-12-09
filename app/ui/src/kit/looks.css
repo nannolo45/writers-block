@@ -322,6 +322,7 @@
 :root[data-look="pop"] .status { background: var(--bg); border-top: 0; }
 :root[data-look="pop"] .tabs { align-items: center; }
 :root[data-look="pop"] .tab, :root[data-look="pop"] .libtab { border-radius: 12px; border: 0; height: 30px; }
+:root[data-look="pop"] .tabs-bar .newtab { height: 30px; }
 :root[data-look="pop"] .tab.on, :root[data-look="pop"] .libtab.on { background: var(--paper); height: 30px; margin: 0; box-shadow: var(--shadow); }
 
 /* The screen names: a big bottom bar of icons (with or without names), or blocks on top. */
@@ -853,8 +854,8 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root:not([data-look]) .files .item .ico[data-kind="folder"] { color: var(--accent-ink); }
 /* The bar on top: paper, the open note's tab an index tab with a copper edge, its name in the title font. */
 :root:not([data-look]) body:not(.is-mobile) .tabs-bar { background: var(--bg); border-bottom: 1px solid var(--line); }
-:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab, :root:not([data-look]) body:not(.is-mobile) .libtabs-bar .libtab { border-radius: 4px 4px 0 0; font-family: var(--title-font); }
-:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab.on, :root:not([data-look]) body:not(.is-mobile) .libtabs-bar .libtab.on { background: var(--paper); box-shadow: inset 0 3px 0 var(--accent); border-color: var(--line); }
+:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab, :root:not([data-look]) body:not(.is-mobile) .tabs-bar .libtab { border-radius: 4px 4px 0 0; font-family: var(--title-font); }
+:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab.on, :root:not([data-look]) body:not(.is-mobile) .tabs-bar .libtab.on { background: var(--paper); box-shadow: inset 0 3px 0 var(--accent); border-color: var(--line); }
 :root:not([data-look]) body:not(.is-mobile) .tabs-bar .crumb { font-family: var(--title-font); font-weight: 600; }
 /* The status line: small capitals, quiet, on the paper. */
 :root:not([data-look]) .status { background: var(--paper); font-size: 11px; letter-spacing: 0.06em; }

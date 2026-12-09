@@ -85,7 +85,7 @@
     for (const path of paths) {
       const t = (await p.read(path).catch(() => null)) ?? "";
       const wc = wordCount(t);
-      n += wc;
+      if (chapters.some((c) => c.path === path)) n += wc; // the work's words: the manuscript only
       const one = { status: W.statusOf(t), synopsis: W.synopsisOf(t), words: wc };
       mt[path] = one;
       if (one.status) {
@@ -126,8 +126,23 @@
         ...W.STATUSES.map((s) => ({ label: s.name, on: s.id === now, run: () => void works.setMeta(path, "status", s.id) })),
         { label: "No status", on: !now, sep: true, run: () => void works.setMeta(path, "status", null) },
         { label: meta[path]?.synopsis ? "Change the synopsis…" : "Write a synopsis…", sep: true, run: () => (synopsisDraft = { path, text: meta[path]?.synopsis ?? "" }) },
+        ...roleItems(path),
       ],
     };
+  }
+  /** For a top item: what it is (chapter, notes, research, left out) and moving it up or down. */
+  function roleItems(path: string): MenuItem[] {
+    const n = notes.find((x) => x.path === path);
+    if (!n || n.depth !== 0) return [];
+    return [
+      ...(["chapter", "notes", "research", "out"] as W.Role[]).map((r, i) => ({ label: ROLE_ITEM[r], on: n.role === r, sep: i === 0, run: () => void works.setRole(work, path, r) })),
+      { label: "Move up", icon: "arrow-up", sep: true, run: () => moveBy(path, -1) },
+      { label: "Move down", icon: "arrow-down", run: () => moveBy(path, 1) },
+    ];
+  }
+  function folderMenu(e: MouseEvent, path: string) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { title: titleOf(path), x: r.left, y: r.bottom + 4, items: roleItems(path) };
   }
   async function saveSynopsis() {
     const d = synopsisDraft;
@@ -138,12 +153,69 @@
   const isPhone = document.body.classList.contains("is-mobile");
   /** On the phone the binder shows the table instead of the list, by his switch; on the laptop it is a section of the home. */
   const phoneTable = $derived(part === "all" && settings.binderTable);
+  // 0.28.0: chapters are the top items of the manuscript (a folder "Capitolo 1" is one chapter, its notes its scenes)
+  const chapters = $derived(notes.filter((n) => n.role === "chapter"));
   const chapterNo = $derived.by(() => {
     const m: Record<string, number> = {};
     let i = 0;
-    for (const n of notes) if (!n.folder) m[n.path] = ++i;
+    for (const n of chapters) if (n.depth === 0) m[n.path] = ++i;
     return m;
   });
+  const ROLE_NAMES: Record<W.Role, string> = { chapter: "Manuscript", notes: "Notes", research: "Research", out: "Left out" };
+  const ROLE_ITEM: Record<W.Role, string> = { chapter: "A chapter", notes: "Notes", research: "Research", out: "Leave it out" };
+  const groups = $derived((["chapter", "notes", "research", "out"] as W.Role[]).map((r) => ({ role: r, list: notes.filter((n) => n.role === r) })).filter((g) => g.role === "chapter" || g.list.length));
+  let shutGroups = $state(new Set<string>(["out"]));
+  const sortBy = $derived(((work.data as { sortBy?: string } | undefined)?.sortBy ?? "") as string);
+  function sortMenu(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const now = sortBy || (notes.some((n) => n.depth === 0 && W.chapterNumber(titleOf(n.path)) !== null) ? "number" : "own");
+    menu = {
+      title: "Sort",
+      x: r.left,
+      y: r.bottom + 4,
+      items: [
+        { label: "By chapter number", icon: "list-ordered", on: now === "number", run: () => void works.setSortBy(work, "number") },
+        { label: "By name", icon: "arrow-up-down", on: now === "name", run: () => void works.setSortBy(work, "name") },
+        { label: "Your own order (drag ⠿)", icon: "grip-vertical", on: now === "own", run: () => void works.setSortBy(work, "own") },
+      ],
+    };
+  }
+  /** Drag by the grip: top items move within their group; the new order is the folder's Custom order in Files. */
+  let lift: { path: string; role: W.Role; dy: number; y0: number; to: string | null } | null = $state(null);
+  function liftStart(e: PointerEvent, n: { path: string; role: W.Role }) {
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    lift = { path: n.path, role: n.role, dy: 0, y0: e.clientY, to: null };
+  }
+  function liftMove(e: PointerEvent) {
+    if (!lift) return;
+    lift.dy = e.clientY - lift.y0;
+    const rows = [...document.querySelectorAll<HTMLElement>(`.binder [data-top="${lift.role}"]`)].filter((r) => r.dataset.path !== lift!.path);
+    const after = rows.find((r) => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+    lift.to = after?.dataset.path ?? "";
+  }
+  function liftEnd() {
+    const l = lift;
+    lift = null;
+    if (!l || l.to === null || Math.abs(l.dy) < 4) return;
+    const top = notes.filter((n) => n.depth === 0).map((n) => n.path).filter((p) => p !== l.path);
+    const i = l.to ? top.indexOf(l.to) : top.length - notes.filter((n) => n.depth === 0 && n.role !== l.role && ["chapter", "notes", "research", "out"].indexOf(n.role) > ["chapter", "notes", "research", "out"].indexOf(l.role)).length;
+    top.splice(i < 0 ? top.length : i, 0, l.path);
+    void works.reorder(work, work.path, top);
+  }
+  function moveBy(path: string, d: number) {
+    const n = notes.find((x) => x.path === path);
+    if (!n) return;
+    const same = notes.filter((x) => x.depth === 0 && x.role === n.role).map((x) => x.path);
+    const i = same.indexOf(path);
+    const j = i + d;
+    if (j < 0 || j >= same.length) return;
+    const top = notes.filter((x) => x.depth === 0).map((x) => x.path);
+    const a = top.indexOf(path);
+    const b = top.indexOf(same[j]);
+    [top[a], top[b]] = [top[b], top[a]];
+    void works.reorder(work, work.path, top);
+  }
   function setTable(on: boolean) {
     settings.binderTable = on;
     saveSettings();
@@ -157,7 +229,7 @@
 </script>
 
 {#snippet table()}
-  {@const total = notes.reduce((n, x) => n + (meta[x.path]?.words ?? 0), 0)}
+  {@const total = chapters.reduce((n, x) => n + (meta[x.path]?.words ?? 0), 0)}
   <div class="chtable" class:compact={isPhone} role="table" aria-label="Chapters">
     <div class="tr th" role="row">
       <span class="no" role="columnheader">#</span>
@@ -166,14 +238,14 @@
       <span class="wc" role="columnheader">Words</span>
       {#if !isPhone}<span class="syc" role="columnheader">Synopsis</span>{/if}
     </div>
-    {#each notes as n (n.path)}
+    {#each chapters as n (n.path)}
       {@const m = meta[n.path]}
       {@const st = m?.status ? W.statusInfo(m.status) : null}
       {#if n.folder}
-        <div class="tr part" role="row"><span class="no"></span><span class="nmc" role="cell" style="padding-left:{n.depth * 14}px"><span use:icon={"folder"}></span> {titleOf(n.path)}</span></div>
+        <div class="tr part" role="row"><span class="no muted" role="cell">{chapterNo[n.path] ?? ""}</span><span class="nmc" role="cell" style="padding-left:{n.depth * 14}px"><span class="fname"><span use:icon={["folder", 15]}></span> {titleOf(n.path)}</span></span><span class="stc"></span><span class="wc muted" role="cell">{chapters.filter((c) => c.path.startsWith(n.path + "/")).reduce((a, c) => a + (meta[c.path]?.words ?? 0), 0).toLocaleString()}</span>{#if !isPhone}<span class="syc"></span>{/if}</div>
       {:else}
         <div class="tr" class:on={ws.active === n.path} role="row">
-          <span class="no muted" role="cell">{chapterNo[n.path]}</span>
+          <span class="no muted" role="cell">{chapterNo[n.path] ?? ""}</span>
           <span class="nmc" role="cell" style="padding-left:{n.depth * 14}px">
             <button class="link" onclick={() => onopen(n.path)}>{titleOf(n.path)}</button>
             {#if isPhone}
@@ -188,7 +260,7 @@
         </div>
       {/if}
     {/each}
-    <div class="tr tf" role="row"><span class="no"></span><span class="nmc" role="cell">{Object.keys(chapterNo).length} {work.kind === "novel" ? "chapters" : "notes"}</span><span class="stc"></span><span class="wc" role="cell">{total.toLocaleString()}</span>{#if !isPhone}<span class="syc"></span>{/if}</div>
+    <div class="tr tf" role="row"><span class="no"></span><span class="nmc" role="cell">{Object.keys(chapterNo).length} {work.kind === "novel" ? "chapters" : "notes"}{notes.length > chapters.length ? ` · notes and research in the binder` : ""}</span><span class="stc"></span><span class="wc" role="cell">{total.toLocaleString()}</span>{#if !isPhone}<span class="syc"></span>{/if}</div>
   </div>
 {/snippet}
 
@@ -242,7 +314,7 @@
       {/if}
     </div>
 
-    {#if part === "home" && work.folder && notes.some((n) => !n.folder)}
+    {#if part === "home" && work.folder && chapters.some((n) => !n.folder)}
       <section>
         <h2>{work.kind === "novel" ? "Chapters" : work.kind === "collection" ? "Pieces" : "Notes"}</h2>
         {@render table()}
@@ -267,34 +339,50 @@
         {:else if part === "binder"}
           <button class="ghost small tbl" onclick={() => void showTable()} title="Status, words and synopsis of each chapter, on the work's home" aria-label="Show as a table"><span use:icon={"table"}></span></button>
         {/if}
+        <button class="ghost small icon" onclick={sortMenu} aria-label="Sort" title="Sort: by chapter number, by name, or your own order"><span use:icon={"arrow-up-down"}></span></button>
         <button class="small" onclick={() => void newChapter()}>{work.kind === "novel" ? "New chapter" : "New note"}</button>
       </div>
       {#if phoneTable}
         {@render table()}
       {:else}
-      {#each notes as n (n.path)}
-        {@const m = meta[n.path]}
-        {@const st = m?.status ? W.statusInfo(m.status) : null}
-        <div class="bitem" class:on={ws.active === n.path}>
-          <button class="brow" class:folder={n.folder} class:on={ws.active === n.path} style="padding-left:{10 + n.depth * 16}px" disabled={n.folder} onclick={() => onopen(n.path)}>
-            <span use:icon={n.folder ? "folder" : "file-text"}></span>
-            <span class="grow tt">
-              <span class="nm">{titleOf(n.path)}</span>
-              {#if m?.synopsis}<span class="syn muted">{m.synopsis.split("\n")[0]}</span>{/if}
-            </span>
+      {#each groups as g (g.role)}
+        {#if g.role !== "chapter"}
+          <button class="ghost ghead" aria-expanded={!shutGroups.has(g.role)} onclick={() => { const x = new Set(shutGroups); if (x.has(g.role)) x.delete(g.role); else x.add(g.role); shutGroups = x; }}>
+            <span use:icon={[shutGroups.has(g.role) ? "chevron-right" : "chevron-down", 14]}></span>{ROLE_NAMES[g.role]} <span class="muted small">{g.list.filter((n) => n.depth === 0).length}</span>
           </button>
-          {#if !n.folder}
-            <button class="stpill" class:none={!st} style={st ? `--c:${st.color}` : ""} onclick={(e) => statusMenu(e, n.path)} aria-label="Status of {titleOf(n.path)}: {st?.name ?? 'none'}" title="Status and synopsis">{st?.name ?? "·"}</button>
-          {/if}
-        </div>
-      {:else}
-        <p class="muted small">No notes in it yet.</p>
+        {/if}
+        {#if g.role === "chapter" || !shutGroups.has(g.role)}
+          {#each g.list as n (n.path)}
+            {@const m = meta[n.path]}
+            {@const st = m?.status ? W.statusInfo(m.status) : null}
+            <div class="bitem" class:on={ws.active === n.path} class:lifted={lift?.path === n.path} data-path={n.path} data-top={n.depth === 0 ? n.role : undefined} style={lift?.path === n.path ? `transform:translateY(${lift.dy}px)` : ""}>
+              {#if n.depth === 0}
+                <span class="grip" role="button" tabindex="-1" aria-label="Drag {titleOf(n.path)}" title="Drag to move" onpointerdown={(e) => liftStart(e, n)} onpointermove={liftMove} onpointerup={liftEnd} onpointercancel={() => (lift = null)}>⠿</span>
+              {/if}
+              <button class="brow" class:folder={n.folder} class:on={ws.active === n.path} style="padding-left:{n.depth === 0 ? 2 : 18 + n.depth * 14}px" onclick={(e) => (n.folder ? folderMenu(e, n.path) : onopen(n.path))}>
+                {#if n.role === "chapter" && chapterNo[n.path]}<span class="num">{chapterNo[n.path]}</span>{/if}
+                <span use:icon={n.folder ? "folder" : "file-text"}></span>
+                <span class="grow tt">
+                  <span class="nm">{titleOf(n.path)}</span>
+                  {#if m?.synopsis}<span class="syn muted">{m.synopsis.split("\n")[0]}</span>{/if}
+                </span>
+              </button>
+              {#if !n.folder}
+                <button class="stpill" class:none={!st} style={st ? `--c:${st.color}` : ""} onclick={(e) => statusMenu(e, n.path)} aria-label="Status of {titleOf(n.path)}: {st?.name ?? 'none'}" title="Status, synopsis, what it is">{st?.name ?? "·"}</button>
+              {:else if n.depth === 0}
+                <button class="stpill none" onclick={(e) => folderMenu(e, n.path)} aria-label="What “{titleOf(n.path)}” is" title="What it is, move">⋯</button>
+              {/if}
+            </div>
+          {:else}
+            {#if g.role === "chapter"}<p class="muted small">No chapters yet. Mark a note as a chapter from its menu, or make one with New chapter.</p>{/if}
+          {/each}
+        {/if}
       {/each}
       {/if}
     </section>
     <section class="binder" aria-label="Boards">
       <div class="bhead">
-        <button class="ghost tw" aria-expanded={boardsOpen} onclick={() => (boardsOpen = !boardsOpen)}>{boardsOpen ? "⌄" : "›"}</button>
+        <button class="ghost tw" aria-expanded={boardsOpen} aria-label="Fold" onclick={() => (boardsOpen = !boardsOpen)}><span use:icon={[boardsOpen ? "chevron-down" : "chevron-right", 14]}></span></button>
         <h2 class="grow">Boards <span class="muted small">{boards.length}</span></h2>
         <button class="small" onclick={() => void canvases.create(work.path)}>New canvas</button>
       </div>
@@ -311,7 +399,7 @@
     {#if bibleOn}
       <section class="binder" aria-label="Bible">
         <div class="bhead">
-          <button class="ghost tw" aria-expanded={bibleOpen} onclick={() => (bibleOpen = !bibleOpen)}>{bibleOpen ? "⌄" : "›"}</button>
+          <button class="ghost tw" aria-expanded={bibleOpen} aria-label="Fold" onclick={() => (bibleOpen = !bibleOpen)}><span use:icon={[bibleOpen ? "chevron-down" : "chevron-right", 14]}></span></button>
           <h2 class="grow">Bible <span class="muted small">{entries.reduce((n, g) => n + g.list.length, 0)}</span></h2>
           <button class="small" onclick={() => void newEntry()}>New entry</button>
         </div>
@@ -391,6 +479,54 @@
   .home.binderonly {
     padding: 8px 6px;
     gap: 6px;
+    overflow-x: hidden;
+  }
+  .home {
+    overflow-x: hidden;
+  }
+  .ghead {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    justify-content: flex-start;
+    margin-top: 10px;
+    padding: 4px 6px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .grip {
+    flex: none;
+    width: 18px;
+    text-align: center;
+    color: var(--muted);
+    cursor: grab;
+    touch-action: none;
+    opacity: 0.5;
+    user-select: none;
+  }
+  .bitem:hover .grip {
+    opacity: 1;
+  }
+  .bitem.lifted {
+    position: relative;
+    z-index: 2;
+    background: var(--paper);
+    box-shadow: var(--shadow, 0 4px 14px rgb(0 0 0 / 0.18));
+  }
+  .num {
+    flex: none;
+    min-width: 18px;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .fname {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
   }
   .whead {
     display: flex;
@@ -494,7 +630,12 @@
   .bhead {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+  }
+  .bhead h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .brow {
     display: flex;
@@ -620,11 +761,10 @@
     background: var(--accent-soft);
   }
   .tr.part {
-    color: var(--muted);
     font-weight: 600;
   }
   .tr.part .nmc {
-    grid-column: 2 / -1;
+    flex-direction: row;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -648,6 +788,10 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+  }
+  .tr.part .nmc {
+    flex-direction: row;
+    align-items: center;
   }
   .link,
   .syn {

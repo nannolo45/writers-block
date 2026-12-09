@@ -7,7 +7,7 @@
   import { ws, titleOf } from "../state/workspace.svelte";
   import { organizer } from "../state/organizer.svelte";
   import { writing } from "../state/writing.svelte";
-  import { settings } from "../state/settings.svelte";
+  import { settings, todayOrder } from "../state/settings.svelte";
   import { submissions } from "../state/submissions.svelte";
   import { icon } from "../kit/icon";
   import { hueOf } from "../kit/looks";
@@ -97,6 +97,8 @@
 {#if part === "side"}
   <div class="hubside">
     <h2 class="sidetitle">{scope ? `In ${scopeName}` : "Today and next"}</h2>
+    {#each todayOrder().filter((b) => !settings.todayHidden.includes(b)) as b (b)}
+      {#if b === "words"}
     <div class="card stat">
       <span class="lab">Words today</span>
       <strong class="big">{today.toLocaleString()}</strong>
@@ -105,19 +107,19 @@
         <span class="bar"><span style="width:{Math.min(100, (today / goal) * 100)}%"></span></span>
       {/if}
     </div>
+      {:else if b === "waiting"}
     <button class="card stat" onclick={onsubs}>
       <span class="lab">Waiting to hear</span>
       <strong class="big">{waiting}</strong>
       {#if waitingList.length}<span class="muted small">{[...new Set(waitingList.map((s) => s.magazine))].slice(0, 3).join(", ")}</span>{:else}<span class="muted small">Nothing out now</span>{/if}
     </button>
-    {#if longest}
+      {:else if b === "longest" && longest}
       <button class="card stat" onclick={onsubs}>
         <span class="lab">Longest wait</span>
         <strong class="big">{daysSince(longest.sent)} days</strong>
         <span class="muted small">{longest.title} · {longest.magazine}</span>
       </button>
-    {/if}
-    {#if !scope}
+      {:else if b === "inbox" && !scope}
       <section class="inbox sideinbox" aria-labelledby="inbox-side">
         <div class="ihead">
           <h2 id="inbox-side" class="lab">Inbox <span class="muted">{inboxNotes.length}</span></h2>
@@ -130,11 +132,17 @@
         {/each}
         {#if inboxNotes.length > 4}<p class="muted small">{inboxNotes.length - 4} more in {inbox.folder}</p>{/if}
       </section>
-    {/if}
+      {:else if b === "week"}
     <div class="weekbox">
       <span class="lab">This week</span>
-      <Week days={works.days()} goal={settings.dailyGoal} />
+      <Week days={works.days()} goal={settings.dailyGoal} show={["bars"]} />
     </div>
+      {:else if b === "streak"}
+    <div class="weekbox"><Week days={works.days()} goal={settings.dailyGoal} show={["facts"]} /></div>
+      {:else if b === "heat"}
+    <div class="weekbox"><Week days={works.days()} goal={settings.dailyGoal} show={["heat"]} /></div>
+      {/if}
+    {/each}
   </div>
 {:else}
 <div class="library" data-no-swipe-x>
