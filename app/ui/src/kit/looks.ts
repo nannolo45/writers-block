@@ -106,7 +106,7 @@ export const LOOKS: LookDef[] = [
     name: "Rivista",
     pitch: "A literary magazine: Playfair headlines, Source Serif text and hairline rules.",
     swatch: ["#fbf9f3", "#ffffff", "#1f5c3f"],
-    accents: ["#1f5c3f", "#9b2226", "#1d3557", "#7a4b94", "#1b1b1b"],
+    accents: ["#1f5c3f", "#9b2226", "#1d3557", "#7a4b94", "#a86b12"],
     palette: [["Forest", "#2e7d57"], ["Crimson", "#b3303a"], ["Navy", "#2c4f86"], ["Plum", "#8a5aa6"], ["Ochre", "#b8811c"], ["Teal", "#2f7f7a"], ["Terracotta", "#b85c38"], ["Olive", "#7a7f2e"], ["Slate", "#5a6b7d"], ["Rose", "#b0607a"]],
     secondaries: ["#b3303a", "#b8811c", "#2c4f86", "#8a5aa6"],
     options: [

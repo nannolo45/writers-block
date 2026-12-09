@@ -19,6 +19,7 @@ test("a look from Settings, its own settings kept per look, and back to Classic"
   await looks.getByRole("radio", { name: /Studio Pop/ }).click();
   expect(await root(page, "data-look")).toBe("pop");
   expect(await root(page, "data-lk-bg")).toBe("lilac");
+  await page.locator("details.more > summary", { hasText: /More of/ }).click(); // 0.26.3: a look's rarer settings under More
   await page.getByRole("button", { name: "Mint" }).click();
   await page.getByRole("button", { name: "Dark", exact: true }).click();
   expect(await root(page, "data-lk-bg")).toBe("mint");

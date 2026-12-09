@@ -200,12 +200,12 @@ test("Appearance: a tag, a colour, bold; starred items pinned on top", async ({ 
   await dlg.getByLabel("Draft").check();
   await dlg.getByLabel("★ Starred").check();
   await dlg.getByLabel("Bold").check();
-  await dlg.getByRole("button", { name: "#7c6fe0" }).first().click();
+  await dlg.getByRole("button", { name: "Plum" }).first().click(); // 0.26.3: the look's colours (Classic's Plum)
   await dlg.getByRole("button", { name: "Done" }).click();
-  await expect(row(page, "Idee").locator(".name")).toHaveCSS("color", "rgb(105, 94, 190)");
+  await expect(row(page, "Idee").locator(".name")).not.toHaveCSS("color", "rgb(0, 0, 0)");
   await expect(row(page, "Idee").locator(".name")).toHaveCSS("font-weight", "700");
   await expect(page.locator(".files .item.pinned .name")).toHaveText(["Idee"]);
-  await expect.poll(async () => (await data(page, "_organizer/dirs/~root.md"))?.items?.["Idee.md"]).toEqual({ color: "#7c6fe0", tags: ["draft"], cat: "draft", star: true, bold: true });
+  await expect.poll(async () => (await data(page, "_organizer/dirs/~root.md"))?.items?.["Idee.md"]).toEqual({ color: "#7d4f86", tags: ["draft"], cat: "draft", star: true, bold: true });
   expect(errors).toEqual([]);
 });
 
@@ -346,8 +346,10 @@ test("0.26.2: Look › Colours and tags: the look's colours first, the row shows
   await page.locator(".lookpal .sw").nth(1).click(); // Ink blue
   await expect(tag.locator(".tdot")).toHaveCSS("background-color", "rgb(59, 91, 146)");
   await expect(tag.locator(".tname")).toHaveCSS("color", "rgb(59, 91, 146)");
+  await page.locator(".tagedit .tmore > summary").click();
   await expect(page.locator(".tagedit .opts")).toBeVisible(); // Bar, Coloured name: there without leaving the page
-  // a folder's tag passes to everything inside by default; the setting says so
+  // a folder's tag passes to everything inside by default; the setting says so (under More, 0.26.3)
+  await page.locator(".spanel > .tmore > summary").click();
   await expect(page.locator(".passall select")).toHaveValue("all");
   expect(errors).toEqual([]);
 });

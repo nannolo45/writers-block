@@ -45,7 +45,8 @@
     { label: "None", value: "none", on: cur === "none" },
     // 0.26.1: the look's own colours first, then the rest
     ...lookPalette(settings.look).map(([n, c]) => ({ label: n, value: c, on: cur?.toLowerCase() === c })),
-    ...org.PALETTE.filter((c) => !lookPalette(settings.look).some(([, p]) => p === c)).map((c) => ({ label: c, value: c, on: cur?.toLowerCase() === c })),
+    // 0.26.3: the look's colours and his saved ones only (the generic palette is gone); a colour it already has stays shown
+    ...(cur && cur !== "none" && !lookPalette(settings.look).some(([, p]) => p === cur.toLowerCase()) && !store.colors.includes(cur) ? [{ label: cur, value: cur, on: true }] : []),
     ...store.colors.filter((c) => !org.PALETTE.includes(c) && !lookPalette(settings.look).some(([, p]) => p === c)).map((c) => ({ label: c, value: c, on: cur?.toLowerCase() === c })),
   ].map((x) => ({ ...x, key }));
 </script>

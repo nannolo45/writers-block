@@ -1,4 +1,21 @@
-Test build 0.26.2: **your notes on 0.26.1: colours, tags and the long press.** It installs over 0.26.1.
+Test build 0.26.3: **long press for good, simpler settings, colours from the look.** It installs over 0.26.2.
+
+- **Phone:** `writers-block-0.26.3.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.26.3:**
+
+- **Long press, every time:** lifting the finger could tap the menu that had just opened under it (closing it, or choosing an item). That tap is ignored now. The pressed folder or note stays highlighted while its menu is open.
+- **Simpler settings:** on/off settings are one line with a switch; labels are short; rarer options sit under **More** on each page (a look's layout choices, focus mode, Italian quotes, version timing, link folders, the index).
+- **Colours from the look:** the colour wheel is gone. Colour rows show the look's colours, then **More colours** (and, inside it, Any colour…). Swatches have a thin ring, so dark ones show on a dark page; Rivista's near-black accent is now ochre. Checkboxes and sliders take the look's accent instead of the system's blue. Tags and colour… (an item's own colours) offers the look's colours and your saved ones.
+
+**Try (0.26.3):**
+
+1. Phone, Folders: long press several folders and notes in a row, high and low on the screen.
+2. Settings: open each section; is the first view of each page clean?
+3. Look › Design in Rivista dark: are all accent swatches visible?
+4. Long press a folder › Tags and colour…: the look's colours.
+
+**0.26.2:** **your notes on 0.26.1: colours, tags and the long press.** It installs over 0.26.1.
 
 - **Phone:** `writers-block-0.26.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

@@ -20,6 +20,7 @@
   import { organizer } from "../state/organizer.svelte";
   import { ui } from "../state/ui.svelte";
   import { links } from "../state/links.svelte";
+  import Toggle from "../kit/Toggle.svelte";
   import { LOOKS, lookOf, prefsOf, fontFamily, TEXT_OPTIONS, TEXT_WHERE } from "../kit/looks";
   import { isPhone } from "../device";
 
@@ -230,7 +231,6 @@
 
   {#if tab === "look" && page === "look"}
     <section class="spanel" id="set-look">
-      <p class="muted">Each look keeps its own settings.</p>
       <div class="looks" role="radiogroup" aria-label="Look">
         {#each LOOKS as l (l.id)}
           <button class="lookcard" role="radio" aria-checked={settings.look === l.id} onclick={() => set("look", l.id)}>
@@ -240,36 +240,46 @@
           </button>
         {/each}
       </div>
-      <h3 class="sub">Colours and layout</h3>
+
       {#if look.id === "classic"}
-        <p class="muted">Paper (light, warm), Evening (dark, warm), Night (dark, neutral). “Same as the device” is Paper or Evening, following its light or dark setting.</p>
+        <p class="lab">Light or dark</p>
         <div class="row">
           {#each themes as [v, label]}
             <button class="pill" aria-pressed={settings.theme === v} onclick={() => set("theme", v)}>{label}</button>
           {/each}
         </div>
       {:else}
-        <p class="muted">Accent: the colour of what is live and what you can press.</p>
+        <p class="lab">Accent</p>
         <div class="row">
           {#each look.accents as c (c)}
             <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent.toLowerCase() === c} aria-label="Accent {c}" onclick={() => setLookPref("accent", c)}></button>
           {/each}
-          <label class="acc custom" title="Any colour" class:on={!look.accents.includes(lookPrefs.accent.toLowerCase())}>
-            <input type="color" value={lookPrefs.accent} oninput={(e) => setLookPref("accent", e.currentTarget.value)} aria-label="Any accent colour" />
+          <label class="anycol" class:on={!look.accents.includes(lookPrefs.accent.toLowerCase())}>
+            More colours<input type="color" value={lookPrefs.accent} oninput={(e) => setLookPref("accent", e.currentTarget.value)} aria-label="Any accent colour" />
           </label>
         </div>
       {/if}
-      <p class="muted">Second accent: numbers, progress, counts and what waits for an answer.</p>
+      <p class="lab">Second accent <span class="muted">· numbers, progress, counts</span></p>
       <div class="row">
         {#each look.secondaries as c (c)}
           <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent2.toLowerCase() === c} aria-label="Second accent {c}" onclick={() => setLookPref("accent2", c)}></button>
         {/each}
-        <label class="acc custom" title="Any colour" class:on={!look.secondaries.includes(lookPrefs.accent2.toLowerCase())}>
-          <input type="color" value={lookPrefs.accent2} oninput={(e) => setLookPref("accent2", e.currentTarget.value)} aria-label="Any second accent colour" />
+        <label class="anycol" class:on={!look.secondaries.includes(lookPrefs.accent2.toLowerCase())}>
+          More colours<input type="color" value={lookPrefs.accent2} oninput={(e) => setLookPref("accent2", e.currentTarget.value)} aria-label="Any second accent colour" />
         </label>
       </div>
-      {#each layoutOptions as o (o.id)}
-        <p class="muted">{o.label}</p>
+      {#each layoutOptions.filter((o) => o.id === "mode") as o (o.id)}
+        <p class="lab">{o.label}</p>
+        <div class="row">
+          {#each o.choices as [v, label] (v)}
+            <button class="pill" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}>{label}</button>
+          {/each}
+        </div>
+      {/each}
+      <details class="more">
+        <summary>More of {look.name}</summary>
+      {#each layoutOptions.filter((o) => o.id !== "mode") as o (o.id)}
+        <p class="lab">{o.label}</p>
         <div class="row">
           {#each o.choices as [v, label] (v)}
             <button class="pill" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}>{label}</button>
@@ -278,7 +288,7 @@
       {/each}
 
       {#if host.inApp && !isPhone}
-        <p class="muted">The window's buttons (close, minimise, maximise).</p>
+        <p class="lab">Window buttons</p>
         <div class="row" role="radiogroup" aria-label="Window buttons">
           {#each [["system", "The system's"], ["left", "On the left"], ["right", "On the right"]] as [v, label] (v)}
             <button class="pill" role="radio" aria-checked={settings.windowButtons === v} onclick={() => set("windowButtons", v as "system")}>{label}</button>
@@ -286,12 +296,12 @@
         </div>
       {/if}
       {#if look.id !== "classic" || settings.lookPrefs.classic}
-        <div class="row gap"><button onclick={resetLook}>Back to {look.name}'s own settings</button></div>
+        <div class="row gap"><button class="ghost" onclick={resetLook}>Back to {look.name}'s own settings</button></div>
       {/if}
+      </details>
     </section>
   {:else if tab === "text" && page === "look"}
     <section class="spanel" id="set-text">
-      <p class="muted">Three fonts, each for its own part of the app. Tap one to change it.</p>
       <div class="sample" aria-label="The three fonts">
         <span class="sample-ui" style="font-family:{fontFamily(fontOf('ui'))}"><span use:icon={"folder"}></span> Racconti › Il faro <span class="muted">· Menus and lists</span></span>
         <strong style="font-family:{fontFamily(fontOf('headline'))}">The river at night <span class="muted small">· Titles</span></strong>
@@ -313,95 +323,91 @@
           {/if}
         {/each}
       </div>
-      <p class="muted">Size of the text in notes.</p>
+      <p class="lab">Text size</p>
       <div class="row">
         <button onclick={() => set("textSize", Math.max(13, settings.textSize - 1))} aria-label="Smaller text">A−</button>
         <span class="size">{settings.textSize}</span>
         <button onclick={() => set("textSize", Math.min(28, settings.textSize + 1))} aria-label="Larger text">A+</button>
       </div>
-      <p class="muted">How wide a line of text may grow on a large screen.</p>
-      <div class="row">
-        {#each widths as [v, label]}
-          <button class="pill" aria-pressed={settings.lineWidth === v} onclick={() => set("lineWidth", v)}>{label}</button>
-        {/each}
-      </div>
+      <details class="more">
+        <summary>More</summary>
+        <p class="lab">Line width on a large screen</p>
+        <div class="row">
+          {#each widths as [v, label]}
+            <button class="pill" aria-pressed={settings.lineWidth === v} onclick={() => set("lineWidth", v)}>{label}</button>
+          {/each}
+        </div>
+      </details>
 
 
     </section>
   {:else if tab === "writing" && page === "writing"}
     <section class="spanel" id="set-writing">
-      <p class="muted">How notes show: Live preview hides the Markdown marks except where you type; Source shows every character.</p>
+      <p class="lab">Notes show</p>
       <div class="row">
         {#each modes as [v, label]}
           <button class="pill" aria-pressed={settings.mode === v} onclick={() => set("mode", v)}>{label}</button>
         {/each}
       </div>
-      <p class="muted">Focus mode: what stays bright.</p>
-      <div class="row">
-        {#each dims as [v, label]}
-          <button class="pill" aria-pressed={settings.focusDim === v} onclick={() => set("focusDim", v)}>{label}</button>
-        {/each}
-      </div>
-      <p class="muted">Typewriter mode: the line you write stays in the middle.</p>
-      <div class="row">
-        <button class="pill" aria-pressed={settings.typewriter} onclick={() => set("typewriter", true)}>On</button>
-        <button class="pill" aria-pressed={!settings.typewriter} onclick={() => set("typewriter", false)}>Off</button>
-      </div>
+      <Toggle label="Typewriter mode" hint="The line you write stays in the middle" checked={settings.typewriter} onchange={(v) => set("typewriter", v)} />
+      <details class="more">
+        <summary>More</summary>
+        <p class="lab">Focus mode keeps bright</p>
+        <div class="row">
+          {#each dims as [v, label]}
+            <button class="pill" aria-pressed={settings.focusDim === v} onclick={() => set("focusDim", v)}>{label}</button>
+          {/each}
+        </div>
+      </details>
     </section>
   {:else if tab === "language" && page === "writing"}
     <section class="spanel" id="set-language">
-      <p class="muted">Spelling: unknown words get a wavy line; tap one for suggestions or to add it to your dictionary.</p>
-      <div class="row">
-        <button class="pill" aria-pressed={settings.spelling} onclick={() => setSpelling(true)}>On</button>
-        <button class="pill" aria-pressed={!settings.spelling} onclick={() => setSpelling(false)}>Off</button>
-      </div>
-      <p class="muted">Languages checked (a note can choose its own: language: it).</p>
+      <Toggle label="Spelling" hint="Unknown words get a wavy line" checked={settings.spelling} onchange={(v) => setSpelling(v)} />
+      <p class="lab">Languages</p>
       <div class="row">
         {#each LANGUAGES as l}
           <button class="pill" aria-pressed={settings.languages.includes(l.code)} onclick={() => toggleLang(l.code)}>{l.name}</button>
         {/each}
       </div>
-      <p class="muted">Typography while typing: real quotes and apostrophes, -- makes —, ... makes …</p>
-      <div class="row">
-        <button class="pill" aria-pressed={settings.typography} onclick={() => set("typography", true)}>On</button>
-        <button class="pill" aria-pressed={!settings.typography} onclick={() => set("typography", false)}>Off</button>
-      </div>
-      <p class="muted">Quotes in Italian.</p>
-      <div class="row">
-        <button class="pill" aria-pressed={settings.quotesIt === "guillemets"} onclick={() => set("quotesIt", "guillemets")}>« »</button>
-        <button class="pill" aria-pressed={settings.quotesIt === "curly"} onclick={() => set("quotesIt", "curly")}>“ ”</button>
-      </div>
+      <Toggle label="Smart typography" hint="Real quotes, -- makes —, ... makes …" checked={settings.typography} onchange={(v) => set("typography", v)} />
+      <details class="more">
+        <summary>More</summary>
+        <p class="lab">Quotes in Italian</p>
+        <div class="row">
+          <button class="pill" aria-pressed={settings.quotesIt === "guillemets"} onclick={() => set("quotesIt", "guillemets")}>« »</button>
+          <button class="pill" aria-pressed={settings.quotesIt === "curly"} onclick={() => set("quotesIt", "curly")}>“ ”</button>
+        </div>
+      </details>
     </section>
   {:else if tab === "goals" && page === "writing"}
     <section class="spanel" id="set-goals">
-      <p class="muted">Words to write each day, all notes together (0: no daily goal). A note's own goal is in its menu: Word goal.</p>
+      <p class="lab">Words a day (0: no goal)</p>
       <input type="number" min="0" step="100" value={settings.dailyGoal} onchange={(e) => set("dailyGoal", Math.max(0, Number((e.currentTarget as HTMLInputElement).value) || 0))} aria-label="Daily word goal" />
-      <p class="muted">Your name, on the comments and versions you make here (Obsidian's Note Comments shows it too).</p>
+      <p class="lab">Your name, on comments and versions</p>
       <input type="text" value={settings.author} onchange={(e) => set("author", (e.currentTarget as HTMLInputElement).value.trim())} aria-label="Your name" placeholder="Your name" />
     </section>
   {:else if tab === "versions" && page === "writing"}
     <section class="spanel" id="set-versions">
-      <p class="muted">Automatic versions: when you come back to a note after a break, the text from before is kept as a version.</p>
-      <div class="row">
-        <button class="pill" aria-pressed={settings.autoVersions} onclick={() => set("autoVersions", true)}>On</button>
-        <button class="pill" aria-pressed={!settings.autoVersions} onclick={() => set("autoVersions", false)}>Off</button>
-      </div>
+      <Toggle label="Automatic versions" hint="Kept when you come back after a break" checked={settings.autoVersions} onchange={(v) => set("autoVersions", v)} />
+      <details class="more">
+        <summary>More</summary>
       {#if settings.autoVersions}
-        <p class="muted">After a break of</p>
+        <p class="lab">A break is</p>
         <div class="row">
           {#each [[1, "an hour"], [6, "6 hours"], [24, "a day"], [72, "3 days"], [168, "a week"]] as [h, label] (h)}
             <button class="pill" aria-pressed={settings.autoGapHours === h} onclick={() => set("autoGapHours", h as number)}>{label}</button>
           {/each}
         </div>
       {/if}
-      <p class="muted">Export folder (Word, PDF and Markdown from Export as…).</p>
+      <p class="lab">Export folder</p>
       <input type="text" value={settings.exportFolder} onchange={(e) => set("exportFolder", (e.currentTarget as HTMLInputElement).value.trim().replace(/^\/+|\/+$/g, "") || "Exports")} aria-label="Export folder" />
-      <p class="muted">History: the text before each save is kept on this device for</p>
+      <p class="lab">Every save is kept on this device for</p>
       <div class="row">
         {#each keeps as [v, label]}
           <button class="pill" aria-pressed={settings.keepDays === v} onclick={() => { set("keepDays", v); void host.keepDays(v); }}>{label}</button>
         {/each}
       </div>
+      </details>
     </section>
   {:else if tab === "tags" && page === "look"}
     <section class="spanel" id="set-tags"><FilesSettings part="tags" /></section>
@@ -411,36 +417,26 @@
     <section class="spanel" id="set-views"><FilesSettings part="views" /></section>
   {:else if tab === "works" && page === "files"}
     <section class="spanel" id="set-works">
-      <p class="muted">A novel's versions keep (only changed chapters is smaller, but Obsidian's Story Planner cannot read it):</p>
-      <div class="row">
-        <button class="pill" aria-pressed={!settings.storyChangedOnly} onclick={() => set("storyChangedOnly", false)}>Every chapter</button>
-        <button class="pill" aria-pressed={settings.storyChangedOnly} onclick={() => set("storyChangedOnly", true)}>Only changed chapters</button>
-      </div>
-      <p class="muted">Poem mode (line numbers, syllables, rhymes):</p>
-      <div class="row">
-        <button class="pill" aria-pressed={!settings.poemMode} onclick={() => set("poemMode", false)}>Only in poems</button>
-        <button class="pill" aria-pressed={settings.poemMode} onclick={() => set("poemMode", true)}>In every note</button>
-      </div>
-      <p class="muted">Names from a novel's bible (its Bible folder) underlined in the text:</p>
-      <div class="row">
-        <button class="pill" aria-pressed={!settings.markNames} onclick={() => set("markNames", false)}>Off</button>
-        <button class="pill" aria-pressed={settings.markNames} onclick={() => set("markNames", true)}>On</button>
-      </div>
+      <Toggle label="Poem mode in every note" hint="Otherwise only in poems" checked={settings.poemMode} onchange={(v) => set("poemMode", v)} />
+      <Toggle label="Underline names from the bible" checked={settings.markNames} onchange={(v) => set("markNames", v)} />
+      <details class="more">
+        <summary>More</summary>
+        <Toggle label="A novel's versions keep only changed chapters" hint="Smaller, but Obsidian's Story Planner can't read them" checked={settings.storyChangedOnly} onchange={(v) => set("storyChangedOnly", v)} />
+      </details>
     </section>
   {:else if tab === "links" && page === "files"}
     <section class="spanel" id="set-links">
-      <p class="muted">When a note is renamed or moved, the links to it:</p>
-      <div class="row">
-        <button class="pill" aria-pressed={settings.updateLinks} onclick={() => set("updateLinks", true)}>Update links</button>
-        <button class="pill" aria-pressed={!settings.updateLinks} onclick={() => set("updateLinks", false)}>Leave them</button>
-      </div>
-      <p class="muted">Folder for pasted pictures and files (empty: beside the note).</p>
+      <Toggle label="Update links when a note moves" checked={settings.updateLinks} onchange={(v) => set("updateLinks", v)} />
+      <details class="more">
+        <summary>More</summary>
+      <p class="lab">Folder for pasted pictures</p>
       <input type="text" value={settings.attachments} onchange={(e) => set("attachments", (e.currentTarget as HTMLInputElement).value.trim().replace(/^\/+|\/+$/g, ""))} aria-label="Folder for pasted pictures" placeholder="Beside the note" />
-      <p class="muted">Search, links and the bible read an index of your notes kept on this device. {indexText}</p>
+      <p class="muted small">The index of your notes for search and links. {indexText}</p>
       <div class="row">
         <button class="ghost" onclick={rebuild} disabled={rebuilding}>{rebuilding ? "Building…" : "Build the index again"}</button>
         <button class="ghost" onclick={() => (ui.tagMove = true)} disabled={!organizer.store}>Turn #tags into tags…</button>
       </div>
+      </details>
     </section>
   {:else if tab === "buttons" && page === "keys"}
     <section class="spanel" id="set-buttons"><ButtonsSettings /></section>
@@ -725,7 +721,7 @@
     padding: 0;
     border-radius: 50%;
     border: 2px solid transparent;
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent);
   }
   .acc[aria-pressed="true"],
   .acc.on {
@@ -776,5 +772,70 @@
     min-width: 28px;
     text-align: center;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* 0.26.3: short labels, controls in the look's colours, the rest under More */
+  .lab {
+    margin: 14px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .lab .muted {
+    font-weight: 400;
+  }
+  .more {
+    margin-top: 14px;
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+  }
+  .more > summary {
+    cursor: pointer;
+    list-style: none;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    color: var(--accent-ink);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .more > summary::-webkit-details-marker {
+    display: none;
+  }
+  .more > summary::after {
+    content: "›";
+    margin-left: 6px;
+    transition: transform 0.15s;
+  }
+  .more[open] > summary::after {
+    transform: rotate(90deg);
+  }
+  .anycol {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px dashed var(--line);
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .anycol.on {
+    border: 2px solid var(--text);
+    color: var(--text);
+  }
+  .anycol input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    cursor: pointer;
+  }
+  .settings :global(input[type="checkbox"]),
+  .settings :global(input[type="range"]),
+  .settings :global(input[type="radio"]) {
+    accent-color: var(--accent);
   }
 </style>

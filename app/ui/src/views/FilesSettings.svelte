@@ -184,15 +184,15 @@
     <RuleBuilder kinds={org.KINDS} rules={settings.fo.modifiedRules} onchange={setRules} empty="Nothing chosen: editing counts." />
   </details>
 {:else if part === "tags"}
-  <p class="muted">{lookName}’s colours, offered first for tags. Tap a tag to change it; give tags from an item’s menu (Tags and colour…). Obsidian shows the same tags.</p>
-  <div class="palrow" aria-label="{lookName}’s colours">
-    {#each lookPal as [pname, col] (col)}<span class="pal" style="background:{col}" title={pname}></span>{/each}
-  </div>
+  <p class="muted">Tap a tag to change it. A folder’s or note’s own colours: long press it › Tags and colour…</p>
+  <details class="tmore">
+    <summary>More</summary>
   <label class="field passall"><span>A folder’s tag colours what is inside it</span>
     <select onchange={(e) => setPass(e.currentTarget.value as "all" | "direct" | "none")} aria-label="What a folder's tag passes on">
       {#each Object.entries(PASS) as [v, label] (v)}<option value={v} selected={settings.fo.tagsPass === v}>{label}</option>{/each}
     </select>
   </label>
+  </details>
   {#if ownColoured.length}
     <div class="own">
       <p class="small"><strong>{ownColoured.length}</strong> {ownColoured.length === 1 ? "folder or note has" : "folders and notes have"} colours of {ownColoured.length === 1 ? "its" : "their"} own (set in File Organizer or here), which win over their tags: {ownColoured.slice(0, 3).map((p) => p.split("/").pop()).join(", ")}{ownColoured.length > 3 ? "…" : ""}.</p>
@@ -219,22 +219,23 @@
         <div class="tagedit" style="margin-left:{t.depth * 16}px">
           <input type="text" value={c.name} onchange={(e) => e.currentTarget.value.trim() && setCat(c, { name: e.currentTarget.value.trim() })} aria-label="Name of the tag" />
           <div class="swatches lookpal" role="radiogroup" aria-label="{lookName}'s colours for {c.name}">
-            <span class="swl">{lookName}</span>
             {#each lookPal as [pname, col] (col)}
               <button class="sw" role="radio" aria-checked={c.color?.toLowerCase() === col} style="background:{col}" onclick={() => setCat(c, { color: col })} aria-label="{pname} ({lookName})" title={pname}></button>
             {/each}
           </div>
           <div class="swatches" role="radiogroup" aria-label="Colour of {c.name}">
-            <span class="swl">Others</span>
-            <button class="sw none" role="radio" aria-checked={!c.color} onclick={() => setCat(c, { color: "" })} aria-label="No colour"><span use:icon={["ban", 14]}></span></button>
-            {#if moreCols || (c.color && !lookPal.some(([, p]) => p.toLowerCase() === c.color.toLowerCase()))}
+            <button class="sw none" role="radio" aria-checked={!c.color} onclick={() => setCat(c, { color: "" })} aria-label="No colour" title="No colour"><span use:icon={["ban", 14]}></span></button>
+            {#if c.color && !lookPal.some(([, p]) => p.toLowerCase() === c.color.toLowerCase())}
+              <span class="sw" role="radio" aria-checked="true" style="background:{c.color}" aria-label="Its own colour {c.color}" title="Its own colour"></span>
+            {/if}
+            {#if moreCols}
               {#each SWATCHES as col (col)}
                 <button class="sw" role="radio" aria-checked={c.color?.toLowerCase() === col} style="background:{col}" onclick={() => setCat(c, { color: col })} aria-label="Colour {col}"></button>
               {/each}
+              <label class="anycol">Any colour…<input type="color" value={c.color || "#8a8f98"} oninput={(e) => setCat(c, { color: e.currentTarget.value })} aria-label="Any colour" /></label>
             {:else}
-              <button class="small morecols" onclick={() => (moreCols = true)}>More colours</button>
+              <button class="anycol" onclick={() => (moreCols = true)}>More colours</button>
             {/if}
-            <label class="sw custom" title="Any colour"><input type="color" value={c.color || "#8a8f98"} oninput={(e) => setCat(c, { color: e.currentTarget.value })} aria-label="Any colour" /></label>
           </div>
           <label class="field"><span>What it is</span>
             <select onchange={(e) => void works.store?.setTagKind(c.id, e.currentTarget.value || null)} aria-label="What “{c.name}” is">
@@ -242,6 +243,8 @@
               {#each Object.entries(KIND_LABEL) as [id, label] (id)}<option value={id} selected={kind === id}>A genre tag: {label}</option>{/each}
             </select>
           </label>
+          <details class="tmore">
+            <summary>More</summary>
           {#if c.color}
             <div class="row opts">
               <label><input type="checkbox" checked={c.bar !== false} onchange={(e) => setCat(c, { bar: e.currentTarget.checked ? undefined : false })} /> Bar</label>
@@ -257,6 +260,7 @@
               <option value="none" selected={c.extend === "none"}>to nothing</option>
             </select>
           </label>
+          </details>
           <div class="row tools">
             <button class="mini" onclick={() => up(c, -1)} aria-label="Up" title="Up"><span use:icon={"arrow-up"}></span></button>
             <button class="mini" onclick={() => up(c, 1)} aria-label="Down" title="Down"><span use:icon={"arrow-down"}></span></button>
@@ -386,6 +390,26 @@
     font-size: 12px;
     color: var(--muted);
   }
+  .tmore > summary {
+    cursor: pointer;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    color: var(--accent-ink);
+    font-size: 13px;
+    font-weight: 600;
+    list-style: none;
+  }
+  .tmore > summary::-webkit-details-marker {
+    display: none;
+  }
+  .tmore > summary::after {
+    content: "›";
+    margin-left: 6px;
+  }
+  .tmore[open] > summary::after {
+    transform: rotate(90deg);
+  }
   .palrow {
     display: flex;
     flex-wrap: wrap;
@@ -428,6 +452,28 @@
     border: 1px dashed var(--muted);
     background: transparent;
     color: var(--muted);
+  }
+  .anycol {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px dashed var(--line);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .anycol input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+  }
+  .sw {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent);
   }
   .sw.custom {
     position: relative;

@@ -511,7 +511,23 @@
     };
   }
 
+  /** 0.26.3: after a long press, the finger lifting sends a click where it is, which may be on the menu that just
+   *  opened under it (and would choose an item). Swallowed for a moment. */
+  let swallowNext = false;
+  function swallow(e: MouseEvent) {
+    if (swallowNext) {
+      e.preventDefault();
+      e.stopPropagation();
+      swallowNext = false;
+    }
+  }
+  /** The row whose menu is open, shown pressed. */
+  let menuRow: string | null = $state(null);
+  $effect(() => {
+    if (!menu) menuRow = null;
+  });
   function menuFor(r: Row | null, x: number, y: number) {
+    menuRow = r?.path ?? null;
     const store = organizer.store;
     const many = r && chosen.has(r.path) && chosen.size > 1 ? [...chosen] : null;
     if (many) return manyMenu(many, x, y);
@@ -789,6 +805,7 @@
           const p = press_;
           press_ = null;
           suppressClick = true;
+          swallowNext = true;
           menuFor(p.r, p.x, p.y);
         }, 230); // the menu after the same 480 ms as before
       }, 250);
@@ -802,6 +819,7 @@
       const p = press_;
       press_ = null;
       suppressClick = true;
+      swallowNext = true;
       navigator.vibrate?.(15);
       menuFor(p.r, p.x, p.y);
     }, 480);
@@ -953,7 +971,7 @@
   void (null as unknown as Entry);
 </script>
 
-<svelte:window onkeydown={key} />
+<svelte:window onkeydown={key} onclickcapture={swallow} onpointerdowncapture={() => (swallowNext = false)} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="files" oncontextmenu={(e) => contextmenu(e, null)}>
@@ -1162,6 +1180,7 @@
         class:other={!r.folder && !r.note && !r.canvas}
         class:pinned={r.pinned}
         class:chosen={chosen.has(r.path)}
+        class:menuon={menuRow === r.path}
         class:lifted={drag?.paths.includes(r.path)}
         class:t-before={drag?.target?.path === r.path && drag.target.where === "before" && !r.pinned}
         class:t-after={drag?.target?.path === r.path && drag.target.where === "after" && !r.pinned}
@@ -2144,5 +2163,9 @@
     text-align: left;
     white-space: normal;
     height: auto;
+  }
+  .item.menuon {
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
 </style>

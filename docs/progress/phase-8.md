@@ -159,3 +159,11 @@ His notes on 0.26.1: folders keep old colours; the colour panel's previews don't
 - `OrganizerStore.defaultExtend` (the app's `settings.fo.tagsPass`, default "all"); a tag's `extend` may now be "none" (kept in the file) to say nothing explicitly.
 - `WorkStore.repairTagKinds()`: once (`settings.tagKindsFixed`), a stored "short" on a tag whose name guesses another kind is removed.
 - `kit/looks.ts`: `secondaries` and `prefs.accent2` → `--accent-2`, `--accent-2-ink`, `--accent-2-soft` (`accent2Set`, set in `App.svelte` for every look); used by the Library's numbers, progress and banner, the week's bars, tag kinds and Files' kind labels. Palettes are ten colours each.
+
+## 0.26.3 (9 Dec): long press, simpler settings
+
+His notes on 0.26.2: long press worked once, then not (and the folder was not highlighted); settings have a million items, controls in colours outside the palette; the colour wheel is ugly; a dark accent swatch invisible on a dark page.
+
+- Long press: the click the lifted finger sends can land on the menu that opened under it (a menu item!). `Files.svelte` sets `swallowNext` when a long press opens the menu; a capture listener on the window drops the next click, any new pointerdown clears it. `.item.menuon` marks the row whose menu is open.
+- Settings: `kit/Toggle.svelte` (a switch on one line) for on/off settings; `.lab` short labels; `details.more` with rarer options per page; a look's options other than light or dark under "More of <look>". `kit/look.css` gives checkboxes, sliders and radios `accent-color: var(--accent)`.
+- Colours: no conic colour wheels; `.anycol` "More colours" / "Any colour…"; swatches with a ring; Rivista's accent #1b1b1b replaced by #a86b12; `Appearance.svelte` offers the look's palette and his saved colours only.

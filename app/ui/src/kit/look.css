@@ -265,3 +265,10 @@ details.section > .body { padding: 4px 0 12px 18px; }
 .cm-rhyme-3 { --rh: #4fb0a5; } .cm-rhyme-4 { --rh: #a58bf5; } .cm-rhyme-5 { --rh: #c9b93a; }
 .cm-rhyme { background: color-mix(in srgb, var(--rh) 22%, transparent); box-shadow: 0 2px 0 var(--rh); }
 .cm-poem-rhyme { background: var(--rh); }
+
+/* 0.26.3: checkboxes, sliders and radios in the look's accent, not the system's blue */
+input[type="checkbox"],
+input[type="range"],
+input[type="radio"] {
+  accent-color: var(--accent);
+}
