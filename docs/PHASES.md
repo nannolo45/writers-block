@@ -23,7 +23,7 @@ Each phase ends with something he can install and an exit test. The order keeps 
 | 6B | Canvas and boards | Built: Canvas (JSON Canvas as Obsidian writes it), boards in the Kanban plugin's format, the story's Board in columns; to try on his devices | 0.17.0 | `progress/phase-6B.md` |
 | **8** | **The phone** | **Built: the keyboard toolbar, the Inbox (quick notes, Share, the New note shortcut), the sync dot, battery, the speed and accessibility passes; to try on his phone (the exit test: a day of writing)** | 0.18.0–0.28.2 | `progress/phase-8.md` |
 | 9 | The long tail | Planned | | |
-| 10 | Device sync (no GitHub) | Started: step 1, the engine on version stamps, with its simulator; not in a release | branch `device-sync` | `progress/phase-10.md` |
+| 10 | Device sync (no GitHub) | Steps 1–2 built: the engine on version stamps; sync through an encrypted folder on his NAS (WebDAV), switched to in Settings › Sync; to try on his devices | 0.29.0 | `progress/phase-10.md` |
 
 **The order of work.** Decided 9 Nov: 0, 1, 2, 3, 7, 4, 5, 6, 8, 9 (the literature tools right after the writing tools). Revised 10 Nov (`APP_DESIGN.md`, section 10): after 0.8.0, **4B, 4C, 5, 6, 6B, 8, 9**. The phase numbers stay as they are, so references elsewhere still hold.
 
@@ -167,7 +167,7 @@ Asked 9 Dec: the vault syncs between his devices directly when they can reach ea
 
 **Exit test:** a week of writing on his phone and laptop with GitHub sync off (after step 2), then the phone and laptop syncing directly at home and away (step 3).
 
-*Status:* **Started, 9 Dec.** Step 1 built and passing its gate (5,000 simulator runs with four devices, no word lost; 140,000 here). Not in a release yet. Record: `progress/phase-10.md`.
+*Status:* **Steps 1 and 2 built, 9 Dec (0.29.0).** Step 1 passing its gate (5,000 simulator runs with four devices, no word lost; 140,000 here). Step 2: storage is his NAS (a UGREEN NASync) over WebDAV inside Tailscale, encrypted (Argon2id, XChaCha20-Poly1305); Settings › Sync › Your NAS. To try on his devices. Next: step 3, direct sync over iroh with QR pairing. Record: `progress/phase-10.md`.
 
 ## Risks
 

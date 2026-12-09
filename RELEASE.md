@@ -1,4 +1,26 @@
-Test build 0.28.2: **the laptop's top row on one line.** It installs over 0.28.1.
+Test build 0.29.0: **sync through your NAS, without GitHub** (first try). It installs over 0.28.2. GitHub stays the sync until you switch, on each device.
+
+- **Phone:** `writers-block-0.29.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.29.0:**
+
+- **Settings › Sync › Your NAS:** the vault syncs through a folder on your NAS (WebDAV) instead of GitHub. Everything is encrypted on the device with your sync password before it leaves, so the NAS only holds sealed files. Notes changed on two devices are merged word by word as before, an edit beats a deletion, deleted files go to the trash, and renames follow the note. Check tests the folder and the password without syncing; "Go back to GitHub" switches back.
+- Direct sync between devices (no NAS needed when they are near) comes next.
+
+**Before you try:** on the NAS, Control Panel › File Service › WebDAV, turn on HTTP (port 5005). Make a shared folder `WritersBlock` and a user that can only open it. The address is the NAS's Tailscale address, e.g. `http://100.x.y.z:5005/WritersBlock`. Choose a sync password and keep it safe: it can't be recovered.
+
+**Try (0.29.0):**
+
+1. Laptop: Sync now with GitHub one last time. Then Settings › Sync › Your NAS: fill in the address, NAS user and password, a sync password, and the device's name. Tap Check: it should say the folder is reachable.
+2. Tap Switch to device sync, then Sync now. The first sync sends the whole vault, so give it a few minutes.
+3. Phone: Sync now with GitHub, then the same settings with the same sync password, Check, Switch, Sync now. Nothing in the vault should change or double.
+4. Edit a note on the phone, Sync now, then Sync now on the laptop: the edit is there.
+5. Edit different paragraphs of one note on both, sync both twice: both edits are in the note.
+6. Rename a note on the laptop, sync both: the phone has the new name, once.
+7. Delete a note on the phone, sync both: on the laptop it is in `_trash`.
+8. Try a wrong sync password on a third device (or after Go back to GitHub): Check says it is wrong, and nothing syncs.
+
+**0.28.2:** **the laptop's top row on one line.** It installs over 0.28.1.
 
 - **Phone:** `writers-block-0.28.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
