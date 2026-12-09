@@ -231,3 +231,11 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 ## 0.28.2 (9 Dec): top row aligned
 
 - App.svelte: `:where(.tabs-bar > *, .tabs-bar .hleft > *)` sit at the bottom (the tabs' line); ghost buttons, crumbs and modes are 32px high, icon buttons 32×32 (his note: the forward arrow sat higher than the tabs).
+
+## 0.29.1 (9 Dec): panels at the bottom, block ends
+
+- His rules: minimise scrolling everywhere, never scroll sideways; frequent controls go near the bottom of the phone (Library/Files/Note/Panels headers stay on top); lists he uses often reorder by long-press drag.
+- editor/live.ts: end chips carry the label of the mark they close ("Name §", right-aligned, `.cm-chip-end`); `blockLinesField` gives lines inside an outermost block `.cm-inblock` (soft inset accent rule).
+- App.svelte: phone panels = `.pphone` (body + bottom `.pbar`); tabs fit `floor(width/68)` plus More; 450 ms hold then drag reorders, saved as `settings.panelOrder`.
+- Editor.svelte: hide-keyboard button removed; spelling bar wraps and shows 3 suggestions. Versions.svelte: history summary in body text.
+- Word long-press menu = Android's system selection menu; the app cannot reorder it.

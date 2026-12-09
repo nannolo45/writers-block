@@ -1,4 +1,25 @@
-Test build 0.29.0: **sync through your NAS, without GitHub** (first try). It installs over 0.28.2. GitHub stays the sync until you switch, on each device.
+Test build 0.29.1: **panels at the bottom, blocks with an end mark.** It installs over 0.29.0.
+
+- **Phone:** `writers-block-0.29.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.29.1:**
+
+- **Blocks:** a block now closes like a bracket: "§ Name" opens it on the left, "Name §" closes it on the right, and a soft accent rule runs down the lines between them.
+- **Versions:** "Every save on this device" is a quiet line instead of a big heading.
+- **Phone keyboard toolbar:** the hide-keyboard symbol is gone; the buttons spread over the row.
+- **Phone panels:** the panel tabs (Versions, Comments, Links, Check, Today…) sit in a bar at the bottom, as many as fit plus More; no sideways scrolling. Long-press a tab and drag it to reorder (saved).
+- **Phone spelling bar:** up to 3 suggestions, no sideways scrolling.
+
+**Try (0.29.1):**
+
+1. Phone, a note with a story block: "§ Name" at the start, "Name §" on the right at the end, a soft line along the block.
+2. Panels: the tabs are at the bottom, nothing scrolls sideways; extra panels are under More.
+3. Long-press a panel tab, drag it left or right, let go: the order stays after closing and reopening.
+4. Versions panel: "Every save on this device" is small and quiet.
+5. Keyboard toolbar: no hide-keyboard symbol; buttons fill the row, ⋯ at the end.
+6. Misspell a word: at most 3 suggestions plus "+ Dictionary", on one row.
+
+**0.29.0:** **sync through your NAS, without GitHub** (first try). It installs over 0.28.2. GitHub stays the sync until you switch, on each device.
 
 - **Phone:** `writers-block-0.29.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

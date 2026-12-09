@@ -69,10 +69,10 @@ class Chip extends WidgetType {
     } else {
       s.className = `cm-chip cm-chip-${this.kind}`;
       // 0.28.1 (his question: "are these blocks?"): yes, a story block's start; say so, quietly, in his case
-      s.textContent = this.kind === "mark" || this.kind === "crossed" ? `§ ${this.label}` : this.label;
+      s.textContent = this.kind === "mark" || this.kind === "crossed" ? `§ ${this.label}` : this.kind === "end" ? `${this.label || "Block"} §` : this.label;
     }
     const block = this.kind === "mark" || this.kind === "crossed";
-    s.title = block ? `Story block “${this.label}”: tap for what it is and what you can do` : this.kind === "end" ? "End of a story block. Readers and exports don't see it." : "Hidden from readers. Tap to show.";
+    s.title = block ? `Story block “${this.label}”: tap for what it is and what you can do` : this.kind === "end" ? `End of the story block “${this.label}”. Readers and exports don't see it.` : "Hidden from readers. Tap to show.";
     s.addEventListener("mousedown", (e) => {
       e.preventDefault();
       if (block) {
@@ -112,6 +112,7 @@ function hiddenDecorations(state: EditorState, live: boolean): DecorationSet {
   const b = new RangeSetBuilder<Decoration>();
   let lastKind = "";
   let lastEnd = -1;
+  const open: string[] = []; // the titles of the blocks open here, for their end marks
   for (const h of hiddenRanges(text)) {
     // The hidden body right under a crossed-out or set-aside mark is that block's text.
     const bodyOf = /^\s*$/.test(text.slice(lastEnd, h.from)) && (lastKind === "crossed" || lastKind === "aside") ? lastKind : "";
@@ -120,6 +121,9 @@ function hiddenDecorations(state: EditorState, live: boolean): DecorationSet {
     if (text[to - 1] === "\n") to--;
     if (to <= h.from) continue;
     const c = chipFor(text.slice(h.from, to), h.kind);
+    // 0.28.3 (his ask: an end like a closing parenthesis): the end mark names the block it closes
+    if (c.kind === "mark" || c.kind === "crossed") open.push(c.label.replace(/ · (crossed out|set aside)$/, ""));
+    else if (c.kind === "end") c.label = open.pop() ?? "";
     if (bodyOf && c.kind === "comment") {
       c.label = bodyOf === "crossed" ? "crossed-out text" : "set-aside text";
       c.kind = "body";
@@ -131,6 +135,38 @@ function hiddenDecorations(state: EditorState, live: boolean): DecorationSet {
   }
   return b.finish();
 }
+
+/** 0.28.3: the lines inside a story block carry a light rule on the left, from its § start to its end, like a bracket. */
+const inBlock = Decoration.line({ class: "cm-inblock" });
+function blockLines(state: EditorState, live: boolean): DecorationSet {
+  if (!live) return Decoration.none;
+  const text = state.doc.toString();
+  const b = new RangeSetBuilder<Decoration>();
+  let depth = 0;
+  let from = -1;
+  for (const h of hiddenRanges(text)) {
+    if (h.kind !== "comment") continue;
+    const m = MARK.exec(text.slice(h.from, h.to).trim());
+    if (!m) continue;
+    if (m[1] !== "/") {
+      if (depth++ === 0) from = h.to;
+    } else if (depth > 0 && --depth === 0 && from >= 0) {
+      const first = state.doc.lineAt(Math.min(from, state.doc.length)).number;
+      const last = state.doc.lineAt(h.from).number - 1;
+      for (let l = first; l <= last; l++) {
+        const line = state.doc.line(l);
+        if (line.from >= from) b.add(line.from, line.from, inBlock);
+      }
+    }
+  }
+  return b.finish();
+}
+const blockLinesField = (live: boolean) =>
+  StateField.define<DecorationSet>({
+    create: (s) => blockLines(s, live),
+    update: (deco, tr) => (tr.docChanged ? blockLines(tr.state, live) : deco),
+    provide: (f) => EditorView.decorations.from(f),
+  });
 
 export const hiddenField = (live: boolean) =>
   StateField.define<DecorationSet>({
@@ -267,7 +303,7 @@ export const marksPlugin = (live: boolean) =>
 
 /** Live preview or source, as one extension (swapped through a compartment). */
 export function mode(live: boolean): Extension {
-  return [hiddenField(live), marksPlugin(live), EditorView.editorAttributes.of({ class: live ? "is-live" : "is-source" })];
+  return [hiddenField(live), blockLinesField(live), marksPlugin(live), EditorView.editorAttributes.of({ class: live ? "is-live" : "is-source" })];
 }
 
 export interface LinkOpener {

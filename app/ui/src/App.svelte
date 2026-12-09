@@ -619,6 +619,55 @@
     const room = mainW - (settings.sidebar ? filesW : 0) - 420 - (settings.colSide || 360);
     return extraPanels.slice(0, Math.max(0, Math.floor(room / ((settings.colExtra || 320) + 6))));
   });
+  // ── the phone's panel bar (0.28.3): his order, what fits, More for the rest; long press and drag to arrange ──
+  const SHORT: Record<string, string> = { today: "Today", booksettings: "Book set." };
+  let pbarW = $state(0);
+  const pbarAll = $derived.by(() => {
+    const order = settings.panelOrder ?? [];
+    const rank = (t: string) => (order.includes(t) ? order.indexOf(t) : 100 + PANEL_TABS.findIndex(([x]) => x === t));
+    return [...PANEL_TABS].sort((a, b) => rank(a[0]) - rank(b[0]));
+  });
+  const pbarFit = $derived(Math.max(3, Math.floor((pbarW || 390) / 68)));
+  const pbarShown = $derived(pbarAll.length <= pbarFit ? pbarAll : pbarAll.slice(0, pbarFit - 1));
+  const pbarMore = $derived(pbarAll.length <= pbarFit ? [] : pbarAll.slice(pbarFit - 1));
+  let plift: { id: string; x0: number; dx: number } | null = $state(null);
+  let ptimer: ReturnType<typeof setTimeout> | null = null;
+  let pjustDragged = false;
+  let pstart: { id: string; x: number; y: number; pid: number; el: HTMLElement } | null = null;
+  function pdown(e: PointerEvent, id: string) {
+    pstart = { id, x: e.clientX, y: e.clientY, pid: e.pointerId, el: e.currentTarget as HTMLElement };
+    ptimer = setTimeout(() => {
+      if (!pstart) return;
+      plift = { id, x0: pstart.x, dx: 0 };
+      try { pstart.el.setPointerCapture(pstart.pid); } catch { /* gone */ }
+      navigator.vibrate?.(15);
+    }, 450);
+  }
+  function pmove(e: PointerEvent) {
+    if (plift) plift.dx = e.clientX - plift.x0;
+    else if (pstart && Math.hypot(e.clientX - pstart.x, e.clientY - pstart.y) > 8) pcancel();
+  }
+  function pup(e: PointerEvent) {
+    if (ptimer) clearTimeout(ptimer);
+    const l = plift;
+    plift = null;
+    pstart = null;
+    if (!l) return;
+    pjustDragged = true;
+    const ids: string[] = pbarAll.map(([t]) => t);
+    const tabs = [...document.querySelectorAll<HTMLElement>(".pbar [data-ptab]")].filter((x) => x.dataset.ptab !== l.id);
+    const before = tabs.find((x) => { const r = x.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
+    const rest = ids.filter((t) => t !== l.id);
+    const at = before ? rest.indexOf(before.dataset.ptab!) : Math.min(rest.length, pbarShown.length - 1);
+    rest.splice(at < 0 ? rest.length : at, 0, l.id);
+    settings.panelOrder = rest;
+    saveSettings();
+  }
+  function pcancel() {
+    if (ptimer) clearTimeout(ptimer);
+    pstart = null;
+    plift = null;
+  }
   const besideChoices = $derived(PANEL_TABS.filter(([t]) => t !== panelTab && !extraPanels.includes(t)));
   /** A tap on a commented word, or + Comment from a menu: the Comments panel opens. */
   let seenWant = comments.wantPanel;
@@ -653,7 +702,7 @@
   $effect(() => {
     void panelTab;
     void panelOpen;
-    requestAnimationFrame(() => document.querySelector(".ptabs .pill.on")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+    requestAnimationFrame(() => document.querySelector(".pbar .ptab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
   });
 
   /** Ctrl/Cmd+Alt+← / →: the next screen of the row (phone), or the next column, opened if hidden (laptop). */
@@ -683,7 +732,7 @@
           ? col?.querySelector<HTMLElement>(".cm-content")
           : to === "files"
             ? (col?.querySelector<HTMLElement>(".item.active") ?? col?.querySelector<HTMLElement>(".item"))
-            : (col?.querySelector<HTMLElement>(".pswb") ?? col?.querySelector<HTMLElement>(".ptabs .pill.on"));
+            : (col?.querySelector<HTMLElement>(".pswb") ?? col?.querySelector<HTMLElement>(".pbar .ptab.on"));
       (target ?? col)?.focus();
     });
   }
@@ -694,7 +743,7 @@
     e.preventDefault();
     const i = PANEL_TABS.findIndex(([t]) => t === panelTab);
     panelTab = PANEL_TABS[(i + (e.key === "ArrowLeft" ? -1 : 1) + PANEL_TABS.length) % PANEL_TABS.length][0];
-    requestAnimationFrame(() => (phone ? document.querySelector<HTMLElement>(".ptabs .pill.on") : document.querySelector<HTMLElement>(".pswb"))?.focus());
+    requestAnimationFrame(() => (phone ? document.querySelector<HTMLElement>(".pbar .ptab.on") : document.querySelector<HTMLElement>(".pswb"))?.focus());
   }
 
   // ── focus mode: only the text ───────────────────────────────────────────────────────────────────────────────
@@ -1209,13 +1258,6 @@
       <button class="ghost icon" onclick={() => (idx < 0 ? (panelOpen = false) : closeBeside(idx))} aria-label={idx < 0 ? "Hide the panel" : "Close this panel"} title={idx < 0 ? `Hide (${pretty(commands.keysOf("view.panel"))})` : "Close this panel"}><span use:icon={["x", 15]}></span></button>
     </div>
   {/if}
-  {#if idx < 0}
-    <div class="ptabs" class:gone={!phone} role="tablist" aria-label="Panels" onkeydown={ptabKey}>
-      {#each PANEL_TABS as [t, label] (t)}
-        <button class="pill" class:on={panelTab === t} role="tab" aria-selected={panelTab === t} tabindex={panelTab === t ? 0 : -1} onclick={() => (panelTab = t)}>{label}</button>
-      {/each}
-    </div>
-  {/if}
   {#if (tab === "book" || tab === "booksettings") && work && inPublish}
     {#if tab === "book"}
       <Book {work} onedit={(p) => { ws.openNote(p); toNote(); }} onsettings={() => (panelTab = "booksettings")} />
@@ -1324,7 +1366,26 @@
       {#snippet main()}{@render noteOrBoard(true)}{/snippet}
     </Tiled>
   {:else}
-    {@render panelBody(panelTab, -1)}
+    <!-- 0.28.3 (his ask): the panels' bar at the bottom, in reach; no sideways scrolling; long press and drag to arrange -->
+    <div class="pphone">
+      <div class="pbody">{@render panelBody(panelTab, -1)}</div>
+      <div class="pbar" role="tablist" aria-label="Panels" bind:clientWidth={pbarW}>
+        {#each pbarShown as [t, label] (t)}
+          <button class="ptab" class:on={panelTab === t} class:lifted={plift?.id === t} data-ptab={t} role="tab" aria-selected={panelTab === t}
+            style={plift?.id === t ? `transform:translateX(${plift.dx}px)` : ""}
+            onpointerdown={(e) => pdown(e, t)} onpointermove={pmove} onpointerup={pup} onpointercancel={() => pcancel()}
+            oncontextmenu={(e) => e.preventDefault()}
+            onclick={() => { if (pjustDragged) { pjustDragged = false; return; } panelTab = t; }}>
+            <span use:icon={[PANEL_ICONS[t] ?? "panel-right", 20]}></span><span class="ptl">{SHORT[t] ?? label}</span>
+          </button>
+        {/each}
+        {#if pbarMore.length}
+          <button class="ptab" class:on={pbarMore.some(([t]) => t === panelTab)} onclick={(e) => { const r = e.currentTarget.getBoundingClientRect(); menu = { title: "Panels", x: r.left, y: r.top, items: pbarMore.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], on: panelTab === t, run: () => (panelTab = t) })) }; }} aria-label="More panels">
+            <span use:icon={["more-horizontal", 20]}></span><span class="ptl">More</span>
+          </button>
+        {/if}
+      </div>
+    </div>
   {/if}
 {/snippet}
 
@@ -1908,23 +1969,68 @@
   aside {
     outline: none;
   }
-  .ptabs {
+  .pphone {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pbody {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .pbar {
     flex: none;
     display: flex;
-    gap: 6px;
-    align-items: center;
-    min-height: calc(var(--btn) + 10px);
-    padding: 0 10px;
+    justify-content: space-around;
+    gap: 2px;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     background: var(--bg-2);
-    border-bottom: 1px solid var(--line);
-    /* Five tabs on a phone: they scroll sideways rather than wrap (the strip leaves sideways scrollers alone). */
-    overflow-x: auto;
-    scrollbar-width: none;
+    border-top: 1px solid var(--line);
+    overflow: hidden;
   }
-  .ptabs .pill {
-    flex: none;
+  .ptab {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 92px;
+    height: 54px;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted);
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
-  .ptabs .pill.on {
+  .ptab .ptl {
+    font-size: 11.5px;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ptab.on {
+    color: var(--accent-ink, var(--accent));
+    background: var(--accent-soft);
+  }
+  .ptab.lifted {
+    position: relative;
+    z-index: 3;
+    background: var(--paper);
+    box-shadow: var(--shadow, 0 4px 14px rgb(0 0 0 / 0.2));
+  }
+  .pbar .ptab.on {
     background: var(--accent-soft);
     border-color: var(--accent);
   }
@@ -2067,9 +2173,6 @@
   .pkey {
     font: 500 10.5px/1 var(--font);
     color: var(--muted);
-  }
-  .ptabs.gone {
-    display: none;
   }
   @media (max-width: 1100px) {
     :global(body:not(.is-mobile)) .side.hub {

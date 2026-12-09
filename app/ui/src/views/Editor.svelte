@@ -493,7 +493,7 @@
     {#if phoneMiss}
       {@const m = phoneMiss}
       <div class="bar spellbar row" style="bottom: {barBottom + 52}px" aria-label="Spelling of “{m.word}”">
-        {#each m.suggestions as s}
+        {#each m.suggestions.slice(0, 3) as s}
           <button class="pill" onpointerdown={keepFocus} onclick={() => { replaceWord(m.from, m.to, m.word, s); phoneMiss = null; }}>{s}</button>
         {:else}
           <span class="muted small">No suggestions</span>
@@ -513,7 +513,7 @@
           <button class="kbmore" class:on={kbMore} onpointerdown={keepFocus} onclick={() => (kbMore = !kbMore)} aria-label={kbMore ? "Fewer buttons" : "More buttons"} aria-expanded={kbMore}><span use:icon={["more-horizontal", 22]}></span></button>
         {/if}
       </div>
-      <button class="done" onpointerdown={keepFocus} onclick={() => view?.contentDOM.blur()} aria-label="Hide keyboard"><span use:icon={["chevron-down", 22]}></span></button>
+      <!-- 0.28.3 (his note): no hide-keyboard button; the phone's own back closes the keyboard -->
     </div>
   {/if}
 </div>
@@ -619,8 +619,8 @@
   .bar .kb.open {
     flex-wrap: wrap;
   }
-  .bar .kb .kbmore {
-    margin-left: auto;
+  .bar .kb:not(.open) {
+    justify-content: space-between;
   }
   .bar .kb.open .kbmore {
     order: 99;
@@ -658,11 +658,15 @@
   .spellbar {
     border-top: 1px solid var(--line);
     padding-bottom: 6px;
-    overflow-x: auto;
     gap: 6px;
+    flex-wrap: wrap;
+    overflow: hidden;
   }
   .spellbar .pill {
     flex: none;
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .small {
     font-size: 12px;

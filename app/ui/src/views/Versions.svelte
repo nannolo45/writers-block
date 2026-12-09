@@ -449,6 +449,15 @@
   }
   .hist {
     margin: 4px 10px 10px;
+    border-bottom: 0;
+  }
+  /* 0.28.3 (his note: "very very prominent"): a quiet line, in every look */
+  :global(:root) .hist > summary {
+    font: 500 13px/1.4 var(--font) !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    color: var(--muted) !important;
+    padding: 6px 0;
   }
   .hbody {
     display: flex;

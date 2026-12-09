@@ -222,7 +222,9 @@ details.section > .body { padding: 4px 0 12px 18px; }
 .cm-chip-mark,
 .cm-chip-crossed { text-transform: none; letter-spacing: 0; font: 500 12.5px/20px var(--font); color: var(--accent-ink); border: 0; border-left: 2px solid var(--accent); border-radius: 0; background: transparent; padding: 0 8px; opacity: 0.85; }
 .cm-chip-crossed { text-decoration: line-through; }
-.cm-chip-end { border-color: transparent; background: transparent; font-size: 10px; opacity: 0.6; }
+/* 0.28.3: the end of a block mirrors its start, on the right, like a closing bracket */
+.cm-chip-end { display: block; width: fit-content; margin-left: auto; text-transform: none; letter-spacing: 0; font: 500 12.5px/20px var(--font); color: var(--accent-ink); border: 0; border-right: 2px solid var(--accent); border-radius: 0; background: transparent; padding: 0 8px; opacity: 0.6; }
+.cm-line.cm-inblock { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 30%, transparent); padding-left: 12px !important; }
 .cm-chip-body { border-style: dashed; }
 
 /* Story Planner's block heads in a story's note (editor/live.ts): the block's number and title, in its plotline's colour. */

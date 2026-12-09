@@ -77,8 +77,9 @@ test("the toolbar above the keyboard: bold, italic, list, link, undo; Make block
   // the editor keeps the cursor: typing goes on where it was
   await expect(page.locator(".cm-content")).toBeFocused();
   await shot(page, "keyboard-toolbar");
-  // Hide keyboard: the toolbar goes with it
-  await bar.getByRole("button", { name: "Hide keyboard" }).click();
+  // 0.28.3: no Hide keyboard button (his ask); leaving the text takes the toolbar away
+  await expect(bar.getByRole("button", { name: "Hide keyboard" })).toHaveCount(0);
+  await page.locator(".cm-content").evaluate((el) => (el as HTMLElement).blur());
   await expect(kb(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -71,6 +71,8 @@ export interface Settings {
   checkAll: boolean;
   /** 0.28.0: the Library's "Today and next" column: its blocks in his order, and the ones hidden. */
   todayOrder: string[];
+  /** 0.28.3: the phone's panel bar, in his order (long press and drag). */
+  panelOrder: string[];
   todayHidden: string[];
   /** Quotes, dashes and ellipses while typing. */
   typography: boolean;
@@ -226,6 +228,7 @@ export const DEFAULTS: Settings = {
   checks: ["spelling", "repeat", "forms", "tense", "spacing"],
   checkAll: false,
   todayOrder: [],
+  panelOrder: [],
   todayHidden: [],
   typography: true,
   quotesIt: "guillemets",
