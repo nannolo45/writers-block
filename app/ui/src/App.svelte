@@ -1679,6 +1679,25 @@
   .tabs-bar {
     gap: 2px;
   }
+  /* 0.28.2 (his note: "this isn't in line"): everything in the laptop's top row sits on the tabs' line, at their
+     height: back and forward, the work's name and modes, the header buttons, the cog and ⋯ */
+  :where(.tabs-bar > *, .tabs-bar .hleft > *) {
+    align-self: flex-end;
+  }
+  :where(.tabs-bar) :where(button.ghost, .crumb, .mode, .modes) {
+    height: 32px;
+    min-height: 32px;
+  }
+  :where(.tabs-bar > span) {
+    line-height: 32px;
+  }
+  :where(.tabs-bar) :where(button.ghost.icon) {
+    width: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
   /* 0.28.0 (his note: "the plus isn't in line, nor are these tabs"): the Library tab, the note tabs and + share one
      bottom line and one height */
   .newtab {

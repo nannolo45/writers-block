@@ -1,4 +1,17 @@
-Test build 0.28.1: **a bigger keyboard toolbar with no sideways scrolling, and clear story block marks.** It installs over 0.28.0.
+Test build 0.28.2: **the laptop's top row on one line.** It installs over 0.28.1.
+
+- **Phone:** `writers-block-0.28.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.28.2:**
+
+- **Laptop:** everything in the top row now sits on the tabs' line at the same height: back and forward, the open work's name, its ×, the modes, +, the header buttons, the cog and ⋯. Back and forward used to sit higher than the tabs.
+
+**Try (0.28.2):**
+
+1. Laptop: back, forward, the tabs, + and the cog sit on one line in every look (Settings › Look).
+2. Open a work: its name, ×, the modes and + line up with the Library tab.
+
+**0.28.1:** **a bigger keyboard toolbar with no sideways scrolling, and clear story block marks.** It installs over 0.28.0.
 
 - **Phone:** `writers-block-0.28.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

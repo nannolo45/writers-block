@@ -227,3 +227,7 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 
 - Editor.svelte: `.kb` no longer scrolls (his rule, and the swipe never reached it); icons only, 48px; `kbFit` from its width, the rest behind `.kbmore` which wraps a second row (`kbMore`).
 - live.ts Chip: a block mark (`cm-chip-mark` / `-crossed`) reads "§ title" in the note's case (look.css); tapping it dispatches `wb-block`, and Editor.svelte shows a menu (what it is, See it in Plan, Move it on the board, Show the mark to edit it).
+
+## 0.28.2 (9 Dec): top row aligned
+
+- App.svelte: `:where(.tabs-bar > *, .tabs-bar .hleft > *)` sit at the bottom (the tabs' line); ghost buttons, crumbs and modes are 32px high, icon buttons 32×32 (his note: the forward arrow sat higher than the tabs).
