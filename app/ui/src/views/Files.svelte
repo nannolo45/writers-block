@@ -33,6 +33,7 @@
   import { works } from "../state/works.svelte";
   import { kindItems } from "./workMenus";
   import { kindName } from "@wb/core/src/works/kinds";
+  import { views, CATS, type Tab as VTab } from "../state/views.svelte";
 
   let { onopen = () => {}, onsettings = () => {}, onwork = () => {} }: { onopen?: (path: string) => void; onsettings?: (at?: string) => void; onwork?: () => void } = $props();
 
@@ -51,87 +52,90 @@
   }
 
   const isCanvas = (p: string) => /\.canvas$/i.test(p);
-  const TRASH = "_trash";
-  const ARCHIVE = "_archive";
   const phone = typeof document !== "undefined" && document.body.classList.contains("is-mobile");
 
-  // ── which list: Files, one of his views, or Recent / Trash / Archive ─────────────────────────────────────────
-  /** The tabs in his order. Recent, Trash and Archive show even if his data has no such view (nothing is written). */
-  type Tab = { id: string; name: string; icon: string; color?: string; def?: org.ViewDef };
-  const tabs = $derived.by((): Tab[] => {
-    void organizer.rev;
-    const store = organizer.store;
-    const out: Tab[] = [];
-    const SEARCH = { id: "~search", name: "Search", icon: "search" };
-    const SUBS = { id: "~subs", name: "Submissions", icon: "send" };
-    const PLAN = { id: "~plan", name: "Plan", icon: "map" };
-    // Laptop: the open work's binder is the first tab (APP_DESIGN 5.1: Work · Files · Search); the phone has it as a screen.
-    const WORK: Tab[] = !phone && works.current ? [{ id: "~work", name: "Work", icon: "notebook-pen" }] : [];
-    if (!store) return [...WORK, { id: "main", name: "Files", icon: "folder" }, SEARCH, SUBS, PLAN];
-    // His order of the sidebar's tabs, as File Organizer keeps it: Files, his views, and Obsidian's Search and the
-    // Submissions tab where he put them (hidden ones left out).
-    const hidden = new Set(store.layout.hidden ?? []);
-    const others: Record<string, typeof SEARCH> = { "type:search": SEARCH, "type:submissions-view": SUBS, "type:plan-view": PLAN };
-    // Plan sits beside Submissions until he moves it (decision 12).
-    let ids = store.tabIds(Object.keys(others));
-    if (!store.layout.order.includes("type:plan-view") && ids.includes("type:submissions-view")) {
-      ids = ids.filter((x) => x !== "type:plan-view");
-      ids.splice(ids.indexOf("type:submissions-view") + 1, 0, "type:plan-view");
-    }
-    out.push(...WORK);
-    for (const id of ids) {
-      if (hidden.has(id)) continue;
-      if (id === "main") out.push({ id: "main", name: "Files", icon: "folder" });
-      else if (others[id]) out.push(others[id]);
-      else {
-        const v = store.views.find((x) => x.id === id);
-        if (v) out.push({ id: v.id, name: v.name, icon: v.icon, color: v.color, def: v });
-      }
-    }
-    if (!out.some((t) => t.id === "main")) out.unshift({ id: "main", name: "Files", icon: "folder" });
-    const has = (b: string) => store.views.some((v) => v.builtin === b);
-    if (!has("recent")) out.push({ id: "~recent", name: "Recent", icon: "clock", def: { id: "~recent", name: "Recent", icon: "clock", roots: [], recent: { count: 15, mode: "edit" }, builtin: "recent" } });
-    if (!has("trash")) out.push({ id: "~trash", name: "Trash", icon: "trash-2", def: { id: "~trash", name: "Trash", icon: "trash-2", roots: [TRASH], builtin: "trash" } });
-    if (!has("archive")) out.push({ id: "~archive", name: "Archive", icon: "archive", def: { id: "~archive", name: "Archive", icon: "archive", roots: [ARCHIVE], builtin: "archive" } });
-    return out;
-  });
-  // The row of views (0.24.2): never sideways, on the phone or the desktop. As many views as fit their names at a
-  // readable width, and More, which holds the rest; the open view always has a place in the row.
-  const SLOT = 60;
-  let slots = $state(phone ? 5 : 4);
-  function measureSlots(el: HTMLElement) {
-    let queued = 0;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(queued);
-      queued = requestAnimationFrame(() => {
-        const w = el.clientWidth - 12;
-        const n = Math.min(phone ? 5 : 8, Math.max(3, Math.floor(w / SLOT)));
-        if (n !== slots) slots = n;
-        requestAnimationFrame(trim);
-      });
-    });
-    // A name is never broken inside a word ("Raccont/i"): while one does not fit, one view fewer in the row.
-    const trim = () => {
-      const cut = [...el.querySelectorAll<HTMLElement>(".vn")].some((v) => v.scrollWidth > v.clientWidth + 1);
-      if (cut && slots > 3) {
-        slots -= 1;
-        requestAnimationFrame(trim);
-      }
-    };
-    ro.observe(el);
-    return { destroy: () => (ro.disconnect(), cancelAnimationFrame(queued)) };
+  // ── which list: Folders / the Library, one of his views, or Search, Recent, Trash… (state/views, 0.26) ─────────
+  type Tab = VTab;
+  const tabs = $derived(views.all);
+  const TRASH = "_trash";
+  const ARCHIVE = "_archive";
+  function pick(id: string) {
+    ui.left = id;
+    panel = null;
+    sheet = null;
+    switching = false;
   }
-  const barTabs = $derived.by(() => {
-    if (tabs.length <= slots) return tabs;
-    const first = tabs.slice(0, slots - 1);
-    const open = tabs.find((t) => t.id === ui.left);
-    if (open && !first.includes(open)) first[first.length - 1] = open;
-    return first;
+  // Phone: the big view button at the bottom, its sheet (the views a tap away) and All views (every view, dragged into
+  // his order). Laptop: the switcher at the top (Ctrl+G), the Library first, the rest by category.
+  let sheet = $state<null | "served" | "all">(null);
+  let switching = $state(false);
+  let swPos = $state({ x: 8, y: 96 });
+  let swFilter = $state("");
+  let swAt = $state(0);
+  const swList = $derived(swFilter.trim() ? views.flat.filter((t) => t.name.toLowerCase().includes(swFilter.trim().toLowerCase())) : views.flat);
+  function openSwitcher() {
+    swFilter = "";
+    swAt = Math.max(0, views.flat.findIndex((t) => t.id === ui.left));
+    const r = document.querySelector(".vswb")?.getBoundingClientRect();
+    swPos = r ? { x: r.left, y: r.bottom + 4 } : { x: 8, y: 96 };
+    switching = true;
+  }
+  function swKey(e: KeyboardEvent) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const n = swList.length;
+      if (n) swAt = (swAt + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
+      requestAnimationFrame(() => document.querySelector(".vsw-pop .vsw-row.at")?.scrollIntoView({ block: "nearest" }));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const t = swList[swAt];
+      if (t) pick(t.id);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      switching = false;
+    }
+  }
+  $effect(() => {
+    void swFilter;
+    swAt = 0;
   });
-  const restTabs = $derived(tabs.length > slots ? tabs.filter((t) => !barTabs.includes(t)) : []);
-  function moreViews(e: MouseEvent) {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { title: "Views", x: Math.max(8, r.right - 240), y: phone ? r.top - 8 : r.bottom + 4, items: restTabs.map((t) => ({ label: t.name, run: () => ((ui.left = t.id), (panel = null)) })) };
+  let seenViews = ui.wantViews;
+  $effect(() => {
+    if (ui.wantViews !== seenViews) {
+      seenViews = ui.wantViews;
+      if (!phone) openSwitcher();
+    }
+  });
+  /** All views: a view lifted by its handle, the row it would land before, and the line between served and the rest. */
+  let lift = $state<{ id: string; y: number; dy: number; to: number; serve: boolean } | null>(null);
+  function liftStart(e: PointerEvent, id: string) {
+    e.preventDefault();
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    lift = { id, y: e.clientY, dy: 0, to: views.all.findIndex((t) => t.id === id), serve: views.served.some((t) => t.id === id) };
+  }
+  function liftMove(e: PointerEvent) {
+    if (!lift) return;
+    lift.dy = e.clientY - lift.y;
+    // Where it lands: the served rows, then the line, then the rest (in his order, whatever their category).
+    const rows = [...document.querySelectorAll<HTMLElement>(".allv [data-vid]")].filter((r) => r.dataset.vid !== lift!.id);
+    const lines = [...document.querySelectorAll<HTMLElement>(".allv .vline")];
+    const y = e.clientY;
+    const others = views.all.filter((t) => t.id !== lift!.id);
+    let to = 0;
+    for (const r of rows) {
+      const b = r.getBoundingClientRect();
+      if (y > b.top + b.height / 2) to = Math.max(to, others.findIndex((t) => t.id === r.dataset.vid) + 1);
+    }
+    const line = lines[0]?.getBoundingClientRect();
+    lift.serve = line ? y < line.top + line.height / 2 : true;
+    lift.to = to;
+  }
+  function liftEnd() {
+    if (!lift) return;
+    const { id, serve, to, dy } = lift;
+    lift = null;
+    if (Math.abs(dy) > 4) views.move(id, to, serve);
   }
   /** Search or Submissions: the tab shows that instead of a list. */
   const special = $derived(ui.left === "~search" || ui.left === "~subs" || ui.left === "~plan" || ui.left === "~work" ? ui.left : null);
@@ -953,27 +957,101 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="files" oncontextmenu={(e) => contextmenu(e, null)}>
-  {#if tabs.length > 1}
-    <div class="vtabs withnames" role="tablist" data-no-swipe data-all={tabs.map((t) => t.name).join("|")} use:measureSlots>
-      {#each barTabs as t (t.id)}
-        <button role="tab" class="vtab" class:on={ui.left === t.id} aria-selected={ui.left === t.id} title={t.name} aria-label={t.name} style={t.color ? `--vcolor:${t.color}` : ""} onclick={() => ((ui.left = t.id), (panel = null))}>
-          <span class="vi" use:icon={[t.icon, 20]}></span>
-          <span class="vn">{t.name}</span>
-        </button>
-      {/each}
-      {#if restTabs.length}
-        <button class="vtab vmore" onclick={moreViews} aria-label="More views" title="More views">
-          <span class="vi" use:icon={["ellipsis", 20]}></span>
-          <span class="vn">More</span>
-        </button>
-      {/if}
+  {#if phone}
+    <!-- 0.26: the open view's name is a big button at the bottom; its sheet has the views a tap away and All views -->
+    <div class="vbar" data-no-swipe>
+      <button class="vbig" style={views.current?.color ? `--vcolor:${views.current.color}` : ""} onclick={() => (sheet = "served")} aria-haspopup="dialog" aria-label="Views: {openTab.name}" data-all={tabs.map((t) => t.name).join("|")}>
+        <span class="vi" use:icon={[openTab.icon, 20]}></span>
+        <span class="vtn">{openTab.name}</span>
+        <span class="vchev" use:icon={["chevron-up", 18]}></span>
+      </button>
+    </div>
+  {:else}
+    <!-- 0.26: the laptop's switcher (Ctrl+G): his views by category, Ctrl+1–9; the Library is the tab row's first tab -->
+    <div class="vtitle vsw" title={ui.left === "main" ? ws.root : openTab.name}>
+      <button class="vswb" onclick={openSwitcher} aria-haspopup="listbox" aria-expanded={switching} aria-label="Views: {openTab.name}" data-all={tabs.map((t) => t.name).join("|")} title="Go to a view (Ctrl+G)">
+        <span class="vi" use:icon={[openTab.icon, 17]}></span>
+        <span class="vtn">{openTab.name}</span>
+        <span class="vkey">Ctrl+G</span>
+        <span class="vchev" use:icon={["chevron-down", 16]}></span>
+      </button>
+      {#if ui.left !== "main"}<button class="ghost icon vout" onclick={() => pick("main")} aria-label="Back to the whole Library" title="Back to the whole Library (Ctrl+0)"><span use:icon={["x", 15]}></span></button>{/if}
+      {#if ws.checking}<span class="muted small" title="Looking for changes in the vault">checking…</span>{/if}
+    </div>
+    <p class="vdesc">{views.describe(openTab)}</p>
+  {/if}
+
+  {#if switching}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="vsw-back" onclick={() => (switching = false)}></div>
+    <div class="vsw-pop" role="dialog" aria-label="Go to a view" style="left:{swPos.x}px;top:{swPos.y}px">
+      <!-- svelte-ignore a11y_autofocus -->
+      <input class="vsw-find" type="text" placeholder="Go to a view…" bind:value={swFilter} onkeydown={swKey} autofocus aria-label="Go to a view" />
+      <div class="vsw-list" role="listbox" aria-label="Views">
+        {#each views.grouped as g (g.cat)}
+          {@const shown = g.list.filter((t) => swList.includes(t))}
+          {#if shown.length}
+            <div class="vsw-cat">{g.name}</div>
+            {#each shown as t (t.id)}
+              {@const n = views.flat.indexOf(t) + 1}
+              <button class="vsw-row" class:at={swList[swAt] === t} class:on={ui.left === t.id} role="option" aria-selected={ui.left === t.id} onclick={() => pick(t.id)} onmouseenter={() => (swAt = swList.indexOf(t))} style={t.color ? `--vcolor:${t.color}` : ""}>
+                <span class="vi" use:icon={[t.icon, 16]}></span>
+                <span class="vsw-name">{t.name}</span>
+                {#if n <= 9}<span class="vkey">Ctrl+{n}</span>{/if}
+              </button>
+            {/each}
+          {/if}
+        {/each}
+      </div>
+      <button class="vsw-foot" onclick={() => { switching = false; onsettings("views"); }}>+ New view from a folder, a tag or a search · Edit views…</button>
     </div>
   {/if}
 
-  <div class="vtitle" title={ui.left === "main" ? ws.root : openTab.name}>
-    <span class="vtn">{openTab.name}</span>
-    {#if ws.checking}<span class="muted small" title="Looking for changes in the vault">checking…</span>{/if}
-  </div>
+  {#if sheet === "served"}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="vsheet-back" onclick={() => (sheet = null)}></div>
+    <div class="vsheet" role="dialog" aria-label="Views" data-no-swipe>
+      <div class="vgrip"></div>
+      {#each views.served as t (t.id)}
+        <button class="vrow" class:on={ui.left === t.id} style={t.color ? `--vcolor:${t.color}` : ""} onclick={() => pick(t.id)}>
+          <span class="vi" use:icon={[t.icon, 20]}></span><span class="vrn">{t.name}</span>
+        </button>
+      {/each}
+      <button class="vrow vallrow" onclick={() => (sheet = "all")}>
+        <span class="vi" use:icon={["layout-grid", 20]}></span><span class="vrn">All views</span><span class="muted small">{tabs.length}</span><span use:icon={["chevron-right", 18]}></span>
+      </button>
+      <button class="vbig vclose" onclick={() => (sheet = null)} aria-label="Close the views">
+        <span class="vchev" use:icon={["chevron-down", 18]}></span><span class="vtn">{openTab.name}</span>
+      </button>
+    </div>
+  {:else if sheet === "all"}
+    <div class="allv" role="dialog" aria-label="All views" data-no-swipe>
+      <div class="allv-head">
+        <h2>Views</h2>
+        <button class="primary" onclick={() => (sheet = null)}>Done</button>
+      </div>
+      <p class="muted small allv-hint">Drag by ⠿ to change the order. The first {views.served.length} are a tap away.</p>
+      {#snippet vrow(t: Tab)}
+        <div class="vrow arow" class:on={ui.left === t.id} class:lifted={lift?.id === t.id} data-vid={t.id} style="{t.color ? `--vcolor:${t.color};` : ''}{lift?.id === t.id ? `transform:translateY(${lift.dy}px)` : ''}">
+          <button class="vpick" onclick={() => pick(t.id)}><span class="vi" use:icon={[t.icon, 20]}></span><span class="vrn">{t.name}</span></button>
+          <span class="vhandle" role="button" tabindex="-1" aria-label="Drag {t.name}" onpointerdown={(e) => liftStart(e, t.id)} onpointermove={liftMove} onpointerup={liftEnd} onpointercancel={() => (lift = null)}>⠿</span>
+        </div>
+      {/snippet}
+      <div class="allv-list" class:dragging={!!lift}>
+        <div class="vcat served-cat">A tap away</div>
+        {#each views.served as t (t.id)}{@render vrow(t)}{/each}
+        <div class="vline" class:hot={lift && !lift.serve}></div>
+        {#each CATS as c (c.id)}
+          {@const list = views.all.slice(views.served.length).filter((t) => t.cat === c.id)}
+          {#if list.length}
+            <div class="vcat">{c.name}</div>
+            {#each list as t (t.id)}{@render vrow(t)}{/each}
+          {/if}
+        {/each}
+      </div>
+      <button class="vnew" onclick={() => { sheet = null; onsettings("views"); }}>+ New view from a folder, a tag or a search</button>
+    </div>
+  {/if}
 
   {#if special === "~search"}
     <div class="special"><Find onopen={() => onopen(ws.active ?? "")} /></div>
@@ -1733,5 +1811,338 @@
     flex-direction: column;
     gap: 6px;
     min-width: min(360px, 80vw);
+  }
+
+  /* ── 0.26: the views ─────────────────────────────────────────────────────────────────────────────────────── */
+  .vbar {
+    order: 10;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .vbig {
+    width: 100%;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-card, 14px);
+    background: var(--accent-ink);
+    color: var(--paper, #fff);
+    font-family: var(--title-font);
+    font-size: 19px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .vbig .vtn {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vbig .vi {
+    color: var(--vcolor, currentColor);
+  }
+  .vi,
+  .vchev {
+    display: flex;
+    flex: none;
+  }
+  .vsheet-back {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(0 0 0 / 0.32);
+  }
+  .vsheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 61;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    background: var(--raised, var(--bg));
+    box-shadow: 0 -8px 30px rgb(0 0 0 / 0.18);
+  }
+  .vgrip {
+    width: 40px;
+    height: 4px;
+    margin: 2px auto 8px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .vrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 50px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text);
+    font: 500 16px/1.2 var(--font);
+    text-align: left;
+  }
+  .vrow .vi {
+    color: var(--vcolor, var(--muted));
+  }
+  .vrow.on {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 700;
+  }
+  .vrn {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vallrow {
+    margin-top: 4px;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .vclose {
+    margin-top: 8px;
+    justify-content: center;
+  }
+  .vclose .vtn {
+    flex: none;
+  }
+  .allv {
+    position: fixed;
+    inset: 0;
+    z-index: 62;
+    display: flex;
+    flex-direction: column;
+    padding: calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .allv-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .allv-head h2 {
+    margin: 0;
+    font: 600 28px/1.2 var(--title-font);
+  }
+  .allv-hint {
+    margin: 4px 0 10px;
+  }
+  .allv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .allv-list.dragging {
+    user-select: none;
+    touch-action: none;
+  }
+  .vcat {
+    margin: 12px 4px 4px;
+    font: 600 11px/1.2 var(--font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .vcat.served-cat {
+    margin-top: 4px;
+  }
+  .arow {
+    padding: 0 0 0 4px;
+    background: var(--raised, var(--bg-2));
+    border: 1px solid var(--line);
+  }
+  .arow.lifted {
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+    transition: none;
+  }
+  .vpick {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+  .vpick .vi {
+    color: var(--vcolor, var(--muted));
+  }
+  .vhandle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    align-self: stretch;
+    color: var(--muted);
+    font-size: 20px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .vline {
+    height: 2px;
+    margin: 10px 4px 0;
+    border-radius: 1px;
+    background: var(--line);
+  }
+  .vline.hot {
+    background: var(--accent);
+  }
+  .vnew {
+    margin-top: 16px;
+    min-height: 46px;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted);
+  }
+  /* the laptop's switcher */
+  .vsw {
+    position: relative;
+    padding: 8px 8px 2px;
+    border-bottom: 0;
+  }
+  .vswb {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--raised, var(--bg-2));
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+  }
+  .vswb:hover {
+    border-color: var(--accent);
+  }
+  .vswb .vtn {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vswb .vi {
+    color: var(--vcolor, var(--accent-ink));
+  }
+  .vkey {
+    flex: none;
+    font: 500 10.5px/1 var(--font);
+    color: var(--muted);
+  }
+  .vdesc {
+    margin: 2px 0 4px;
+    padding: 0 18px;
+    font-size: 12px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vsw-back {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+  }
+  .vsw-pop {
+    position: fixed;
+    z-index: 61;
+    top: 96px;
+    left: 8px;
+    width: 300px;
+    max-height: calc(100vh - 140px);
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--raised, var(--bg));
+    box-shadow: 0 12px 36px rgb(0 0 0 / 0.22);
+    font-family: var(--font);
+  }
+  .vsw-find {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 6px;
+  }
+  .vsw-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .vsw-cat {
+    margin: 8px 8px 2px;
+    font: 600 10.5px/1.2 var(--font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .vsw-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font: 500 13.5px/1 var(--font);
+    text-align: left;
+  }
+  .vsw-row .vi {
+    color: var(--vcolor, var(--muted));
+  }
+  .vsw-row.at {
+    background: var(--bg-2);
+  }
+  .vsw-row.on {
+    color: var(--accent-ink);
+    font-weight: 700;
+  }
+  .vsw-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vsw-foot {
+    margin-top: 6px;
+    padding: 8px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: left;
+    white-space: normal;
+    height: auto;
   }
 </style>

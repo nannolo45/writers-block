@@ -64,13 +64,17 @@
   import { boards } from "./state/kanban.svelte";
   import { kindItems, modeItems, makeItItems, chipText } from "./views/workMenus";
   import { MODE_NAMES, kindName, type Mode } from "@wb/core/src/works/kinds";
+  import { views } from "./state/views.svelte";
 
   const phone = document.body.classList.contains("is-mobile");
   // Laptop: what the middle shows (the note, the story or Settings), and the panel beside it.
+  /** Laptop: the Library zoomed into the open view (his own views only), or null for everything. */
+  const libScope = $derived(phone ? null : views.scopeOf(views.current));
   let screen: "note" | "settings" | "story" | "library" | "home" | "canvas" = $state("note");
   type PanelTab = "versions" | "comments" | "links" | "bible" | "outline" | "check" | "book" | "booksettings";
-  let panelTab: PanelTab = $state("versions");
-  let panelOpen = $state(false);
+  let panelTab: PanelTab = $state("outline");
+  // 0.26: on the laptop the right column is always there: the panels beside a note, Today and next beside the Library.
+  let panelOpen = $state(!document.body.classList.contains("is-mobile"));
   /** Versions opens with "Every save on this device" unfolded (History of this note). */
   let historyFirst = $state(false);
   // Phone: the screens visited, newest last; one browser history entry per screen above the first, so Android's
@@ -453,10 +457,27 @@
       screen = "settings";
     }
   }
+  /** The right column beside a note by default; on the other screens (a story…) only when asked for. */
+  let panelHere = $state(false);
+  $effect(() => {
+    void screen;
+    untrack(() => (panelHere = false));
+  });
   function openPanel(tab: PanelTab) {
     panelTab = tab;
+    panelHere = true;
     if (phone) show("panels");
     else panelOpen = true;
+  }
+  /** Laptop: the panel's switcher (Ctrl+Shift+P): every panel, the open one ticked. */
+  function panelMenu(e?: MouseEvent) {
+    const b = ((e?.currentTarget as HTMLElement | undefined) ?? document.querySelector<HTMLElement>(".pswb"))?.getBoundingClientRect();
+    menu = {
+      title: "Panel",
+      x: b ? Math.max(8, b.right - 240) : window.innerWidth - 260,
+      y: b ? b.bottom + 4 : 90,
+      items: PANEL_TABS.map(([t, label]) => ({ label: `${panelTab === t ? "✓ " : ""}${label}`, run: () => { panelTab = t; panelOpen = true; } })),
+    };
   }
   function closePanel() {
     if (phone) back();
@@ -533,7 +554,10 @@
       settings.sidebar = true;
       saveSettings();
     }
-    if (to === "panels") panelOpen = true;
+    if (to === "panels") {
+      panelOpen = true;
+      panelHere = true;
+    }
     if (to === "note") screen = "note";
     requestAnimationFrame(() => {
       const col = document.querySelector<HTMLElement>(`[data-col="${to}"]`);
@@ -542,7 +566,7 @@
           ? col?.querySelector<HTMLElement>(".cm-content")
           : to === "files"
             ? (col?.querySelector<HTMLElement>(".item.active") ?? col?.querySelector<HTMLElement>(".item"))
-            : col?.querySelector<HTMLElement>(".ptabs .pill.on");
+            : (col?.querySelector<HTMLElement>(".pswb") ?? col?.querySelector<HTMLElement>(".ptabs .pill.on"));
       (target ?? col)?.focus();
     });
   }
@@ -553,7 +577,7 @@
     e.preventDefault();
     const i = PANEL_TABS.findIndex(([t]) => t === panelTab);
     panelTab = PANEL_TABS[(i + (e.key === "ArrowLeft" ? -1 : 1) + PANEL_TABS.length) % PANEL_TABS.length][0];
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(".ptabs .pill.on")?.focus());
+    requestAnimationFrame(() => (phone ? document.querySelector<HTMLElement>(".ptabs .pill.on") : document.querySelector<HTMLElement>(".pswb"))?.focus());
   }
 
   // ── focus mode: only the text ───────────────────────────────────────────────────────────────────────────────
@@ -670,7 +694,7 @@
       { id: "view.tilesClose", icon: "x-square", name: "Close all tiles", group: "View", when: () => tiles.on, run: () => tiles.closeAll() },
       { id: "view.full", icon: "fullscreen", name: "Full screen", group: "View", keys: "F11", on: () => ui.full, run: () => void toggleFull() },
       { id: "view.files", icon: "panel-left", name: "Show or hide the file list", group: "View", keys: "Mod+\\", when: () => !phone, on: () => settings.sidebar, run: () => { settings.sidebar = !settings.sidebar; saveSettings(); } },
-      { id: "view.panel", icon: "panel-right", name: "Show or hide the panel", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen, run: () => (panelOpen = !panelOpen) },
+      { id: "view.panel", icon: "panel-right", name: "Show or hide the panel", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen && (screen === "note" || panelHere), run: () => { if (panelOpen && (screen === "note" || panelHere)) panelOpen = false; else { panelOpen = true; panelHere = true; } } },
       { id: "view.outline", icon: "list-tree", name: "Outline", group: "View", when: () => hasNote() && headings.length > 0, run: () => openPanel("outline") },
       { id: "view.links", icon: "link", name: "Links of this note", group: "View", keys: "Mod+Shift+L", when: hasNote, run: () => openPanel("links") },
       { id: "view.bible", icon: "users", name: "The story bible", group: "View", when: () => hasNote() && bibleShows, run: () => openPanel("bible") },
@@ -685,7 +709,7 @@
         id: `work.mode${n}`,
         name: `Mode ${n}`,
         group: "Work" as const,
-        keys: `Mod+${n}`,
+        keys: `Mod+Shift+${n}`,
         noMenu: true,
         when: () => !!work && works.modesOf(work).length >= n,
         label: () => (work ? MODE_NAMES[works.modesOf(work)[n - 1]] ?? `Mode ${n}` : `Mode ${n}`),
@@ -727,7 +751,19 @@
       { id: "go.forward", icon: "arrow-right", name: "Forward", group: "Go", keys: "Mod+]", alsoKeys: ["Alt+ArrowRight"], noMenu: true, when: () => fwdList.length > 0, run: goForward },
       { id: "go.files", icon: "folder", name: "Files", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("main") },
       { id: "go.switcher", icon: "file-search", name: "Open a note…", group: "Tools", keys: "Mod+O", anywhere: true, when: () => ws.ready, run: () => (switcher = true) },
-      { id: "go.library", icon: "library", name: "Library", group: "Go", keys: "Mod+0", when: () => ws.ready, run: () => works.showLibrary() },
+      { id: "go.library", icon: "library", name: "Library", group: "Go", keys: "Mod+0", when: () => ws.ready, run: () => { if (!phone) ui.left = "main"; works.showLibrary(); } },
+      { id: "go.views", icon: "layout-list", name: "Go to a view…", group: "Go", keys: "Mod+G", when: () => ws.ready && !phone, run: () => { showLeft(); ui.wantViews++; } },
+      ...([1, 2, 3, 4, 5, 6, 7, 8, 9] as const).map((n) => ({
+        id: `go.view${n}`,
+        name: `View ${n}`,
+        group: "Go" as const,
+        keys: `Mod+${n}`,
+        noMenu: true,
+        when: () => ws.ready && !phone && views.flat.length >= n,
+        label: () => views.flat[n - 1]?.name ?? `View ${n}`,
+        run: () => showLeft(views.flat[n - 1].id),
+      })),
+      { id: "view.panelSwitch", icon: "panel-right", name: "Change the panel…", group: "View", keys: "Mod+Shift+P", when: () => !phone && hasNote(), run: () => { panelOpen = true; requestAnimationFrame(() => panelMenu()); } },
       { id: "go.plan", icon: "map", name: "Plan tab", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("~plan") },
       { id: "go.prevColumn", name: "The screen to the left", group: "Go", keys: "Mod+Alt+ArrowLeft", noMenu: true, when: () => ws.ready, run: () => step(-1) },
       { id: "go.nextColumn", name: "The screen to the right", group: "Go", keys: "Mod+Alt+ArrowRight", noMenu: true, when: () => ws.ready, run: () => step(1) },
@@ -916,10 +952,13 @@
     {#if ui.focus}<button class="ghost leave-focus" onclick={toggleFocus} title="Ctrl+Shift+Enter or Esc">Leave focus mode</button>{/if}
     <header class="bar tabs-bar" data-tauri-drag-region={winButtons ? "" : undefined}>
       {#if winButtons === "left"}{@render winCtl()}{/if}
-      <button class="ghost icon" onclick={() => commands.run("view.files")} aria-label="Show or hide the file list" title="File list ({pretty(commands.keysOf('view.files'))})"><span use:icon={"panel-left"}></span></button>
       <button class="ghost icon" onclick={goBack} disabled={!backList.length} aria-label="Back" title="Back ({pretty(commands.keysOf('go.back'))})"><span use:icon={"arrow-left"}></span></button>
       <button class="ghost icon" onclick={goForward} disabled={!fwdList.length} aria-label="Forward" title="Forward ({pretty(commands.keysOf('go.forward'))})"><span use:icon={"arrow-right"}></span></button>
-      <button class="ghost crumb" class:on={screen === "library"} onclick={() => works.showLibrary()} aria-label="Library" title="Library ({pretty(commands.keysOf('go.library'))})"><span use:icon={"library"}></span>{#if !work}<span>Library</span>{/if}</button>
+      <!-- 0.26: the Library is the first tab of the row, named after the view it is zoomed into -->
+      <div class="libtab" class:on={screen === "library"} role="tab" tabindex="0" aria-selected={screen === "library"} aria-label="Library" title="{libScope ? `The Library, zoomed into ${views.current?.name}` : "The Library"} ({pretty(commands.keysOf('go.library'))})"
+        onclick={() => works.showLibrary()} onkeydown={(e) => e.key === "Enter" && works.showLibrary()}>
+        <span class="lti" use:icon={[libScope ? (views.current?.icon ?? "library") : "library", 15]}></span><span class="name">{libScope ? views.current?.name : "Library"}</span>
+      </div>
       {#if work}
         <span class="muted">›</span>
         <button class="ghost crumb wname" class:on={screen === "home"} onclick={() => void works.enter(work.path)} title="The work's home">{work.title}</button>
@@ -959,7 +998,6 @@
       </div>
       {#if tabsOverflow}<button class="ghost" onclick={tabsList} aria-label="All open notes" title="All open notes">⌄</button>{/if}
       {@render headerButtons(iface.data.header.laptop)}
-      <button class="ghost icon" class:on={panelOpen} onclick={() => commands.run("view.panel")} aria-label="Show or hide the panel" title="Versions, Outline, Check ({pretty(commands.keysOf('view.panel'))})"><span use:icon={"panel-right"}></span></button>
       <button class="ghost icon cog" onclick={() => openSettings()} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
       <button class="ghost" onclick={noteMenu} aria-label="More" title="More">⋯</button>
       {#if winButtons === "right"}{@render winCtl()}{/if}
@@ -976,7 +1014,7 @@
           </div>
         {/if}
         {#if screen === "library"}
-          <Library onopen={(p) => { ws.openNote(p); toNote(); }} onfiles={() => { showLeft("main"); screen = "note"; }} onsubs={() => showLeft("~subs")} />
+          <Library part="main" scope={libScope} scopeName={libScope ? views.current?.name : undefined} scopeDesc={libScope && views.current ? views.describe(views.current) : undefined} onopen={(p) => { ws.openNote(p); toNote(); }} onfiles={() => { showLeft("main"); screen = "note"; }} onsubs={() => showLeft("~subs")} onall={() => (ui.left = "main")} />
         {:else if screen === "home" && work}
           <WorkHome {work} part="home" onopen={openFrom} />
         {:else if screen === "canvas" && canvases.path}
@@ -992,7 +1030,9 @@
           <div class="story-body"><StoryPane part="body" /></div>
         {/if}
       </section>
-      {#if panelOpen && !ui.focus}
+      {#if screen === "library" && !ui.focus}
+        <aside class="side hub" data-col="panels" tabindex="-1"><Library part="side" scope={libScope} scopeName={libScope ? views.current?.name : undefined} onopen={(p) => { ws.openNote(p); toNote(); }} onsubs={() => showLeft("~subs")} /></aside>
+      {:else if panelOpen && !ui.focus && (screen === "note" || panelHere)}
         <aside class="side" class:wide={panelTab === "book" || panelTab === "booksettings"} data-col="panels" tabindex="-1">{@render panelBody()}</aside>
       {/if}
     </div>
@@ -1020,7 +1060,15 @@
 
 {#snippet panelBody()}
   <!-- svelte-ignore a11y_interactive_supports_focus -->
-  <div class="ptabs" role="tablist" aria-label="Panels" onkeydown={ptabKey}>
+  {#if !phone}
+    <div class="pswitch">
+      <button class="pswb" onclick={panelMenu} onkeydown={ptabKey} aria-haspopup="menu" aria-label="Panel: {PANEL_TABS.find(([t]) => t === panelTab)?.[1] ?? ''}" title="Change the panel ({pretty(commands.keysOf('view.panelSwitch'))})">
+        <span class="grow">{PANEL_TABS.find(([t]) => t === panelTab)?.[1] ?? ""}</span><span class="pkey">{pretty(commands.keysOf("view.panelSwitch"))}</span><span use:icon={["chevron-down", 15]}></span>
+      </button>
+      <button class="ghost icon" onclick={() => (panelOpen = false)} aria-label="Hide the panel" title="Hide ({pretty(commands.keysOf('view.panel'))})"><span use:icon={["x", 15]}></span></button>
+    </div>
+  {/if}
+  <div class="ptabs" class:gone={!phone} role="tablist" aria-label="Panels" onkeydown={ptabKey}>
     {#each PANEL_TABS as [t, label] (t)}
       <button class="pill" class:on={panelTab === t} role="tab" aria-selected={panelTab === t} tabindex={panelTab === t ? 0 : -1} onclick={() => (panelTab = t)}>{label}</button>
     {/each}
@@ -1524,7 +1572,8 @@
     align-self: stretch;
     align-items: flex-end;
   }
-  .tab {
+  .tab,
+  .libtab {
     display: flex;
     align-items: center;
     gap: 2px;
@@ -1540,14 +1589,16 @@
     cursor: pointer;
     flex: none;
   }
-  .tab.on {
+  .tab.on,
+  .libtab.on {
     background: var(--paper);
     border-color: var(--line);
     color: var(--text);
     margin-bottom: -1px;
     height: 33px;
   }
-  .tab .name {
+  .tab .name,
+  .libtab .name {
     flex: 1;
     min-width: 0;
     overflow: hidden;
@@ -1728,5 +1779,62 @@
   }
   .toast .ghost:hover {
     background: rgb(255 255 255 / 0.15);
+  }
+
+  /* 0.26: the Library tab, first in the row; the panel's switcher; the hub's right column */
+  .libtab {
+    flex: 0 1 auto !important;
+    min-width: 0;
+    padding-right: 12px;
+    gap: 6px;
+  }
+  .libtab .lti {
+    display: flex;
+    flex: none;
+  }
+  .libtab .name {
+    font-weight: 600;
+  }
+  .side.hub {
+    width: 300px;
+    background: var(--bg-2);
+  }
+  .pswitch {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 8px 8px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pswb {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--raised, var(--bg));
+    color: var(--text);
+    font: 600 14px/1 var(--title-font);
+    text-align: left;
+  }
+  .pswb:hover {
+    border-color: var(--accent);
+  }
+  .pkey {
+    font: 500 10.5px/1 var(--font);
+    color: var(--muted);
+  }
+  .ptabs.gone {
+    display: none;
+  }
+  @media (max-width: 1100px) {
+    :global(body:not(.is-mobile)) .side.hub {
+      display: none;
+    }
   }
 </style>

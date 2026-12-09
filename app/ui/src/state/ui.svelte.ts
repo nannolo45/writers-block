@@ -6,6 +6,8 @@ export const ui = $state({
   left: "main",
   /** Asks the left side to show (laptop: the sidebar opens; phone: the Files screen). Bumped by commands. */
   wantLeft: 0,
+  /** Asks the laptop's view switcher to open (Ctrl+G). Bumped by the command. */
+  wantViews: 0,
   /** Full screen (the window, not focus mode). */
   full: false,
   /** The page colour of the theme shown now (for the contrast of his tag colours). */

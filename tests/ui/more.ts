@@ -43,16 +43,29 @@ export async function openSection(page: Page, id: string) {
   await panel.waitFor();
 }
 
-/** Opens a view of Files by name: its tab, or on the phone (0.24.1) from More views when it is not in the bar. */
+/** Opens a view of Files by name (0.26): on the phone from the big view button's sheet, or All views; on the laptop
+ *  from the switcher (Ctrl+G). The first view (Folders on the phone, Library on the laptop) is not in the laptop's
+ *  switcher: its × leaves the view. */
 export async function openView(page: Page, name: string) {
   const files = page.locator(".files:visible").first();
-  const tab = files.locator(`.vtab[aria-label="${name}"]`);
-  if (await tab.count()) return tab.click();
-  await files.getByRole("button", { name: "More views" }).click();
-  await page.locator(".menu").last().getByRole("menuitem", { name, exact: true }).click();
+  if (await files.locator(".vbig").count()) {
+    if (name === "Files" || name === "Library") name = "Folders";
+    await files.locator(".vbar .vbig").click();
+    const row = page.locator(".vsheet .vrow", { hasText: new RegExp(`^\\s*${name}\\s*$`) });
+    if (await row.count()) return row.first().click();
+    await page.locator(".vsheet .vallrow").click();
+    return page.locator(".allv .vpick", { hasText: new RegExp(`^\\s*${name}\\s*$`) }).first().click();
+  }
+  if (name === "Library" || name === "Files" || name === "Folders") {
+    const out = files.locator(".vout");
+    if (await out.count()) await out.click();
+    return;
+  }
+  await files.locator(".vswb").click();
+  await page.locator(".vsw-pop .vsw-row", { hasText: new RegExp(`^\\s*${name}`) }).first().click();
 }
 
-/** Every view of Files in order (on the phone, some are under More views). */
+/** Every view of Files in order (0.26: his order; on the phone the first few are a tap away). */
 export async function viewNames(page: Page): Promise<string[]> {
-  return ((await page.locator(".files:visible .vtabs").first().getAttribute("data-all")) ?? "").split("|");
+  return ((await page.locator(".files:visible [data-all]").first().getAttribute("data-all")) ?? "").split("|");
 }

@@ -50,7 +50,7 @@ test("Publish: the book page beside the text, settings kept with the work, publi
   if (isPhone(page)) {
     await page.locator(".strip .names .name", { hasText: "Book settings" }).click();
     await still(page);
-  } else await page.locator(".side .ptabs [role=tab]", { hasText: "Book settings" }).click();
+  } else await panel(page, "Book settings");
   const bs = page.locator(".bs:visible").first();
   await bs.getByRole("radio", { name: "Chapter One" }).click();
   await expect.poll(async () => (await data(page, "_works/Romanzo.md"))?.book?.numbering).toBe("words");
@@ -67,7 +67,7 @@ test("Publish: the book page beside the text, settings kept with the work, publi
   if (isPhone(page)) {
     await page.locator(".strip .names .name", { hasText: /^Book$/ }).click();
     await still(page);
-  } else await page.locator(".side .ptabs [role=tab]", { hasText: /^Book$/ }).click();
+  } else await panel(page, "Book");
   await expect(book.locator(".where")).toHaveText(/of 6/);
   // it shows the open chapter (Capitolo 1, the note last worked on); from the start: title, dedication, contents
   await expect(book.locator(".page svg text").first()).toHaveText(/· Capitolo 1$/);
@@ -102,7 +102,7 @@ test("Publish: the book page beside the text, settings kept with the work, publi
   if (isPhone(page)) {
     await page.locator(".strip .names .name", { hasText: "Book settings" }).click();
     await still(page);
-  } else await page.locator(".side .ptabs [role=tab]", { hasText: "Book settings" }).click();
+  } else await panel(page, "Book settings");
   await page.locator(".bs:visible").first().getByRole("radio", { name: /^EPUB/ }).click();
   await expect.poll(async () => (await data(page, "_works/Romanzo.md"))?.book?.format).toBe("epub");
   await page.locator(".bs:visible").first().getByRole("button", { name: "Publish now" }).click();
@@ -110,3 +110,9 @@ test("Publish: the book page beside the text, settings kept with the work, publi
   await expect(page.locator(".toast", { hasText: "published as EPUB" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+/** Laptop (0.26): the right column's switcher. */
+async function panel(page: Page, name: string) {
+  await page.locator(".side .pswb").click();
+  await page.locator(".menu").last().getByRole("menuitem", { name: new RegExp(`^(✓ )?${name}$`) }).click();
+}

@@ -139,7 +139,7 @@
 :root[data-look="fiume"][data-lk-library="river"] .library .picks { grid-template-columns: 1fr; gap: 6px; }
 :root[data-look="fiume"][data-lk-library="river"] .library .card.pick { min-height: 0; flex-direction: row; align-items: baseline; justify-content: space-between; }
 :root[data-look="fiume"] .card { border-color: transparent; }
-:root[data-look="fiume"] .tab.on { border-radius: 10px 10px 0 0; }
+:root[data-look="fiume"] .tab.on, :root[data-look="fiume"] .libtab.on { border-radius: 10px 10px 0 0; }
 
 /* ── Rivista ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -211,8 +211,8 @@
 :root[data-look="rivista"] .pill[aria-pressed="true"],
 :root[data-look="rivista"] .pill[aria-checked="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 :root[data-look="rivista"] .status { background: var(--bg); border-top: 1px solid var(--rule); }
-:root[data-look="rivista"] .tab { border-radius: 0; }
-:root[data-look="rivista"] .tab.on { border-color: var(--rule); box-shadow: inset 0 3px 0 var(--accent); }
+:root[data-look="rivista"] .tab, :root[data-look="rivista"] .libtab { border-radius: 0; }
+:root[data-look="rivista"] .tab.on, :root[data-look="rivista"] .libtab.on { border-color: var(--rule); box-shadow: inset 0 3px 0 var(--accent); }
 :root[data-look="rivista"] body:not(.is-mobile) .frame > .main > aside[data-col="files"] { border-right: 1px solid var(--rule); }
 
 /* The screen names: a dark pill floating over the bottom, or a rule on top. */
@@ -321,8 +321,8 @@
 :root[data-look="pop"] .library .card.work .muted { color: color-mix(in srgb, var(--text) 72%, transparent); }
 :root[data-look="pop"] .status { background: var(--bg); border-top: 0; }
 :root[data-look="pop"] .tabs { align-items: center; }
-:root[data-look="pop"] .tab { border-radius: 12px; border: 0; height: 30px; }
-:root[data-look="pop"] .tab.on { background: var(--paper); height: 30px; margin: 0; box-shadow: var(--shadow); }
+:root[data-look="pop"] .tab, :root[data-look="pop"] .libtab { border-radius: 12px; border: 0; height: 30px; }
+:root[data-look="pop"] .tab.on, :root[data-look="pop"] .libtab.on { background: var(--paper); height: 30px; margin: 0; box-shadow: var(--shadow); }
 
 /* The screen names: a big bottom bar of icons (with or without names), or blocks on top. */
 :root[data-look="pop"] .strip .names { background: var(--bg); border-bottom: 0; padding-top: 6px; padding-bottom: 6px; }
@@ -852,8 +852,8 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root:not([data-look]) .files .item .ico[data-kind="folder"] { color: var(--accent-ink); }
 /* The bar on top: paper, the open note's tab an index tab with a copper edge, its name in the title font. */
 :root:not([data-look]) body:not(.is-mobile) .tabs-bar { background: var(--bg); border-bottom: 1px solid var(--line); }
-:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab { border-radius: 4px 4px 0 0; font-family: var(--title-font); }
-:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab.on { background: var(--paper); box-shadow: inset 0 3px 0 var(--accent); border-color: var(--line); }
+:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab, :root:not([data-look]) body:not(.is-mobile) .libtabs-bar .libtab { border-radius: 4px 4px 0 0; font-family: var(--title-font); }
+:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab.on, :root:not([data-look]) body:not(.is-mobile) .libtabs-bar .libtab.on { background: var(--paper); box-shadow: inset 0 3px 0 var(--accent); border-color: var(--line); }
 :root:not([data-look]) body:not(.is-mobile) .tabs-bar .crumb { font-family: var(--title-font); font-weight: 600; }
 /* The status line: small capitals, quiet, on the paper. */
 :root:not([data-look]) .status { background: var(--paper); font-size: 11px; letter-spacing: 0.06em; }
@@ -862,3 +862,10 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root:not([data-look]) body.is-mobile .files .vtab.on { background: var(--mark); color: var(--mark-text); }
 :root:not([data-look]) body.is-mobile header.bar strong { font-family: var(--title-font); font-size: 17px; }
 :root:not([data-look]) body.is-mobile .files .vtitle { font: 600 italic 24px/1.2 var(--title-font); }
+
+/* ── 0.26: the laptop's view switcher in Fiume: a pill with the view's name, not the small caps label ─────── */
+:root[data-look="fiume"] body:not(.is-mobile) .files .vtitle.vsw { min-height: 0; padding: 10px 10px 2px; font: 700 15px/1.1 var(--font); letter-spacing: 0; text-transform: none; }
+:root[data-look="fiume"] .files .vswb { border-radius: 999px; }
+:root[data-look="fiume"] .files .vbig { border-radius: 999px; }
+:root[data-look="rivista"] .files .vbig, :root[data-look="rivista"] .files .vswb { border-radius: 0; }
+:root[data-look="pop"] .files .vbig { border-radius: 18px; }

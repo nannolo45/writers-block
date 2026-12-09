@@ -18,7 +18,34 @@
   import { inbox } from "../state/inbox.svelte";
   import { commands } from "../state/commands.svelte";
 
-  let { onopen = () => {}, onfiles = () => {}, onsubs = () => {} }: { onopen?: (path: string) => void; onfiles?: () => void; onsubs?: () => void } = $props();
+  // 0.26, the laptop: the Library is a hub in three columns. Files on the left (all the files, or a view's), `part`
+  // "main" in the middle (pick up, the works, out in the world) and `part` "side" on the right (Today and next). A
+  // view zooms it in: `scope` keeps only its notes. The phone shows it whole ("all"), as before.
+  let {
+    onopen = () => {},
+    onfiles = () => {},
+    onsubs = () => {},
+    onall = () => {},
+    part = "all",
+    scope = null,
+    scopeName,
+    scopeDesc,
+  }: {
+    onopen?: (path: string) => void;
+    onfiles?: () => void;
+    onsubs?: () => void;
+    onall?: () => void;
+    part?: "all" | "main" | "side";
+    scope?: ((path: string) => boolean) | null;
+    scopeName?: string;
+    scopeDesc?: string;
+  } = $props();
+  const inScope = (p: string) => !scope || scope(p);
+  const today = $derived(writing.today);
+  const goal = $derived(settings.dailyGoal);
+  const waitingList = $derived(submissions.list.filter((s) => s.status === "waiting" && inScope(s.piece)));
+  const longest = $derived([...waitingList].sort((a, b) => a.sent.localeCompare(b.sent))[0]);
+  const daysSince = (d: string) => Math.max(0, Math.round((Date.now() - new Date(d + "T12:00:00").getTime()) / 86400000));
   let making = $state(false);
   const inboxNotes = $derived((void ws.entries, inbox.notes));
 
@@ -27,11 +54,11 @@
     const log = organizer.recent;
     if (!log) return [];
     const there = new Set(ws.entries.map((e) => e.path));
-    return log.list(4, [{ kind: "open", join: "or" }, { kind: "edit", join: "or" }], (p) => there.has(p));
+    return log.list(part === "main" ? 6 : 4, [{ kind: "open", join: "or" }, { kind: "edit", join: "or" }], (p) => there.has(p) && inScope(p));
   });
   const ICON: Record<string, string> = { novel: "book", short: "file-text", poem: "feather", collection: "library", notes: "notebook" };
   const shelves = $derived.by(() => {
-    const all = works.list;
+    const all = works.list.filter((w) => inScope(w.path));
     const out: { id: string; name: string; list: Work[] }[] = [];
     const live = all.filter((w) => !w.data?.archived);
     for (const k of W.KINDS) {
@@ -43,10 +70,10 @@
     return out;
   });
   // Archived works: one folded shelf at the end (APP_DESIGN, section 5.7).
-  const archived = $derived(works.list.filter((w) => w.data?.archived));
+  const archived = $derived(works.list.filter((w) => w.data?.archived && inScope(w.path)));
   let showArchived = $state(false);
-  const waiting = $derived(submissions.list.filter((s) => s.status === "waiting").length);
-  const accepted = $derived(submissions.list.filter((s) => s.status === "accepted").length);
+  const waiting = $derived(waitingList.length);
+  const accepted = $derived(submissions.list.filter((s) => s.status === "accepted" && inScope(s.piece)).length);
   const elsewhere = $derived(subs.acceptedElsewhere(submissions.list).filter((x) => !x.waiting.dismissed));
   const where = (w: Work) => (w.from === "tag" || w.from === "folder-tag" ? `genre ${organizer.store?.category(w.tag)?.name ?? ""}` : w.from === "plan" ? "planned" : "");
   const ago = (t: number) => {
@@ -67,11 +94,56 @@
   </button>
 {/snippet}
 
+{#if part === "side"}
+  <div class="hubside">
+    <h2 class="sidetitle">{scope ? `In ${scopeName}` : "Today and next"}</h2>
+    <div class="card stat">
+      <span class="lab">Words today</span>
+      <strong class="big">{today.toLocaleString()}</strong>
+      {#if goal}
+        <span class="muted small">of {goal.toLocaleString()}</span>
+        <span class="bar"><span style="width:{Math.min(100, (today / goal) * 100)}%"></span></span>
+      {/if}
+    </div>
+    <button class="card stat" onclick={onsubs}>
+      <span class="lab">Waiting to hear</span>
+      <strong class="big">{waiting}</strong>
+      {#if waitingList.length}<span class="muted small">{[...new Set(waitingList.map((s) => s.magazine))].slice(0, 3).join(", ")}</span>{:else}<span class="muted small">Nothing out now</span>{/if}
+    </button>
+    {#if longest}
+      <button class="card stat" onclick={onsubs}>
+        <span class="lab">Longest wait</span>
+        <strong class="big">{daysSince(longest.sent)} days</strong>
+        <span class="muted small">{longest.title} · {longest.magazine}</span>
+      </button>
+    {/if}
+    {#if !scope}
+      <section class="inbox sideinbox" aria-labelledby="inbox-side">
+        <div class="ihead">
+          <h2 id="inbox-side" class="lab">Inbox <span class="muted">{inboxNotes.length}</span></h2>
+          <button class="small qn" onclick={() => commands.run("note.quick")}><span use:icon={"plus"}></span> Quick note</button>
+        </div>
+        {#each inboxNotes.slice(0, 4) as e (e.path)}
+          <button class="card pick mini" onclick={() => onopen(e.path)}><strong>{titleOf(e.path)}</strong><span class="muted small">{ago(e.mtime)}</span></button>
+        {:else}
+          <p class="muted small">Quick notes land here, and what you share from other apps. File them later.</p>
+        {/each}
+        {#if inboxNotes.length > 4}<p class="muted small">{inboxNotes.length - 4} more in {inbox.folder}</p>{/if}
+      </section>
+    {/if}
+    <div class="weekbox">
+      <span class="lab">This week</span>
+      <Week days={works.days()} goal={settings.dailyGoal} />
+    </div>
+  </div>
+{:else}
 <div class="library" data-no-swipe-x>
+  {#if part === "main" && scope}<p class="crumbs"><button class="link" onclick={onall}>Library</button> › {scopeName}</p>{/if}
   <div class="lhead">
-    <h1>Library</h1>
+    <h1>{scope ? scopeName : "Library"}</h1>
     <button class="primary" onclick={() => (making = true)}><span use:icon={"plus"}></span> New work…</button>
   </div>
+  {#if part === "main"}<p class="muted lsub">{scope ? scopeDesc : "All your writing. Your views are the Library, zoomed in."}</p>{/if}
 
   <section>
     <h2>Pick up where you left off</h2>
@@ -88,9 +160,10 @@
     {:else}
       <p class="muted">The notes you open and write show here, from every device.</p>
     {/if}
-    <p class="muted small today">{writing.today.toLocaleString()} words today{settings.dailyGoal ? ` of ${settings.dailyGoal.toLocaleString()}` : ""}</p>
+    {#if part === "all"}<p class="muted small today">{writing.today.toLocaleString()} words today{settings.dailyGoal ? ` of ${settings.dailyGoal.toLocaleString()}` : ""}</p>{/if}
   </section>
 
+  {#if part === "all"}
   <section class="inbox" aria-labelledby="inbox-h">
     <div class="ihead">
       <h2 id="inbox-h">Inbox <span class="muted small">{inboxNotes.length}</span></h2>
@@ -110,6 +183,7 @@
       <p class="muted">Quick notes land here, and what you share from other apps (Share › Writer’s Block). File them later.</p>
     {/if}
   </section>
+  {/if}
 
   {#each shelves as s (s.id)}
     <section class="shelf" data-shelf={s.id}>
@@ -140,7 +214,7 @@
     </section>
   {/if}
 
-  <NoteBoard {onopen} />
+  {#if !scope}<NoteBoard {onopen} />{/if}
 
   <section>
     <h2>Out in the world</h2>
@@ -158,6 +232,7 @@
     {/if}
   </section>
 
+  {#if part === "all"}
   <section>
     <h2>This week</h2>
     <Week days={works.days()} goal={settings.dailyGoal} />
@@ -166,7 +241,9 @@
   <section>
     <button class="card wide" onclick={onfiles}><span use:icon={"folder"}></span><span class="grow">Everything else</span><span class="muted">Files ›</span></button>
   </section>
+  {/if}
 </div>
+{/if}
 
 {#if making}
   <NewWork onclose={() => (making = false)} />
@@ -309,5 +386,108 @@
   :global(body.is-mobile) .picks,
   :global(body.is-mobile) .cards {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .lsub {
+    margin: -16px 0 0;
+    font-size: 13px;
+  }
+  .crumbs {
+    margin: 0 0 -14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .link {
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent-ink);
+    font: inherit;
+    text-decoration: underline;
+  }
+  .hubside {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 14px 30px;
+    box-sizing: border-box;
+  }
+  .sidetitle {
+    margin: 4px 2px 2px;
+    font-style: italic;
+  }
+  .stat,
+  .mini,
+  .weekbox,
+  .sidetitle {
+    flex: none;
+  }
+  .stat {
+    width: 100%;
+    gap: 2px;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+  .lab {
+    font: 600 10.5px/1.2 var(--font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .big {
+    font: 600 24px/1.15 var(--title-font);
+  }
+  .stat .small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .bar {
+    display: block;
+    width: 100%;
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: var(--bg-2);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  .sideinbox {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .sideinbox .ihead {
+    margin: 0;
+  }
+  .sideinbox p {
+    margin: 0;
+  }
+  .qn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .mini {
+    min-height: 0;
+    padding: 8px 12px;
+  }
+  .weekbox {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+    min-width: 0;
   }
 </style>

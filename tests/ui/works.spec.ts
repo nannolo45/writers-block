@@ -23,7 +23,7 @@ async function start(page: Page) {
 }
 async function toLibrary(page: Page) {
   if (isPhone(page)) await page.locator(".strip .names .name", { hasText: "Library" }).click();
-  else await page.getByRole("button", { name: "Library" }).first().click();
+  else await page.locator(".libtab").click();
   await expect(page.locator(".library")).toBeVisible();
 }
 
@@ -36,7 +36,7 @@ test("the Library: shelves from his tags, pick up where you left off, out in the
   await expect(shelf.locator(".work").first()).toContainText("genre Racconti");
   await expect(page.locator(".library .pick").first()).toContainText("Capitolo 1");
   await expect(page.locator(".library")).toContainText("waiting");
-  await expect(page.locator(".library .bars .col")).toHaveCount(7);
+  await expect(page.locator(".bars .col:visible")).toHaveCount(7); // the laptop: in Today and next (0.26)
   if (isPhone(page)) expect(await rowNames(page)).toEqual(["Library", "Files", "Note", "Panels"]);
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-library.png` });
   expect(errors).toEqual([]);
@@ -85,7 +85,7 @@ test("a short story from the shelf: its home, then Plan, Write and Edit; rows pe
     await modes.filter({ hasText: "Edit" }).click();
     await expect(page.locator("section.with-editor")).toBeVisible();
     // the left side's first tab is the work's binder
-    await expect(page.locator(".vtab").first()).toHaveAttribute("aria-label", "Work");
+    expect((await viewNames(page))[0]).toBe("Work");
   }
   // a story planned for the first time gets its plan (Story Planner in Obsidian opens it too); the kind came from the tag,
   // and nothing was written in _works

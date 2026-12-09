@@ -1,6 +1,6 @@
 // Writing: focus mode, the places sync could not merge, the laptop's tab bar, and (Phase 3) the writing tools.
 import { expect, test, type Page } from "@playwright/test";
-import { moreItem } from "./more";
+import { moreItem, openView } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -180,7 +180,7 @@ test("check my note: repeated words and wrong forms found; Correct my grammar fi
 test("search all notes: hits in every note; a hit opens its note; Replace all keeps the old text in History", async ({ page }) => {
   const errors = await start(page);
   // Search is a tab of the left side now, beside Files (the phone: on the Files screen).
-  if (isPhone(page)) await page.locator(".vtab[aria-label=Search]").click();
+  if (isPhone(page)) await openView(page, "Search");
   else await page.keyboard.press("ControlOrMeta+Shift+f");
   const input = page.getByRole("searchbox", { name: "Search all notes" });
   // The index: accents and case aside, words at the start of a word.

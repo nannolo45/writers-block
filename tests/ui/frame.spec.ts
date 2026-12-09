@@ -102,7 +102,7 @@ test("Settings › Shortcuts: press new keys; a taken one moves, and the usual c
   await openNote(page, null, "Idee");
   await page.locator(".files").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("Control+Alt+h");
-  await expect(page.locator(".vtab.on")).toHaveAttribute("aria-label", "Search");
+  await expect(page.locator(".files:visible [data-all] .vtn").first()).toHaveText("Search");
   // back to the usual
   const again = await openSettings(page, "shortcuts");
   await again.getByRole("button", { name: "Back to the usual shortcuts" }).click();
@@ -129,7 +129,8 @@ test("the right panel: Versions (save one, read it, put it back; every save at t
   await openNote(page, "Racconti", "La barca");
   await more(page);
   await moreItem(page, "Versions of this note");
-  await expect(page.getByRole("tab", { name: "Outline" })).toBeVisible(); // the note has headings
+  // the note has headings (0.26, the laptop: the panel's switcher lists them)
+  if (isPhone(page)) await expect(page.getByRole("tab", { name: "Outline" })).toBeVisible();
   await page.getByRole("button", { name: "Save a version…" }).click();
   await page.getByRole("dialog", { name: "Save a version" }).locator("input").fill("Prima");
   await page.getByRole("dialog", { name: "Save a version" }).getByRole("button", { name: "Save" }).click();
@@ -144,7 +145,11 @@ test("the right panel: Versions (save one, read it, put it back; every save at t
   await expect(page.locator(".versions .card", { hasText: "Before restoring Prima" })).toBeVisible();
   await shot(page, "versions");
   // Outline: the headings, a tap goes there
-  await page.getByRole("tab", { name: "Outline" }).click();
+  if (isPhone(page)) await page.getByRole("tab", { name: "Outline" }).click();
+  else {
+    await page.locator(".side .pswb").click();
+    await page.locator(".menu").last().getByRole("menuitem", { name: "Outline" }).click();
+  }
   await expect(page.locator(".outline button")).toHaveText(["La barca"]);
   expect(errors).toEqual([]);
 });

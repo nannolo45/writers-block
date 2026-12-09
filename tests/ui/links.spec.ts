@@ -2,7 +2,7 @@
 // link to a note not written yet, renames that update links, the quick switcher, search without accents, pictures
 // pasted into a note. Against the demo vault in memory (host.ts), at laptop and phone size.
 import { expect, test, type Page } from "@playwright/test";
-import { moreItem } from "./more";
+import { moreItem, openView } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -140,7 +140,7 @@ test("the quick switcher opens a note by part of its name, accents aside; or mak
 
 test("search finds words without their accents, names first", async ({ page }) => {
   const errors = await start(page);
-  if (isPhone(page)) await page.locator(".vtab[aria-label=Search]").click();
+  if (isPhone(page)) await openView(page, "Search");
   else await page.keyboard.press("ControlOrMeta+Shift+f");
   await page.getByRole("searchbox", { name: "Search all notes" }).fill("calmo E");
   await expect(page.locator(".find .file .name").first()).toContainText("Appunti");

@@ -185,12 +185,15 @@ test("laptop: Files, the note and the panel side by side; Ctrl+Alt+arrows move b
   await page.locator(".cm-content").click();
   await page.keyboard.press("Control+Alt+ArrowRight");
   await expect(page.locator('[data-col="panels"]')).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Versions" })).toBeFocused();
-  // ← / → on the panel's tabs switch them (Versions, Check: Idee has no headings, so no Outline).
+  // 0.26: the panel's switcher has the focus; ← / → switch the panel (Versions, Check: Idee has no headings, so no Outline).
+  const sw = page.locator(".side .pswb");
+  await expect(sw).toBeFocused();
+  await expect(sw).toContainText("Versions");
   await page.keyboard.press("ArrowLeft");
-  await expect(page.getByRole("tab", { name: "Check" })).toBeFocused();
+  await expect(sw).toContainText("Check");
+  await expect(sw).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Versions" })).toBeFocused();
+  await expect(sw).toContainText("Versions");
   await expect(page.locator(".cm-content")).toBeVisible(); // the note stays beside it
   await page.getByText("Every save on this device").click();
   await expect(page.locator(".history")).toContainText("History of “Idee”");

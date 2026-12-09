@@ -42,6 +42,10 @@ export interface Settings {
   expanded: string[];
   /** Laptop: the file list beside the note. */
   sidebar: boolean;
+  /** The views (Folders, his views, Search, Submissions…) in his order (0.26): the first `served` are a tap away on
+   *  the phone; on the laptop Ctrl+1–9 follow the switcher's list. Ids not in it go last, in the default order. */
+  viewOrder: string[];
+  served: number;
   /** Focus mode: dim all but the paragraph or sentence being written. */
   focusDim: "off" | "paragraph" | "sentence";
   /** Keep the line being written in the middle of the screen. */
@@ -186,6 +190,8 @@ export const DEFAULTS: Settings = {
   active: null,
   expanded: [],
   sidebar: true,
+  viewOrder: [],
+  served: 4,
   focusDim: "paragraph",
   typewriter: false,
   spelling: true,

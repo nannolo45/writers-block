@@ -111,10 +111,10 @@ test("phone (0.24): the screen names on top in every look, the views of Files in
     await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
     const names = await page.locator(".strip .names").boundingBox();
     expect(names!.y).toBeLessThan(100); // on top
-    const views = page.locator("[data-screen=files] .files .vtabs");
+    const views = page.locator("[data-screen=files] .files .vbar");
     await expect(views).toBeVisible();
     const box = await views.boundingBox();
     expect(box!.y + box!.height).toBeGreaterThan(780); // at the bottom
-    await expect(views.getByRole("tab", { name: "Racconti" }).locator(".vn")).toBeVisible();
+    await expect(views.locator(".vbig .vtn")).toHaveText("Folders"); // 0.26: the open view's name, a big button
   }
 });

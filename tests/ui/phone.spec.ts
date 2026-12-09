@@ -141,7 +141,7 @@ test("the sync dot: in the phone's headers instead of the sync button, and with 
 
 test("the Inbox: a quick note from the Library; text and a web page shared from another app land there", async ({ page }) => {
   const errors = await start(page, false);
-  if (!isPhone(page)) await page.getByRole("button", { name: "Library" }).first().click();
+  if (!isPhone(page)) await page.locator(".libtab").click();
   const inbox = page.locator("section.inbox");
   await expect(inbox.getByRole("heading", { name: /Inbox/ })).toBeVisible();
   await expect(inbox).toContainText("Quick notes land here");
@@ -169,7 +169,7 @@ test("the Inbox: a quick note from the Library; text and a web page shared from 
   if (isPhone(page)) {
     await page.locator(".strip .names .name", { hasText: /^Library$/ }).click();
     await still(page);
-  } else await page.getByRole("button", { name: "Library" }).first().click();
+  } else await page.locator(".libtab").click();
   await expect(inbox.locator(".card strong")).toHaveCount(3);
   await expect(inbox.getByRole("heading", { name: /Inbox/ })).toContainText("3");
   await shot(page, "inbox");

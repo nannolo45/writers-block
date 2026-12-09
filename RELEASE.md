@@ -1,4 +1,25 @@
-Test build 0.25.0: **no sideways scrolling anywhere, and Classic as its own look.** It installs over 0.24.1.
+Test build 0.26.0: **one view in sight, the rest a tap away; the Library as the laptop's hub.** It installs over 0.25.0.
+
+- **Phone:** `writers-block-0.26.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.26.0:**
+
+- **Phone, Files:** the open view's name is a big button at the bottom. A tap opens a sheet with the first four views and **All views**. All views is a full screen with every view; drag one by ⠿ to change the order, above the line to keep it a tap away, below it to keep it aside (grouped under Find, Out in the world, Kept aside). No pins. The main view is now called **Folders**.
+- **Laptop, the tab row:** the **Library** is the first tab, in the same row and shape as the notes' tabs (Ctrl+0). The two panel buttons and the small Library crumb are gone (Ctrl+\ and Ctrl+Shift+\ still hide the columns).
+- **Laptop, the Library is a hub:** all the files on the left, the overview in the middle (pick up, the works, out in the world), **Today and next** on the right (words today and the goal, waiting to hear, the longest wait, the Inbox, this week).
+- **Laptop, views zoom it in:** the switcher above the file list (**Ctrl+G**) lists your views by category, without the Library; Ctrl+1–9 open them. In one of your views, the file list, the Library tab (named after the view) and its overview show only that view's notes; × beside the view's name, or Ctrl+0, goes back to the whole Library.
+- **Laptop, beside a note:** the right column shows the panels, chosen from one button (**Ctrl+Shift+P**; ← and → step through them).
+- **Shortcuts:** a work's modes moved to Ctrl+Shift+1–4 (Ctrl+1–9 are the views now).
+
+**Try (0.26.0):**
+
+1. Phone, Files: tap the big button at the bottom, open a view from the sheet, then All views.
+2. Phone, All views: drag a view above the line, then one below it; tap Done and check the sheet.
+3. Laptop: the Library tab first in the row; the Library's three columns, in every look.
+4. Laptop: Ctrl+G, pick Racconti; does the Library tab say Racconti and show only its works? Then × or Ctrl+0.
+5. Laptop: open a note, change the panel with Ctrl+Shift+P.
+
+**0.25.0:** **no sideways scrolling anywhere, and Classic as its own look.** It installs over 0.24.1.
 
 - **Phone:** `writers-block-0.25.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

@@ -107,12 +107,20 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   await expect(row(page, "La barca").locator(".emo")).toHaveText("⛵");
   // the tabs: Files, then Recent, Trash and Archive
   // (Search and Submissions sit beside Files, as in his Obsidian sidebar; names show whole or not at all)
-  expect(await viewNames(page)).toEqual(["Files", "Racconti", "Search", "Submissions", "Plan", "Recent", "Trash", "Archive"]);
-  if (isPhone(page)) expect(await page.locator(".files .vtab").count()).toBe(5); // four and More, never sideways (0.24.1)
-  // never sideways on the laptop either (0.24.2): as many as fit, the rest under More
-  const vt = page.locator(".files:visible .vtabs").first();
-  expect(await vt.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
-  if (!isPhone(page)) await expect(vt.getByRole("button", { name: "More views" })).toBeVisible();
+  expect(await viewNames(page)).toEqual([isPhone(page) ? "Folders" : "Library", "Racconti", "Search", "Submissions", "Plan", "Recent", "Trash", "Archive"]);
+  // 0.26: phone, the big view button opens the first four and All views; laptop, the switcher has the views by
+  // category, without the Library (its own tab, Ctrl+0)
+  if (isPhone(page)) {
+    await page.locator(".files .vbig").click();
+    await expect(page.locator(".vsheet .vrow")).toHaveText([/Folders/, /Racconti/, /Search/, /Submissions/, /All views/]);
+    await page.locator(".vsheet-back").click({ position: { x: 10, y: 10 } });
+  } else {
+    await page.keyboard.press("Control+g");
+    await expect(page.locator(".vsw-pop .vsw-cat")).toHaveText(["Writing", "Find", "Out in the world", "Kept aside"]);
+    await expect(page.locator(".vsw-pop .vsw-row").first()).toContainText("Racconti");
+    await expect(page.locator(".vsw-pop .vsw-row").first()).toContainText("Ctrl+1");
+    await page.keyboard.press("Escape");
+  }
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-organizer.png` });
   expect(errors).toEqual([]);
 });
@@ -131,9 +139,7 @@ test("0.8.0's bugs: his toolbar in three rows, tabs with whole names and an outl
   // medium icons are 24 px (27 on the phone), the big one 30 (34)
   expect(await rows.nth(1).locator("svg").getAttribute("width")).toBe(isPhone(page) ? "34" : "30");
   // tabs: whole names, the open one outlined; under them the open tab's title, not the vault's name in capitals
-  for (const el of await page.locator(".vtab .vn").all()) expect(await el.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
-  await expect(page.locator(".vtab.on")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)"); // filled (0.24, the laptop 0.24.2)
-  await expect(page.locator(".files .vtitle .vtn")).toHaveText("Files");
+  await expect(page.locator(".files:visible [data-all] .vtn").first()).toHaveText(isPhone(page) ? "Folders" : "Library");
   // folder and note icons; the folder with a tag gets the tag's colour on its icon, and a pill with the tag's name
   await openFolder(page, "Racconti");
   await expect(row(page, "Racconti").locator(".ico svg")).toHaveCount(1);
@@ -216,7 +222,7 @@ test("filters: by tag (a parent finds its children) and by name; saved as a view
   await moreItem(page, "Save as a new view…");
   await page.getByRole("dialog", { name: "A new view" }).locator("input").fill("Lezioni");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator(".vtab.on")).toHaveAttribute("aria-label", "Lezioni");
+  await expect(page.locator(".files:visible [data-all] .vtn").first()).toHaveText("Lezioni");
   await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.views?.find((v: { name: string }) => v.name === "Lezioni")).toMatchObject({ name: "Lezioni", filter: { text: "lezione" } });
   // Files keeps its own filter while the app is open, as in the plugin, until it is saved or taken back
   await openView(page, "Files");
@@ -274,8 +280,7 @@ test("nothing sticks out of the list at phone width (the bar of views scrolls si
 test("0.9.1: a view by a folder's tag lists what is inside; no pill repeating the folder; the view's rule is no chip; title in words; a canvas", async ({ page }) => {
   const errors = await start(page);
   // the title line names the open tab in words only
-  await expect(page.locator(".files .vtitle svg")).toHaveCount(0);
-  await expect(page.locator(".files .vtitle .vtn")).toHaveText("Files");
+  await expect(page.locator(".files:visible [data-all] .vtn").first()).toHaveText(isPhone(page) ? "Folders" : "Library");
   // the folder Racconti carries the tag Racconti: no pill saying it again, its colour still on the bar
   await expect(row(page, "Racconti").locator(".tagpill")).toHaveCount(0);
   await expect(row(page, "Racconti").locator(".bar")).toHaveCount(1);
@@ -289,7 +294,7 @@ test("0.9.1: a view by a folder's tag lists what is inside; no pill repeating th
   if (isPhone(page)) await page.locator(".canvas-view").getByRole("button", { name: "Back" }).click();
   // his Racconti view (a tag, no folders chosen) lists the folder's notes, inside folders too
   await openView(page, "Racconti");
-  await expect(page.locator(".files .vtitle .vtn")).toHaveText("Racconti");
+  await expect(page.locator(".files:visible [data-all] .vtn").first()).toHaveText("Racconti");
   await expect.poll(() => names(page)).toEqual(expect.arrayContaining(["Racconti", "La barca", "Il faro", "Appunti"]));
   expect(await names(page)).not.toContain("Lezione 2");
   // the view's own rule is not a removable chip, and View (or his toolbar's Tags button) does not light up
@@ -303,5 +308,31 @@ test("0.9.1: a view by a folder's tag lists what is inside; no pill repeating th
   // the row of screens on the phone, in sentence case
   if (isPhone(page)) await expect(page.locator(".strip .names .name").first()).toHaveCSS("text-transform", "none");
   await page.screenshot({ path: `tests/ui/shots/${test.info().project.name}-files-091.png` });
+  expect(errors).toEqual([]);
+});
+
+test("0.26, phone: All views, a view dragged above the line is a tap away; below it, not", async ({ page }) => {
+  test.skip(!isPhone(page));
+  const errors = await start(page);
+  await page.locator(".files .vbig").click();
+  await page.locator(".vsheet .vallrow").click();
+  const drag = async (name: string, to: string, below = false) => {
+    const h = page.locator(`.allv [data-vid]`, { hasText: name }).locator(".vhandle");
+    const a = (await h.boundingBox())!;
+    const b = (await page.locator(".allv [data-vid]", { hasText: to }).boundingBox())!;
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + a.width / 2, a.y + 10, { steps: 3 });
+    await page.mouse.move(a.x + a.width / 2, below ? b.y + b.height + 14 : b.y + 6, { steps: 8 });
+    await page.mouse.up();
+  };
+  await drag("Recent", "Racconti");
+  await expect.poll(() => page.evaluate(() => (window as any).wbSettings.viewOrder.length)).toBeGreaterThan(0);
+  const order = await page.evaluate(() => (window as any).wbSettings.viewOrder as string[]);
+  expect(order.indexOf("~recent")).toBe(1);
+  expect(await page.evaluate(() => (window as any).wbSettings.served)).toBe(5);
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.locator(".files .vbig").click();
+  await expect(page.locator(".vsheet .vrow")).toHaveText([/Folders/, /Recent/, /Racconti/, /Search/, /Submissions/, /All views/]);
   expect(errors).toEqual([]);
 });

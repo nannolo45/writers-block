@@ -23,7 +23,7 @@ async function start(page: Page) {
 }
 async function toLibrary(page: Page) {
   if (isPhone(page)) await page.locator(".strip .names .name", { hasText: "Library" }).click();
-  else await page.getByRole("button", { name: "Library" }).first().click();
+  else await page.locator(".libtab").click();
   await expect(page.locator(".library")).toBeVisible();
   await still(page);
 }
