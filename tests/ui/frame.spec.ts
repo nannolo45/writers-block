@@ -134,15 +134,15 @@ test("the right panel: Versions (save one, read it, put it back; every save at t
   await page.getByRole("button", { name: "Save a version…" }).click();
   await page.getByRole("dialog", { name: "Save a version" }).locator("input").fill("Prima");
   await page.getByRole("dialog", { name: "Save a version" }).getByRole("button", { name: "Save" }).click();
-  await expect(page.locator(".versions .card", { hasText: "Prima" })).toBeVisible();
+  await expect(page.locator(".versions .vpick", { hasText: "Prima" })).toBeVisible();
   const files = await page.evaluate(async () => (await (window as any).wbVault.list("_versions/Racconti__La barca.md", false)).map((e: any) => e.path));
   expect(files.length).toBe(1);
   // change the note, then put the version back: the text before is kept as a version too
   await page.evaluate(() => (window as any).wbHooks().apply([{ from: 0, to: 0, insert: "NUOVO " }], "input"));
-  await page.locator(".versions .card", { hasText: "Prima" }).click();
+  await page.locator(".versions .vpick", { hasText: "Prima" }).click();
   await page.getByRole("button", { name: "Put this version back" }).click();
   await expect.poll(() => disk(page, "Racconti/La barca.md")).not.toContain("NUOVO");
-  await expect(page.locator(".versions .card", { hasText: "Before restoring Prima" })).toBeVisible();
+  await expect(page.locator(".versions .vpick", { hasText: "Before restoring Prima" })).toBeVisible();
   await shot(page, "versions");
   // Outline: the headings, a tap goes there
   if (isPhone(page)) await page.getByRole("tab", { name: "Outline" }).click();

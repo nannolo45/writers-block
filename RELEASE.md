@@ -1,4 +1,25 @@
-Test build 0.27.1: **icons drawn for each look, steady rows, a Library you can always get back to, resizable columns.** It installs over 0.27.0.
+Test build 0.27.2: **a short View menu, panels side by side, columns that fit, a calm Versions list.** It installs over 0.27.1.
+
+- **Phone:** `writers-block-0.27.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.27.2:**
+
+- **View menu (Files):** Sort and Filter by tags first, each showing what is on; Clear and Save as a view only while filtering; then Open/close all folders and Select several; New › and More › open their own short menus (undo and redo, sort the top of the vault, look for changes, toolbar, File Organizer settings). Icons on every item.
+- **Panels side by side (laptop):** the ⫴ button beside the panel's name, or Ctrl+Alt+P, opens another panel in its own column (Versions beside Comments…); each has its own switcher and ×; drag or ←/→ their edge to resize.
+- **Columns that fit:** double-click a column's edge (or focus it and press Enter) and it widens until no name is cut; Ctrl+Alt+W fits them all.
+- **New tab:** a + after the note tabs, or Ctrl+T: pick a note (or type a new name) and it opens in a new tab.
+- **Versions:** a calm list, the name and date on one line and a short description under it; "Imported from a Scrivener snapshot" is a small SCRIVENER label; identical copies (an import run twice: same name, time and text) show once with ×N, and the version's ⋯ menu can remove the copies (they are identical, nothing is lost).
+- **Rivista:** its rules and the Library's covers are soft now (no bright lines on dark).
+
+**Try (0.27.2):**
+
+1. Laptop, Files › View: is it easy to sort and filter? New › and More ›.
+2. Open a note, Ctrl+Alt+P › Comments: Versions and Comments side by side.
+3. Double-click the file list's edge: it fits the longest name.
+4. Ctrl+T, pick a note: a new tab.
+5. Versions of "Amare e tutto il resto": V16 shows once with ×7; ⋯ › Remove the 6 identical copies.
+
+**0.27.1:** **icons drawn for each look, steady rows, a Library you can always get back to, resizable columns.** It installs over 0.27.0.
 
 - **Phone:** `writers-block-0.27.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

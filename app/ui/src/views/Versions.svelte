@@ -47,6 +47,27 @@
     if (!viewing) return;
     now = ws.hooks.text();
   });
+  // 0.27.2: the same version saved more than once (an import run twice: same name, time and text) shows once, with
+  // how many copies; "Remove the copies" keeps one. Nothing differs between them, so nothing is lost.
+  const groups = $derived.by(() => {
+    const out: { v: Version; copies: Version[] }[] = [];
+    const at = new Map<string, number>();
+    for (const v of list) {
+      const k = `${v.name}\u0000${v.created.slice(0, 16)}\u0000${v.content.length}\u0000${v.content}`;
+      const i = at.get(k);
+      if (i === undefined) {
+        at.set(k, out.length);
+        out.push({ v, copies: [] });
+      } else out[i].copies.push(v);
+    }
+    return out;
+  });
+  async function removeCopies(copies: Version[]) {
+    if (!ws.platform) return;
+    for (const c of copies) await removeVersion(ws.platform, path, c.id);
+    tick++;
+  }
+  const IMPORTED = /^Imported from a Scrivener snapshot\.?\s*/i;
   const seen = $derived(viewing as Version | null);
   const blocks = $derived(seen && now !== null && show === "changes" ? vdiff.buildBlocks(seen.content, now) : []);
   const stats = $derived(seen && now !== null ? vdiff.diffStats(seen.content, now) : null);
@@ -57,7 +78,7 @@
     viewing = null;
     if (phone) onclose();
   }
-  function versionMenu(e: MouseEvent, v: Version) {
+  function versionMenu(e: MouseEvent, v: Version, copies: Version[] = []) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     menu = {
       title: v.name,
@@ -68,6 +89,7 @@
         { label: "Rename…", run: () => (editingV = { v, what: "name", value: v.name }), sep: true },
         { label: v.note ? "Change the description…" : "Add a description…", run: () => (editingV = { v, what: "note", value: v.note }) },
         { label: v.star ? "Remove the star" : "Star it", run: () => void change(v, { star: !v.star }) },
+        ...(copies.length ? [{ label: `Remove the ${copies.length} identical ${copies.length === 1 ? "copy" : "copies"}`, sep: true, run: () => void removeCopies(copies) }] : []),
         { label: "Delete…", danger: true, sep: true, run: () => (deletingV = v) },
       ],
     };
@@ -188,13 +210,14 @@
       <button class="storyline" onclick={() => void planner.showStory(story)}>This note is part of a story: its versions hold the text, map, plan and revision too. <u>Open the story's Versions</u></button>
     {/if}
     <div class="list">
-      {#each list as v (v.id)}
-        <div class="cardrow">
-          <button class="card" onclick={() => { viewing = v; show = "changes"; }}>
-            <span class="nm">{#if v.star}★ {/if}{v.name}{#if versionsState.compare?.version.id === v.id && versionsState.compare.path === path}<span class="muted small"> · shown in the note</span>{/if}</span>
-            <span class="muted small">{when(v.created)}{v.note ? " · " + v.note.split("\n")[0] : ""}</span>
+      {#each groups as { v, copies } (v.id)}
+        {@const desc = (v.note || "").split("\n")[0].replace(IMPORTED, "")}
+        <div class="vrow" class:shown={versionsState.compare?.version.id === v.id && versionsState.compare.path === path}>
+          <button class="vpick" onclick={() => { viewing = v; show = "changes"; }} title={v.note || v.name}>
+            <span class="vl1"><span class="nm">{#if v.star}★ {/if}{v.name}</span>{#if copies.length}<span class="vcopies" title="{copies.length + 1} identical copies">×{copies.length + 1}</span>{/if}<span class="vwhen">{when(v.created)}</span></span>
+            {#if desc || IMPORTED.test(v.note || "")}<span class="vl2">{#if IMPORTED.test(v.note || "")}<span class="vsrc">Scrivener</span>{/if}{desc}</span>{/if}
           </button>
-          <button class="ghost more" onclick={(e) => versionMenu(e, v)} aria-label="More for {v.name}">⋯</button>
+          <button class="ghost more" onclick={(e) => versionMenu(e, v, copies)} aria-label="More for {v.name}">⋯</button>
         </div>
       {:else}
         <p class="muted small empty">{loading ? "Reading…" : "No named versions yet. Save one to keep this text as it is now; sync keeps a version by itself when two devices changed the same words."}</p>
@@ -291,30 +314,74 @@
   .list {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 0 10px 8px;
+    gap: 0;
+    padding: 0 6px 8px;
   }
-  .card {
+  /* 0.27.2: a calm list, no card per version: the name and when on one line, a short description under it */
+  .vrow {
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+  }
+  .vrow:hover,
+  .vrow.shown {
+    background: var(--accent-soft);
+  }
+  .vpick {
+    flex: 1;
+    min-width: 0;
     height: auto;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 1px;
-    padding: 8px 10px;
+    padding: 7px 8px;
+    border: 0;
+    background: transparent;
     text-align: left;
-    border-radius: 10px;
+    color: var(--text);
+  }
+  .vl1,
+  .vl2 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .vl1 .nm {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+  }
+  .vwhen {
+    flex: none;
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .vcopies {
+    flex: none;
+    font-size: 11px;
+    color: var(--accent-2-ink, var(--muted));
+  }
+  .vl2 {
+    font-size: 12px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vsrc {
+    flex: none;
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
   .nm {
     font-weight: 600;
-  }
-  .cardrow {
-    display: flex;
-    align-items: stretch;
-    gap: 2px;
-  }
-  .cardrow .card {
-    flex: 1;
-    min-width: 0;
   }
   .more {
     padding: 0 8px;

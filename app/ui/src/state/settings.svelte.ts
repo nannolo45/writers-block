@@ -51,6 +51,9 @@ export interface Settings {
   /** 0.27.1: the laptop's column widths in px, dragged or set with the arrow keys (0: the look's own). */
   colFiles: number;
   colSide: number;
+  /** 0.27.2: more panels open beside the first on the laptop (their names: versions, comments…) and their width. */
+  extraPanels: string[];
+  colExtra: number;
   /** Focus mode: dim all but the paragraph or sentence being written. */
   focusDim: "off" | "paragraph" | "sentence";
   /** Keep the line being written in the middle of the screen. */
@@ -203,6 +206,8 @@ export const DEFAULTS: Settings = {
   tagKindsFixed: false,
   colFiles: 0,
   colSide: 0,
+  extraPanels: [],
+  colExtra: 0,
   focusDim: "paragraph",
   typewriter: false,
   spelling: true,

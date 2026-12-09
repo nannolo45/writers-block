@@ -739,27 +739,46 @@
     menu = { title: "More", x, y, items: viewItems(x, y) };
   }
 
-  /** The View menu (the slim toolbar's), and More in his own toolbar: everything the toolbar buttons do. */
+  /** The View menu (the slim toolbar's), and More in his own toolbar. 0.27.2 (his ask: "overwhelming, hard to delve
+   *  into"): sort and filter first, with what is on beside them; then the list's two switches; New… and More… open
+   *  their own short menus. */
   function viewItems(x: number, y: number): MenuItem[] {
+    const sorts = filter.sorts ?? [];
+    const tagNames = filter.tags.map((id) => (id === org.NO_TAG ? "No tag" : (organizer.store?.category(id)?.name ?? "?")));
+    return [
+      { label: "Sort…", icon: "arrow-up-down", on: sorts.length > 0, keys: sorts.length ? org.sortsLabel(sorts) : "", run: () => (panel = "sort") },
+      { label: "Filter by tags…", icon: "tag", on: filter.tags.length > 0, keys: tagNames.length > 1 ? `${tagNames.length} tags` : (tagNames[0] ?? ""), run: () => (panel = "tags") },
+      ...(ownToolbar ? [{ label: "Filter by name", icon: "search", on: !!filter.text.trim(), run: () => (panel = "search") } as MenuItem] : []),
+      ...(filtering || sorts.length
+        ? [
+            { label: "Clear the filter and sorting", icon: "x", run: () => setFilter({ tags: [], text: "", sorts: undefined }) },
+            { label: "Save as a view…", icon: "bookmark-plus", run: () => setTimeout(() => saveMenu(x, y)) },
+          ]
+        : []),
+      { label: anyOpen ? "Close all folders" : "Open all folders", icon: anyOpen ? "chevrons-down-up" : "chevrons-up-down", run: () => press("collapse", null), sep: true },
+      { label: "Select several", icon: "check-square", on: selecting, run: () => ((selecting = !selecting), selecting || (chosen = new Set())) },
+      { label: "New ›", icon: "plus", run: () => setTimeout(() => (menu = { title: "New", x, y, items: [back(x, y), ...newItems()] })), sep: true },
+      { label: "More ›", icon: "more-horizontal", run: () => setTimeout(() => (menu = { title: "More", x, y, items: [back(x, y), ...moreItems(x, y)] })) },
+    ];
+  }
+  const back = (x: number, y: number): MenuItem => ({ label: "‹ Back", run: () => setTimeout(() => (menu = { title: "View", x, y, items: viewItems(x, y) })) });
+  function newItems(): MenuItem[] {
+    return [
+      { label: "Note", icon: "file-text", run: () => void newNote(here()) },
+      { label: "Folder", icon: "folder-plus", run: () => void newFolder(here()) },
+      { label: "Canvas", icon: "layout-dashboard", run: () => void canvases.create(here()) },
+      { label: "Board in columns", icon: "columns-2", run: () => void boards.create(here()).then(onopen) },
+    ];
+  }
+  function moreItems(x: number, y: number): MenuItem[] {
     const h = organizer.history;
     return [
-      { label: "Sort…", on: !!filter.sorts?.length, run: () => (panel = "sort"), sep: true },
-      { label: "Filter by tags…", on: filter.tags.length > 0, run: () => (panel = "tags") },
-      { label: "Filter by name", on: !!filter.text.trim(), run: () => (panel = "search") },
-      ...(filtering || filter.sorts?.length ? [{ label: "Clear tags, name and sorting", run: () => setFilter({ tags: [], text: "", sorts: undefined }) }] : []),
-      { label: "Save the filter as a view…", run: () => setTimeout(() => saveMenu(x, y)) },
-      { label: "Select several items", on: selecting, run: () => ((selecting = !selecting), selecting || (chosen = new Set())), sep: true },
-      { label: anyOpen ? "Close all folders" : "Open all folders", run: () => press("collapse", null) },
-      { label: "Sort the top of the vault…", run: () => setTimeout(() => sortMenu("/", x, y)) },
-      { label: organizer.canUndo ? "Undo the last change" : "Nothing to undo", disabled: !organizer.canUndo, run: () => void h?.undo(), sep: true },
-      { label: organizer.canRedo ? "Redo" : "Nothing to redo", disabled: !organizer.canRedo, run: () => void h?.redo() },
-      { label: "New note", run: () => void newNote(here()), sep: true },
-      { label: "New folder", run: () => void newFolder(here()) },
-      { label: "New canvas", run: () => void canvases.create(here()) },
-      { label: "New board in columns", run: () => void boards.create(here()).then(onopen) },
-      { label: "Look for changes in the vault", run: () => void ws.refresh() },
-      { label: "Toolbar and buttons…", run: () => onsettings("buttons"), sep: true },
-      { label: "Tags, colours and views…", run: () => onsettings("files") },
+      { label: organizer.canUndo ? "Undo the last change" : "Nothing to undo", icon: "undo-2", disabled: !organizer.canUndo, run: () => void h?.undo() },
+      { label: organizer.canRedo ? "Redo" : "Nothing to redo", icon: "redo-2", disabled: !organizer.canRedo, run: () => void h?.redo() },
+      { label: "Sort the top of the vault…", icon: "arrow-up-down", run: () => setTimeout(() => sortMenu("/", x, y)), sep: true },
+      { label: "Look for changes in the vault", icon: "refresh-cw", run: () => void ws.refresh() },
+      { label: "Toolbar and buttons…", icon: "square-mouse-pointer", run: () => onsettings("buttons"), sep: true },
+      { label: "File Organizer settings…", icon: "settings", run: () => onsettings("files") },
     ];
   }
   /** His own toolbar, if he arranged one in File Organizer; otherwise the slim row and the View menu. */
@@ -1118,7 +1137,7 @@
         <button class="sbtn" onclick={() => void newNote(here())} aria-label="New note" title="New note"><span use:icon={"file-plus"}></span></button>
         <button class="sbtn" onclick={() => void newFolder(here())} aria-label="New folder" title="New folder"><span use:icon={"folder-plus"}></span></button>
         <label class="sfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="ghost" onclick={() => setFilter({ text: "" })} aria-label="Clear">✕</button>{/if}</label>
-        <button class="sbtn view" class:on={hisFilter || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort, filter, select, open or close all, undo"><span class="vic" use:icon={["sliders-horizontal", 16]}></span><span class="vlabel">View</span></button>
+        <button class="sbtn view" class:on={hisFilter || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort and filter, open or close all, select, new, more"><span class="vic" use:icon={["sliders-horizontal", 16]}></span><span class="vlabel">View</span></button>
       </div>
     {:else if !builtin && !isRecent}
       {#each bar as line, li (li)}

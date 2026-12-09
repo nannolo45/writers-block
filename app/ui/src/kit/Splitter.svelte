@@ -1,7 +1,7 @@
 <script lang="ts">
   // 0.27.1: the line between two columns on the laptop. Drag it, or focus it (Tab) and use ←/→ (Shift: bigger
-  // steps), Home for the usual width. "side" says which side its column is on, so dragging toward it narrows it.
-  let { width, min = 180, max = 640, usual, side = "left", label, onchange }: { width: number; min?: number; max?: number; usual: number; side?: "left" | "right"; label: string; onchange: (w: number) => void } = $props();
+  // steps), Home for the usual width; double-click or Enter fits the column to what it shows (0.27.2). "side" says which side its column is on, so dragging toward it narrows it.
+  let { width, min = 180, max = 640, usual, side = "left", label, onchange, onfit }: { width: number; min?: number; max?: number; usual: number; side?: "left" | "right"; label: string; onchange: (w: number) => void; onfit?: () => void } = $props();
   let dragging = $state(false);
   const clamp = (w: number) => Math.round(Math.max(min, Math.min(max, w)));
 
@@ -30,6 +30,7 @@
     if (e.key === grow) onchange(clamp(width + step));
     else if (e.key === shrink) onchange(clamp(width - step));
     else if (e.key === "Home") onchange(usual);
+    else if (e.key === "Enter" && onfit) onfit();
     else return;
     e.preventDefault();
   }
@@ -37,7 +38,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div class="split" class:dragging role="separator" aria-orientation="vertical" aria-label={label} aria-valuenow={width} aria-valuemin={min} aria-valuemax={max} tabindex="0"
-  title="{label}: drag, or ←/→ (Home: the usual width). Double-click: the usual width" onpointerdown={down} onkeydown={key} ondblclick={() => onchange(usual)}></div>
+  title="{label}: drag, or ←/→. Double-click or Enter: wide enough for every name (Ctrl+Alt+W). Home: the usual width" onpointerdown={down} onkeydown={key} ondblclick={() => (onfit ? onfit() : onchange(usual))}></div>
 
 <style>
   .split {

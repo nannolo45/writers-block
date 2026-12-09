@@ -109,7 +109,7 @@ test("versions: a saved version compared with the note, in the panel and in the 
   await page.locator(".versions").getByRole("button", { name: "Save a version…" }).click();
   await page.locator(".dialog input").fill("Prima");
   await page.locator(".dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page.locator(".versions .card .nm", { hasText: "Prima" })).toBeVisible();
+  await expect(page.locator(".versions .vpick .nm", { hasText: "Prima" })).toBeVisible();
   // change the note
   await page.evaluate(() => {
     const h = (window as any).wbHooks();
@@ -120,7 +120,7 @@ test("versions: a saved version compared with the note, in the panel and in the 
     await page.locator(".strip .names .name", { hasText: /^Panels$/ }).click();
     await still(page);
   }
-  await page.locator(".versions .card", { hasText: "Prima" }).click();
+  await page.locator(".versions .vpick", { hasText: "Prima" }).click();
   await expect(page.locator(".versions .diff .ins")).toContainText("fin troppo immobile");
   await expect(page.locator(".versions .diff .ins .x").first()).toHaveText("fin");
   await expect(page.locator(".versions .diff .del .x").first()).toContainText("troppo");
@@ -137,11 +137,11 @@ test("versions: a saved version compared with the note, in the panel and in the 
     await page.locator(".strip .names .name", { hasText: /^Panels$/ }).click();
     await still(page);
   }
-  await page.locator(".versions .cardrow", { hasText: "Prima" }).locator(".more").click();
+  await page.locator(".versions .vrow", { hasText: "Prima" }).locator(".more").click();
   await moreItem(page, "Rename…");
   await page.locator(".dialog input").fill("La prima stesura");
   await page.locator(".dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page.locator(".versions .card .nm", { hasText: "La prima stesura" })).toBeVisible();
+  await expect(page.locator(".versions .vpick .nm", { hasText: "La prima stesura" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

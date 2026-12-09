@@ -188,3 +188,14 @@ His notes on 0.27.0: rows one line or two at random (tags wrapping, a date besid
 - Laptop: `.vsw-lib` row (swAt -1) in the switcher; `.vswb .vtn` capped at 22px, no Ctrl+G label; `.hleft` holds back, forward and the Library tab and is as wide as the file list (`bind:clientWidth`); `kit/Splitter.svelte` (role separator, drag, ←/→, Shift for big steps, Home/double-click resets) with `settings.colFiles`/`colSide`; `Menu.svelte` takes `width` and item `icon`.
 - `FilesSettings` list part: every folder (chevrons), search for any note, each painted with `store.effective`, tap opens `Appearance`.
 - `look.css`: `button.sw:not(.word), span.sw, button.acc` get `min-width: 0; aspect-ratio: 1` (the button minimum width made ovals).
+
+## 0.27.2 (9 Dec): View menu, panels side by side, fitting columns
+
+His notes on 0.27.1: the View menu overwhelming (17 items); a shortcut to size a column so nothing is cut; the Versions panel too busy (V16 seven times: an import run more than once); two or more panels side by side; a + and a shortcut for a new tab; too many bright lines in Rivista dark's Library.
+
+- `Files.svelte` `viewItems`: sort and filter (with what is on in the keys column), Clear/Save only while filtering, open/close all, select; "New ›" and "More ›" are submenus with "‹ Back" (the ⋮ menu's convention; tests' `moreItem` walks them).
+- `App.svelte`: `fitWidth` adds the widest shortfall of any element cut with … or clipped; `fitFiles`, `fitSide`, `fitExtra`; Splitter `onfit` (double-click, Enter); command view.fitColumns Mod+Alt+W.
+- Panels beside: `settings.extraPanels` (names) and `colExtra`; `panelBody(tab, idx)` (idx -1 the first); `besideMenu`, `addBeside`, `closeBeside`; command view.panelBeside Mod+Alt+P.
+- New tab: `go.newTab` Mod+T opens the Switcher with `newTab` (always a new tab); a + after the tabs.
+- `Versions.svelte`: `.vrow`/`.vpick` rows; `groups` collapses versions with the same name, minute and text (×N); ⋯ › Remove the N identical copies.
+- Rivista `--rule` is soft (#b8b1a3 light, #4a4640 dark); covers have no border.

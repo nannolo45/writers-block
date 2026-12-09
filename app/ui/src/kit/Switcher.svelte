@@ -11,7 +11,7 @@
   // As a picker (the Note Board's +, tiling's Add a note): `onpick` gets each note chosen, the list stays open for the
   // next one, and the notes in `skip` are left out; Esc when done.
   // `only` says which files are offered: notes by default; the quick switcher adds canvases, the Canvas pictures.
-  let { onclose, onpick, skip = [], placeholder = "Open a note…", only = (x: NameItem) => x.note }: { onclose: () => void; onpick?: (path: string) => void; skip?: string[]; placeholder?: string; only?: (x: NameItem) => boolean } = $props();
+  let { onclose, onpick, skip = [], placeholder = "Open a note…", only = (x: NameItem) => x.note, newTab: alwaysNew = false }: { onclose: () => void; onpick?: (path: string) => void; skip?: string[]; placeholder?: string; only?: (x: NameItem) => boolean; newTab?: boolean } = $props();
   let taken: string[] = $state([]);
   const phone = document.body.classList.contains("is-mobile");
   let q = $state("");
@@ -66,6 +66,7 @@
   });
 
   async function go(i: number, newTab: boolean) {
+    newTab = newTab || alwaysNew; // 0.27.2: the tab row's + (Ctrl+T) always opens a new tab
     if (onpick) {
       const x = shown[i];
       if (!x) return;

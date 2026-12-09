@@ -118,6 +118,41 @@
   let welcomeError = $state("");
   let choosing = $state(false);
   let start = $state("");
+  /** 0.27.2: how wide a column must be for nothing in it to be cut (names, dates, tags): the widest shortfall of any
+   *  element cut with "…" or clipped, added to the column's width. */
+  function fitWidth(col: HTMLElement | null, min: number, max: number): number | null {
+    if (!col) return null;
+    let need = 0;
+    for (const el of col.querySelectorAll<HTMLElement>("*")) {
+      if (el.scrollWidth <= el.clientWidth + 1 || !el.clientWidth) continue;
+      const cs = getComputedStyle(el);
+      if (cs.overflowX === "auto" || cs.overflowX === "scroll") continue;
+      if (cs.textOverflow !== "ellipsis" && cs.overflowX !== "hidden") continue;
+      need = Math.max(need, el.scrollWidth - el.clientWidth);
+    }
+    return Math.round(Math.max(min, Math.min(max, col.getBoundingClientRect().width + need + 8)));
+  }
+  function fitFiles() {
+    const w = fitWidth(document.querySelector<HTMLElement>("aside[data-col=files]"), 200, 520);
+    if (w !== null) {
+      settings.colFiles = w;
+      saveSettings();
+    }
+  }
+  function fitSide() {
+    const w = fitWidth(document.querySelector<HTMLElement>("aside[data-col=panels]:not(.extra)"), 240, 720);
+    if (w !== null) {
+      settings.colSide = w;
+      saveSettings();
+    }
+  }
+  function fitExtra() {
+    const ws_ = [...document.querySelectorAll<HTMLElement>("aside.side.extra")].map((c) => fitWidth(c, 220, 640) ?? 0);
+    if (ws_.length) {
+      settings.colExtra = Math.max(...ws_);
+      saveSettings();
+    }
+  }
   // 0.27.1: the file list's width, so the header's left part lines up with it
   let filesW = $state(0);
   let hleftEl: HTMLDivElement | undefined = $state();
@@ -125,7 +160,7 @@
   let menu: { items: MenuItem[]; x: number; y: number; title?: string; width?: number } | null = $state(null);
   let tabsSheet = $state(false);
   let palette = $state(false);
-  let switcher = $state(false);
+  let switcher: boolean | "tab" = $state(false);
   /** "Open a note beside…": the picker that tiles notes beside the main note. */
   let besidePicker = $state(false);
   function layoutMenu() {
@@ -483,16 +518,47 @@
     else panelOpen = true;
   }
   /** Laptop: the panel's switcher (Ctrl+Shift+P): every panel, the open one ticked. */
-  function panelMenu(e?: MouseEvent) {
+  function panelMenu(e?: MouseEvent, idx = -1) {
     const b = ((e?.currentTarget as HTMLElement | undefined) ?? document.querySelector<HTMLElement>(".pswb"))?.getBoundingClientRect();
+    const cur = idx < 0 ? panelTab : extraPanels[idx];
     // 0.27.1: as wide as its button and right under it; each panel with its icon
     menu = {
       title: "",
       x: b ? b.left : window.innerWidth - 260,
       y: b ? b.bottom + 4 : 90,
       width: b ? Math.round(b.width) : 0,
-      items: PANEL_TABS.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], on: panelTab === t, run: () => { panelTab = t; panelOpen = true; } })),
+      items: [
+        ...PANEL_TABS.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], on: cur === t, run: () => setPanelAt(idx, t) })),
+        ...(idx < 0 && besideChoices.length ? [{ label: "Open another beside ›", icon: "columns-2", sep: true, keys: pretty(commands.keysOf("view.panelBeside")), run: () => setTimeout(() => besideMenu(b)) }] : []),
+      ],
     };
+  }
+  function setPanelAt(idx: number, t: PanelTab) {
+    if (idx < 0) {
+      panelTab = t;
+      panelOpen = true;
+      settings.extraPanels = extraPanels.filter((x) => x !== t);
+    } else settings.extraPanels = extraPanels.map((x, i) => (i === idx ? t : x)).filter((x, i, all) => all.indexOf(x) === i && (i === idx || x !== t));
+    saveSettings();
+  }
+  function besideMenu(b?: DOMRect) {
+    menu = {
+      title: "Open beside",
+      x: b ? b.left : window.innerWidth - 260,
+      y: b ? b.bottom + 4 : 90,
+      width: b ? Math.round(b.width) : 0,
+      items: besideChoices.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], run: () => addBeside(t) })),
+    };
+  }
+  function addBeside(t: PanelTab) {
+    panelOpen = true;
+    settings.extraPanels = [...extraPanels, t];
+    saveSettings();
+    requestAnimationFrame(() => document.querySelectorAll<HTMLElement>("aside[data-col=panels] .pswb")[extraPanels.length]?.focus());
+  }
+  function closeBeside(idx: number) {
+    settings.extraPanels = extraPanels.filter((_, i) => i !== idx);
+    saveSettings();
   }
   function closePanel() {
     if (phone) back();
@@ -519,6 +585,9 @@
   $effect(() => {
     if (!PANEL_TABS.some(([t]) => t === panelTab)) panelTab = "versions";
   });
+  // 0.27.2: more panels side by side on the laptop (his ask: Versions beside Comments)
+  const extraPanels = $derived((settings.extraPanels ?? []).filter((t) => PANEL_TABS.some(([x]) => x === t)) as PanelTab[]);
+  const besideChoices = $derived(PANEL_TABS.filter(([t]) => t !== panelTab && !extraPanels.includes(t)));
   /** A tap on a commented word, or + Comment from a menu: the Comments panel opens. */
   let seenWant = comments.wantPanel;
   $effect(() => {
@@ -709,6 +778,7 @@
       { id: "view.tilesOpenLayout", name: "Open a saved layout…", group: "View", noMenu: true, when: () => settings.tileLayouts.length > 0, run: () => layoutMenu() },
       { id: "view.tilesClose", icon: "x-square", name: "Close all tiles", group: "View", when: () => tiles.on, run: () => tiles.closeAll() },
       { id: "view.full", icon: "fullscreen", name: "Full screen", group: "View", keys: "F11", on: () => ui.full, run: () => void toggleFull() },
+      { id: "view.fitColumns", icon: "move-horizontal", name: "Fit the side columns to their names", group: "View", keys: "Mod+Alt+W", when: () => !phone, run: () => { fitFiles(); fitSide(); fitExtra(); } },
       { id: "view.files", icon: "panel-left", name: "Show or hide the file list", group: "View", keys: "Mod+\\", when: () => !phone, on: () => settings.sidebar, run: () => { settings.sidebar = !settings.sidebar; saveSettings(); } },
       { id: "view.panel", icon: "panel-right", name: "Show or hide the panel", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen && (screen === "note" || panelHere), run: () => { if (panelOpen && (screen === "note" || panelHere)) panelOpen = false; else { panelOpen = true; panelHere = true; } } },
       { id: "view.outline", icon: "list-tree", name: "Outline", group: "View", when: () => hasNote() && headings.length > 0, run: () => openPanel("outline") },
@@ -766,6 +836,7 @@
       { id: "go.back", icon: "arrow-left", name: "Back", group: "Go", keys: "Mod+[", alsoKeys: ["Alt+ArrowLeft"], noMenu: true, when: () => backList.length > 0, run: goBack },
       { id: "go.forward", icon: "arrow-right", name: "Forward", group: "Go", keys: "Mod+]", alsoKeys: ["Alt+ArrowRight"], noMenu: true, when: () => fwdList.length > 0, run: goForward },
       { id: "go.files", icon: "folder", name: "Files", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("main") },
+      { id: "go.newTab", icon: "plus", name: "New tab…", group: "Tools", keys: "Mod+T", anywhere: true, when: () => ws.ready && !phone, run: () => (switcher = "tab") },
       { id: "go.switcher", icon: "file-search", name: "Open a note…", group: "Tools", keys: "Mod+O", anywhere: true, when: () => ws.ready, run: () => (switcher = true) },
       { id: "go.library", icon: "library", name: "Library", group: "Go", keys: "Mod+0", when: () => ws.ready, run: () => { if (!phone) ui.left = "main"; works.showLibrary(); } },
       { id: "go.views", icon: "layout-list", name: "Go to a view…", group: "Go", keys: "Mod+G", when: () => ws.ready && !phone, run: () => { showLeft(); ui.wantViews++; } },
@@ -779,6 +850,7 @@
         label: () => views.flat[n - 1]?.name ?? `View ${n}`,
         run: () => showLeft(views.flat[n - 1].id),
       })),
+      { id: "view.panelBeside", icon: "columns-2", name: "Open another panel beside…", group: "View", keys: "Mod+Alt+P", when: () => !phone && hasNote() && besideChoices.length > 0, run: () => { panelOpen = true; requestAnimationFrame(() => besideMenu(document.querySelector<HTMLElement>(".pswb")?.getBoundingClientRect())); } },
       { id: "view.panelSwitch", icon: "panel-right", name: "Change the panel…", group: "View", keys: "Mod+Shift+P", when: () => !phone && hasNote(), run: () => { panelOpen = true; requestAnimationFrame(() => panelMenu()); } },
       { id: "go.plan", icon: "map", name: "Plan tab", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("~plan") },
       { id: "go.prevColumn", name: "The screen to the left", group: "Go", keys: "Mod+Alt+ArrowLeft", noMenu: true, when: () => ws.ready, run: () => step(-1) },
@@ -1014,6 +1086,7 @@
             <button class="x" onclick={(e) => { e.stopPropagation(); void ws.closeTab(t.path); }} aria-label="Close {titleOf(t.path)}">×</button>
           </div>
         {/each}
+        <button class="ghost icon newtab" onclick={() => (switcher = "tab")} aria-label="New tab" title="New tab: open a note beside the others ({pretty(commands.keysOf('go.newTab'))})"><span use:icon={["plus", 16]}></span></button>
       </div>
       {#if tabsOverflow}<button class="ghost" onclick={tabsList} aria-label="All open notes" title="All open notes">⌄</button>{/if}
       {@render headerButtons(iface.data.header.laptop)}
@@ -1024,7 +1097,7 @@
     <div class="main">
       {#if settings.sidebar && !ui.focus}
         <aside data-col="files" tabindex="-1" bind:clientWidth={filesW} style={settings.colFiles ? `width:${settings.colFiles}px` : ""}><Files onopen={toNote} onsettings={() => openSettings("files")} onwork={() => {}} onlibrary={() => works.showLibrary()} /></aside>
-        <Splitter label="Width of the file list" usual={270} width={settings.colFiles || 270} min={200} max={520} onchange={(w) => { settings.colFiles = w === 270 ? 0 : w; saveSettings(); }} />
+        <Splitter label="Width of the file list" usual={270} width={settings.colFiles || 270} min={200} max={520} onfit={fitFiles} onchange={(w) => { settings.colFiles = w === 270 ? 0 : w; saveSettings(); }} />
       {/if}
       <section data-col="note" role="main" class:story={screen === "story"} class:with-editor={storyEditor}>
         {#if screen === "settings"}
@@ -1051,11 +1124,17 @@
         {/if}
       </section>
       {#if screen === "library" && !ui.focus}
-        <Splitter side="right" label="Width of the right column" usual={300} width={settings.colSide || 300} min={240} max={640} onchange={(w) => { settings.colSide = w === 300 ? 0 : w; saveSettings(); }} />
+        <Splitter side="right" label="Width of the right column" usual={300} width={settings.colSide || 300} min={240} max={640} onfit={fitSide} onchange={(w) => { settings.colSide = w === 300 ? 0 : w; saveSettings(); }} />
         <aside class="side hub" style={settings.colSide ? `width:${settings.colSide}px` : ""} data-col="panels" tabindex="-1"><Library part="side" scope={libScope} scopeName={libScope ? views.current?.name : undefined} onopen={(p) => { ws.openNote(p); toNote(); }} onsubs={() => showLeft("~subs")} /></aside>
       {:else if panelOpen && !ui.focus && (screen === "note" || panelHere)}
-        <Splitter side="right" label="Width of the right column" usual={360} width={settings.colSide || 360} min={240} max={720} onchange={(w) => { settings.colSide = w === 360 ? 0 : w; saveSettings(); }} />
-        <aside class="side" class:wide={panelTab === "book" || panelTab === "booksettings"} style={settings.colSide ? `width:${settings.colSide}px` : ""} data-col="panels" tabindex="-1">{@render panelBody()}</aside>
+        <Splitter side="right" label="Width of the right column" usual={360} width={settings.colSide || 360} min={240} max={720} onfit={fitSide} onchange={(w) => { settings.colSide = w === 360 ? 0 : w; saveSettings(); }} />
+        <aside class="side" class:wide={panelTab === "book" || panelTab === "booksettings"} style={settings.colSide ? `width:${settings.colSide}px` : ""} data-col="panels" tabindex="-1">{@render panelBody(panelTab, -1)}</aside>
+        {#if !phone}
+          {#each extraPanels as t, i (t)}
+            <Splitter side="right" label="Width of the panels beside" usual={320} width={settings.colExtra || 320} min={220} max={640} onfit={fitExtra} onchange={(w) => { settings.colExtra = w === 320 ? 0 : w; saveSettings(); }} />
+            <aside class="side extra" style={settings.colExtra ? `width:${settings.colExtra}px` : "width:320px"} data-col="panels" tabindex="-1">{@render panelBody(t, i)}</aside>
+          {/each}
+        {/if}
       {/if}
     </div>
     <footer class="status row">
@@ -1080,38 +1159,41 @@
 {/if}
 
 
-{#snippet panelBody()}
+{#snippet panelBody(tab: PanelTab, idx: number)}
   <!-- svelte-ignore a11y_interactive_supports_focus -->
   {#if !phone}
     <div class="pswitch">
-      <button class="pswb" onclick={panelMenu} onkeydown={ptabKey} aria-haspopup="menu" aria-label="Panel: {PANEL_TABS.find(([t]) => t === panelTab)?.[1] ?? ''}" title="Change the panel ({pretty(commands.keysOf('view.panelSwitch'))})">
-        <span class="pswi" use:icon={[PANEL_ICONS[panelTab] ?? "panel-right", 16]}></span><span class="grow">{PANEL_TABS.find(([t]) => t === panelTab)?.[1] ?? ""}</span><span class="pkey">{pretty(commands.keysOf("view.panelSwitch"))}</span><span use:icon={["chevron-down", 15]}></span>
+      <button class="pswb" onclick={(e) => panelMenu(e, idx)} onkeydown={idx < 0 ? ptabKey : undefined} aria-haspopup="menu" aria-label="Panel: {PANEL_TABS.find(([t]) => t === tab)?.[1] ?? ''}" title={idx < 0 ? `Change the panel (${pretty(commands.keysOf("view.panelSwitch"))})` : "Change this panel"}>
+        <span class="pswi" use:icon={[PANEL_ICONS[tab] ?? "panel-right", 16]}></span><span class="grow">{PANEL_TABS.find(([t]) => t === tab)?.[1] ?? ""}</span>{#if idx < 0}<span class="pkey">{pretty(commands.keysOf("view.panelSwitch"))}</span>{/if}<span use:icon={["chevron-down", 15]}></span>
       </button>
-      <button class="ghost icon" onclick={() => (panelOpen = false)} aria-label="Hide the panel" title="Hide ({pretty(commands.keysOf('view.panel'))})"><span use:icon={["x", 15]}></span></button>
+      {#if idx < 0 && besideChoices.length}<button class="ghost icon" onclick={(e) => besideMenu(e.currentTarget.getBoundingClientRect())} aria-label="Open another panel beside" title="Open another panel beside ({pretty(commands.keysOf('view.panelBeside'))})"><span use:icon={["columns-2", 15]}></span></button>{/if}
+      <button class="ghost icon" onclick={() => (idx < 0 ? (panelOpen = false) : closeBeside(idx))} aria-label={idx < 0 ? "Hide the panel" : "Close this panel"} title={idx < 0 ? `Hide (${pretty(commands.keysOf("view.panel"))})` : "Close this panel"}><span use:icon={["x", 15]}></span></button>
     </div>
   {/if}
-  <div class="ptabs" class:gone={!phone} role="tablist" aria-label="Panels" onkeydown={ptabKey}>
-    {#each PANEL_TABS as [t, label] (t)}
-      <button class="pill" class:on={panelTab === t} role="tab" aria-selected={panelTab === t} tabindex={panelTab === t ? 0 : -1} onclick={() => (panelTab = t)}>{label}</button>
-    {/each}
-  </div>
-  {#if (panelTab === "book" || panelTab === "booksettings") && work && inPublish}
-    {#if panelTab === "book"}
+  {#if idx < 0}
+    <div class="ptabs" class:gone={!phone} role="tablist" aria-label="Panels" onkeydown={ptabKey}>
+      {#each PANEL_TABS as [t, label] (t)}
+        <button class="pill" class:on={panelTab === t} role="tab" aria-selected={panelTab === t} tabindex={panelTab === t ? 0 : -1} onclick={() => (panelTab = t)}>{label}</button>
+      {/each}
+    </div>
+  {/if}
+  {#if (tab === "book" || tab === "booksettings") && work && inPublish}
+    {#if tab === "book"}
       <Book {work} onedit={(p) => { ws.openNote(p); toNote(); }} onsettings={() => (panelTab = "booksettings")} />
     {:else}
       <BookSettings {work} />
     {/if}
   {:else if !ws.active}
     <p class="muted empty">No note open. What belongs to the open note shows here: its versions, its links, its outline, Check my note.</p>
-  {:else if panelTab === "check"}
+  {:else if tab === "check"}
     <Check />
-  {:else if panelTab === "comments"}
+  {:else if tab === "comments"}
     <Comments path={ws.active} />
-  {:else if panelTab === "links"}
+  {:else if tab === "links"}
     <Links path={ws.active} />
-  {:else if panelTab === "bible"}
+  {:else if tab === "bible"}
     <Bible path={ws.active} />
-  {:else if panelTab === "outline"}
+  {:else if tab === "outline"}
     <Outline {headings} />
   {:else}
     {#key ws.active + historyFirst}<Versions path={ws.active} history={historyFirst} onclose={closePanel} />{/key}
@@ -1200,7 +1282,7 @@
       {#snippet main()}{@render noteOrBoard(true)}{/snippet}
     </Tiled>
   {:else}
-    {@render panelBody()}
+    {@render panelBody(panelTab, -1)}
   {/if}
 {/snippet}
 
@@ -1212,7 +1294,7 @@
   <Palette onclose={() => (palette = false)} />
 {/if}
 {#if switcher}
-  <Switcher placeholder="Open a note or a canvas…" only={(x) => x.note || isCanvas(x.path)} onclose={() => (switcher = false)} />
+  <Switcher placeholder={switcher === "tab" ? "Open in a new tab: a note, or a new one by name…" : "Open a note or a canvas…"} newTab={switcher === "tab"} only={(x) => x.note || isCanvas(x.path)} onclose={() => (switcher = false)} />
 {/if}
 {#if besidePicker}
   <Switcher placeholder="Open a note beside…" skip={[...(ws.active ? [ws.active] : []), ...settings.tiles.files]} onpick={(p) => tiles.add([p])} onclose={() => (besidePicker = false)} />
@@ -1554,6 +1636,11 @@
   }
   .tabs-bar {
     gap: 2px;
+  }
+  .newtab {
+    flex: none;
+    align-self: center;
+    color: var(--muted);
   }
   .hleft {
     flex: none;

@@ -152,7 +152,7 @@
   --muted: #59554f;
   --faint: #6e6a62;
   --line: #d8d2c4;
-  --rule: #1b1b1b;
+  --rule: #b8b1a3;
   --ok: #2d6a4f;
   --warn: #8f6200;
   --bad: #9b2226;
@@ -176,7 +176,7 @@
   --muted: #b0a99c;
   --faint: #9a9488;
   --line: #3a3733;
-  --rule: #efeae0;
+  --rule: #4a4640;
   --ok: #7cc79f;
   --warn: #e3b45a;
   --bad: #f08a8a;
@@ -233,7 +233,7 @@
   aspect-ratio: 3 / 4;
   justify-content: flex-end;
   padding: 14px;
-  border: 1px solid var(--rule);
+  border: 0;
   background: var(--paper);
 }
 :root[data-look="rivista"][data-lk-library="covers"] .library .card.work.withcover { aspect-ratio: auto; justify-content: flex-start; }
