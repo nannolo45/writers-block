@@ -32,11 +32,12 @@
   // Five sections (0.24), each its own page with tabs, so a page is short: [tab id, label]. A tab's id is also its
   // panel's (#set-<id>), and the "at" of openSettings.
   const SECTIONS: { id: string; name: string; icon: string; hint: string; tabs: [string, string][] }[] = [
-    { id: "look", name: "Look", icon: "palette", hint: "Design, colours and tags, fonts, text size", tabs: [["look", "Design"], ["tags", "Colours and tags"], ["text", "Text"]] },
-    { id: "writing", name: "Writing", icon: "pen-line", hint: "Editor, language, goals, versions", tabs: [["writing", "Editor"], ["language", "Language"], ["goals", "Goals"], ["versions", "Versions"]] },
-    { id: "files", name: "Files and works", icon: "folder-tree", hint: "The file list, views, works, links", tabs: [["files", "List"], ["views", "Views"], ["works", "Works"], ["links", "Links"]] },
-    { id: "keys", name: "Buttons and keys", icon: "square-mouse-pointer", hint: "Toolbars, shortcuts", tabs: [["buttons", "Buttons"], ["shortcuts", "Shortcuts"]] },
-    { id: "vault", name: "Vault and sync", icon: "refresh-cw", hint: "Sync between devices, the vault folder", tabs: [["sync", "Sync"], ["general", "Vault"]] },
+    { id: "general", name: "General", icon: "sliders-horizontal", hint: "Your name, language, the vault folder", tabs: [["general", "App"], ["language", "Language"]] },
+    { id: "look", name: "Look", icon: "palette", hint: "Design, text, tags, File Organizer", tabs: [["look", "Design"], ["text", "Text"], ["tags", "Tags"], ["files", "File Organizer"]] },
+    { id: "writing", name: "Writing", icon: "pen-line", hint: "Editor, goals, versions", tabs: [["writing", "Editor"], ["goals", "Goals"], ["versions", "Versions"]] },
+    { id: "works", name: "Views and works", icon: "folder-tree", hint: "Views, works, links", tabs: [["views", "Views"], ["works", "Works"], ["links", "Links"]] },
+    { id: "keys", name: "Buttons and keys", icon: "square-mouse-pointer", hint: "Toolbars, phone screens, shortcuts", tabs: [["buttons", "Buttons"], ["screens", "Screens"], ["shortcuts", "Shortcuts"]] },
+    { id: "vault", name: "Sync", icon: "refresh-cw", hint: "Keep your devices the same", tabs: [["sync", "Sync"]] },
   ];
   // Older names of sections, still asked for by openSettings (and the tests).
   const ALIAS: Record<string, string> = { history: "versions" };
@@ -360,7 +361,7 @@
         </div>
       </details>
     </section>
-  {:else if tab === "language" && page === "writing"}
+  {:else if tab === "language" && page === "general"}
     <section class="spanel" id="set-language">
       <Toggle label="Spelling" hint="Unknown words get a wavy line" checked={settings.spelling} onchange={(v) => setSpelling(v)} />
       <p class="lab">Languages</p>
@@ -383,8 +384,6 @@
     <section class="spanel" id="set-goals">
       <p class="lab">Words a day (0: no goal)</p>
       <input type="number" min="0" step="100" value={settings.dailyGoal} onchange={(e) => set("dailyGoal", Math.max(0, Number((e.currentTarget as HTMLInputElement).value) || 0))} aria-label="Daily word goal" />
-      <p class="lab">Your name, on comments and versions</p>
-      <input type="text" value={settings.author} onchange={(e) => set("author", (e.currentTarget as HTMLInputElement).value.trim())} aria-label="Your name" placeholder="Your name" />
     </section>
   {:else if tab === "versions" && page === "writing"}
     <section class="spanel" id="set-versions">
@@ -411,11 +410,11 @@
     </section>
   {:else if tab === "tags" && page === "look"}
     <section class="spanel" id="set-tags"><FilesSettings part="tags" /></section>
-  {:else if tab === "files" && page === "files"}
+  {:else if tab === "files" && page === "look"}
     <section class="spanel" id="set-files"><FilesSettings part="list" /></section>
-  {:else if tab === "views" && page === "files"}
+  {:else if tab === "views" && page === "works"}
     <section class="spanel" id="set-views"><FilesSettings part="views" /></section>
-  {:else if tab === "works" && page === "files"}
+  {:else if tab === "works" && page === "works"}
     <section class="spanel" id="set-works">
       <Toggle label="Poem mode in every note" hint="Otherwise only in poems" checked={settings.poemMode} onchange={(v) => set("poemMode", v)} />
       <Toggle label="Underline names from the bible" checked={settings.markNames} onchange={(v) => set("markNames", v)} />
@@ -424,7 +423,7 @@
         <Toggle label="A novel's versions keep only changed chapters" hint="Smaller, but Obsidian's Story Planner can't read them" checked={settings.storyChangedOnly} onchange={(v) => set("storyChangedOnly", v)} />
       </details>
     </section>
-  {:else if tab === "links" && page === "files"}
+  {:else if tab === "links" && page === "works"}
     <section class="spanel" id="set-links">
       <Toggle label="Update links when a note moves" checked={settings.updateLinks} onchange={(v) => set("updateLinks", v)} />
       <details class="more">
@@ -440,6 +439,8 @@
     </section>
   {:else if tab === "buttons" && page === "keys"}
     <section class="spanel" id="set-buttons"><ButtonsSettings /></section>
+  {:else if tab === "screens" && page === "keys"}
+    <section class="spanel" id="set-screens"><ButtonsSettings part="screens" /></section>
   {:else if tab === "shortcuts" && page === "keys"}
     <section class="spanel" id="set-shortcuts">
       <p class="muted">Every command and its shortcut. The same commands are in ⋯ › Search commands… (Ctrl+K, ⌘K on a Mac).</p>
@@ -475,15 +476,19 @@
     
       <SyncMore />
     </section>
-  {:else if tab === "general" && page === "vault"}
+  {:else if tab === "general" && page === "general"}
     <section class="spanel" id="set-general">
-      <p class="muted">The folder of notes this app opens. Obsidian can keep using the same folder.</p>
+      <p class="lab">Your name <span class="muted">on comments and versions</span></p>
+      <input type="text" value={settings.author} onchange={(e) => set("author", (e.currentTarget as HTMLInputElement).value.trim())} aria-label="Your name" placeholder="Your name" />
+      <p class="lab">Vault folder</p>
       <button class="folder" onclick={() => (choosing = true)} aria-label="Vault folder: tap to choose another">
         <span class="mono">{"‎" + ws.root + "‎"}</span><span class="muted">Change</span>
       </button>
-      <p class="muted">The list of notes opens from what this device saw last time, then checks the vault for changes.</p>
-      <button onclick={() => ws.refresh()} disabled={ws.checking}>{ws.checking ? "Checking…" : "Check for changes now"}</button>
-    
+      <details class="more">
+        <summary>More</summary>
+        <p class="muted small">The list opens from what this device saw last time, then checks the vault for changes.</p>
+        <button onclick={() => ws.refresh()} disabled={ws.checking}>{ws.checking ? "Checking…" : "Check for changes now"}</button>
+      </details>
     </section>
   {/if}
 </div>
@@ -544,9 +549,8 @@
     top: 0;
     z-index: 2;
     display: flex;
-    gap: 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    gap: 0 2px;
     margin: 6px 0 10px;
     padding: 4px 0 0;
     background: var(--bg);
@@ -555,7 +559,7 @@
   .stab {
     flex: none;
     height: 40px;
-    padding: 0 12px;
+    padding: 0 10px;
     border: 0;
     border-radius: 0;
     background: transparent;

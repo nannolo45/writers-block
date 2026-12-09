@@ -1,4 +1,23 @@
-Test build 0.26.3: **long press for good, simpler settings, colours from the look.** It installs over 0.26.2.
+Test build 0.27.0: **calmer settings: General first, File Organizer under Look, Buttons you tap and drag.** It installs over 0.26.3.
+
+- **Phone:** `writers-block-0.27.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.27.0:**
+
+- **General** (first in Settings): App (your name, the vault folder) and Language (spelling languages, smart typography, Italian quotes).
+- **Look › File Organizer:** how folders and notes look in the list. It lists every folder and note with colours of its own (tap one to change it), what rows show, the order of folders; the rest under More (indent, "Edited ↓", what a folder's tag colours, what counts as modified). The ⚙ of the file list opens it. Look › Tags is only the tags now.
+- **Buttons and keys › Buttons:** four places (Files toolbar, note header on laptop and phone, above the keyboard), each one line until tapped. Inside, one calm list: drag ⋮⋮ to move a button, tap it for its few settings (shown, size, new row; or Earlier, Later, Remove). Alt+↑/↓ moves the focused one on the laptop.
+- **Buttons and keys › Screens:** the phone's screen rows, one line each ("A work, Plan: Binder · Plan · Map · Panels"); tap to open, drag to reorder.
+- Sections: General, Look, Writing (Editor, Goals, Versions), Views and works, Buttons and keys, Sync. Tabs wrap instead of scrolling sideways.
+
+**Try (0.27.0):**
+
+1. Settings: General is first; App has your name and the vault folder, Language the spelling languages.
+2. Look › File Organizer: your coloured folders are listed; tap one and change its colour.
+3. Buttons and keys › Buttons: open Files toolbar, drag a button by ⋮⋮, then tap one and make it Big.
+4. Buttons and keys › Screens: open "A note" and drag Panels before Note; swipe between the screens.
+
+**0.26.3:** **long press for good, simpler settings, colours from the look.** It installs over 0.26.2.
 
 - **Phone:** `writers-block-0.26.3.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

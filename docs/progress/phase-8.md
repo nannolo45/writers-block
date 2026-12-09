@@ -167,3 +167,12 @@ His notes on 0.26.2: long press worked once, then not (and the folder was not hi
 - Long press: the click the lifted finger sends can land on the menu that opened under it (a menu item!). `Files.svelte` sets `swallowNext` when a long press opens the menu; a capture listener on the window drops the next click, any new pointerdown clears it. `.item.menuon` marks the row whose menu is open.
 - Settings: `kit/Toggle.svelte` (a switch on one line) for on/off settings; `.lab` short labels; `details.more` with rarer options per page; a look's options other than light or dark under "More of <look>". `kit/look.css` gives checkboxes, sliders and radios `accent-color: var(--accent)`.
 - Colours: no conic colour wheels; `.anycol` "More colours" / "Any colour…"; swatches with a ring; Rivista's accent #1b1b1b replaced by #a86b12; `Appearance.svelte` offers the look's palette and his saved colours only.
+
+## 0.27.0 (9 Dec): calmer settings
+
+His notes on 0.26.3: Buttons (a size dropdown, checkbox, new-row and arrow buttons on every row, labels wrapping) and the screens' order still very chaotic; "File Organizer" nowhere in Settings; wants a General tab (language and other app settings) and the folder look settings under Look.
+
+- `kit/SortList.svelte`: a list of icon + name rows; drag the grip (pointer capture, a slot line shows where it lands), Alt+↑/↓ on the focused row, a tap opens the row's `edit` snippet. Used by `ButtonsSettings.svelte` (part "buttons": four places as accordions, one open at a time; part "screens": a place per row). `kit/RowOrder.svelte` is gone.
+- Settings sections: general (tabs general = App, language), look (look, text, tags, files = File Organizer), writing, works (views, works, links), keys (buttons, screens, shortcuts), vault (sync only). `openSettings("files")` (the file list's ⚙) now lands on Look › File Organizer. Tabs wrap (no sideways scrolling).
+- `FilesSettings.svelte` part "list" is File Organizer: own-coloured items listed (tap opens `Appearance.svelte`), three row switches, folder order, the rest under More (including the folder-tag setting moved from Tags).
+- No UI translation exists yet: the app's own words are English only; Language holds the writing languages.

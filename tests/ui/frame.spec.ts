@@ -157,16 +157,24 @@ test("the right panel: Versions (save one, read it, put it back; every save at t
 test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar and View; a note header button synced", async ({ page }) => {
   const errors = await start(page);
   const s = await openSettings(page, "buttons");
+  // 0.27: a place opens on a tap; a button's settings open on a tap of its row
+  await s.locator('[data-place="toolbar"]').click();
   await expect(s.locator(".preview .tb")).toHaveCount(3);
   // Filter by name: from Big to Small
-  await s.getByLabel("Size of Filter by name").selectOption("s");
+  await s.locator(".spick", { hasText: "Filter by name" }).click();
+  await s.getByRole("radiogroup", { name: "Size of Filter by name" }).getByRole("radio", { name: "Small" }).click();
   await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.toolbars?.main?.find((x: any) => x.id === "search")?.size).toBe("s");
   // a header button
+  await s.locator('[data-place="laptop"]').click();
   await s.getByLabel(/Add a button to the (laptop|phone)'s header/).first().selectOption({ label: "View · Typewriter mode" });
-  if (isPhone(page)) await s.getByLabel("Add a button to the phone's header").selectOption({ label: "View · Typewriter mode" });
+  if (isPhone(page)) {
+    await s.locator('[data-place="phone"]').click();
+    await s.getByLabel("Add a button to the phone's header").selectOption({ label: "View · Typewriter mode" });
+  }
   await expect.poll(async () => (await data(page, "_app/interface.md"))?.header?.laptop).toEqual(["view.typewriter"]);
   await shot(page, "buttons");
   // the usual toolbar: one slim row with the filter box and View
+  await s.locator('[data-place="toolbar"]').click();
   await s.getByRole("button", { name: "Back to the usual toolbar" }).click();
   if (isPhone(page)) {
     await page.goBack(); // the section's page, then the list of sections (0.23)
@@ -201,7 +209,7 @@ test("Settings › Files and tags: rename a tag, its colour, a view; what a row 
   await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.views?.length).toBe(1);
   await openSection(page, "files");
   s = page.locator("#set-files");
-  await s.getByText("Tag pills beside the name").click();
+  await s.getByRole("switch", { name: "Tag pills" }).click({ force: true });
   expect(await page.evaluate(() => (window as any).wbSettings.fo.rowInfo.tags)).toBe(false);
   await shot(page, "files-settings");
   expect(errors).toEqual([]);

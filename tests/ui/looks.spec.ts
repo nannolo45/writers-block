@@ -86,20 +86,20 @@ test("fonts: three, each saying where it shows, each name in its own font, each 
   expect(await v("--title-font")).toContain("Playfair");
 });
 
-test("Settings: five sections, each its own page with tabs; Back returns to the list", async ({ page }) => {
+test("Settings: six sections (0.27: General first), each its own page with tabs; Back returns to the list", async ({ page }) => {
   await page.goto("/");
   await page.waitForFunction(() => (window as any).wbCommands);
   await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
-  await expect(page.locator(".seccard")).toHaveCount(5);
-  await page.locator(".seccard", { hasText: "Writing" }).click();
-  await expect(page.locator("#set-writing")).toBeVisible();
+  await expect(page.locator(".seccard")).toHaveCount(6);
+  await page.locator(".seccard", { hasText: "General" }).click();
+  await expect(page.locator("#set-general")).toBeVisible();
   await expect(page.locator(".seccard")).toHaveCount(0);
   // tabs, not one long page
   await page.getByRole("tab", { name: "Language" }).click();
   await expect(page.locator("#set-language")).toBeVisible();
-  await expect(page.locator("#set-writing")).toHaveCount(0);
+  await expect(page.locator("#set-general")).toHaveCount(0);
   await page.goBack();
-  await expect(page.locator(".seccard")).toHaveCount(5);
+  await expect(page.locator(".seccard")).toHaveCount(6);
   await expect(page.locator(".settings")).toBeVisible();
 });
 

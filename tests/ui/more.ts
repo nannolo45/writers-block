@@ -21,13 +21,14 @@ export async function moreItem(page: Page, name: string | RegExp) {
 
 /** Opens a part of Settings (open already): since 0.24 five sections, each a page with tabs; "id" is a tab's (its
  *  panel is #set-<id>): look, text, writing, language, goals, versions, tags, files, views, works, links, buttons,
- *  shortcuts, sync, general. */
+ *  shortcuts, sync, general, screens (0.27: General first; File Organizer under Look). */
 const SECTION: Record<string, [string, string]> = {
-  look: ["look", "Design"], text: ["look", "Text"],
-  writing: ["writing", "Editor"], language: ["writing", "Language"], goals: ["writing", "Goals"], versions: ["writing", "Versions"], history: ["writing", "Versions"],
-  tags: ["look", "Colours and tags"], files: ["files", "List"], views: ["files", "Views"], works: ["files", "Works"], links: ["files", "Links"],
-  buttons: ["keys", "Buttons"], shortcuts: ["keys", "Shortcuts"],
-  sync: ["vault", "Sync"], general: ["vault", "Vault"],
+  general: ["general", "App"], language: ["general", "Language"],
+  look: ["look", "Design"], text: ["look", "Text"], tags: ["look", "Tags"], files: ["look", "File Organizer"],
+  writing: ["writing", "Editor"], goals: ["writing", "Goals"], versions: ["writing", "Versions"], history: ["writing", "Versions"],
+  views: ["works", "Views"], works: ["works", "Works"], links: ["works", "Links"],
+  buttons: ["keys", "Buttons"], screens: ["keys", "Screens"], shortcuts: ["keys", "Shortcuts"],
+  sync: ["vault", "Sync"],
 };
 export async function openSection(page: Page, id: string) {
   const panel = page.locator(`#set-${id === "history" ? "versions" : id}`);

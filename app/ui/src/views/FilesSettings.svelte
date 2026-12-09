@@ -10,6 +10,8 @@
   import { works } from "../state/works.svelte";
   import { works as W } from "@wb/core";
   import { LOOKS, lookPalette, nextPaletteColour } from "../kit/looks";
+  import Toggle from "../kit/Toggle.svelte";
+  import Appearance from "./Appearance.svelte";
 
   /** Which part of Settings › Files and works shows here (each is a tab there, 0.24). */
   let { part }: { part: "list" | "tags" | "views" } = $props();
@@ -20,13 +22,14 @@
   });
   const rev = () => organizer.rev;
 
-  const ROW: [keyof RowInfo, string][] = [
-    ["tags", "Tag pills beside the name"],
-    ["star", "The ★ of starred items"],
-    ["note", "In Recent: when, and in which folder"],
-    ["folder", "The folder, in filtered lists and under Starred"],
-    ["modified", "When a note was last changed"],
-    ["wrap", "Long names and pills wrap onto more lines (off: cut with …)"],
+  // 0.27: the first three show, the rest are under More
+  const ROW: [keyof RowInfo, string, string][] = [
+    ["tags", "Tag pills", "Beside the name"],
+    ["star", "Stars", "The ★ of starred items"],
+    ["modified", "When last changed", ""],
+    ["note", "In Recent: when and where", ""],
+    ["folder", "The folder", "In filtered lists and Starred"],
+    ["wrap", "Long names wrap", "Off: cut with …"],
   ];
   function setRow(k: keyof RowInfo, v: boolean) {
     settings.fo.rowInfo[k] = v;
@@ -60,6 +63,8 @@
     }
   }
   const ownColoured = $derived((void rev(), store?.ownColoured() ?? []));
+  const lookOf = (p: string) => (void rev(), store?.look(p) ?? {});
+  let colouring: string[] | null = $state(null);
   const tree = $derived.by(() => {
     void rev();
     void tagTick;
@@ -165,44 +170,57 @@
 {#if !store}
   <p class="muted">Open a vault first.</p>
 {:else if part === "list"}
-  <p class="label-small">What a row shows</p>
-  {#each ROW as [k, label] (k)}
-    <label class="check"><input type="checkbox" checked={settings.fo.rowInfo[k]} onchange={(e) => setRow(k, e.currentTarget.checked)} /> {label}</label>
-  {/each}
-  <label class="check"><input type="checkbox" checked={settings.fo.sortLabels} onchange={(e) => setFo("sortLabels", e.currentTarget.checked)} /> A label beside folders that sort themselves (“Edited ↓”)</label>
-  <div class="row"><span class="grow muted">Indent per folder level</span><input type="range" min="8" max="32" step="1" value={settings.fo.indent} oninput={(e) => setFo("indent", Number(e.currentTarget.value))} aria-label="Indent" /> <span class="num">{settings.fo.indent} px</span></div>
+  <p class="muted intro">File Organizer: how folders and notes look in the list. Obsidian shows the same.</p>
+  <p class="lab">Folders and notes with their own colours</p>
+  {#if ownColoured.length}
+    <div class="owned">
+      {#each ownColoured as p (p)}
+        {@const l = lookOf(p)}
+        <button class="ownrow" style="background:{l.bg && l.bg !== 'none' ? `color-mix(in srgb, ${l.bg} ${l.bgOpacity ?? 25}%, transparent)` : 'transparent'}" onclick={() => (colouring = [p])} title="Change its colours">
+          <span class="obar" style="background:{l.barColor && l.barColor !== 'none' ? l.barColor : 'transparent'}"></span>
+          <span class="oname" style="color:{l.color && l.color !== 'none' ? l.color : 'inherit'}">{(p.split("/").pop() ?? p).replace(/\.md$/i, "")}</span>
+          <span class="opath">{p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : ""}</span>
+        </button>
+      {/each}
+    </div>
+    {#if confirmOwn}
+      <div class="row"><button class="small primary" onclick={() => { store!.letTagsColour(ownColoured); confirmOwn = false; }}>Take away their own colours</button><button class="small" onclick={() => (confirmOwn = false)}>Cancel</button></div>
+    {:else}
+      <button class="linkbtn" onclick={() => (confirmOwn = true)}>Let their tags colour them instead…</button>
+    {/if}
+  {:else}
+    <p class="muted small">None: each takes its tags’ colours.</p>
+  {/if}
+  <p class="muted small">Tap one to change it. Any other: long press it in the list › Tags and colour…</p>
 
-  <p class="label-small">The order of folders</p>
+  <p class="lab">Rows show</p>
+  {#each ROW.slice(0, 3) as [k, label, hint] (k)}
+    <Toggle {label} {hint} checked={settings.fo.rowInfo[k]} onchange={(v) => setRow(k, v)} />
+  {/each}
+  <p class="lab">Folders are in</p>
   <div class="row">
     <button class="pill" aria-pressed={store.globalSort === "custom"} onclick={() => store!.setGlobalSort("custom")}>Your own order</button>
-    <button class="pill" aria-pressed={store.globalSort === "obsidian"} onclick={() => store!.setGlobalSort("obsidian")}>A to Z, as Obsidian</button>
+    <button class="pill" aria-pressed={store.globalSort === "obsidian"} onclick={() => store!.setGlobalSort("obsidian")}>A to Z</button>
   </div>
 
-  <details class="more">
-    <summary>What counts as modified</summary>
-    <p class="muted">For sorting by “Modified” and the Edited ↓ label.</p>
-    <RuleBuilder kinds={org.KINDS} rules={settings.fo.modifiedRules} onchange={setRules} empty="Nothing chosen: editing counts." />
-  </details>
-{:else if part === "tags"}
-  <p class="muted">Tap a tag to change it. A folder’s or note’s own colours: long press it › Tags and colour…</p>
   <details class="tmore">
     <summary>More</summary>
-  <label class="field passall"><span>A folder’s tag colours what is inside it</span>
-    <select onchange={(e) => setPass(e.currentTarget.value as "all" | "direct" | "none")} aria-label="What a folder's tag passes on">
-      {#each Object.entries(PASS) as [v, label] (v)}<option value={v} selected={settings.fo.tagsPass === v}>{label}</option>{/each}
-    </select>
-  </label>
+    {#each ROW.slice(3) as [k, label, hint] (k)}
+      <Toggle {label} {hint} checked={settings.fo.rowInfo[k]} onchange={(v) => setRow(k, v)} />
+    {/each}
+    <Toggle label="“Edited ↓” beside self-sorting folders" checked={settings.fo.sortLabels} onchange={(v) => setFo("sortLabels", v)} />
+    <div class="row"><span class="grow">Indent</span><input type="range" min="8" max="32" step="1" value={settings.fo.indent} oninput={(e) => setFo("indent", Number(e.currentTarget.value))} aria-label="Indent" /> <span class="num">{settings.fo.indent} px</span></div>
+    <label class="field passall"><span>A folder’s tag colours</span>
+      <select onchange={(e) => setPass(e.currentTarget.value as "all" | "direct" | "none")} aria-label="What a folder's tag passes on">
+        {#each Object.entries(PASS) as [v, label] (v)}<option value={v} selected={settings.fo.tagsPass === v}>{label}</option>{/each}
+      </select>
+    </label>
+    <p class="lab">What counts as modified</p>
+    <RuleBuilder kinds={org.KINDS} rules={settings.fo.modifiedRules} onchange={setRules} empty="Nothing chosen: editing counts." />
   </details>
-  {#if ownColoured.length}
-    <div class="own">
-      <p class="small"><strong>{ownColoured.length}</strong> {ownColoured.length === 1 ? "folder or note has" : "folders and notes have"} colours of {ownColoured.length === 1 ? "its" : "their"} own (set in File Organizer or here), which win over their tags: {ownColoured.slice(0, 3).map((p) => p.split("/").pop()).join(", ")}{ownColoured.length > 3 ? "…" : ""}.</p>
-      {#if confirmOwn}
-        <div class="row"><button class="small primary" onclick={() => { store!.letTagsColour(ownColoured); confirmOwn = false; }}>Take away their own colours</button><button class="small" onclick={() => (confirmOwn = false)}>Cancel</button></div>
-      {:else}
-        <button class="small" onclick={() => (confirmOwn = true)}>Let their tags colour them…</button>
-      {/if}
-    </div>
-  {/if}
+  {#if colouring}<Appearance paths={colouring} onclose={() => (colouring = null)} />{/if}
+{:else if part === "tags"}
+  <p class="muted intro">Tap a tag to change it. Folders’ and notes’ own colours: Look › File Organizer.</p>
   <div class="tags">
     {#each tree as t (t.cat.id)}
       {@const c = t.cat}
@@ -421,15 +439,6 @@
     height: 26px;
     border-radius: 50%;
   }
-  .own {
-    margin: 0 0 14px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--accent-2-soft, var(--bg-2));
-  }
-  .own p {
-    margin: 0 0 8px;
-  }
   .lookpal .sw {
     width: 34px;
     height: 34px;
@@ -631,5 +640,64 @@
   .roots {
     max-height: 220px;
     overflow-y: auto;
+  }
+  .intro {
+    margin: 4px 0 8px;
+    font-size: 13px;
+  }
+  .lab {
+    margin: 16px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .owned {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ownrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 10px 0 0;
+    border: 0;
+    border-radius: 8px;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+  }
+  .obar {
+    align-self: stretch;
+    width: 4px;
+    border-radius: 2px;
+  }
+  .oname {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .opath {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .linkbtn {
+    margin: 6px 0 0;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent-ink, var(--accent));
+    font: inherit;
+    font-size: 13px;
   }
 </style>

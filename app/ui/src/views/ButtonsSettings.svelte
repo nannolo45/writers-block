@@ -4,24 +4,33 @@
   //   live preview at the real width of the laptop's sidebar, a tablet and a phone. Kept in the plugin's own file.
   // - The note header: commands as buttons beside ⋯ (at most 8 on the laptop, 4 on the phone). Kept in
   //   `_app/interface.md`, so they follow him to every device.
-  // - The screens' rows on the phone (Settings › Screens before).
+  // - The screens' rows on the phone: part="screens" (Settings › Buttons and keys › Screens).
   import { org } from "@wb/core";
   import { organizer } from "../state/organizer.svelte";
   import { settings, saveSettings, NOTE_ROW, MODE_ROWS } from "../state/settings.svelte";
   import { commands } from "../state/commands.svelte";
   import { iface, HEADER_MAX, KEYBOARD_DEFAULT } from "../state/interface.svelte";
-  import RowOrder from "../kit/RowOrder.svelte";
+  import SortList from "../kit/SortList.svelte";
+  import Toggle from "../kit/Toggle.svelte";
   import { icon } from "../kit/icon";
 
   const SCREEN_NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", revision: "Revision", versions: "Versions", binder: "Binder", order: "Order", submissions: "Submissions", book: "Book", booksettings: "Book settings", bible: "Bible" };
   const MODES: [string, string][] = [["plan", "Plan"], ["write", "Write"], ["edit", "Edit"], ["order", "Order"], ["submit", "Submit"]];
+  const ROWS: [string, string][] = [["note", "A note"], ...MODES.map(([m, n]) => [m, `A work, ${n}`] as [string, string])];
   const usualRows = $derived(settings.noteRow.join() === NOTE_ROW.join() && Object.entries(MODE_ROWS).every(([m, r]) => settings.modeRows[m]?.join() === r.join()));
   function setMode(m: string, o: string[]) {
     settings.modeRows = { ...settings.modeRows, [m]: o };
     saveSettings();
   }
-  const WIDTHS: [string, number][] = [["Laptop sidebar", 270], ["Tablet", 320], ["Phone", 390]];
-  let width = $state(270);
+  let { part = "buttons" }: { part?: "buttons" | "screens" } = $props();
+  // 0.27: one place open at a time, one row open inside it (his ask: tap a row to change it, drag to move it).
+  let place: string | null = $state(null);
+  let row: string | null = $state(null);
+  function openPlace(id: string) {
+    place = place === id ? null : id;
+    row = null;
+  }
+  const width = 330;
 
   const items = $derived.by(() => {
     void organizer.rev;
@@ -37,12 +46,15 @@
   function patch(i: number, p: Partial<org.ToolbarItem>) {
     save(items.map((x, j) => (j === i ? { ...x, ...p } : x)));
   }
+  function moveTo<T>(list: T[], from: number, to: number): T[] {
+    const l = [...list];
+    if (to < 0 || to >= l.length || from === to) return l;
+    const [x] = l.splice(from, 1);
+    l.splice(to, 0, x);
+    return l;
+  }
   function move(i: number, d: number) {
-    const l = items.map((x) => ({ ...x }));
-    const j = i + d;
-    if (j < 0 || j >= l.length) return;
-    [l[i], l[j]] = [l[j], l[i]];
-    save(l);
+    save(moveTo(items.map((x) => ({ ...x })), i, i + d));
   }
   function usual() {
     if (!organizer.store) return;
@@ -59,20 +71,19 @@
     iface.setHeader(where, [...cur, id]);
   }
   function moveHeader(where: "laptop" | "phone", i: number, d: number) {
-    const l = [...iface.data.header[where]];
-    const j = i + d;
-    if (j < 0 || j >= l.length) return;
-    [l[i], l[j]] = [l[j], l[i]];
-    iface.setHeader(where, l);
+    iface.setHeader(where, moveTo(iface.data.header[where], i, i + d));
   }
   // ── the toolbar above the phone's keyboard ──────────────────────────────────────────────────────────────────
   const forKeyboard = $derived(withIcon.filter((c) => c.group === "Note" || c.group === "Work" || c.group === "Tools"));
   function moveKey(i: number, d: number) {
-    const l = [...iface.data.keyboard];
-    const j = i + d;
-    if (j < 0 || j >= l.length) return;
-    [l[i], l[j]] = [l[j], l[i]];
-    iface.setKeyboard(l);
+    iface.setKeyboard(moveTo(iface.data.keyboard, i, i + d));
+  }
+  const cmdName = (id: string) => commands.get(id)?.name ?? id;
+  const cmdIcon = (id: string) => commands.get(id)?.icon ?? "circle";
+  const rowOf = (m: string) => (m === "note" ? settings.noteRow : settings.modeRows[m]) ?? [];
+  function setRow(m: string, o: string[]) {
+    if (m === "note") set("noteRow", o);
+    else setMode(m, o);
   }
   const usualKeys = $derived(iface.data.keyboard.join() === KEYBOARD_DEFAULT.join());
   const set = <K extends keyof typeof settings>(k: K, v: (typeof settings)[K]) => {
@@ -81,125 +92,200 @@
   };
 </script>
 
-<p class="label-small">The file list's toolbar</p>
-<p class="muted">As in File Organizer: the order of the buttons, which show, how big, and where a new row starts. The preview shows it at the real width; Obsidian shows the same.</p>
-<div class="row seg">
-  {#each WIDTHS as [label, w] (w)}<button class="pill" aria-pressed={width === w} onclick={() => (width = w)}>{label}</button>{/each}
-</div>
-<div class="preview" style="width:{width}px" aria-label="Preview of the toolbar">
-  {#each rows as line, li (li)}
-    <div class="tb">
-      {#each line as b (b.id)}
-        <span class="tbtn size-{b.size}" title={info(b.id).label}><span use:icon={[info(b.id).icon, iconSize(b.size, width >= 390)]}></span></span>
-      {/each}
-    </div>
-  {:else}
-    <p class="muted small">No buttons shown.</p>
-  {/each}
-</div>
-<div class="tblist">
-  {#each items as it, i (it.id)}
-    {#if it.nl && i > 0}<div class="newrow muted small">New row</div>{/if}
-    <div class="tbrow row" class:off={!it.on}>
-      <span class="ic" use:icon={info(it.id).icon}></span>
-      <span class="grow">{info(it.id).label}</span>
-      <select value={it.size} onchange={(e) => patch(i, { size: e.currentTarget.value as "s" })} aria-label="Size of {info(it.id).label}">
-        <option value="s">Small</option>
-        <option value="m">Medium</option>
-        <option value="l">Big</option>
-      </select>
-      <label class="mini" title="Shown"><input type="checkbox" checked={it.on} onchange={(e) => patch(i, { on: e.currentTarget.checked })} aria-label="Show {info(it.id).label}" /></label>
-      <button class="mini" class:on={it.nl} disabled={i === 0} onclick={() => patch(i, { nl: it.nl ? undefined : true })} aria-label="Start a new row at {info(it.id).label}" title="Starts a new row"><span use:icon={"corner-down-left"}></span></button>
-      <button class="mini" disabled={i === 0} onclick={() => move(i, -1)} aria-label="Move {info(it.id).label} up"><span use:icon={"arrow-up"}></span></button>
-      <button class="mini" disabled={i === items.length - 1} onclick={() => move(i, 1)} aria-label="Move {info(it.id).label} down"><span use:icon={"arrow-down"}></span></button>
-    </div>
-  {/each}
-</div>
-<div class="row"><button onclick={usual}>Back to the usual toolbar</button></div>
+{#snippet strip(ids: string[], ico: (id: string) => string)}
+  <span class="strip" aria-hidden="true">{#each ids.slice(0, 8) as id (id)}<span use:icon={[ico(id), 15]}></span>{/each}</span>
+{/snippet}
 
-{#each [["laptop", "The note header on the laptop"], ["phone", "The note header on the phone"]] as [where, title] (where)}
-  {@const w = where as "laptop" | "phone"}
-  <p class="label-small">{title}</p>
-  <p class="muted">Commands as buttons beside ⋯, at most {HEADER_MAX[w]}. Everything else stays in ⋯ and the palette (Ctrl/Cmd+K).</p>
-  <div class="hlist">
-    {#each iface.data.header[w] as id, i (id)}
-      {@const c = commands.get(id)}
-      <div class="tbrow row">
-        <span class="ic" use:icon={c?.icon ?? "circle"}></span>
-        <span class="grow">{c?.name ?? id}</span>
-        <button class="mini" disabled={i === 0} onclick={() => moveHeader(w, i, -1)} aria-label="Earlier"><span use:icon={"arrow-up"}></span></button>
-        <button class="mini" disabled={i === iface.data.header[w].length - 1} onclick={() => moveHeader(w, i, 1)} aria-label="Later"><span use:icon={"arrow-down"}></span></button>
-        <button class="mini" onclick={() => iface.setHeader(w, iface.data.header[w].filter((x) => x !== id))} aria-label="Remove {c?.name ?? id}"><span use:icon={"x"}></span></button>
+{#snippet head(id: string, title: string, hint: string, ids: string[], ico: (id: string) => string)}
+  <button class="phead" aria-expanded={place === id} onclick={() => openPlace(id)} data-place={id}>
+    <span class="ptext"><span class="ptitle">{title}</span><span class="phint">{hint}</span></span>
+    {@render strip(ids, ico)}
+    <span class="chev" use:icon={[place === id ? "chevron-up" : "chevron-down", 18]}></span>
+  </button>
+{/snippet}
+
+{#snippet moveBtns(n: string, i: number, len: number, mv: (i: number, d: number) => void)}
+  <button class="small ghost" disabled={i === 0} onclick={() => mv(i, -1)} aria-label="Move {n} earlier">Earlier</button>
+  <button class="small ghost" disabled={i === len - 1} onclick={() => mv(i, 1)} aria-label="Move {n} later">Later</button>
+{/snippet}
+
+{#if part === "buttons"}
+  <p class="muted intro">Tap a place to arrange it. Drag ⋮⋮ to move a button, tap a button to change it.</p>
+
+  <div class="place" class:open={place === "toolbar"}>
+    {@render head("toolbar", "Files toolbar", `${items.filter((x) => x.on).length} buttons`, items.filter((x) => x.on).map((x) => x.id), (id) => info(id).icon)}
+    {#if place === "toolbar"}
+      <div class="pbody">
+        <div class="preview" style="width:min({width}px, 100%)" aria-label="Preview of the toolbar">
+          {#each rows as line, li (li)}
+            <div class="tb">
+              {#each line as b (b.id)}<span class="tbtn size-{b.size}" title={info(b.id).label}><span use:icon={[info(b.id).icon, iconSize(b.size, false)]}></span></span>{/each}
+            </div>
+          {:else}
+            <p class="muted small">No buttons shown.</p>
+          {/each}
+        </div>
+        <SortList label="Files toolbar" ids={items.map((x) => x.id)} name={(id) => info(id).label} ico={(id) => info(id).icon}
+          dim={(id) => !items.find((x) => x.id === id)?.on}
+          note={(id) => { const x = items.find((y) => y.id === id); return !x?.on ? "Hidden" : x.nl ? "New row" : ""; }}
+          bind:open={row} onmove={(id, to) => save(moveTo(items, items.findIndex((x) => x.id === id), to))}>
+          {#snippet edit(id, i)}
+            {@const it = items[i]}
+            <Toggle label="Shown" checked={it.on} onchange={(v) => patch(i, { on: v })} />
+            <div class="sizes" role="radiogroup" aria-label="Size of {info(id).label}">
+              {#each [["s", "Small"], ["m", "Medium"], ["l", "Big"]] as [v, l] (v)}
+                <button class="pill" role="radio" aria-checked={it.size === v} onclick={() => patch(i, { size: v as "s" })}>{l}</button>
+              {/each}
+            </div>
+            {#if i > 0}<Toggle label="Starts a new row" checked={!!it.nl} onchange={(v) => patch(i, { nl: v ? true : undefined })} />{/if}
+          {/snippet}
+        </SortList>
+        <button class="link" onclick={usual}>Back to the usual toolbar</button>
       </div>
-    {:else}
-      <p class="muted small">No buttons yet.</p>
-    {/each}
+    {/if}
   </div>
-  {#if iface.data.header[w].length < HEADER_MAX[w]}
-    <select class="add" value="" onchange={(e) => { addHeader(w, e.currentTarget.value); e.currentTarget.value = ""; }} aria-label="Add a button to the {w}'s header">
-      <option value="">Add a button…</option>
-      {#each withIcon.filter((c) => !iface.data.header[w].includes(c.id)) as c (c.id)}<option value={c.id}>{c.group} · {c.name}</option>{/each}
-    </select>
-  {/if}
-{/each}
 
-<p class="label-small">The toolbar above the keyboard (phone)</p>
-<p class="muted">Shown while you type on the phone. A button shows only where it works: Make block only in a story. When they don't fit, the row scrolls sideways.</p>
-<div class="hlist">
-  {#each iface.data.keyboard as id, i (id)}
-    {@const c = commands.get(id)}
-    <div class="tbrow row">
-      <span class="ic" use:icon={c?.icon ?? "circle"}></span>
-      <span class="grow">{c?.name ?? id}</span>
-      <button class="mini" disabled={i === 0} onclick={() => moveKey(i, -1)} aria-label="Move {c?.name ?? id} earlier"><span use:icon={"arrow-up"}></span></button>
-      <button class="mini" disabled={i === iface.data.keyboard.length - 1} onclick={() => moveKey(i, 1)} aria-label="Move {c?.name ?? id} later"><span use:icon={"arrow-down"}></span></button>
-      <button class="mini" onclick={() => iface.setKeyboard(iface.data.keyboard.filter((x) => x !== id))} aria-label="Remove {c?.name ?? id}"><span use:icon={"x"}></span></button>
+  {#each [["laptop", "Note header, laptop"], ["phone", "Note header, phone"]] as [where, title] (where)}
+    {@const w = where as "laptop" | "phone"}
+    {@const ids = iface.data.header[w]}
+    <div class="place" class:open={place === w}>
+      {@render head(w, title, ids.length ? `${ids.length} of ${HEADER_MAX[w]} beside ⋯` : "None yet, only ⋯", ids, cmdIcon)}
+      {#if place === w}
+        <div class="pbody">
+          <SortList label={title} {ids} name={cmdName} ico={cmdIcon} bind:open={row} onmove={(id, to) => iface.setHeader(w, moveTo(ids, ids.indexOf(id), to))}>
+            {#snippet edit(id, i)}
+              <div class="row">
+                {@render moveBtns(cmdName(id), i, ids.length, (i, d) => moveHeader(w, i, d))}
+                <button class="small ghost" onclick={() => iface.setHeader(w, ids.filter((x) => x !== id))} aria-label="Remove {cmdName(id)}">Remove</button>
+              </div>
+            {/snippet}
+          </SortList>
+          {#if ids.length < HEADER_MAX[w]}
+            <label class="add"><span use:icon={["plus", 16]}></span> Add a button
+              <select value="" onchange={(e) => { addHeader(w, e.currentTarget.value); e.currentTarget.value = ""; }} aria-label="Add a button to the {w}'s header">
+                <option value="">Add a button…</option>
+                {#each withIcon.filter((c) => !ids.includes(c.id)) as c (c.id)}<option value={c.id}>{c.group} · {c.name}</option>{/each}
+              </select>
+            </label>
+          {/if}
+        </div>
+      {/if}
     </div>
-  {:else}
-    <p class="muted small">No buttons: only the button that hides the keyboard shows.</p>
   {/each}
-</div>
-<select class="add" value="" onchange={(e) => { if (e.currentTarget.value) iface.setKeyboard([...iface.data.keyboard, e.currentTarget.value]); e.currentTarget.value = ""; }} aria-label="Add a button to the toolbar above the keyboard">
-  <option value="">Add a button…</option>
-  {#each forKeyboard.filter((c) => !iface.data.keyboard.includes(c.id)) as c (c.id)}<option value={c.id}>{c.group} · {c.name}</option>{/each}
-</select>
-{#if !usualKeys}
-  <div class="row"><button onclick={() => iface.setKeyboard([...KEYBOARD_DEFAULT])}>Back to the usual keyboard toolbar</button></div>
-{/if}
 
-<p class="label-small">The screens on the phone</p>
-<p class="muted">The order of the screens you swipe between. Drag a name, or use its arrows. The laptop shows the same screens side by side.</p>
-<p class="muted small">A note (the Library comes first)</p>
-<RowOrder names={SCREEN_NAMES} order={settings.noteRow} onchange={(o) => set("noteRow", o)} />
-{#each MODES as [m, name] (m)}
-  <p class="muted small">A work, {name}</p>
-  <RowOrder names={SCREEN_NAMES} order={settings.modeRows[m]} onchange={(o) => setMode(m, o)} />
-{/each}
-{#if !usualRows}
-  <div class="row"><button onclick={() => { set("noteRow", [...NOTE_ROW]); settings.modeRows = structuredClone(MODE_ROWS); saveSettings(); }}>Back to the usual order</button></div>
+  <div class="place" class:open={place === "keyboard"}>
+    {@render head("keyboard", "Above the keyboard", "On the phone, while you type", iface.data.keyboard, cmdIcon)}
+    {#if place === "keyboard"}
+      <div class="pbody">
+        <SortList label="Above the keyboard" ids={iface.data.keyboard} name={cmdName} ico={cmdIcon} bind:open={row} onmove={(id, to) => iface.setKeyboard(moveTo(iface.data.keyboard, iface.data.keyboard.indexOf(id), to))}>
+          {#snippet edit(id, i)}
+            <div class="row">
+              {@render moveBtns(cmdName(id), i, iface.data.keyboard.length, moveKey)}
+              <button class="small ghost" onclick={() => iface.setKeyboard(iface.data.keyboard.filter((x) => x !== id))} aria-label="Remove {cmdName(id)}">Remove</button>
+            </div>
+          {/snippet}
+        </SortList>
+        <label class="add"><span use:icon={["plus", 16]}></span> Add a button
+          <select value="" onchange={(e) => { if (e.currentTarget.value) iface.setKeyboard([...iface.data.keyboard, e.currentTarget.value]); e.currentTarget.value = ""; }} aria-label="Add a button to the toolbar above the keyboard">
+            <option value="">Add a button…</option>
+            {#each forKeyboard.filter((c) => !iface.data.keyboard.includes(c.id)) as c (c.id)}<option value={c.id}>{c.group} · {c.name}</option>{/each}
+          </select>
+        </label>
+        {#if !usualKeys}<button class="link" onclick={() => iface.setKeyboard([...KEYBOARD_DEFAULT])}>Back to the usual keyboard toolbar</button>{/if}
+      </div>
+    {/if}
+  </div>
+{:else}
+  <p class="muted intro">The screens you swipe between on the phone, in order. The laptop shows them side by side.</p>
+  {#each ROWS as [m, title] (m)}
+    {@const ids = rowOf(m)}
+    <div class="place" class:open={place === m}>
+      <button class="phead" aria-expanded={place === m} onclick={() => openPlace(m)} data-place={m}>
+        <span class="ptext"><span class="ptitle">{title}</span><span class="phint">{ids.map((x) => SCREEN_NAMES[x] ?? x).join(" · ")}</span></span>
+        <span class="chev" use:icon={[place === m ? "chevron-up" : "chevron-down", 18]}></span>
+      </button>
+      {#if place === m}
+        <div class="pbody">
+          <SortList label="Screens of {title.toLowerCase()}" {ids} name={(x) => SCREEN_NAMES[x] ?? x} bind:open={row} onmove={(id, to) => setRow(m, moveTo(ids, ids.indexOf(id), to))}>
+            {#snippet edit(id, i)}
+              <div class="row">{@render moveBtns(SCREEN_NAMES[id] ?? id, i, ids.length, (i, d) => setRow(m, moveTo(ids, i, i + d)))}</div>
+            {/snippet}
+          </SortList>
+        </div>
+      {/if}
+    </div>
+  {/each}
+  {#if !usualRows}
+    <button class="link" onclick={() => { set("noteRow", [...NOTE_ROW]); settings.modeRows = structuredClone(MODE_ROWS); saveSettings(); }}>Back to the usual order</button>
+  {/if}
 {/if}
 
 <style>
-  .label-small {
-    margin: 16px 0 4px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
+  .intro {
+    margin: 4px 0 12px;
+    font-size: 13px;
   }
   .small {
     font-size: 12px;
   }
-  .seg {
+  .place {
+    border-radius: 12px;
+    margin-bottom: 6px;
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+  }
+  .phead {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 58px;
+    padding: 8px 12px 8px 14px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+  }
+  .ptext {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ptitle {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .phint {
+    font-size: 12.5px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .strip {
+    flex: none;
+    display: flex;
     gap: 6px;
-    margin-bottom: 8px;
+    max-width: 40%;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, #000 75%, transparent);
+    color: var(--muted);
+  }
+  .chev {
+    flex: none;
+    display: flex;
+    color: var(--muted);
+  }
+  .pbody {
+    padding: 0 6px 10px;
   }
   .preview {
-    max-width: 100%;
-    border: 1px solid var(--line);
     border-radius: 10px;
     padding: 6px 8px;
     background: var(--bg);
-    margin-bottom: 10px;
+    margin: 0 0 8px 8px;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -210,79 +296,61 @@
     gap: 2px;
   }
   .tbtn {
-    flex: 1 1 36px;
+    flex: 1 1 32px;
     min-width: 0;
-    height: 40px;
+    height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: var(--muted);
   }
   .tbtn.size-m {
-    flex: 1.6 1 64px;
+    flex: 1.6 1 56px;
   }
   .tbtn.size-l {
-    flex: 2.2 1 96px;
+    flex: 2.2 1 84px;
   }
   .tbtn :global(svg) {
     max-width: 100%;
   }
-  .tblist,
-  .hlist {
+  .sizes {
     display: flex;
-    flex-direction: column;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 2px 0 4px;
   }
-  .tbrow {
-    gap: 4px;
-    flex-wrap: nowrap;
-    min-height: 38px;
-    border-bottom: 1px solid var(--line);
-  }
-  .tbrow.off {
-    opacity: 0.5;
-  }
-  .newrow {
-    padding: 6px 0 2px;
-  }
-  .ic {
+  .row {
     display: flex;
-    width: 24px;
-    color: var(--muted);
+    gap: 6px;
+    flex-wrap: wrap;
   }
-  .grow {
-    flex: 1;
-    min-width: 0;
-  }
-  select {
-    height: 30px;
-    font: inherit;
-    font-size: 13px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--paper);
-    color: var(--text);
-  }
-  select.add {
-    margin-top: 6px;
-    width: 100%;
-    height: 34px;
-  }
-  .mini {
-    min-width: 30px;
-    height: 30px;
-    padding: 0;
+  .add {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: 6px;
+    margin: 6px 0 0 10px;
+    padding: 8px 4px;
+    color: var(--accent-ink, var(--accent));
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .add select {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .link {
+    display: block;
+    margin: 8px 0 0 10px;
+    padding: 4px;
     border: 0;
     background: transparent;
     color: var(--muted);
-    flex: none;
-  }
-  .mini.on {
-    color: var(--accent-ink);
-  }
-  .mini:disabled {
-    opacity: 0.3;
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 </style>

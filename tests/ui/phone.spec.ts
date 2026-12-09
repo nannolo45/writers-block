@@ -89,9 +89,12 @@ test("Settings › Buttons: the keyboard toolbar is his to arrange, and follows 
   await moreItem(page, "Settings");
   const s = page.locator("#set-buttons");
   await openSection(page, "buttons");
+  await s.locator('[data-place="keyboard"]').click();
+  await s.locator(".spick", { hasText: "Heading" }).click();
   await s.getByRole("button", { name: "Remove Heading" }).click();
   await s.getByLabel("Add a button to the toolbar above the keyboard").selectOption({ label: "Note · Quote" });
   await expect.poll(async () => (await data(page, "_app/interface.md"))?.keyboard).toEqual(["format.bold", "format.italic", "format.list", "format.link", "work.makeBlock", "edit.undo", "edit.redo", "format.quote"]);
+  await s.locator(".spick", { hasText: "Quote" }).click();
   await s.getByRole("button", { name: "Move Quote earlier" }).click();
   await expect.poll(async () => (await data(page, "_app/interface.md"))?.keyboard?.slice(-2)).toEqual(["format.quote", "edit.redo"]);
   await shot(page, "keyboard-settings");

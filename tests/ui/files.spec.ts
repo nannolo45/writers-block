@@ -337,7 +337,7 @@ test("0.26, phone: All views, a view dragged above the line is a tap away; below
   expect(errors).toEqual([]);
 });
 
-test("0.26.2: Look › Colours and tags: the look's colours first, the row shows a new colour at once; a folder's tag colours what is inside", async ({ page }) => {
+test("0.26.2: Look › Tags: the look's colours first, the row shows a new colour at once; a folder's tag colours what is inside", async ({ page }) => {
   const errors = await start(page);
   await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
   await openSection(page, "tags");
@@ -348,8 +348,9 @@ test("0.26.2: Look › Colours and tags: the look's colours first, the row shows
   await expect(tag.locator(".tname")).toHaveCSS("color", "rgb(59, 91, 146)");
   await page.locator(".tagedit .tmore > summary").click();
   await expect(page.locator(".tagedit .opts")).toBeVisible(); // Bar, Coloured name: there without leaving the page
-  // a folder's tag passes to everything inside by default; the setting says so (under More, 0.26.3)
-  await page.locator(".spanel > .tmore > summary").click();
+  // a folder's tag passes to everything inside by default; the setting says so (Look › File Organizer › More, 0.27)
+  await openSection(page, "files");
+  await page.locator("#set-files > .tmore > summary").click();
   await expect(page.locator(".passall select")).toHaveValue("all");
   expect(errors).toEqual([]);
 });

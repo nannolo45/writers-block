@@ -304,9 +304,11 @@ test("The story's rows per mode on the phone (at most four names); Settings › 
     await page.locator(".tabs-bar button[aria-label=More]").click();
     await moreItem(page, "Settings");
   }
-  await openSection(page, "buttons"); // Settings › Buttons holds the screens' rows
-  const edit = page.locator(".order").nth(3); // a note, Plan, Write, Edit…
-  await edit.getByRole("button", { name: "Move Board left" }).click();
+  await openSection(page, "screens"); // 0.27: Settings › Buttons and keys › Screens, a row each, opened by a tap
+  const edit = page.locator("#set-screens");
+  await edit.locator('[data-place="edit"]').click();
+  await edit.locator(".spick", { hasText: "Board" }).click();
+  await edit.getByRole("button", { name: "Move Board earlier" }).click();
   await expect.poll(() => page.evaluate(() => (window as any).wbSettings.modeRows.edit.join())).toBe("binder,pane,manuscript,panels");
   await shot(page, "9-screens");
   if (isPhone(page)) {
