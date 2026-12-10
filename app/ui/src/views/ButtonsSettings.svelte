@@ -12,6 +12,7 @@
   import { iface, HEADER_MAX, KEYBOARD_DEFAULT } from "../state/interface.svelte";
   import SortList from "../kit/SortList.svelte";
   import Toggle from "../kit/Toggle.svelte";
+  import Pick from "../kit/Pick.svelte";
   import { icon } from "../kit/icon";
 
   const SCREEN_NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", revision: "Revision", versions: "Versions", binder: "Binder", order: "Order", submissions: "Submissions", book: "Book", booksettings: "Book settings", bible: "Bible" };
@@ -56,10 +57,28 @@
   function move(i: number, d: number) {
     save(moveTo(items.map((x) => ({ ...x })), i, i + d));
   }
+  /** 0.30.0: Folders shows his toolbar, or its slim row; turning it off keeps his arrangement for later. */
+  const ownBar = $derived.by(() => {
+    void organizer.rev;
+    return !!organizer.store?.toolbars.main;
+  });
+  function setOwnBar(on: boolean) {
+    const st = organizer.store;
+    if (!st) return;
+    if (on) {
+      st.setToolbar("main", st.toolbars["main:off"] ?? st.toolbar());
+      delete st.toolbars["main:off"];
+    } else {
+      st.toolbars["main:off"] = st.toolbars.main ?? st.toolbar();
+      delete st.toolbars.main;
+    }
+    void st.saveCategories();
+  }
   function usual() {
-    if (!organizer.store) return;
-    delete organizer.store.toolbars.main;
-    void organizer.store.saveCategories();
+    const st = organizer.store;
+    if (!st) return;
+    delete st.toolbars.main;
+    st.setToolbar("main", st.toolbar()); // the usual buttons, still in use
   }
 
   // ── the note header ───────────────────────────────────────────────────────────────────────────────────────
@@ -74,7 +93,7 @@
     iface.setHeader(where, moveTo(iface.data.header[where], i, i + d));
   }
   // ── the toolbar above the phone's keyboard ──────────────────────────────────────────────────────────────────
-  const forKeyboard = $derived(withIcon.filter((c) => c.group === "Note" || c.group === "Work" || c.group === "Tools"));
+  const forKeyboard = $derived(withIcon.filter((c) => c.group === "Note" || c.group === "Work" || c.group === "Tools" || c.group === "View"));
   function moveKey(i: number, d: number) {
     iface.setKeyboard(moveTo(iface.data.keyboard, i, i + d));
   }
@@ -113,8 +132,13 @@
   <p class="muted intro">Tap a place to arrange it. Drag ⋮⋮ to move a button, tap a button to change it.</p>
 
   <div class="place" class:open={place === "toolbar"}>
-    {@render head("toolbar", "Files toolbar", `${items.filter((x) => x.on).length} buttons`, items.filter((x) => x.on).map((x) => x.id), (id) => info(id).icon)}
+    {@render head("toolbar", "Folders toolbar", ownBar ? `${items.filter((x) => x.on).length} buttons above the list in Folders` : "Off: Folders shows New note, New folder and View", ownBar ? items.filter((x) => x.on).map((x) => x.id) : [], (id) => info(id).icon)}
     {#if place === "toolbar"}
+      <div class="pbody">
+        <!-- 0.30.0 (his note: "it says Files toolbar, and this does nothing"): whether Folders uses it, said plainly -->
+        <Toggle label="Use this toolbar in Folders" hint={ownBar ? "Your buttons, as arranged below" : "Folders keeps its slim row with a View menu"} checked={ownBar} onchange={setOwnBar} />
+      </div>
+      {#if ownBar}
       <div class="pbody">
         <div class="preview" style="width:min({width}px, 100%)" aria-label="Preview of the toolbar">
           {#each rows as line, li (li)}
@@ -125,7 +149,7 @@
             <p class="muted small">No buttons shown.</p>
           {/each}
         </div>
-        <SortList label="Files toolbar" ids={items.map((x) => x.id)} name={(id) => info(id).label} ico={(id) => info(id).icon}
+        <SortList label="Folders toolbar" ids={items.map((x) => x.id)} name={(id) => info(id).label} ico={(id) => info(id).icon}
           dim={(id) => !items.find((x) => x.id === id)?.on}
           note={(id) => { const x = items.find((y) => y.id === id); return !x?.on ? "Hidden" : x.nl ? "New row" : ""; }}
           bind:open={row} onmove={(id, to) => save(moveTo(items, items.findIndex((x) => x.id === id), to))}>
@@ -142,6 +166,7 @@
         </SortList>
         <button class="link" onclick={usual}>Back to the usual toolbar</button>
       </div>
+      {/if}
     {/if}
   </div>
 
@@ -161,12 +186,7 @@
             {/snippet}
           </SortList>
           {#if ids.length < HEADER_MAX[w]}
-            <label class="add"><span use:icon={["plus", 16]}></span> Add a button
-              <select value="" onchange={(e) => { addHeader(w, e.currentTarget.value); e.currentTarget.value = ""; }} aria-label="Add a button to the {w}'s header">
-                <option value="">Add a button…</option>
-                {#each withIcon.filter((c) => !ids.includes(c.id)) as c (c.id)}<option value={c.id}>{c.group} · {c.name}</option>{/each}
-              </select>
-            </label>
+            <div class="add"><Pick action lead="plus" placeholder="Add a button" label="Add a button to the {w === 'laptop' ? 'laptop' : 'phone'}'s header" options={withIcon.filter((c) => !ids.includes(c.id)).map((c) => [c.id, c.name, c.group, c.icon])} onpick={(v) => addHeader(w, v)} /></div>
           {/if}
         </div>
       {/if}
@@ -185,12 +205,7 @@
             </div>
           {/snippet}
         </SortList>
-        <label class="add"><span use:icon={["plus", 16]}></span> Add a button
-          <select value="" onchange={(e) => { if (e.currentTarget.value) iface.setKeyboard([...iface.data.keyboard, e.currentTarget.value]); e.currentTarget.value = ""; }} aria-label="Add a button to the toolbar above the keyboard">
-            <option value="">Add a button…</option>
-            {#each forKeyboard.filter((c) => !iface.data.keyboard.includes(c.id)) as c (c.id)}<option value={c.id}>{c.group} · {c.name}</option>{/each}
-          </select>
-        </label>
+        <div class="add"><Pick action lead="plus" placeholder="Add a button" label="Add a button to the toolbar above the keyboard" options={forKeyboard.filter((c) => !iface.data.keyboard.includes(c.id)).map((c) => [c.id, c.name, c.group, c.icon])} onpick={(v) => iface.setKeyboard([...iface.data.keyboard, v])} /></div>
         {#if !usualKeys}<button class="link" onclick={() => iface.setKeyboard([...KEYBOARD_DEFAULT])}>Back to the usual keyboard toolbar</button>{/if}
       </div>
     {/if}
@@ -325,21 +340,7 @@
     flex-wrap: wrap;
   }
   .add {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 6px 0 0 10px;
-    padding: 8px 4px;
-    color: var(--accent-ink, var(--accent));
-    font-size: 14px;
-    cursor: pointer;
-  }
-  .add select {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
+    margin: 8px 0 0;
   }
   .link {
     display: block;

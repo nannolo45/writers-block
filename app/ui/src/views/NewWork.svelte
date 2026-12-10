@@ -3,6 +3,7 @@
   // the kind's template and opens the work.
   import { works as W } from "@wb/core";
   import Dialog from "../kit/Dialog.svelte";
+  import Pick from "../kit/Pick.svelte";
   import { works } from "../state/works.svelte";
   import { ws } from "../state/workspace.svelte";
 
@@ -41,12 +42,9 @@
       {info.is === "folder" ? "A folder" : "One note"}{kind === "novel" ? ", with a first chapter and a Bible folder" : ""}. It starts with {W.modesOf(kind).map((m) => W.MODE_NAMES[m]).join(", ") || "the folder's notes"}.
     </p>
     <label>Name <!-- svelte-ignore a11y_autofocus --><input bind:value={name} autofocus onkeydown={(e) => e.key === "Enter" && void make()} aria-label="Name" /></label>
-    <label>Where
-      <select bind:value={where} aria-label="Where">
-        <option value="">The top of the vault</option>
-        {#each folders as f (f)}<option value={f}>{f}</option>{/each}
-      </select>
-    </label>
+    <div class="where">Where
+      <Pick label="Where" value={where} lead="folder" options={[["", "The top of the vault"], ...folders.map((f) => [f, f] as [string, string])]} onpick={(v) => (where = v)} />
+    </div>
   </div>
   {#snippet actions()}
     <button class="primary" disabled={!name.trim() || busy} onclick={() => void make()}>Make it</button>
@@ -76,7 +74,8 @@
     background: var(--accent-soft);
     color: var(--text);
   }
-  label {
+  label,
+  .where {
     display: flex;
     flex-direction: column;
     gap: 4px;

@@ -59,6 +59,14 @@ const missing = imports.filter((i) => !kt.includes(`import ${i}\n`)).map((i) => 
 kt = kt.slice(0, pkg.index + pkg[0].length) + "\n" + missing + kt.slice(pkg.index + pkg[0].length);
 
 const helper = `
+  // Writer’s Block 0.30.0: the page's own viewport tag is followed (as in Chrome), so Settings › Look › Text ›
+  // Interface size can scale the whole page, buttons and all, not only its text.
+  override fun onWebViewCreate(webView: android.webkit.WebView) {
+    super.onWebViewCreate(webView)
+    webView.settings.useWideViewPort = true
+    webView.settings.loadWithOverviewMode = false
+  }
+
   // Writer’s Block: the vault lives in a normal folder (Documents/Vault), which needs "All files access".
   private fun askForAllFilesAccess() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {

@@ -22,8 +22,14 @@
   import { ui } from "../state/ui.svelte";
   import { links } from "../state/links.svelte";
   import Toggle from "../kit/Toggle.svelte";
+  import Menu from "../kit/Menu.svelte";
+  import Dialog from "../kit/Dialog.svelte";
+  import { pretty } from "../state/commands.svelte";
   let todayRow: string | null = $state(null);
-  import { LOOKS, lookOf, prefsOf, fontFamily, TEXT_OPTIONS, TEXT_WHERE } from "../kit/looks";
+  import { LOOKS, lookOf, prefsOf, fontFamily, myFonts, TEXT_OPTIONS, TEXT_WHERE } from "../kit/looks";
+  import { scaleOf, stepScale } from "../kit/uiScale";
+  import { addFontFile, addFontByName, removeFont, downloadFont, SUGGESTED } from "../kit/myFonts";
+  import { iface } from "../state/interface.svelte";
   import { isPhone } from "../device";
 
   let { info, at = null }: { info: AppInfo | null; at?: string | null } = $props();
@@ -53,11 +59,14 @@
     ["Light or dark", "look", "dark mode night evening theme"],
     ["Accent", "look", "colour color main"],
     ["Second accent", "look", "colour color numbers progress"],
-    ["Bars", "look", "bottom bar tabs side by side one at a time layout views panels"],
+    ["Bars", "look", "bottom bar tabs side by side one at a time layout views panels laptop desktop icons"],
     ["Open item", "look", "tinted filled bold highlight bar"],
     ["Window buttons", "look", "close minimise laptop"],
-    ["Text size", "text", "font size bigger smaller"],
-    ["Font", "text", "fonts typeface writing titles menus lists"],
+    ["Interface size", "text", "zoom ui bigger smaller scale buttons menus enlarge tiny small large"],
+    ["Text size", "text", "font size bigger smaller writing"],
+    ["Add a font", "text", "custom font file ttf otf woff installed my own fonts download google"],
+    ["Your fonts", "text", "custom fonts remove"],
+    ["Font", "text", "fonts typeface writing titles menus lists bold italic weight light"],
     ["Line width on a large screen", "text", "column width"],
     ["Notes show", "writing", "reading source live preview markdown"],
     ["Typewriter mode", "writing", "centre middle line"],
@@ -152,6 +161,55 @@
   function setLookPref(k: string, v: string) {
     settings.lookPrefs = { ...settings.lookPrefs, [look.id]: { ...prefsOf(look.id, settings.lookPrefs), [k]: v } };
     saveSettings();
+  }
+  // 0.30.0: each font's weight and italic, and fonts of his own
+  const WEIGHTS: [number, string][] = [[0, "Its own"], [300, "Light"], [400, "Regular"], [500, "Medium"], [700, "Bold"]];
+  function setFontStyle(slot: string, p: { w?: number; i?: boolean }) {
+    const cur = settings.fontStyle?.[slot] ?? { w: 0, i: false };
+    set("fontStyle", { ...settings.fontStyle, [slot]: { ...cur, ...p } });
+  }
+  let fontMenu: { x: number; y: number; slot: string } | null = $state(null);
+  let askFont: string | null = $state(null);
+  let fontName = $state("");
+  let fontMsg = $state("");
+  function addFontMenu(e: MouseEvent, slot: string) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    fontMenu = fontMenu ? null : { x: r.left, y: r.bottom, slot };
+  }
+  function pickFontFile(slot: string) {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = ".ttf,.otf,.woff,.woff2,font/*";
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f) return;
+      const id = await addFontFile(f);
+      if (id) setLookPref(slot, id);
+      fontMsg = id ? "" : "That file is not a font this device can read.";
+    };
+    inp.click();
+  }
+  let dlFont: string | null = $state(null);
+  let dlBusy = $state("");
+  async function download(name: string) {
+    const slot = dlFont;
+    dlBusy = name;
+    fontMsg = "";
+    const r = await downloadFont(name);
+    dlBusy = "";
+    if ("error" in r) {
+      fontMsg = r.error;
+      return;
+    }
+    if (slot) setLookPref(slot, r.id);
+    dlFont = null;
+    fontName = "";
+  }
+  function addNamedFont() {
+    const id = addFontByName(fontName);
+    if (id && askFont) setLookPref(askFont, id);
+    askFont = null;
+    fontName = "";
   }
   function resetLook() {
     const { [look.id]: _, ...rest } = settings.lookPrefs;
@@ -313,16 +371,18 @@
 
 <div class="settings" data-page={page ?? undefined}>
   {#if !pageDef}
-    <div class="sfind">
+    <label class="wbfind sfind">
       <span use:icon={["search", 18]}></span>
       <input type="search" placeholder="Search settings" aria-label="Search settings" bind:value={findText} onkeydown={(e) => { if (e.key === "Enter" && found[0]) void goFound(found[0][0], found[0][1]); }} />
-    </div>
+      {#if findText}<button class="wbclear" onclick={() => (findText = "")} aria-label="Clear"><span use:icon={["x", 16]}></span></button>{/if}
+    </label>
     {#if findText.trim()}
       <div class="sfound" role="list" aria-label="Settings found">
         {#each found as [label, t] (label)}
-          <button class="seccard sfrow" role="listitem" onclick={() => void goFound(label, t)}>
-            <span class="stext"><strong>{label}</strong><span class="muted">{whereOf(t)}</span></span>
-            <span class="chev" aria-hidden="true">›</span>
+          <button class="wbres sfrow" role="listitem" onclick={() => void goFound(label, t)}>
+            <span class="wbico" use:icon={[sectionOf(t)?.icon ?? "settings", 18]}></span>
+            <span class="wbtxt"><span class="wbt">{label}</span><span class="wbm">{whereOf(t)}</span></span>
+            <span class="wbico" use:icon={["chevron-right", 16]}></span>
           </button>
         {:else}
           <p class="muted">Nothing called that. Try another word.</p>
@@ -403,7 +463,7 @@
         </div>
       {/each}
       <!-- 0.29.3 (his ask: where do I switch?): the bars' layout and colour, for every bar at once -->
-      <p class="lab">Bars <span class="muted">· views and panels at the bottom</span></p>
+      <p class="lab">Bars <span class="muted">· views and panels, on the phone and the laptop</span></p>
       <div class="row" role="radiogroup" aria-label="Bars">
         {#each [["tabs", "Side by side"], ["one", "One at a time"]] as [v, label] (v)}
           <button class="pill" role="radio" aria-checked={(settings.barLayout ?? "tabs") === v} onclick={() => set("barLayout", v as "tabs")}>{label}</button>
@@ -446,28 +506,57 @@
         <strong style="font-family:{fontFamily(fontOf('headline'))}">The river at night <span class="muted small">· Titles</span></strong>
         <p style="font-family:{fontFamily(fontOf('write'))};font-size:{settings.textSize}px">She kept the letters in a tin box, under the stairs, where the damp could not reach them — or so she thought.</p>
       </div>
+      <!-- 0.30.0 (his ask): the interface's own size, not only the writing's -->
+      <p class="lab">Interface size <span class="muted">· buttons, menus, lists{isPhone ? "" : ", the whole window"}</span></p>
+      <div class="row">
+        <button class="pill" aria-pressed={settings.uiScale === 0} onclick={() => set("uiScale", 0)}>Auto</button>
+        <button onclick={() => set("uiScale", stepScale(scaleOf(settings.uiScale, isPhone), -1))} aria-label="Smaller interface">A−</button>
+        <span class="size">{Math.round(scaleOf(settings.uiScale, isPhone) * 100)}%</span>
+        <button onclick={() => set("uiScale", stepScale(scaleOf(settings.uiScale, isPhone), 1))} aria-label="Larger interface">A+</button>
+      </div>
+      <p class="muted small hint">{settings.uiScale === 0 ? (isPhone ? "Auto: 100% on a phone, a little bigger on a tablet." : "Auto: grows with the window on a large screen.") : "Auto fits it to the screen again."} {isPhone ? "" : `${pretty("Mod+=")} and ${pretty("Mod+-")} change it too.`}</p>
       <div class="fontlist">
         {#each textOptions as o (o.id)}
+          {@const st = settings.fontStyle?.[o.id]}
           <button class="fontrow" aria-expanded={fontOpen === o.id} onclick={() => (fontOpen = fontOpen === o.id ? null : o.id)}>
             <span class="ftext"><strong>{o.label}</strong><span class="muted">{TEXT_WHERE[o.id]}</span></span>
-            <span class="fnow" style="font-family:{fontFamily(fontOf(o.id))}">{o.choices.find(([v]) => v === fontOf(o.id))?.[1]}</span>
+            <span class="fnow" style="font-family:{fontFamily(fontOf(o.id))};{st?.w ? `font-weight:${st.w};` : ''}{st?.i ? 'font-style:italic' : ''}">{[...o.choices, ...myFonts()].find(([v]) => v === fontOf(o.id))?.[1] ?? "Font"}</span>
             <span class="fchev" use:icon={[fontOpen === o.id ? "chevron-up" : "chevron-down", 16]}></span>
           </button>
           {#if fontOpen === o.id}
-            <div class="row fonts" role="radiogroup" aria-label={o.label}>
-              {#each o.choices as [v, label] (v)}
-                <button class="pill font" role="radio" aria-checked={fontOf(o.id) === v} style="font-family:{fontFamily(v)}" onclick={() => setLookPref(o.id, v)}>{label}</button>
-              {/each}
+            <div class="fbody">
+              <div class="row fonts" role="radiogroup" aria-label={o.label}>
+                {#each [...o.choices, ...myFonts()] as [v, label] (v)}
+                  <button class="pill font" role="radio" aria-checked={fontOf(o.id) === v} style="font-family:{fontFamily(v)}" onclick={() => setLookPref(o.id, v)}>{label}</button>
+                {/each}
+                <button class="pill font addf" onclick={(e) => addFontMenu(e, o.id)}><span use:icon={["plus", 14]}></span> Add a font</button>
+                <button class="pill font addf" onclick={() => ((dlFont = o.id), (fontName = ""), (fontMsg = ""))}><span use:icon={["download", 14]}></span> Download</button>
+              </div>
+              <div class="row" role="radiogroup" aria-label="{o.label}: weight">
+                {#each WEIGHTS as [w, label] (w)}
+                  <button class="pill" role="radio" aria-checked={(st?.w ?? 0) === w} style={w ? `font-weight:${w}` : ""} onclick={() => setFontStyle(o.id, { w })}>{label}</button>
+                {/each}
+              </div>
+              <Toggle label="Italic" checked={!!st?.i} onchange={(v) => setFontStyle(o.id, { i: v })} />
             </div>
           {/if}
         {/each}
       </div>
-      <p class="lab">Text size</p>
+      <p class="lab">Text size <span class="muted">· your writing</span></p>
       <div class="row">
         <button onclick={() => set("textSize", Math.max(13, settings.textSize - 1))} aria-label="Smaller text">A−</button>
         <span class="size">{settings.textSize}</span>
         <button onclick={() => set("textSize", Math.min(28, settings.textSize + 1))} aria-label="Larger text">A+</button>
       </div>
+      {#if fontMsg}<p class="small bad">{fontMsg}</p>{/if}
+      {#if iface.data.fonts.length}
+        <details class="more">
+          <summary>Your fonts</summary>
+          {#each iface.data.fonts as f (f.id)}
+            <div class="row myfont"><span class="grow" style="font-family:{fontFamily(f.id)}">{f.name}</span><span class="muted small">{f.file || f.files?.length ? "on every device" : "installed on this device"}</span><button class="small ghost" onclick={() => removeFont(f.id)}>Remove</button></div>
+          {/each}
+        </details>
+      {/if}
       <details class="more">
         <summary>More</summary>
         <p class="lab">Line width on a large screen</p>
@@ -682,6 +771,41 @@
   <FolderPicker title="Choose the vault folder" start={ws.root} onchoose={choose} oncancel={() => (choosing = false)} />
 {/if}
 
+{#if fontMenu}
+  {@const slot = fontMenu.slot}
+  <Menu title="Add a font" x={fontMenu.x} y={fontMenu.y} onclose={() => (fontMenu = null)} items={[
+    { label: "Download a font…", icon: "download", run: () => ((dlFont = slot), (fontName = ""), (fontMsg = "")) },
+    { label: "A font file (.ttf, .otf, .woff2)…", icon: "file-plus", run: () => pickFontFile(slot) },
+    { label: "A font installed on this device…", icon: "type", run: () => ((askFont = slot), (fontName = "")) },
+  ]} />
+{/if}
+{#if dlFont}
+  <Dialog title="Download a font" sub="Free fonts from Google Fonts. Tap one, or type any name from fonts.google.com. It goes to every device with the vault." onclose={() => (dlFont = null)}>
+    <div class="dlsug">
+      {#each SUGGESTED.filter((n) => !iface.data.fonts.some((f) => f.name === n)) as n (n)}
+        <button class="pill" disabled={!!dlBusy} onclick={() => void download(n)}><span use:icon={[dlBusy === n ? "loader" : "download", 14]}></span> {n}</button>
+      {/each}
+    </div>
+    <!-- svelte-ignore a11y_autofocus -->
+    <input type="text" class="wide" bind:value={fontName} placeholder="Or a font's name, like Alegreya" aria-label="Font name" onkeydown={(e) => e.key === "Enter" && fontName.trim() && void download(fontName)} />
+    {#if fontMsg}<p class="small bad">{fontMsg}</p>{/if}
+    {#snippet actions()}
+      <button class="ghost" onclick={() => (dlFont = null)}>Close</button>
+      <button class="primary" disabled={!fontName.trim() || !!dlBusy} onclick={() => void download(fontName)}>{dlBusy && dlBusy === fontName ? "Downloading…" : "Download"}</button>
+    {/snippet}
+  </Dialog>
+{/if}
+{#if askFont}
+  <Dialog title="A font on this device" sub="Its name as your other apps show it, like Georgia or Garamond." onclose={() => (askFont = null)}>
+    <!-- svelte-ignore a11y_autofocus -->
+    <input type="text" class="wide" autofocus bind:value={fontName} placeholder="Font name" aria-label="Font name" style="font-family:'{fontName.replace(/'/g, '')}', system-ui" onkeydown={(e) => e.key === "Enter" && addNamedFont()} />
+    {#snippet actions()}
+      <button class="ghost" onclick={() => (askFont = null)}>Cancel</button>
+      <button class="primary" disabled={!fontName.trim()} onclick={addNamedFont}>Add</button>
+    {/snippet}
+  </Dialog>
+{/if}
+
 <style>
   /* The list of sections: a card each, its icon on a tile in the section's colour (--sc0…5, per look in looks.css). */
   .sections {
@@ -691,30 +815,12 @@
     padding: 12px 0 24px;
   }
   .sfind {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     margin: 0 0 10px;
-    padding: 0 12px;
-    height: 44px;
-    border-radius: var(--radius, 10px);
-    background: var(--bg-2);
-    color: var(--muted);
-  }
-  .sfind input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    outline: none;
   }
   .sfound {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 2px;
   }
   :global(.settings .found) {
     outline: 2px solid var(--accent);
@@ -867,7 +973,37 @@
     color: var(--muted);
   }
   .fonts {
-    padding: 8px 0 12px;
+    padding: 8px 0 4px;
+  }
+  .fbody {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 0 12px;
+  }
+  .dlsug {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .dlsug .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .addf {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-style: dashed;
+  }
+  .myfont {
+    gap: 10px;
+    padding: 4px 0;
+  }
+  .hint {
+    margin: 4px 0 10px;
   }
   .sample-ui {
     display: flex;
@@ -972,6 +1108,12 @@
     max-width: 640px;
     margin: 0 auto;
     padding: 8px 16px 48px;
+  }
+  /* 0.30.0 (his note: on the laptop Settings should fill the space more): wider there, the sections side by side */
+  :global(body:not(.is-mobile)) .settings {
+    max-width: 960px;
+    padding: 12px 28px 56px;
+    font-size: 15px;
   }
   p {
     margin: 10px 0 6px;

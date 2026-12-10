@@ -145,11 +145,8 @@ test("the right panel: Versions (save one, read it, put it back; every save at t
   await expect(page.locator(".versions .vpick", { hasText: "Before restoring Prima" })).toBeVisible();
   await shot(page, "versions");
   // Outline: the headings, a tap goes there
-  if (isPhone(page)) await page.getByRole("tab", { name: "Outline" }).click();
-  else {
-    await page.locator(".side .pswb").click();
-    await page.locator(".menu").last().getByRole("menuitem", { name: "Outline" }).click();
-  }
+  // 0.30.0: the laptop's panels side by side too (Bars: side by side), as on the phone
+  await page.getByRole("tab", { name: "Outline" }).click();
   await expect(page.locator(".outline button")).toHaveText(["La barca"]);
   expect(errors).toEqual([]);
 });
@@ -166,16 +163,24 @@ test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar
   await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.toolbars?.main?.find((x: any) => x.id === "search")?.size).toBe("s");
   // a header button
   await s.locator('[data-place="laptop"]').click();
-  await s.getByLabel(/Add a button to the (laptop|phone)'s header/).first().selectOption({ label: "View · Typewriter mode" });
+  // 0.30.0: the app's own picker (groups open one at a time) in place of the system's list
+  const addTypewriter = async (w: string) => {
+    await s.getByRole("button", { name: `Add a button to the ${w}'s header` }).click();
+    await page.locator(".menu").last().getByRole("menuitem", { name: "View ›" }).click();
+    await page.locator(".menu").last().getByRole("menuitem", { name: "Typewriter mode" }).click();
+  };
+  await addTypewriter("laptop");
   if (isPhone(page)) {
     await s.locator('[data-place="phone"]').click();
-    await s.getByLabel("Add a button to the phone's header").selectOption({ label: "View · Typewriter mode" });
+    await addTypewriter("phone");
   }
   await expect.poll(async () => (await data(page, "_app/interface.md"))?.header?.laptop).toEqual(["view.typewriter"]);
   await shot(page, "buttons");
   // the usual toolbar: one slim row with the filter box and View
   await s.locator('[data-place="toolbar"]').click();
   await s.getByRole("button", { name: "Back to the usual toolbar" }).click();
+  // 0.30.0: whether Folders uses the toolbar is its own switch
+  await s.locator(".place.open").getByRole("switch", { name: /Use this toolbar in Folders/ }).click({ force: true });
   if (isPhone(page)) {
     await page.goBack(); // the section's page, then the list of sections (0.23)
     await page.goBack();
@@ -243,7 +248,8 @@ test("backup and restore; the ask rules with a tag", async ({ page }) => {
   expect(await disk(page, "_trash/Idee.md")).toBe("Changed after the backup.");
   // the ask rules: when rules say so, a tag
   await s.getByRole("button", { name: "When rules say so" }).click();
-  await s.getByLabel("Add a rule").selectOption({ label: "A tag" });
+  await s.getByRole("button", { name: "Add a rule" }).click();
+  await page.locator(".menu").last().getByRole("menuitem", { name: "A tag" }).click();
   await s.locator(".rule").last().getByText("In progress").click();
   await expect.poll(() => page.evaluate(() => (window as any).wbSync.info.settings.ask_rules.some((r: any) => r.kind === "tag" && r.values.includes("active")))).toBe(true);
   await shot(page, "sync-more");

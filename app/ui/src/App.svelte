@@ -43,6 +43,9 @@
   import Splitter from "./kit/Splitter.svelte";
   import { setIconLook } from "./kit/icon";
   import { LOOKS, lookOf, prefsOf, accentSet, accent2Set, fontFamily } from "./kit/looks";
+  import { applyScale, scaleOf, stepScale } from "./kit/uiScale";
+  import { loadMyFonts } from "./kit/myFonts";
+  import TextTools from "./views/TextTools.svelte";
   import { ui } from "./state/ui.svelte";
   import { sync } from "./state/sync.svelte";
   import SyncDot from "./kit/SyncDot.svelte";
@@ -177,6 +180,20 @@
   let menu: { items: MenuItem[]; x: number; y: number; title?: string; width?: number } | null = $state(null);
   let tabsSheet = $state(false);
   let palette = $state(false);
+  // 0.30.0: the note's Text tools (size, font, marks, highlight), from Aa; a second press closes them
+  let textTools: { x: number; y: number } | null = $state(null);
+  function uiStep(d: 1 | -1) {
+    settings.uiScale = stepScale(scaleOf(settings.uiScale, phone), d);
+    saveSettings();
+  }
+  function toggleTextTools(e?: MouseEvent) {
+    if (textTools) {
+      textTools = null;
+      return;
+    }
+    const b = ((e?.currentTarget as HTMLElement | undefined) ?? document.querySelector<HTMLElement>(".ttbtn"))?.getBoundingClientRect();
+    textTools = { x: b ? b.right - 340 : window.innerWidth - 360, y: b ? b.bottom + 6 : 56 };
+  }
   let switcher: boolean | "tab" = $state(false);
   /** "Open a note beside…": the picker that tiles notes beside the main note. */
   let besidePicker = $state(false);
@@ -253,6 +270,7 @@
     r.style.setProperty("--text-size", `${settings.textSize}px`);
     const w = WIDTH[settings.lineWidth];
     r.style.setProperty("--line-width", w ? `${w * settings.textSize}px` : "100%");
+    void loadMyFonts($state.snapshot(iface.data.fonts)); // 0.30.0: his own fonts, before the names are looked up
     const chosen = settings.lookPrefs?.[settings.look]?.write;
     const write = chosen ?? (settings.look === "classic" ? OLD_FONT[settings.font] : undefined) ?? prefsOf(settings.look, settings.lookPrefs).write;
     r.style.setProperty("--editor-font", fontFamily(write));
@@ -260,7 +278,30 @@
     const prefs = prefsOf(settings.look, settings.lookPrefs);
     r.style.setProperty("--title-font", fontFamily(prefs.headline));
     r.style.setProperty("--font", fontFamily(prefs.ui));
+    // 0.30.0: each font's weight and italic (Settings › Look › Text), the look's own when not set
+    for (const [slot, pre] of [["write", "write"], ["headline", "title"], ["ui", "ui"]] as const) {
+      const st = settings.fontStyle?.[slot];
+      if (st?.w) r.style.setProperty(`--${pre}-w`, String(st.w));
+      else r.style.removeProperty(`--${pre}-w`);
+      if (st?.i) r.dataset[`${pre}Italic`] = "";
+      else delete r.dataset[`${pre}Italic`];
+      if (st?.w) r.dataset[`${pre}Weight`] = "";
+      else delete r.dataset[`${pre}Weight`];
+    }
+    if (settings.highlight) r.style.setProperty("--hl", settings.highlight);
+    else r.style.removeProperty("--hl");
     ui.pageBg = getComputedStyle(r).getPropertyValue("--bg").trim() || ui.pageBg;
+  });
+  // 0.30.0: the interface size (kit/uiScale.ts), again when the window changes size (Auto follows it)
+  let winW = $state(window.innerWidth);
+  onMount(() => {
+    const f = () => (winW = window.innerWidth);
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  });
+  $effect(() => {
+    void winW;
+    applyScale(scaleOf(settings.uiScale, phone), phone);
   });
   // "Same as the device": the page colour follows the device switching between light and dark.
   onMount(() => {
@@ -557,7 +598,7 @@
   }
   /** Laptop: the panel's switcher (Ctrl+Shift+P): every panel, the open one ticked. */
   function panelMenu(e?: MouseEvent, idx = -1) {
-    const b = ((e?.currentTarget as HTMLElement | undefined) ?? document.querySelector<HTMLElement>(".pswb"))?.getBoundingClientRect();
+    const b = ((e?.currentTarget as HTMLElement | undefined) ?? document.querySelector<HTMLElement>(".pswb, .pdtab.on"))?.getBoundingClientRect();
     const cur = idx < 0 ? panelTab : extraPanels[idx];
     // 0.27.1: as wide as its button and right under it; each panel with its icon
     menu = {
@@ -592,7 +633,7 @@
     panelOpen = true;
     settings.extraPanels = [...extraPanels, t];
     saveSettings();
-    requestAnimationFrame(() => document.querySelectorAll<HTMLElement>("aside[data-col=panels] .pswb")[extraPanels.length]?.focus());
+    requestAnimationFrame(() => document.querySelectorAll<HTMLElement>("aside[data-col=panels] :is(.pswb, .pdtab.on)")[extraPanels.length]?.focus());
   }
   function closeBeside(idx: number) {
     settings.extraPanels = extraPanels.filter((_, i) => i !== idx);
@@ -643,6 +684,16 @@
   const pbarFit = $derived(Math.max(3, Math.floor((pbarW || 390) / 68)));
   const pbarShown = $derived(pbarAll.length <= pbarFit ? pbarAll : pbarAll.slice(0, pbarFit - 1));
   const pbarMore = $derived(pbarAll.length <= pbarFit ? [] : pbarAll.slice(pbarFit - 1));
+  // 0.30.0: the laptop's panel tabs (Bars: side by side): the open one with its name, the others as icons
+  let pdW = $state(0);
+  const pdFit = $derived(Math.max(2, Math.floor(((pdW || 300) - 96) / 36) + 1));
+  const pdShown = $derived.by(() => {
+    if (pbarAll.length <= pdFit) return pbarAll;
+    const first = pbarAll.slice(0, pdFit - 1);
+    const open = pbarAll.find(([t]) => t === panelTab);
+    return open && !first.includes(open) ? [...first.slice(0, -1), open] : first;
+  });
+  const pdMore = $derived(pbarAll.filter((x) => !pdShown.includes(x)));
   let plift: { id: string; x0: number; dx: number } | null = $state(null);
   let ptimer: ReturnType<typeof setTimeout> | null = null;
   let pjustDragged = false;
@@ -745,7 +796,7 @@
           ? col?.querySelector<HTMLElement>(".cm-content")
           : to === "files"
             ? (col?.querySelector<HTMLElement>(".item.active") ?? col?.querySelector<HTMLElement>(".item"))
-            : (col?.querySelector<HTMLElement>(".pswb") ?? col?.querySelector<HTMLElement>(".pbar .ptab.on"));
+            : (col?.querySelector<HTMLElement>(".pswb, .pdtab.on") ?? col?.querySelector<HTMLElement>(".pbar .ptab.on"));
       (target ?? col)?.focus();
     });
   }
@@ -756,7 +807,7 @@
     e.preventDefault();
     const i = PANEL_TABS.findIndex(([t]) => t === panelTab);
     panelTab = PANEL_TABS[(i + (e.key === "ArrowLeft" ? -1 : 1) + PANEL_TABS.length) % PANEL_TABS.length][0];
-    requestAnimationFrame(() => (phone ? document.querySelector<HTMLElement>(".pbar .ptab.on") : document.querySelector<HTMLElement>(".pswb"))?.focus());
+    requestAnimationFrame(() => (phone ? document.querySelector<HTMLElement>(".pbar .ptab.on") : document.querySelector<HTMLElement>(".pswb, .pdtab.on"))?.focus());
   }
 
   // ── focus mode: only the text ───────────────────────────────────────────────────────────────────────────────
@@ -844,13 +895,13 @@
       // Note
       { id: "note.new", icon: "file-plus", name: "New note", group: "Note", keys: "Mod+N", when: () => ws.ready, run: async () => { await ws.newNote(); toNote(); } },
       { id: "note.quick", icon: "inbox", name: "New quick note", group: "Note", keys: "Mod+Shift+N", when: () => ws.ready, run: quickNote },
-      { id: "note.rename", icon: "pencil", name: "Rename", group: "Note", when: hasNote, run: () => ws.hooks.focusTitle() },
+      { id: "note.rename", icon: "pencil", name: "Rename", group: "Note", keys: "F2", when: hasNote, run: () => ws.hooks.focusTitle() },
       { id: "note.reveal", icon: "locate-fixed", name: "Show in Files", group: "Note", when: hasNote, run: () => reveal(ws.active!) },
-      { id: "note.versions", icon: "history", name: "Versions of this note", group: "Note", when: hasNote, run: () => { historyFirst = false; openPanel("versions"); } },
+      { id: "note.versions", icon: "history", name: "Versions of this note", group: "Note", keys: "Mod+Alt+V", when: hasNote, run: () => { historyFirst = false; openPanel("versions"); } },
       { id: "note.history", icon: "clock", name: "History of this note", group: "Note", when: hasNote, run: () => { historyFirst = true; openPanel("versions"); } },
       { id: "note.goal", icon: "target", name: "Word goal…", group: "Note", when: hasNote, label: () => (ws.stats.goal ? `Word goal: ${ws.stats.goal.toLocaleString()}…` : "Word goal…"), run: () => (goalDraft = String(ws.stats.goal ?? "")) },
       { id: "note.comment", icon: "message-square-plus", name: "Comment on the selection", group: "Note", keys: "Mod+Alt+M", when: hasNote, run: addComment },
-      { id: "note.comments", icon: "messages-square", name: "Comments", group: "Note", when: hasNote, label: () => { const n = comments.openCount(ws.active); return n ? `Comments (${n} open)` : "Comments"; }, run: () => openPanel("comments") },
+      { id: "note.comments", icon: "messages-square", name: "Comments", group: "Note", keys: "Mod+Shift+M", when: hasNote, label: () => { const n = comments.openCount(ws.active); return n ? `Comments (${n} open)` : "Comments"; }, run: () => openPanel("comments") },
       { id: "note.nextComment", name: "Next comment", group: "Note", keys: "Mod+Alt+ArrowDown", noMenu: true, when: () => hasNote() && comments.placed.length > 0, run: () => stepComment(1) },
       { id: "note.prevComment", name: "Previous comment", group: "Note", keys: "Mod+Alt+ArrowUp", noMenu: true, when: () => hasNote() && comments.placed.length > 0, run: () => stepComment(-1) },
       { id: "note.export", icon: "file-output", name: "Export as…", group: "Note", keys: "Mod+Shift+E", when: hasNote, run: () => void ws.flushAll().then(() => (exporting = true)) },
@@ -862,7 +913,8 @@
       // View
       { id: "view.mode", icon: "code", name: "Live preview or Source", group: "View", keys: "Mod+E", when: () => ws.ready, label: () => (settings.mode === "live" ? "Show Markdown (Source)" : "Live preview"), run: toggleMode },
       { id: "view.focus", icon: "maximize-2", name: "Focus mode", group: "View", keys: "Mod+Shift+Enter", when: () => ws.ready, on: () => ui.focus, label: () => (ui.focus ? "Leave focus mode" : "Focus mode"), run: toggleFocus },
-      { id: "view.typewriter", icon: "type", name: "Typewriter mode", group: "View", on: () => settings.typewriter, run: toggleTypewriter },
+      { id: "view.text", icon: "a-large-small", name: "Text tools…", group: "View", keys: "Mod+Shift+T", when: () => ws.ready, on: () => !!textTools, run: () => toggleTextTools() },
+      { id: "view.typewriter", icon: "type", name: "Typewriter mode", group: "View", keys: "Mod+Alt+T", on: () => settings.typewriter, run: toggleTypewriter },
       { id: "view.poem", icon: "feather", name: "Poem mode", group: "View", when: () => !ws.active || !(planner.isPoem(ws.active) || works.workOf(ws.active)?.kind === "poem"), on: () => settings.poemMode, run: () => { settings.poemMode = !settings.poemMode; saveSettings(); } },
       { id: "view.beside", icon: "columns-2", name: "Open a note beside…", group: "View", keys: "Mod+Alt+B", when: () => ws.ready && !!ws.active, run: () => (besidePicker = true) },
       { id: "view.tileTabs", icon: "layout-grid", name: "Tile all open tabs", group: "View", when: () => ws.tabs.length > 1, run: () => tiles.tileTabs() },
@@ -875,7 +927,7 @@
       { id: "view.fitColumns", icon: "move-horizontal", name: "Fit the side columns to their names", group: "View", keys: "Mod+Alt+W", when: () => !phone, run: () => { fitFiles(); fitSide(); fitExtra(); } },
       { id: "view.files", icon: "panel-left", name: "Show or hide the file list", group: "View", keys: "Mod+\\", when: () => !phone, on: () => settings.sidebar, run: () => { settings.sidebar = !settings.sidebar; saveSettings(); } },
       { id: "view.panel", icon: "panel-right", name: "Show or hide the panel", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen && (screen === "note" || panelHere), run: () => { if (panelOpen && (screen === "note" || panelHere)) panelOpen = false; else { panelOpen = true; panelHere = true; } } },
-      { id: "view.outline", icon: "list-tree", name: "Outline", group: "View", when: () => hasNote() && headings.length > 0, run: () => openPanel("outline") },
+      { id: "view.outline", icon: "list-tree", name: "Outline", group: "View", keys: "Mod+Shift+O", when: () => hasNote() && headings.length > 0, run: () => openPanel("outline") },
       { id: "view.links", icon: "link", name: "Links of this note", group: "View", keys: "Mod+Shift+L", when: hasNote, run: () => openPanel("links") },
       { id: "view.bible", icon: "users", name: "The story bible", group: "View", when: () => hasNote() && bibleShows, run: () => openPanel("bible") },
       // Work
@@ -898,22 +950,22 @@
       // Formatting: the toolbar above the phone's keyboard and the shortcuts; not in ⋯ (still in the palette)
       { id: "format.bold", icon: "bold", name: "Bold", group: "Note", keys: "Mod+B", noMenu: true, when: hasNote, run: () => ws.hooks.format("bold") },
       { id: "format.italic", icon: "italic", name: "Italic", group: "Note", keys: "Mod+I", noMenu: true, when: hasNote, run: () => ws.hooks.format("italic") },
-      { id: "format.strike", icon: "strikethrough", name: "Strikethrough", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("strike") },
-      { id: "format.highlight", icon: "highlighter", name: "Highlight", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("highlight") },
-      { id: "format.heading", icon: "heading", name: "Heading", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("heading") },
-      { id: "format.list", icon: "list", name: "Bulleted list", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("list") },
-      { id: "format.task", icon: "list-checks", name: "Checklist", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("task") },
-      { id: "format.quote", icon: "quote", name: "Quote", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("quote") },
-      { id: "format.link", icon: "link", name: "Link to a note", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.format("link") },
+      { id: "format.strike", icon: "strikethrough", name: "Strikethrough", group: "Note", keys: "Mod+Shift+X", noMenu: true, when: hasNote, run: () => ws.hooks.format("strike") },
+      { id: "format.highlight", icon: "highlighter", name: "Highlight", group: "Note", keys: "Mod+Shift+H", noMenu: true, when: hasNote, run: () => ws.hooks.format("highlight") },
+      { id: "format.heading", icon: "heading", name: "Heading", group: "Note", keys: "Mod+Alt+H", noMenu: true, when: hasNote, run: () => ws.hooks.format("heading") },
+      { id: "format.list", icon: "list", name: "Bulleted list", group: "Note", keys: "Mod+Shift+8", noMenu: true, when: hasNote, run: () => ws.hooks.format("list") },
+      { id: "format.task", icon: "list-checks", name: "Checklist", group: "Note", keys: "Mod+Shift+9", noMenu: true, when: hasNote, run: () => ws.hooks.format("task") },
+      { id: "format.quote", icon: "quote", name: "Quote", group: "Note", keys: "Mod+Alt+Q", noMenu: true, when: hasNote, run: () => ws.hooks.format("quote") },
+      { id: "format.link", icon: "link", name: "Link to a note", group: "Note", keys: "Mod+Alt+K", noMenu: true, when: hasNote, run: () => ws.hooks.format("link") },
       { id: "edit.undo", icon: "undo-2", name: "Undo", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.undo() },
       { id: "edit.redo", icon: "redo-2", name: "Redo", group: "Note", noMenu: true, when: hasNote, run: () => ws.hooks.redo() },
       { id: "work.makeBlock", icon: "scissors", name: "Make block", group: "Work", keys: "Mod+Shift+B", when: () => hasNote() && !!storyOf(), run: () => void planner.makeBlock() },
       // Tools
       { id: "tools.find", icon: "search", name: "Find in this note", group: "Tools", keys: "Mod+F", when: hasNote, run: () => ws.hooks.find() },
       { id: "tools.findAll", icon: "text-search", name: "Search all notes", group: "Tools", keys: "Mod+Shift+F", when: () => ws.ready, run: () => { showLeft("~search"); requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".find input")?.focus()); } },
-      { id: "tools.check", icon: "spell-check", name: "Check my note", group: "Tools", when: hasNote, run: () => openPanel("check") },
+      { id: "tools.check", icon: "spell-check", name: "Check my note", group: "Tools", keys: "Mod+Alt+C", when: hasNote, run: () => openPanel("check") },
       { id: "tools.choice", icon: "git-merge", name: "Next place to choose", group: "Tools", when: () => hasNote() && ws.stats.choices > 0, label: () => `Next place to choose (${ws.stats.choices})`, run: () => ws.hooks.nextChoice() },
-      { id: "tools.submissions", icon: "send", name: "Submissions", group: "Tools", when: () => ws.ready, run: () => showLeft("~subs") },
+      { id: "tools.submissions", icon: "send", name: "Submissions", group: "Tools", keys: "Mod+Alt+S", when: () => ws.ready, run: () => showLeft("~subs") },
       { id: "tools.import", icon: "file-input", name: "Import a Word file or Scrivener project…", group: "Tools", when: () => ws.ready, run: () => (importing = true) },
       { id: "tools.tagMove", icon: "tags", name: "Turn #tags into tags…", group: "Tools", when: () => ws.ready && !!organizer.store, run: () => (ui.tagMove = true) },
       // Files
@@ -929,7 +981,7 @@
       // Go
       { id: "go.back", icon: "arrow-left", name: "Back", group: "Go", keys: "Mod+[", alsoKeys: ["Alt+ArrowLeft"], noMenu: true, when: () => backList.length > 0, run: goBack },
       { id: "go.forward", icon: "arrow-right", name: "Forward", group: "Go", keys: "Mod+]", alsoKeys: ["Alt+ArrowRight"], noMenu: true, when: () => fwdList.length > 0, run: goForward },
-      { id: "go.files", icon: "folder", name: "Files", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("main") },
+      { id: "go.files", icon: "folder", name: "Folders", group: "Go", keys: "Mod+Alt+F", noMenu: true, when: () => ws.ready, run: () => showLeft("main") },
       { id: "go.newTab", icon: "plus", name: "New tab…", group: "Tools", keys: "Mod+T", anywhere: true, when: () => ws.ready && !phone, run: () => (switcher = "tab") },
       { id: "go.switcher", icon: "file-search", name: "Open a note…", group: "Tools", keys: "Mod+O", anywhere: true, when: () => ws.ready, run: () => (switcher = true) },
       { id: "go.library", icon: "library", name: "Library", group: "Go", keys: "Mod+0", when: () => ws.ready, run: () => { if (!phone) ui.left = "main"; works.showLibrary(); } },
@@ -944,20 +996,26 @@
         label: () => views.flat[n - 1]?.name ?? `View ${n}`,
         run: () => showLeft(views.flat[n - 1].id),
       })),
-      { id: "view.panelBeside", icon: "columns-2", name: "Open another panel beside…", group: "View", keys: "Mod+Alt+P", when: () => !phone && hasNote() && besideChoices.length > 0, run: () => { panelOpen = true; requestAnimationFrame(() => besideMenu(document.querySelector<HTMLElement>(".pswb")?.getBoundingClientRect())); } },
+      { id: "view.panelBeside", icon: "columns-2", name: "Open another panel beside…", group: "View", keys: "Mod+Alt+P", when: () => !phone && hasNote() && besideChoices.length > 0, run: () => { panelOpen = true; requestAnimationFrame(() => besideMenu(document.querySelector<HTMLElement>(".pswb, .pdtab.on")?.getBoundingClientRect())); } },
       { id: "view.panelSwitch", icon: "panel-right", name: "Change the panel…", group: "View", keys: "Mod+Shift+P", when: () => !phone && hasNote(), run: () => { panelOpen = true; requestAnimationFrame(() => panelMenu()); } },
       { id: "go.plan", icon: "map", name: "Plan tab", group: "Go", noMenu: true, when: () => ws.ready, run: () => showLeft("~plan") },
-      { id: "go.prevColumn", name: "The screen to the left", group: "Go", keys: "Mod+Alt+ArrowLeft", noMenu: true, when: () => ws.ready, run: () => step(-1) },
-      { id: "go.nextColumn", name: "The screen to the right", group: "Go", keys: "Mod+Alt+ArrowRight", noMenu: true, when: () => ws.ready, run: () => step(1) },
+      { id: "go.prevColumn", name: "The screen to the left", group: "Go", keys: "Mod+Alt+ArrowLeft", alsoKeys: ["Shift+F6"], noMenu: true, when: () => ws.ready, run: () => step(-1) },
+      { id: "go.nextColumn", name: "The screen to the right", group: "Go", keys: "Mod+Alt+ArrowRight", alsoKeys: ["F6"], noMenu: true, when: () => ws.ready, run: () => step(1) },
       { id: "go.nextTab", name: "Next open note", group: "Go", keys: "Mod+Tab", noMenu: true, when: () => ws.tabs.length > 1, run: () => nextTab(1) },
       { id: "go.prevTab", name: "Previous open note", group: "Go", keys: "Mod+Shift+Tab", noMenu: true, when: () => ws.tabs.length > 1, run: () => nextTab(-1) },
       // App
       { id: "app.palette", icon: "command", name: "Commands…", group: "App", keys: "Mod+K", alsoKeys: ["Mod+P"], anywhere: true, run: () => (palette = true) },
       { id: "app.sync", icon: "refresh-cw", name: "Sync now", group: "App", when: () => sync.configured, run: () => void sync.run() },
       { id: "app.syncPanel", icon: "refresh-cw", name: "Sync…", group: "App", run: () => (ui.syncSheet = true) },
-      { id: "app.shortcuts", icon: "keyboard", name: "Shortcuts…", group: "App", run: () => openSettings("shortcuts") },
+      { id: "app.shortcuts", icon: "keyboard", name: "Shortcuts…", group: "App", keys: "Mod+/", alsoKeys: ["F1"], anywhere: true, run: () => openSettings("shortcuts") },
       { id: "app.settings", icon: "settings", name: "Settings", group: "App", keys: "Mod+,", run: () => openSettings() },
       { id: "app.look", icon: "palette", name: "Change the look…", group: "App", run: lookMenu },
+      // 0.30.0: the interface's size and the writing's, from the keyboard
+      { id: "app.uiBigger", icon: "zoom-in", name: "Bigger interface", group: "App", keys: "Mod+=", alsoKeys: ["Mod++"], noMenu: true, anywhere: true, run: () => uiStep(1) },
+      { id: "app.uiSmaller", icon: "zoom-out", name: "Smaller interface", group: "App", keys: "Mod+-", noMenu: true, anywhere: true, run: () => uiStep(-1) },
+      { id: "app.uiAuto", name: "Interface size: Auto", group: "App", keys: "Mod+Alt+0", noMenu: true, run: () => { settings.uiScale = 0; saveSettings(); } },
+      { id: "note.textBigger", name: "Bigger text", group: "Note", keys: "Mod+Alt+=", alsoKeys: ["Mod+Alt++"], noMenu: true, run: () => { settings.textSize = Math.min(28, settings.textSize + 1); saveSettings(); } },
+      { id: "note.textSmaller", name: "Smaller text", group: "Note", keys: "Mod+Alt+-", noMenu: true, run: () => { settings.textSize = Math.max(13, settings.textSize - 1); saveSettings(); } },
     ];
     commands.register(list);
   }
@@ -1185,6 +1243,7 @@
       </div>
       {#if tabsOverflow}<button class="ghost" onclick={tabsList} aria-label="All open notes" title="All open notes">⌄</button>{/if}
       {@render headerButtons(iface.data.header.laptop)}
+      {#if ws.active && (screen === "note" || storyEditor) && !iface.data.header.laptop.includes("view.text")}<button class="ghost icon ttbtn" class:on={!!textTools} onclick={toggleTextTools} aria-label="Text tools" aria-expanded={!!textTools} title="Text tools: size, font, highlight ({pretty(commands.keysOf('view.text'))})"><span use:icon={"a-large-small"}></span></button>{/if}
       <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
       <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-horizontal"}></span></button>
       {#if winButtons === "right"}{@render winCtl()}{/if}
@@ -1264,9 +1323,26 @@
   <!-- svelte-ignore a11y_interactive_supports_focus -->
   {#if !phone}
     <div class="pswitch">
+      {#if idx < 0 && (settings.barLayout ?? "tabs") === "tabs"}
+        <!-- 0.30.0 (his note: side by side on the phone, one at a time on the laptop?): the laptop follows the same
+             Bars setting; side by side here, the open one named, as many as fit, the rest under ⌄ -->
+        <div class="pdtabs" role="tablist" aria-label="Panels" bind:clientWidth={pdW}>
+          {#each pdShown as [t, label] (t)}
+            <button class="pdtab bitem" class:on={panelTab === t} role="tab" aria-selected={panelTab === t} title={label} aria-label={label} onclick={() => (panelTab = t)} onkeydown={ptabKey}>
+              <span use:icon={[PANEL_ICONS[t] ?? "panel-right", 16]}></span>{#if panelTab === t}<span class="pdl">{SHORT[t] ?? label}</span>{/if}
+            </button>
+          {/each}
+          {#if pdMore.length}
+            <button class="pdtab bitem" class:on={pdMore.some(([t]) => t === panelTab)} aria-haspopup="menu" aria-label="More panels" title="More panels" onclick={(e) => { if (menu?.title === "More panels") { menu = null; return; } const r = e.currentTarget.getBoundingClientRect(); menu = { title: "More panels", x: r.left, y: r.bottom, items: pdMore.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], on: panelTab === t, run: () => (panelTab = t) })) }; }}>
+              <span use:icon={["chevron-down", 16]}></span>
+            </button>
+          {/if}
+        </div>
+      {:else}
       <button class="pswb" onclick={(e) => panelMenu(e, idx)} onkeydown={idx < 0 ? ptabKey : undefined} aria-haspopup="menu" aria-label="Panel: {PANEL_TABS.find(([t]) => t === tab)?.[1] ?? ''}" title={idx < 0 ? `Change the panel (${pretty(commands.keysOf("view.panelSwitch"))})` : "Change this panel"}>
         <span class="pswi" use:icon={[PANEL_ICONS[tab] ?? "panel-right", 16]}></span><span class="grow">{PANEL_TABS.find(([t]) => t === tab)?.[1] ?? ""}</span>{#if idx < 0}<span class="pkey">{pretty(commands.keysOf("view.panelSwitch"))}</span>{/if}<span use:icon={["chevron-down", 15]}></span>
       </button>
+      {/if}
       {#if idx < 0 && besideChoices.length}<button class="ghost icon" onclick={(e) => besideMenu(e.currentTarget.getBoundingClientRect())} aria-label="Open another panel beside" title="Open another panel beside ({pretty(commands.keysOf('view.panelBeside'))})"><span use:icon={["columns-2", 15]}></span></button>{/if}
       <button class="ghost icon" onclick={() => (idx < 0 ? (panelOpen = false) : closeBeside(idx))} aria-label={idx < 0 ? "Hide the panel" : "Close this panel"} title={idx < 0 ? `Hide (${pretty(commands.keysOf("view.panel"))})` : "Close this panel"}><span use:icon={["x", 15]}></span></button>
     </div>
@@ -1411,6 +1487,10 @@
     </div>
   {/if}
 {/snippet}
+
+{#if textTools}
+  <TextTools x={textTools.x} y={textTools.y} {phone} onclose={() => (textTools = null)} onsettings={() => openSettings("text")} />
+{/if}
 
 {#if menu}
   <Menu items={menu.items} x={menu.x} y={menu.y} width={menu.width ?? 0} title={menu.title} onclose={() => (menu = null)} />
@@ -1773,7 +1853,7 @@
     overflow-y: auto;
   }
   .pane-head {
-    max-width: 640px;
+    max-width: 960px;
     margin: 0 auto;
     padding: 10px 16px 0;
   }
@@ -2203,6 +2283,36 @@
     color: var(--text);
     font: 600 14px/1 var(--title-font);
     text-align: left;
+  }
+  .pdtabs {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    overflow: hidden;
+  }
+  .pdtab {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .pdtab.on {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+  :global(:root[data-bars="bold"]) .pdtab.on {
+    background: var(--accent-ink);
+    color: var(--paper);
+  }
+  .pdl {
+    white-space: nowrap;
   }
   .pswi {
     display: flex;

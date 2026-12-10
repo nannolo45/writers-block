@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { icon } from "../kit/icon";
   // Settings › Shortcuts: every command with its shortcut. "Change", then press the new keys; a shortcut that
   // another command has is moved here, and the screen says from which one. "Back to the usual" undoes his changes.
   import { commands, comboOf, pretty, GROUPS, type Command } from "../state/commands.svelte";
@@ -39,7 +40,7 @@
 </script>
 
 <div class="shortcuts">
-  <input type="text" class="wide" bind:value={q} placeholder="Find a command" aria-label="Find a command" />
+  <label class="wbfind"><span use:icon={["search", 18]}></span><input type="text" bind:value={q} placeholder="Find a command" aria-label="Find a command" />{#if q}<button class="wbclear" onclick={() => (q = "")} aria-label="Clear"><span use:icon={["x", 16]}></span></button>{/if}</label>
   {#if note}<p class="note" role="status">{note}</p>{/if}
   {#each GROUPS as g (g)}
     {@const cs = shown.filter((c) => c.group === g)}

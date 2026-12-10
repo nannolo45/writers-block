@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { icon } from "../kit/icon";
   // Search every note of the vault (Phase 5): words in any order, each found where it starts a word, accents and case
   // aside ("perche" finds "Perché"), names and aliases first; the index answers (crates/index). Match case, Whole
   // word and Replace switch to the exact Find, which "Replace all" needs: it changes the notes listed, each one's old
@@ -134,7 +135,7 @@
 <div class="find">
   <div class="fields">
     <!-- svelte-ignore a11y_autofocus -->
-    <input bind:this={input} type="search" bind:value={text} oninput={soon} onkeydown={(e) => e.key === "Enter" && search()} placeholder={exact ? "Find in all notes" : "Search all notes"} aria-label="Search all notes" autocapitalize="off" spellcheck="false" />
+    <label class="wbfind"><span use:icon={["search", 18]}></span><input bind:this={input} type="search" bind:value={text} oninput={soon} onkeydown={(e) => e.key === "Enter" && search()} placeholder={exact ? "Find in all notes" : "Search all notes"} aria-label="Search all notes" autocapitalize="off" spellcheck="false" />{#if text}<button class="wbclear" onclick={() => { text = ""; input?.focus(); }} aria-label="Clear"><span use:icon={["x", 16]}></span></button>{/if}</label>
     {#if showReplace}
       <input type="text" bind:value={replace} placeholder="Replace with" aria-label="Replace with" autocapitalize="off" spellcheck="false" />
     {/if}

@@ -1128,7 +1128,7 @@
     <div class="vsw-back" onclick={() => (switching = false)}></div>
     <div class="vsw-pop" role="dialog" aria-label="Go to a view" style="left:{swPos.x}px;top:{swPos.y}px">
       <!-- svelte-ignore a11y_autofocus -->
-      <input class="vsw-find" type="text" placeholder="Go to a view…" bind:value={swFilter} onkeydown={swKey} autofocus aria-label="Go to a view" />
+      <label class="wbfind vsw-find"><span use:icon={["search", 16]}></span><input type="text" placeholder="Go to a view…" bind:value={swFilter} onkeydown={swKey} autofocus aria-label="Go to a view" /></label>
       <div class="vsw-list" role="listbox" aria-label="Views">
         <!-- 0.27.1: the Library on top, set apart from his views: the way back from any view -->
         {#if libShown}
@@ -1245,7 +1245,7 @@
         <button class="sbtn view" class:on={hisFilter || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort and filter, open or close all, select, new, more"><span class="vic" use:icon={["sliders-horizontal", 16]}></span><span class="vlabel">View</span></button>
       </div>
       <!-- 0.28.0 (his ask): the filter on its own row, the whole width -->
-      <label class="sfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="ghost" onclick={() => setFilter({ text: "" })} aria-label="Clear">✕</button>{/if}</label>
+      <label class="sfind wbfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="wbclear" onclick={() => setFilter({ text: "" })} aria-label="Clear"><span use:icon={["x", 16]}></span></button>{/if}</label>
     {:else if !builtin && !isRecent}
       {#each bar as line, li (li)}
         <div class="tb">
@@ -1362,7 +1362,7 @@
         aria-selected={ws.active === r.path}
         aria-expanded={r.folder && !r.pinned ? open.has(r.path) : undefined}
         data-depth={r.depth}
-        style="padding-left: {6 + r.depth * settings.fo.indent}px; --indent-px: {settings.fo.indent}px; --d: {r.depth}; {lk.style}"
+        style="padding-left: 6px;{!grid && r.depth ? ` margin-left: calc(var(--lm, 4px) + ${r.depth * settings.fo.indent}px);` : ""} --indent-px: {settings.fo.indent}px; --d: {r.depth}; {lk.style}"
         onclick={(e) => activate(r, e.ctrlKey || e.metaKey)}
         onauxclick={(e) => e.button === 1 && (e.preventDefault(), activate(r, true))}
         onmousedown={(e) => e.button === 1 && e.preventDefault()}
@@ -1655,34 +1655,8 @@
     background: var(--accent-soft);
   }
   .sfind {
-    flex: none;
     margin-top: 6px;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 32px;
-    padding: 0 6px 0 8px;
-    border: 1px solid var(--line);
-    border-radius: var(--pill);
-    background: var(--paper);
-    color: var(--muted);
-  }
-  .sfind input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    height: 28px;
-    padding: 0;
-  }
-  .sfind input:focus {
-    outline: none;
-  }
-  .sfind .ghost {
-    min-height: 0;
-    height: 24px;
-    padding: 0 4px;
+    height: 36px;
   }
   .tbtn:hover:not(:disabled),
   .tbtn.on {
@@ -2479,8 +2453,7 @@
     font-family: var(--font);
   }
   .vsw-find {
-    width: 100%;
-    box-sizing: border-box;
+    height: 38px;
     margin-bottom: 6px;
   }
   .vsw-list {

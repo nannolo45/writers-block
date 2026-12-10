@@ -51,7 +51,7 @@ test("fonts: three, each saying where it shows, each name in its own font, each 
   await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
   await openSection(page, "text");
   const v = (name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n), name);
-  const group = (name: string) => page.getByRole("radiogroup", { name });
+  const group = (name: string) => page.getByRole("radiogroup", { name, exact: true });
   // each a row saying where it shows; a tap opens its fonts (0.24)
   const open = (name: string) => page.locator(".fontrow", { hasText: name }).click();
   for (const g of ["Your writing", "Titles and headings", "Menus and lists"]) {
@@ -131,7 +131,7 @@ test("0.29.3: Settings has a search bar; a result opens its page and tab and mar
   await expect(page.locator(".sfound .sfrow").first()).toContainText("Spelling");
   await expect(page.locator(".sfound .sfrow").first()).toContainText("General › Language");
   await find.fill("bars");
-  await page.locator(".sfound .sfrow", { hasText: /^Bars/ }).click();
+  await page.locator(".sfound .sfrow").filter({ has: page.locator(".wbt", { hasText: /^Bars$/ }) }).click();
   await expect(page.locator("#set-look")).toBeVisible();
   await expect(page.getByRole("radiogroup", { name: "Bars" })).toBeVisible();
   // 0.29.3: one layout for every bar at the bottom, switched here

@@ -352,7 +352,7 @@ test("0.26.2: Look › Tags: the look's colours first, the row shows a new colou
   // a folder's tag passes to everything inside by default; the setting says so (Look › File Organizer › More, 0.27)
   await openSection(page, "files");
   await page.locator("#set-files > .tmore > summary").click();
-  await expect(page.locator(".passall select")).toHaveValue("all");
+  await expect(page.locator(".passall .pick")).toContainText("everything inside");
   expect(errors).toEqual([]);
 });
 

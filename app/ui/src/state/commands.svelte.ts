@@ -57,8 +57,10 @@ const NICE: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", Arro
 /** A shortcut as people read it: "Ctrl+Shift+F" (or "⌘⇧F" on a Mac). */
 export function pretty(keys: string | null | undefined): string {
   if (!keys) return "";
-  const parts = keys.split("+");
-  const key = parts.pop()!;
+  // "Mod++": the + key itself (Italian keyboards have it without Shift)
+  const plus = keys.endsWith("++");
+  const parts = (plus ? keys.slice(0, -2) : keys).split("+").filter(Boolean);
+  const key = plus ? "+" : parts.pop()!;
   const k = NICE[key] ?? key;
   if (isMac) return parts.map((p) => (p === "Mod" ? "⌘" : p === "Alt" ? "⌥" : p === "Shift" ? "⇧" : p)).join("") + k;
   return [...parts.map((p) => (p === "Mod" ? "Ctrl" : p)), k].join("+");

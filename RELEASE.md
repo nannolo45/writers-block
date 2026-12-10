@@ -1,4 +1,32 @@
-Test build 0.29.5: **your icon, Capolettera.** It installs over 0.29.4.
+Test build 0.30.0: **a bigger, more adjustable interface.** It installs over 0.29.5.
+
+- **Phone:** `writers-block-0.30.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.30.0:**
+
+- **Interface size** (Settings › Look › Text): Auto grows the whole interface with a large window (laptop); A− / A+ set it yourself, on the phone too. Ctrl+= and Ctrl+− on the laptop.
+- **Each font** (writing, titles, menus and lists) has a weight (Light to Bold) and Italic. **Add a font:** download one by name from Google Fonts with one tap (it goes to every device), pick a font file, or use one installed on the device.
+- **Text tools (Aa)** in the note: text size, font, bold or italic writing, marks for the selection, highlight colour. On the laptop beside ⚙ in the note's header (Ctrl+Shift+T); on the phone first in the toolbar above the keyboard. ==Highlighted== text now shows highlighted.
+- **Nesting is clear:** a note inside a folder steps in as a whole row (its colour, frame and bar too), with a line from under its folder.
+- **One search style:** Open a note (Ctrl+O, Ctrl+T), Commands (Ctrl+K), Settings, Folders' filter, Search all notes and Shortcuts share one field and one result row (name, then where it is).
+- **The app's own pickers** replace the grey system lists (Add a button opens Note ›, View › … one group at a time).
+- **Folders toolbar** (was "Files toolbar"): a switch says whether Folders uses it.
+- **Panels on the laptop follow Bars** (Settings › Look › Design): side by side as on the phone, or one at a time.
+- **Keyboard:** more shortcuts (F2 rename, Ctrl+Shift+H highlight, Ctrl+Shift+X strike, Ctrl+Alt+H heading, Ctrl+Shift+8 list, Ctrl+Shift+O outline, Ctrl+Shift+M comments, Ctrl+Alt+C check, F6 next column, Ctrl+/ or F1 all shortcuts); the focus always shows.
+- Settings is wider on the laptop.
+
+**Try (0.30.0):**
+
+1. Phone: Settings › Look › Text › Interface size: A+ twice. Everything gets bigger, buttons too, and nothing scrolls sideways. Back to Auto.
+2. Phone: open a note and type; Aa is first above the keyboard. Change the size and font there; select a word and tap the highlighter.
+3. Settings › Look › Text › Your writing › Download: tap EB Garamond. It shows in the list and the note uses it.
+4. In the same place, Menus and lists › Bold, then Italic: the lists and menus change; folders stay bolder than notes.
+5. Folders: open a folder inside a folder; the notes inside sit clearly inside it.
+6. Settings › Buttons and keys › Buttons › Add a button: the app's own menu, a group at a time.
+7. Laptop: the window is bigger on a large screen (Auto); Ctrl+= and Ctrl+− change it. The note's panel shows its tabs side by side.
+8. Laptop: Ctrl+O and Ctrl+K look like the Settings search.
+
+**0.29.5:** **your icon, Capolettera.** It installs over 0.29.4.
 
 - **Phone:** `writers-block-0.29.5.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

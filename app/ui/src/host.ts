@@ -102,6 +102,8 @@ export interface Host {
   fullScreen(on: boolean): Promise<boolean>;
   /** The window's frame: the system's (true) or none, the app drawing its own buttons (false). */
   windowFrame(system: boolean): Promise<void>;
+  /** 0.30.0: the laptop window's zoom (1 = 100%), the whole interface bigger or smaller. */
+  uiZoom(scale: number): Promise<void>;
   /** The app's own window buttons. Close asks to close, so the app saves first (onCloseRequested). */
   windowAction(a: "minimize" | "maximize" | "close"): Promise<void>;
   /** Opens a web or mail address in the device's browser or mail app. */
@@ -263,6 +265,10 @@ const tauriHost: Host = {
   async windowFrame(system) {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     await getCurrentWindow().setDecorations(system);
+  },
+  async uiZoom(scale) {
+    const { getCurrentWebview } = await import("@tauri-apps/api/webview");
+    await getCurrentWebview().setZoom(scale);
   },
   async windowAction(a) {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -434,6 +440,7 @@ function browserHost(): Host {
       (window as unknown as { __opened?: string[] }).__opened = [...((window as unknown as { __opened?: string[] }).__opened ?? []), path];
     },
     async windowFrame() {},
+    async uiZoom() {},
     async windowAction() {},
     async fullScreen(on) {
       try {

@@ -3,6 +3,7 @@
   // runs it. Every command that applies now is here, so nothing hidden from sight is out of reach.
   import { onMount, tick } from "svelte";
   import { commands, pretty, type Command } from "../state/commands.svelte";
+  import { icon as ico } from "./icon";
 
   let { onclose }: { onclose: () => void } = $props();
   const phone = document.body.classList.contains("is-mobile");
@@ -73,18 +74,21 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="veil" class:phone onclick={onclose}>
   <div class="palette" role="dialog" aria-label="Commands" tabindex="-1" onclick={(e) => e.stopPropagation()}>
-    <input bind:this={input} bind:value={q} onkeydown={key} placeholder="Type a command…" aria-label="Type a command" aria-controls="palette-list" autocomplete="off" spellcheck="false" />
+    <div class="top">
+      <label class="wbfind"><span use:ico={["command", 18]}></span><input bind:this={input} bind:value={q} onkeydown={key} placeholder="Type a command…" aria-label="Type a command" aria-controls="palette-list" autocomplete="off" spellcheck="false" />{#if q}<button class="wbclear" onclick={() => { q = ""; input?.focus(); }} aria-label="Clear"><span use:ico={["x", 16]}></span></button>{/if}</label>
+    </div>
     <div class="list" id="palette-list" role="listbox" bind:this={listEl}>
       {#each shown as c, i (c.id)}
-        <button role="option" aria-selected={i === at} class:on={i === at} onclick={() => go(c)} onmousemove={() => (at = i)}>
-          <span class="grp">{c.group}</span>
-          <span class="nm">{commands.nameOf(c)}{#if c.on?.()}<span class="tick"> ✓</span>{/if}</span>
+        <button class="wbres" role="option" aria-selected={i === at} class:on={i === at} onclick={() => go(c)} onmousemove={() => (at = i)}>
+          <span class="wbico" use:ico={[c.icon ?? "circle", 18]}></span>
+          <span class="wbtxt"><span class="wbt nm">{commands.nameOf(c)}{#if c.on?.()}<span class="tick"> ✓</span>{/if}</span><span class="wbm grp">{c.group}</span></span>
           {#if commands.keysOf(c)}<kbd>{pretty(commands.keysOf(c))}</kbd>{/if}
         </button>
       {:else}
         <p class="muted none">No command by that name.</p>
       {/each}
     </div>
+    {#if !phone}<div class="wbhint"><span><kbd>↑ ↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span><span><kbd>{pretty("Mod+/")}</kbd> all shortcuts</span></div>{/if}
   </div>
 </div>
 
@@ -103,8 +107,8 @@
     padding-top: calc(env(safe-area-inset-top) + 8px);
   }
   .palette {
-    width: min(560px, 94vw);
-    max-height: 70vh;
+    width: min(600px, 94vw);
+    max-height: 72vh;
     display: flex;
     flex-direction: column;
     background: var(--raised, var(--paper));
@@ -113,62 +117,16 @@
     box-shadow: 0 12px 40px rgb(0 0 0 / 0.2);
     overflow: hidden;
   }
-  input {
+  .top {
     flex: none;
-    height: 46px;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 0 16px;
-    font: inherit;
-    font-size: 15px;
-    background: transparent;
-    color: var(--text);
-    outline: none;
+    padding: 10px;
   }
   .list {
     overflow-y: auto;
-    padding: 4px;
-  }
-  button {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    border: 0;
-    background: transparent;
-    text-align: left;
-    border-radius: 8px;
-    padding: 0 10px;
-    min-height: 38px;
-  }
-  button.on {
-    background: var(--accent-soft);
-  }
-  .grp {
-    flex: none;
-    width: 52px;
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .nm {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    padding: 0 6px 6px;
   }
   .tick {
     color: var(--accent-ink);
-  }
-  kbd {
-    flex: none;
-    font: inherit;
-    font-size: 11.5px;
-    color: var(--muted);
-    border: 1px solid var(--line);
-    border-radius: 5px;
-    padding: 0 6px;
-    line-height: 20px;
   }
   .none {
     padding: 12px;

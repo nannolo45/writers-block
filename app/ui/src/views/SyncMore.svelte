@@ -10,6 +10,7 @@
   import { organizer } from "../state/organizer.svelte";
   import { ws } from "../state/workspace.svelte";
   import { org } from "@wb/core";
+  import Pick from "../kit/Pick.svelte";
 
   type Kind = "send" | "receive" | "delete" | "count" | "folder" | "tag" | "recent";
   interface AskRule {
@@ -175,14 +176,14 @@
           </div>
           {#if r.kind === "delete"}
             <div class="row gap"><span class="muted small">where</span>
-              <select value={r.dir} onchange={(e) => setRule(i, { dir: e.currentTarget.value as AskRule["dir"] })}><option value="any">here or on GitHub</option><option value="send">on GitHub</option><option value="receive">here</option></select>
+              <Pick label="Where" value={r.dir} options={[["any", "here or on GitHub"], ["send", "on GitHub"], ["receive", "here"]]} onpick={(v) => setRule(i, { dir: v as AskRule["dir"] })} />
             </div>
           {:else if r.kind === "count"}
             <div class="row gap"><span class="muted small">more than</span><input type="number" min="1" value={r.value} onchange={(e) => setRule(i, { value: e.currentTarget.value })} aria-label="Files" /><span class="muted small">files in one sync</span></div>
           {:else if r.kind === "folder" || r.kind === "tag" || r.kind === "recent"}
             <div class="row gap">
               <span class="muted small">the file</span>
-              <select value={r.not ? "not" : "is"} onchange={(e) => setRule(i, { not: e.currentTarget.value === "not" })}><option value="is">{NOT_LABEL[r.kind][0]}</option><option value="not">{NOT_LABEL[r.kind][1]}</option></select>
+              <Pick label="The file" value={r.not ? "not" : "is"} options={[["is", NOT_LABEL[r.kind][0]], ["not", NOT_LABEL[r.kind][1]]]} onpick={(v) => setRule(i, { not: v === "not" })} />
               {#if r.kind === "recent"}<input type="text" class="span" value={r.value} onchange={(e) => setRule(i, { value: e.currentTarget.value.trim() })} placeholder="24h or 7d" aria-label="How long" />{/if}
             </div>
             {#if r.kind !== "recent"}
@@ -200,10 +201,7 @@
         <p class="muted small">No rules: nothing is held back.</p>
       {/each}
     </div>
-    <select class="add" value="" onchange={(e) => { if (e.currentTarget.value) addRule(e.currentTarget.value as Kind); e.currentTarget.value = ""; }} aria-label="Add a rule">
-      <option value="">+ Add a rule…</option>
-      {#each Object.entries(KIND_LABEL) as [k, label] (k)}<option value={k}>{label}</option>{/each}
-    </select>
+    <div class="add"><Pick action lead="plus" placeholder="Add a rule" label="Add a rule" options={Object.entries(KIND_LABEL)} onpick={(v) => addRule(v as Kind)} /></div>
   {/if}
 {/if}
 
@@ -264,7 +262,6 @@
   .rule.off {
     opacity: 0.55;
   }
-  select,
   input[type="number"],
   .span {
     height: 30px;
@@ -282,9 +279,8 @@
   .span {
     width: 90px;
   }
-  select.add {
-    width: 100%;
-    height: 34px;
+  .add {
+    margin-top: 6px;
   }
   .x {
     min-width: 30px;

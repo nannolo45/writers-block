@@ -78,6 +78,13 @@ export interface Settings {
   /** 0.29.3: the bottom bars (views, panels) as items side by side ("tabs") or one big button for the open one ("one"). */
   barLayout: "tabs" | "one";
   todayHidden: string[];
+  /** 0.30.0: the size of the whole interface in percent (0: Auto, fitted to the screen). The laptop zooms the window;
+   *  the phone scales the page. */
+  uiScale: number;
+  /** 0.30.0: weight (300–700, 0: the look's own) and italic of each font: "write", "headline", "ui". */
+  fontStyle: Record<string, { w: number; i: boolean }>;
+  /** 0.30.0: the colour of ==highlighted== text ("" : the look's own). */
+  highlight: string;
   /** Quotes, dashes and ellipses while typing. */
   typography: boolean;
   /** Italian quotes: « » or “ ”. */
@@ -171,7 +178,7 @@ export interface FoSettings {
 }
 export const FO_DEFAULTS: FoSettings = {
   rowInfo: { tags: true, star: true, note: true, folder: false, modified: false, wrap: true },
-  indent: 18,
+  indent: 24,
   sortLabels: true,
   tabNames: true,
   tagsPass: "all",
@@ -236,6 +243,9 @@ export const DEFAULTS: Settings = {
   bars: "quiet",
   barLayout: "tabs",
   todayHidden: [],
+  uiScale: 0,
+  fontStyle: {},
+  highlight: "",
   typography: true,
   quotesIt: "guillemets",
   dailyGoal: 0,
@@ -297,6 +307,9 @@ export async function loadSettings() {
     if (oldTheme === "light" || oldTheme === "sepia") settings.theme = "paper";
     else if (oldTheme === "dark") settings.theme = "night";
     settings.fo = { ...structuredClone(FO_DEFAULTS), ...settings.fo, rowInfo: { ...FO_DEFAULTS.rowInfo, ...settings.fo?.rowInfo } };
+    // 0.30.0 (his note: a note inside a folder did not look inside it): the old default step of 18px becomes 24, so a
+    // note's icon sits under its folder's name.
+    if (settings.fo.indent === 18) settings.fo.indent = 24;
     // A row always holds every screen once (a newer version may add one).
     const fix = (row: string[], all: string[]) => [...row.filter((x, i) => all.includes(x) && row.indexOf(x) === i), ...all.filter((x) => !row.includes(x))];
     settings.noteRow = fix(settings.noteRow, NOTE_ROW);

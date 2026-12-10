@@ -49,7 +49,13 @@ export const FONTS: [string, string, string][] = [
   ["bricolage", "Bricolage", '"Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif'],
   ["mono", "Mono", 'ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", monospace'],
 ];
-export const fontFamily = (id: string): string => (FONTS.find((f) => f[0] === id) ?? FONTS[0])[2];
+/** 0.30.0: the fonts he added (state/interface: a file in the vault, or one installed on the device), in every list. */
+let MINE: [string, string, string][] = [];
+export function setMyFonts(list: { id: string; name: string; file?: string; files?: unknown[] }[]) {
+  MINE = list.map((f) => [f.id, f.name, f.file || f.files?.length ? `"WB ${f.name.replace(/"/g, "")}", system-ui, sans-serif` : `"${f.name.replace(/"/g, "")}", system-ui, sans-serif`]);
+}
+export const myFonts = (): [string, string][] => MINE.map(([v, l]) => [v, l]);
+export const fontFamily = (id: string): string => (MINE.find((f) => f[0] === id) ?? FONTS.find((f) => f[0] === id) ?? FONTS[0])[2];
 /** A font option of a look, its own font first (the default). Every look has the same three (0.23): the text you
  *  write, titles and headings, and menus and lists, each from the same list of fonts. */
 const fontOption = (id: string, label: string, first: string): LookOption => ({

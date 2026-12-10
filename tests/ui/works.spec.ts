@@ -251,7 +251,8 @@ test("Settings › Tags: only genre tags change the screens; Racconti starts as 
   await expect(page.locator(".tagrow", { hasText: "Important" }).locator(".tkind")).toHaveCount(0);
   // Just a tag: Racconti is a plain tag, saved in the vault; the Library has no short stories any more
   await page.locator(".tagrow", { hasText: "Racconti" }).click();
-  await page.getByRole("combobox", { name: "What “Racconti” is" }).selectOption("");
+  await page.getByRole("button", { name: /^What “Racconti” is/ }).click();
+  await page.locator(".menu").last().getByRole("menuitem", { name: "Just a tag (sorts and colours)" }).click();
   await expect.poll(async () => (await data(page, "_works/_tags.md"))?.tags?.racconti).toBe("none");
   await expect(page.locator(".tagrow", { hasText: "Racconti" }).locator(".tkind")).toHaveCount(0);
   if (isPhone(page)) {

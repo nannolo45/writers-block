@@ -303,6 +303,7 @@ button.acc {
   background: transparent;
   color: color-mix(in srgb, var(--text) 78%, var(--muted));
   font: 500 12px/1.1 var(--font);
+  font-weight: calc(var(--ui-w, 400) + 100);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -316,3 +317,92 @@ button.acc {
   background: var(--accent-ink, var(--accent));
   color: var(--paper, #fff);
 }
+
+/* 0.30.0 (his ask: "the UI, buttons included, should be a bit more customizable, like bold vs italics"): each of the
+   three fonts has its weight and italic in Settings › Look › Text. Menus and lists move the whole interface (folders
+   stay heavier than notes, by the same step); titles and the writing have their own. */
+body { font-weight: var(--ui-w, 400); }
+:root[data-ui-italic] body { font-style: italic; }
+:root[data-ui-italic]:not([data-write-italic]) .cm-content { font-style: normal; }
+:root[data-write-weight] .cm-content { font-weight: var(--write-w); }
+:root[data-write-italic] .cm-content { font-style: italic; }
+:root[data-title-weight] :is(.cm-h1, .cm-h2, .cm-h3, .cm-h4, .note input.title, header.bar strong, .vtitle, .library h1, .library h2, .library .big, .library .card.work strong, .pagehead h2, .tct, .wname, .allv-head h2) { font-weight: var(--title-w) !important; }
+:root[data-title-italic] :is(.cm-h1, .cm-h2, .cm-h3, .cm-h4, .note input.title, header.bar strong, .vtitle, .library h1, .library h2, .library .big, .library .card.work strong, .pagehead h2, .tct, .wname, .allv-head h2) { font-style: italic !important; }
+/* ==Highlighted== text (0.30.0: drawn, in the colour chosen in the note's Text tools) */
+.cm-hl { background: color-mix(in srgb, var(--hl, #f2c94c) 38%, transparent); border-radius: 3px; padding: 0 1px; }
+
+/* 0.30.0 (his note: "the search bar for opening new things isn't intuitive and differs from the others"): ONE search
+   field and ONE result row for every search in the app (open a note, commands, Settings, Folders' filter, search in
+   all notes, shortcuts). A field: the look's soft ground, a magnifier, the accent around it while typing. A result:
+   an icon, the name, and where it is on a second, quieter line. */
+.wbfind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 6px 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius, 10px);
+  background: var(--bg-2);
+  color: var(--muted);
+  flex: none;
+}
+body.is-mobile .wbfind { height: 46px; }
+.wbfind:focus-within { border-color: var(--accent); background: var(--paper); }
+.wbfind > svg, .wbfind > span:first-child { flex: none; display: flex; }
+.wbfind input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  outline: none !important;
+  box-shadow: none !important;
+  padding: 0;
+}
+.wbfind input::-webkit-search-cancel-button { display: none; }
+.wbfind .wbclear {
+  flex: none;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wbres {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  height: auto;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius, 10px);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+.wbres:hover, .wbres.on { background: var(--accent-soft); }
+.wbres .wbico { flex: none; display: flex; color: var(--muted); }
+.wbres.on .wbico { color: var(--accent-ink); }
+.wbres .wbtxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.wbres .wbt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-ui, 14px); }
+.wbres .wbm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-small, 12px); color: var(--muted); }
+.wbres kbd { flex: none; font: inherit; font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; line-height: 20px; }
+.wbsec { margin: 8px 10px 2px; font-size: var(--fs-small, 12px); color: var(--muted); }
+.wbhint { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px; font-size: 11.5px; color: var(--muted); border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.wbhint kbd { font: inherit; font-weight: 600; color: var(--text); }
+
+/* 0.30.0: the whole app by keyboard: wherever the focus is, it shows (and only for the keyboard, not for taps) */
+:where(button, a, summary, [role="tab"], [role="treeitem"], [role="option"], [role="menuitem"], [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

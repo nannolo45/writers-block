@@ -11,13 +11,28 @@ export const HEADER_MAX = { laptop: 8, phone: 4 };
 
 /** The toolbar above the phone's keyboard as it starts: the formatting buttons, Make block (shown only in a story),
  *  undo and redo. Commands that don't apply at the moment are left out of the bar. */
-export const KEYBOARD_DEFAULT = ["format.bold", "format.italic", "format.heading", "format.list", "format.link", "work.makeBlock", "edit.undo", "edit.redo"];
+export const KEYBOARD_DEFAULT = ["view.text", "format.bold", "format.italic", "format.heading", "format.list", "format.link", "work.makeBlock", "edit.undo", "edit.redo"];
+
+/** 0.30.0: a font he added (Settings › Look › Text › Add a font): a file kept in the vault's `_app/fonts/` (so every
+ *  device has it), or a font installed on the device, by its name. */
+export interface MyFont {
+  id: string;
+  name: string;
+  file?: string;
+  /** 0.30.0: a font downloaded by name: its files, one per style, weight and alphabet. */
+  files?: { file: string; style: string; weight: string; range?: string }[];
+}
 
 export interface InterfaceData {
   header: { laptop: string[]; phone: string[] };
   keyboard: string[];
+  fonts: MyFont[];
+  /** Buttons a newer version put in his toolbar once (he can take them out again). */
+  added: string[];
 }
-const DEFAULT: InterfaceData = { header: { laptop: [], phone: [] }, keyboard: [...KEYBOARD_DEFAULT] };
+const DEFAULT: InterfaceData = { header: { laptop: [], phone: [] }, keyboard: [...KEYBOARD_DEFAULT], fonts: [], added: ["view.text"] };
+/** 0.30.0: Text tools (Aa) goes first in the toolbar above the keyboard, once, also for an arrangement made before. */
+const NEW_KEYS = ["view.text"];
 
 class InterfaceState {
   data: InterfaceData = $state(structuredClone(DEFAULT));
@@ -43,6 +58,11 @@ class InterfaceState {
 
   setHeader(where: "laptop" | "phone", ids: string[]) {
     this.data.header[where] = ids.slice(0, HEADER_MAX[where]);
+    this.save();
+  }
+
+  setFonts(fonts: MyFont[]) {
+    this.data.fonts = fonts;
     this.save();
   }
 
@@ -76,6 +96,14 @@ function parse(text: string | null): InterfaceData {
       out.header.phone = ids(d.header.phone).slice(0, HEADER_MAX.phone);
     }
     if (Array.isArray(d?.keyboard)) out.keyboard = ids(d.keyboard);
+    out.added = ids(d?.added);
+    for (const k of NEW_KEYS)
+      if (!out.added.includes(k)) {
+        if (!out.keyboard.includes(k)) out.keyboard.unshift(k);
+        out.added.push(k);
+      }
+    if (Array.isArray(d?.fonts))
+      out.fonts = d.fonts.filter((f): f is MyFont => !!f && typeof f.id === "string" && typeof f.name === "string" && (f.file === undefined || typeof f.file === "string") && (f.files === undefined || Array.isArray(f.files)));
   } catch {
     // unreadable: the defaults, and the file is left as it is until he changes something
   }

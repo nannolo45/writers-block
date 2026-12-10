@@ -7,6 +7,8 @@
   import { links, type NameItem } from "../state/links.svelte";
   import { ws } from "../state/workspace.svelte";
   import { canvases, isCanvas } from "../state/canvas.svelte";
+  import { icon as ico } from "./icon";
+  import { pretty } from "../state/commands.svelte";
 
   // As a picker (the Note Board's +, tiling's Add a note): `onpick` gets each note chosen, the list stays open for the
   // next one, and the notes in `skip` are left out; Esc when done.
@@ -93,12 +95,12 @@
     if (e.key === "Escape") {
       e.preventDefault();
       onclose();
-    } else if (e.key === "ArrowDown") {
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      // the order on screen: the notes, then the new note (when offered)
       e.preventDefault();
-      at = Math.min(count - 1, at + 1);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      at = Math.max(0, at - 1);
+      const order = [...shown.map((_, i) => i), ...(fresh ? [shown.length] : [])];
+      const i = order.indexOf(at);
+      at = order[Math.max(0, Math.min(order.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))] ?? 0;
     } else if (e.key === "Enter") {
       e.preventDefault();
       void go(at, e.ctrlKey || e.metaKey);
@@ -110,24 +112,30 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="veil" class:phone onclick={onclose}>
   <div class="box" role="dialog" aria-label={placeholder} tabindex="-1" onclick={(e) => e.stopPropagation()}>
-    <input bind:this={input} bind:value={q} onkeydown={key} {placeholder} aria-label={placeholder} aria-controls="switcher-list" autocomplete="off" spellcheck="false" />
+    <div class="top">
+      <label class="wbfind"><span use:ico={["search", 18]}></span><input bind:this={input} bind:value={q} onkeydown={key} placeholder={placeholder} aria-label={placeholder} aria-controls="switcher-list" autocomplete="off" spellcheck="false" />{#if q}<button class="wbclear" onclick={() => { q = ""; input?.focus(); }} aria-label="Clear"><span use:ico={["x", 16]}></span></button>{/if}</label>
+    </div>
     <div class="list" id="switcher-list" role="listbox" bind:this={listEl}>
+      {#if shown.length}<p class="wbsec">{q.trim() ? "Notes" : "Changed lately"}</p>{/if}
       {#each shown as x, i (x.path + "|" + (x.alias ?? ""))}
-        <button role="option" aria-selected={i === at} class:on={i === at} onclick={(e) => go(i, e.ctrlKey || e.metaKey)} onmousemove={() => (at = i)}>
-          <span class="nm">{x.name}{#if x.alias}<span class="muted"> → {L.linkName(x.path)}</span>{/if}</span>
-          <span class="dir">{dir(x.path)}</span>
+        <button class="wbres" role="option" aria-selected={i === at} class:on={i === at} onclick={(e) => go(i, e.ctrlKey || e.metaKey)} onmousemove={() => (at = i)}>
+          <span class="wbico" use:ico={[isCanvas(x.path) ? "layout-dashboard" : "file-text", 18]}></span>
+          <span class="wbtxt"><span class="wbt">{x.name}{#if x.alias}<span class="muted"> → {L.linkName(x.path)}</span>{/if}</span><span class="wbm">{dir(x.path) || "The top of the vault"}</span></span>
         </button>
       {/each}
       {#if fresh}
-        <button role="option" aria-selected={at === shown.length} class:on={at === shown.length} onclick={() => go(shown.length, false)} onmousemove={() => (at = shown.length)}>
-          <span class="nm">Make “{q.trim()}”</span>
-          <span class="dir">new note</span>
+        <!-- 0.30.0: a new note by this name, after the notes that match, with its own icon -->
+        <button class="wbres" role="option" aria-selected={at === shown.length} class:on={at === shown.length} onclick={() => go(shown.length, false)} onmousemove={() => (at = shown.length)}>
+          <span class="wbico" use:ico={["file-plus", 18]}></span>
+          <span class="wbtxt"><span class="wbt">New note “{q.trim()}”</span><span class="wbm">{alwaysNew ? "in a new tab" : "at the top of the vault"}</span></span>
         </button>
       {/if}
       {#if !count}<p class="muted none">{onpick && q ? "No other note has that name." : "No notes yet."}</p>{/if}
     </div>
     {#if onpick}
       <div class="done"><span class="muted">{taken.length ? `${taken.length} added` : "Pick as many as you like"}</span><button class="primary" onclick={onclose}>Done</button></div>
+    {:else if !phone}
+      <div class="wbhint"><span><kbd>↑ ↓</kbd> move</span><span><kbd>Enter</kbd> open</span>{#if !alwaysNew}<span><kbd>{pretty("Mod+Enter")}</kbd> in a new tab</span>{/if}<span><kbd>Esc</kbd> close</span></div>
     {/if}
   </div>
 </div>
@@ -147,8 +155,8 @@
     padding-top: calc(env(safe-area-inset-top) + 8px);
   }
   .box {
-    width: min(560px, 94vw);
-    max-height: 70vh;
+    width: min(600px, 94vw);
+    max-height: 72vh;
     display: flex;
     flex-direction: column;
     background: var(--raised, var(--paper));
@@ -157,53 +165,13 @@
     box-shadow: 0 12px 40px rgb(0 0 0 / 0.2);
     overflow: hidden;
   }
-  input {
+  .top {
     flex: none;
-    height: 46px;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 0 16px;
-    font: inherit;
-    font-size: 15px;
-    background: transparent;
-    color: var(--text);
-    outline: none;
+    padding: 10px;
   }
   .list {
     overflow-y: auto;
-    padding: 4px;
-  }
-  button {
-    width: 100%;
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    border: 0;
-    background: transparent;
-    text-align: left;
-    border-radius: 8px;
-    padding: 8px 10px;
-    min-height: 38px;
-    height: auto;
-  }
-  button.on {
-    background: var(--accent-soft);
-  }
-  .nm {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .dir {
-    flex: none;
-    max-width: 40%;
-    font-size: 12px;
-    color: var(--muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    padding: 0 6px 6px;
   }
   .done {
     flex: none;
@@ -215,10 +183,8 @@
     border-top: 1px solid var(--line);
   }
   .done button {
-    width: auto;
     padding: 0 16px;
     min-height: 34px;
-    justify-content: center;
   }
   .none {
     padding: 12px;

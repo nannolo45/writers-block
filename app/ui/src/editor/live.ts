@@ -11,6 +11,8 @@ import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, typ
 import { syntaxTree } from "@codemirror/language";
 import { hiddenRanges, links } from "@wb/core";
 
+const HIGHLIGHT = /==(?=[^\s=])([^\n]*?[^\s=])==/g;
+
 /** The lines touched by the selection (where marks are shown). */
 function activeLines(state: EditorState): Set<number> {
   const out = new Set<number>();
@@ -282,6 +284,16 @@ function markDecorations(view: EditorView, live: boolean): DecorationSet {
       if (!editing) decos.push(hide.range(a, shownFrom));
       decos.push(Decoration.mark({ class: "cm-wikilink", attributes: { "data-target": target } }).range(shownFrom, shownTo));
       if (!editing) decos.push(hide.range(shownTo, b));
+    }
+    // 0.30.0: ==highlighted== text is drawn highlighted; its marks hide away from the cursor (live preview).
+    for (const m of text.matchAll(HIGHLIGHT)) {
+      const a = from + m.index!;
+      const b = a + m[0].length;
+      decos.push(Decoration.mark({ class: "cm-hl" }).range(a + 2, b - 2));
+      if (live && !near(a, b)) {
+        decos.push(hide.range(a, a + 2));
+        decos.push(hide.range(b - 2, b));
+      }
     }
   }
   return Decoration.set(decos, true);

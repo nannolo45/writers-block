@@ -647,10 +647,14 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
    their icon in the accent (or their tag's colour); notes: regular, a small muted icon. A folder at the top is a
    step larger than one inside it, and each level inside draws a thin guide on its left. */
 .files .name { font-family: var(--font); }
-.files .item:has(.name.folder) .name { font-weight: var(--weight, 650); }
-.files .item:not(:has(.name.folder)) .name { font-weight: var(--weight, 400); }
-.files .item[data-depth="0"]:has(.name.folder) .name { font-size: 1.06em; font-weight: var(--weight, 750); }
-.files .item:not([data-depth="0"]) { background-image: linear-gradient(var(--line), var(--line)); background-size: 1px 100%; background-repeat: no-repeat; background-position: calc(var(--indent-px, 16px) * (var(--d, 1) - 1) + 13px) 0; }
+.files .item:has(.name.folder) .name { font-weight: var(--weight, calc(var(--ui-w, 400) + 250)); }
+.files .item:not(:has(.name.folder)) .name { font-weight: var(--weight, var(--ui-w, 400)); }
+.files .item[data-depth="0"]:has(.name.folder) .name { font-size: 1.06em; font-weight: var(--weight, calc(var(--ui-w, 400) + 350)); }
+/* 0.30.0 (his note: a note inside "Capitolo 1" did not look inside it): a row inside a folder steps in as a whole
+   (its colour, frame and bar too), and a faint line runs down from under its folder's icon. */
+.files .list:not(.grid) .item:not([data-depth="0"])::after { content: ""; position: absolute; left: calc(14px - var(--indent-px, 24px)); top: -2px; bottom: 0; width: 1px; background: color-mix(in srgb, var(--line) 80%, var(--muted)); pointer-events: none; }
+:root[data-look="fiume"] .files { --lm: 8px; }
+:root[data-look="rivista"] .files, :root[data-look="pop"] .files { --lm: 12px; }
 .files .ico[data-kind="note"] svg { width: 14px; height: 14px; }
 /* Rivista: rules, not boxes; a full rule under folders, dotted under notes; the folder mark thin. */
 :root[data-look="rivista"] .files .item .ico[data-kind="folder"] { color: var(--accent-ink); }
@@ -658,7 +662,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="rivista"] .files .name { font-size: 15px; color: var(--name, var(--text)); }
 :root[data-look="rivista"] body.is-mobile .files .name { font-size: 16px; }
 :root[data-look="rivista"] .files .item:not(:has(.name.folder)) .name { color: var(--name, color-mix(in srgb, var(--text) 85%, var(--muted))); }
-:root[data-look="pop"] .files .item:not([data-depth="0"]) { background-image: none; }
+:root[data-look="pop"] .files .item:not([data-depth="0"])::after { display: none; }
 
 /* ── 0.24: on the phone the views of Files (Files, Racconti, Search…) are a bar at the bottom, easier to reach;
    the screen names (Library, Files, Note, Panels) are on top. Icon over name in every look. */

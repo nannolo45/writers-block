@@ -3,6 +3,7 @@
   // changes here Obsidian shows too. What a row shows, the order folders follow, what counts as modified, the tags
   // (a tree: names, colours, one inside another) and the tabs above the list (his views, Search, Submissions).
   import { org } from "@wb/core";
+  import Pick from "../kit/Pick.svelte";
   import { organizer } from "../state/organizer.svelte";
   import { settings, saveSettings, type RowInfo } from "../state/settings.svelte";
   import RuleBuilder, { type Rule } from "../kit/RuleBuilder.svelte";
@@ -250,11 +251,9 @@
     {/each}
     <Toggle label="“Edited ↓” beside self-sorting folders" checked={settings.fo.sortLabels} onchange={(v) => setFo("sortLabels", v)} />
     <div class="row"><span class="grow">Indent</span><input type="range" min="8" max="32" step="1" value={settings.fo.indent} oninput={(e) => setFo("indent", Number(e.currentTarget.value))} aria-label="Indent" /> <span class="num">{settings.fo.indent} px</span></div>
-    <label class="field passall"><span>A folder’s tag colours</span>
-      <select onchange={(e) => setPass(e.currentTarget.value as "all" | "direct" | "none")} aria-label="What a folder's tag passes on">
-        {#each Object.entries(PASS) as [v, label] (v)}<option value={v} selected={settings.fo.tagsPass === v}>{label}</option>{/each}
-      </select>
-    </label>
+    <div class="field passall"><span>A folder’s tag colours</span>
+      <Pick label="What a folder's tag passes on" value={settings.fo.tagsPass} options={Object.entries(PASS)} onpick={(v) => setPass(v as "all" | "direct" | "none")} />
+    </div>
     <p class="lab">What counts as modified</p>
     <RuleBuilder kinds={org.KINDS} rules={settings.fo.modifiedRules} onchange={setRules} empty="Nothing chosen: editing counts." />
   </details>
@@ -295,12 +294,9 @@
               <button class="anycol" onclick={() => (moreCols = true)}>More colours</button>
             {/if}
           </div>
-          <label class="field"><span>What it is</span>
-            <select onchange={(e) => void works.store?.setTagKind(c.id, e.currentTarget.value || null)} aria-label="What “{c.name}” is">
-              <option value="" selected={!kind}>Just a tag (sorts and colours)</option>
-              {#each Object.entries(KIND_LABEL) as [id, label] (id)}<option value={id} selected={kind === id}>A genre tag: {label}</option>{/each}
-            </select>
-          </label>
+          <div class="field"><span>What it is</span>
+            <Pick label="What “{c.name}” is" value={kind ?? ""} options={[["", "Just a tag (sorts and colours)"], ...Object.entries(KIND_LABEL).map(([id, label]) => [id, `A genre tag: ${label}`] as [string, string])]} onpick={(v) => void works.store?.setTagKind(c.id, v || null)} />
+          </div>
           <details class="tmore">
             <summary>More</summary>
           {#if c.color}
@@ -310,14 +306,9 @@
               <label>Background <input type="range" min="0" max="60" value={c.bgOpacity ?? 0} oninput={(e) => setCat(c, { bgOpacity: Number(e.currentTarget.value) || undefined })} aria-label="Background of {c.name}" /></label>
             </div>
           {/if}
-          <label class="field"><span>A folder with it colours</span>
-            <select onchange={(e) => setCat(c, { extend: (e.currentTarget.value || undefined) as "all" | "direct" | "none" | undefined })}>
-              <option value="" selected={!c.extend}>as all tags do ({PASS[settings.fo.tagsPass]})</option>
-              <option value="all" selected={c.extend === "all"}>to everything inside</option>
-              <option value="direct" selected={c.extend === "direct"}>to what is directly inside</option>
-              <option value="none" selected={c.extend === "none"}>to nothing</option>
-            </select>
-          </label>
+          <div class="field"><span>A folder with it colours</span>
+            <Pick label="A folder with “{c.name}” colours" value={c.extend ?? ""} options={[["", `as all tags do (${PASS[settings.fo.tagsPass]})`], ["all", "to everything inside"], ["direct", "to what is directly inside"], ["none", "to nothing"]]} onpick={(v) => setCat(c, { extend: (v || undefined) as "all" | "direct" | "none" | undefined })} />
+          </div>
           </details>
           <div class="row tools">
             <button class="mini" onclick={() => up(c, -1)} aria-label="Up" title="Up"><span use:icon={"arrow-up"}></span></button>
@@ -542,16 +533,6 @@
     gap: 4px;
     font-size: 13px;
     color: var(--muted);
-  }
-  .field select {
-    height: 38px;
-    font: inherit;
-    font-size: 14px;
-    color: var(--text);
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 0 8px;
   }
   .opts {
     gap: 14px;

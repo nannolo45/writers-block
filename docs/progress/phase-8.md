@@ -260,3 +260,14 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 ## 0.29.5 (10 Dec): the Capolettera icon
 
 - His pick of the nine on https://claude.ai/artifact/HxkiNTQxSM7TenFkZKsz23: R4 Capolettera. scripts/android-icons.mjs draws it (Playfair Display 800 W in the accent, Jost 600 B in ink, paths baked in) on `@color/wb_paper` (#FBF9F3), one `wb_mark_N` per accent; `app/src-tauri/icons/source.png` is the same on an ivory rounded card with the W in #1f5c3f (desktop and Android's base icon, so the install screen matches). CI's adaptive background is now #FBF9F3.
+
+## 0.30.0 (10 Dec): a bigger, more adjustable interface (his UI feedback round)
+
+- Interface size: `settings.uiScale` (0 Auto, else %), kit/uiScale.ts. Laptop: Tauri webview zoom (`core:webview:allow-set-webview-zoom`); Auto = 100% up to 1280 px wide, +50% of the extra up to 130%. Phone: the viewport tag (`width=screen/scale, initial-scale=scale`); MainActivity.onWebViewCreate turns `useWideViewPort` on so the WebView follows it (scripts/android-activity.mjs). Wry's Android zoom is a no-op, and textZoom is off because of text-size-adjust.
+- Fonts: `settings.fontStyle[slot] = {w, i}` → `--ui-w` / `--title-w` / `--write-w` and `data-*-italic` (kit/look.css); folder names are `--ui-w + 250`. His fonts live in `_app/interface.md` `fonts` (kit/myFonts.ts): files in `_app/fonts/`, downloads from Google Fonts css2 (Latin subsets), or installed names; `looks.setMyFonts` puts them in every list.
+- Text tools: views/TextTools.svelte, command `view.text` (Ctrl+Shift+T), Aa in the laptop note header; added once to the keyboard toolbar (`interface.added`). `==text==` is drawn (`.cm-hl`, `--hl` from `settings.highlight`) in editor/live.ts.
+- One search style: `.wbfind` / `.wbres` / `.wbhint` in kit/look.css, used by Switcher, Palette, Settings, Files' filter, Go to a view, Find and Shortcuts.
+- kit/Pick.svelte replaces every `<select>` (groups open one at a time when long).
+- Folders' rows indent by margin (`--lm` per look), so a row's colour, frame and bar step in; the guide line is an `::after`. FO indent default 24 (18 is moved to 24 once).
+- Laptop panel tabs follow `settings.barLayout` (`.pdtabs`); Folders toolbar has a "Use this toolbar in Folders" switch (`toolbars["main:off"]` keeps his arrangement).
+- Shortcuts added (see RELEASE.md); a global `:focus-visible` ring.

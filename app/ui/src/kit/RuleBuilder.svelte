@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import Pick from "./Pick.svelte";
   // The rule builder (APP_DESIGN, section 9.2): a chain of rules, each joined to the one before by "and" or "or",
   // read left to right as File Organizer reads them ("Editing it, or adding a comment"). One component for what
   // counts as modified, the sync's ask rules and Check my note's checks.
@@ -23,14 +24,9 @@
   {#each rules as r, i (i)}
     <div class="rule row">
       {#if i > 0}
-        <select value={r.join} onchange={(e) => set(i, { join: e.currentTarget.value as Rule["join"] })} aria-label="Joined by">
-          <option value="or">or</option>
-          <option value="and">and</option>
-        </select>
+        <Pick label="Joined by" value={r.join} options={[["or", "or"], ["and", "and"]]} onpick={(v) => set(i, { join: v as Rule["join"] })} />
       {:else}<span class="first">When</span>{/if}
-      <select class="grow" value={r.kind} onchange={(e) => set(i, { kind: e.currentTarget.value })} aria-label="Rule {i + 1}">
-        {#each kinds as [k, label] (k)}<option value={k}>{label}</option>{/each}
-      </select>
+      <span class="grow"><Pick label="Rule {i + 1}" value={r.kind} options={kinds} onpick={(v) => set(i, { kind: v })} /></span>
       <button class="x" onclick={() => remove(i)} aria-label="Remove this rule">×</button>
     </div>
   {:else}
@@ -56,16 +52,6 @@
     color: var(--muted);
     text-align: right;
     padding-right: 4px;
-  }
-  select {
-    height: 32px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--paper);
-    color: var(--text);
-    font: inherit;
-    padding: 0 6px;
-    min-width: 64px;
   }
   .grow {
     flex: 1;
