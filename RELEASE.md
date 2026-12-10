@@ -1,4 +1,25 @@
-Test build 0.30.0: **a bigger, more adjustable interface.** It installs over 0.29.5.
+Test build 0.31.0: **Edizione and Lettera, your two picks, light and dark.** It installs over 0.30.0.
+
+- **Phone:** `writers-block-0.31.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.31.0:**
+
+- **Rivista is now Edizione:** space instead of rules (one hairline over each section, none between rows), quiet capitals in the bars with the open one underlined, a Continue writing card at the top of the Library, works as big italic titles (a list by default; Covers is still in its settings), a hairline under the note's title. Its dark is the warmer, softer one from round 2.
+- **New look, Lettera (typewriter):** Courier Prime for writing and lists, Special Elite for titles, cream paper, ribbon red and blue, [BRACKETS] round the open item, typed underlined headings, folders in capitals, a red margin line beside the note on the laptop, the Library's works as numbered contents with dotted leaders. Light and dark. Icons drawn bolder.
+- A work with a word goal shows a thin progress line in the Library, once its home has counted the words.
+- With Bars set to Filled, both looks still fill the open item.
+
+**Try (0.31.0):**
+
+1. Phone: Settings › Look › Design: pick Rivista. The bar on top is in small capitals with a line under the open screen; the Library opens with Continue writing on a tinted card.
+2. Same look, Light or dark › Dark: soft near-black, warm text, quiet lines.
+3. Pick Lettera: typewriter type everywhere, [LIBRARY] in red brackets, works numbered with dots to the kind.
+4. Lettera, open a note: x, headings underlined. On the laptop, a red margin line on the left of the text.
+5. Lettera in Dark: dark paper, cream type, the red and blue lighter.
+6. Folders in Lettera: folders in capitals, bold; notes plain.
+7. Open a work with a goal (its home › Goal), go back to the Library: a thin line under its title shows how far it is.
+
+**0.30.0:** **a bigger, more adjustable interface.** It installs over 0.29.5.
 
 - **Phone:** `writers-block-0.30.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

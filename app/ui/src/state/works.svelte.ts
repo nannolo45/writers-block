@@ -269,6 +269,13 @@ class Works {
    * The open note changes in the editor (so the cursor stays put and undo works); any other note is written.
    */
   metaTick = $state(0);
+  /** 0.31.0: each work's words as its home last counted them (kept on this device), for the Library's progress line. */
+  counted: Record<string, number> = $state((() => { try { return JSON.parse(localStorage.getItem("wb.counted") ?? "{}"); } catch { return {}; } })());
+  setCounted(path: string, n: number) {
+    if (this.counted[path] === n) return;
+    this.counted[path] = n;
+    try { localStorage.setItem("wb.counted", JSON.stringify(this.counted)); } catch { /* full or off */ }
+  }
   async setMeta(path: string, key: "status" | "synopsis", value: string | null) {
     const p = ws.platform;
     if (!p) return;

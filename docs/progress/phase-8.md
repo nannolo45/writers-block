@@ -271,3 +271,9 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - Folders' rows indent by margin (`--lm` per look), so a row's colour, frame and bar step in; the guide line is an `::after`. FO indent default 24 (18 is moved to 24 once).
 - Laptop panel tabs follow `settings.barLayout` (`.pdtabs`); Folders toolbar has a "Use this toolbar in Folders" switch (`toolbars["main:off"]` keeps his arrangement).
 - Shortcuts added (see RELEASE.md); a global `:focus-visible` ring.
+
+## 0.31.0 (10 Dec): Edizione and Lettera (his picks from the look mockups)
+
+- Rivista keeps its id (`rivista`, saved prefs carry over) and is restyled as R1 "Edizione": section hairlines only (no dotted rows), the quiet bar's open item underlined (`:not([data-bars="bold"])`, also `.bbar .bitem` and `.pdtabs`), `section.recent .card.pick:first-child` = Continue writing (accent-soft), works list default (`library` option now "A list of titles" first), round-2 tuned dark (bg #141413, paper #1c1c1a, text #ede7da, line #2a2926, rule #3d3a35). Round 2's other changes wait for his approval.
+- New look `lettera` (kit/looks.ts, kit/looks.css end): @fontsource/courier-prime + special-elite (main.ts, FONTS `courier`, `elite`), Phosphor bold icons (scripts/look-icons.mjs now also writes kit/icons/bold.ts), `[`/`]` round the open bar item, folders uppercase, the Library's works as a counter-numbered contents list with a dotted leader (`strong::after`), red margin line as a background on `.note .scroll` (laptop, `--margin-red`).
+- Library `.wprog`: words against `goal.words` from `works.counted` (each work home's last count, localStorage `wb.counted`).

@@ -94,6 +94,7 @@
       }
     }
     words = n;
+    works.setCounted(work.path, n);
     status = st;
     meta = mt;
   }

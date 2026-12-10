@@ -91,6 +91,9 @@
     {/if}
     <strong>{w.title}</strong>
     <span class="muted small">{W.kindName(w.kind)}{where(w) ? ` · ${where(w)}` : ""}</span>
+    {#if w.data?.goal?.words && works.counted[w.path] !== undefined}
+      <span class="wprog" title="{works.counted[w.path].toLocaleString()} of {w.data.goal.words.toLocaleString()} words"><span style="width:{Math.min(100, (works.counted[w.path] / w.data.goal.words) * 100)}%"></span></span>
+    {/if}
   </button>
 {/snippet}
 
@@ -153,7 +156,7 @@
   </div>
   {#if part === "main"}<p class="muted lsub">{scope ? scopeDesc : "All your writing. Your views are the Library, zoomed in."}</p>{/if}
 
-  <section>
+  <section class="recent">
     <h2>Pick up where you left off</h2>
     {#if recent.length}
       <div class="picks">
@@ -344,6 +347,19 @@
     align-items: center;
     gap: 16px;
     width: 100%;
+  }
+  /* 0.31.0: words against the work's goal, as its home last counted them, in the second accent */
+  .wprog {
+    display: block;
+    align-self: stretch;
+    height: 3px;
+    margin-top: 4px;
+    background: color-mix(in srgb, var(--accent-2, var(--accent)) 18%, transparent);
+  }
+  .wprog > span {
+    display: block;
+    height: 100%;
+    background: var(--accent-2, var(--accent));
   }
   .wico {
     color: var(--accent-ink);

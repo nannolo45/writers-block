@@ -14,7 +14,7 @@ test("a look from Settings, its own settings kept per look, and back to Classic"
   await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
   await openSection(page, "look");
   const looks = page.getByRole("radiogroup", { name: "Look" });
-  await expect(looks.getByRole("radio")).toHaveCount(4);
+  await expect(looks.getByRole("radio")).toHaveCount(5);
 
   await looks.getByRole("radio", { name: /Studio Pop/ }).click();
   expect(await root(page, "data-look")).toBe("pop");
@@ -56,7 +56,7 @@ test("fonts: three, each saying where it shows, each name in its own font, each 
   const open = (name: string) => page.locator(".fontrow", { hasText: name }).click();
   for (const g of ["Your writing", "Titles and headings", "Menus and lists"]) {
     await open(g);
-    await expect(group(g).getByRole("radio")).toHaveCount(10);
+    await expect(group(g).getByRole("radio")).toHaveCount(12);
   }
   await open("Your writing");
   await expect(group("Your writing").getByRole("radio", { name: "Jost" })).toHaveCSS("font-family", /Jost/);
@@ -107,7 +107,7 @@ test("phone (0.24): the screen names on top in every look, the views of Files in
   test.skip(page.viewportSize()!.width > 500, "phone only");
   await page.goto("/");
   await page.waitForFunction(() => (window as any).wbSettings);
-  for (const look of ["classic", "fiume", "rivista", "pop"]) {
+  for (const look of ["classic", "fiume", "rivista", "pop", "lettera"]) {
     await page.evaluate((l) => Object.assign((window as any).wbSettings, { look: l, lookPrefs: {} }), look);
     await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
     const names = await page.locator(".strip .names").boundingBox();

@@ -20,6 +20,11 @@ import "@fontsource-variable/jost/index.css";
 import "@fontsource-variable/bricolage-grotesque/index.css";
 import "@fontsource-variable/dm-sans/index.css";
 import "@fontsource-variable/dm-sans/wght-italic.css";
+import "@fontsource/courier-prime/400.css";
+import "@fontsource/courier-prime/700.css";
+import "@fontsource/courier-prime/400-italic.css";
+import "@fontsource/courier-prime/700-italic.css";
+import "@fontsource/special-elite/400.css";
 import "./kit/look.css";
 import "./kit/looks.css";
 

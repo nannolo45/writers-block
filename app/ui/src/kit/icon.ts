@@ -10,6 +10,7 @@ const SETS: Record<string, () => Promise<{ default: Record<string, string> }>> =
   fiume: () => import("./icons/regular"),
   rivista: () => import("./icons/light"),
   pop: () => import("./icons/duotone"),
+  lettera: () => import("./icons/bold"),
 };
 let set: Record<string, string> | null = null;
 let setLook = "";

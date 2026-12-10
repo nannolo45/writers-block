@@ -37,7 +37,7 @@ const used = new Set();
 for (const f of [...src(path.join(root, "app/ui/src")), ...src(path.join(root, "packages/core/src"))])
   for (const m of fs.readFileSync(f, "utf8").matchAll(/"([a-z][a-z0-9-]+)"/g)) if (icons[pascal(m[1])]) used.add(m[1]);
 const missing = [];
-for (const [weight, suffix] of [["regular", ""], ["light", "-light"], ["duotone", "-duotone"]]) {
+for (const [weight, suffix] of [["regular", ""], ["light", "-light"], ["duotone", "-duotone"], ["bold", "-bold"]]) {
   const out = {};
   for (const n of [...used].sort()) {
     const p = MAP[n] ?? n;

@@ -7,7 +7,7 @@
 // root, and the accent as `--accent`. Nothing about how the app works changes with the look.
 import { parseColor, readable } from "./contrast";
 
-export type LookId = "classic" | "fiume" | "rivista" | "pop";
+export type LookId = "classic" | "fiume" | "rivista" | "pop" | "lettera";
 
 export interface LookOption {
   id: string;
@@ -47,6 +47,8 @@ export const FONTS: [string, string, string][] = [
   ["nunito", "Nunito Sans", '"Nunito Sans Variable", "Nunito Sans", system-ui, sans-serif'],
   ["jost", "Jost", '"Jost Variable", "Jost", system-ui, sans-serif'],
   ["bricolage", "Bricolage", '"Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif'],
+  ["courier", "Courier Prime", '"Courier Prime", "Courier New", ui-monospace, monospace'],
+  ["elite", "Special Elite", '"Special Elite", "Courier Prime", "Courier New", monospace'],
   ["mono", "Mono", 'ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", monospace'],
 ];
 /** 0.30.0: the fonts he added (state/interface: a file in the vault, or one installed on the device), in every list. */
@@ -110,7 +112,7 @@ export const LOOKS: LookDef[] = [
   {
     id: "rivista",
     name: "Rivista",
-    pitch: "A literary magazine: Playfair headlines, Source Serif text and hairline rules.",
+    pitch: "Edizione, a literary magazine: italic Playfair headlines, Source Serif text, space instead of rules.",
     swatch: ["#fbf9f3", "#ffffff", "#1f5c3f"],
     accents: ["#1f5c3f", "#9b2226", "#1d3557", "#7a4b94", "#a86b12"],
     palette: [["Forest", "#2e7d57"], ["Crimson", "#b3303a"], ["Navy", "#2c4f86"], ["Plum", "#8a5aa6"], ["Ochre", "#b8811c"], ["Teal", "#2f7f7a"], ["Terracotta", "#b85c38"], ["Olive", "#7a7f2e"], ["Slate", "#5a6b7d"], ["Rose", "#b0607a"]],
@@ -119,9 +121,20 @@ export const LOOKS: LookDef[] = [
       MODE,
       ...TEXT("sourceserif", "playfair", "jost"),
       { id: "paper", label: "Paper", choices: [["ivory", "Ivory"], ["white", "White"], ["newsprint", "Newsprint"]] },
-      { id: "library", label: "Library", choices: [["covers", "Covers"], ["contents", "A table of contents"]] },
+      { id: "library", label: "Library", choices: [["contents", "A list of titles"], ["covers", "Covers"]] },
       { id: "rules", label: "Rules", choices: [["hairline", "Hairline"], ["double", "Double"], ["none", "None"]] },
     ],
+  },
+  {
+    // 0.31.0: his pick from the typewriter mockups (T1 "Lettera"): a typed letter on cream paper, ribbon red and blue.
+    id: "lettera",
+    name: "Lettera",
+    pitch: "An old typewriter: Courier Prime on cream paper, Special Elite titles, ribbon red and a red margin.",
+    swatch: ["#f4eedf", "#fbf7ec", "#b3261e"],
+    accents: ["#b3261e", "#2a5d8f", "#1f1c17", "#2e6b45", "#8a4f9e"],
+    palette: [["Ribbon red", "#b3261e"], ["Ribbon blue", "#2a5d8f"], ["Pine", "#2e6b45"], ["Mustard", "#b08a1e"], ["Violet ink", "#7a4f94"], ["Rust", "#b85a2a"], ["Teal", "#2f7a78"], ["Olive", "#6f7a2c"], ["Slate", "#5b6878"], ["Rose", "#b05a72"]],
+    secondaries: ["#2a5d8f", "#2e6b45", "#b08a1e", "#7a4f94"],
+    options: [MODE, ...TEXT("courier", "elite", "courier")],
   },
   {
     id: "pop",
