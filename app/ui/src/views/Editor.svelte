@@ -217,6 +217,12 @@
     untrack(drawDiff);
   });
 
+  /** 0.32.0 (Lettera's letter line): the note's `place:` property, and the day it was last changed. */
+  let notePlace = $state("");
+  const noteDay = $derived.by(() => {
+    const e = shown ? ws.entries.find((x) => x.path === shown) : null;
+    return new Date(e?.mtime || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  });
   function recount(ms: number) {
     if (countTimer) clearTimeout(countTimer);
     countTimer = setTimeout(() => {
@@ -227,6 +233,7 @@
       const sel = s.selection.ranges.reduce((n, r) => (r.empty ? n : n + countsOfReaderText(readerText(s.sliceDoc(r.from, r.to))).words), 0);
       const text = s.doc.toString();
       ws.stats = { words: c.words, characters: c.characters, selected: sel, choices: choicesIn(text).length, goal: goalOf(text), poem: poemOn() ? poemText : "" };
+      notePlace = /^---\n[\s\S]*?^(?:place|luogo|ort):[ \t]*"?([^"\n]+?)"?[ \t]*$[\s\S]*?^---/m.exec(text.slice(0, 4000))?.[1] ?? "";
       if (shown) writing.count(shown, c.words);
     }, ms);
   }
@@ -468,6 +475,7 @@
 <div class="note" class:empty={!shown}>
   <div class="scroll" class:barup={barUp} class:spellup={barUp && !!phoneMiss} bind:this={scroller} onscroll={() => tiles.scrolled(MAIN, scroller)}>
     {#if shown}
+      <div class="ndate" aria-hidden="true">{notePlace ? `${notePlace}, ` : ""}{noteDay}</div>
       <input
         class="title"
         bind:this={titleInput}
@@ -491,6 +499,19 @@
       </div>
     {/if}
     <div class="cm" bind:this={host} class:hidden={!shown}></div>
+    {#if shown}
+      <!-- 0.32.0 (Edizione, Lettera): the goal line at the end of the note; other looks keep it in the status line -->
+      <div class="nfoot">
+        <span>{ws.stats.words.toLocaleString()} words</span>
+        {#if settings.dailyGoal}
+          <span class="g"><i style="width:{Math.min(100, (writing.today / settings.dailyGoal) * 100)}%"></i></span>
+          <span>{writing.today.toLocaleString()} of {settings.dailyGoal.toLocaleString()} today</span>
+        {:else if ws.stats.goal}
+          <span class="g"><i style="width:{Math.min(100, (ws.stats.words / ws.stats.goal) * 100)}%"></i></span>
+          <span>of {ws.stats.goal.toLocaleString()}</span>
+        {:else}<span class="g"></span>{/if}
+      </div>
+    {/if}
     {#if !shown}
       <div class="nothing muted">
         <p>No note open.</p>
@@ -601,6 +622,36 @@
   .comparing .move {
     background: color-mix(in srgb, #5b9bd5 22%, transparent);
     font-style: italic;
+  }
+  .ndate,
+  .nfoot {
+    display: none;
+  }
+  .nfoot {
+    align-items: center;
+    gap: 10px;
+    max-width: var(--line-width);
+    margin: 22px auto 40px;
+    padding: 0 2px;
+    font: 400 12px var(--font);
+    color: var(--muted);
+  }
+  .nfoot .g {
+    flex: 1;
+    height: 2px;
+    background: var(--line);
+  }
+  .nfoot .g i {
+    display: block;
+    height: 100%;
+    background: var(--accent-2, var(--accent));
+  }
+  .ndate {
+    max-width: var(--line-width);
+    margin: 0 auto 10px;
+    text-align: right;
+    font: italic 400 13px var(--editor-font);
+    color: var(--muted);
   }
   .cm.hidden {
     display: none;

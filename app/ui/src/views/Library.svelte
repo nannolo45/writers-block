@@ -2,7 +2,7 @@
   // The Library (APP_DESIGN, section 5.7): the vault's front page. Pick up where you left off; New work; shelves by
   // kind (his genre tags count, decision 13); out in the world (Submissions' summary); this week (words a day, the
   // streak, the heatmap); the Inbox (quick notes and what other apps share, Phase 8); everything else (Files).
-  import { works as W, subs } from "@wb/core";
+  import { works as W, subs, dayOf } from "@wb/core";
   import { works, type Work } from "../state/works.svelte";
   import { ws, titleOf } from "../state/workspace.svelte";
   import { organizer } from "../state/organizer.svelte";
@@ -154,6 +154,10 @@
     <h1>{scope ? scopeName : "Library"}</h1>
     <button class="primary" onclick={() => (making = true)}><span use:icon={"plus"}></span> New work…</button>
   </div>
+  {#if part === "main"}
+    <!-- 0.32.0 (Edizione): today's goal under the masthead; shown by the looks that ask for it (kit/looks.css) -->
+    <p class="ltoday"><span><b>{writing.today.toLocaleString()}</b>words today</span>{#if settings.dailyGoal}<span><b class="a2">{Math.round((writing.today / settings.dailyGoal) * 100)}%</b>of {settings.dailyGoal.toLocaleString()}</span>{/if}<span><b>{W.streak(works.days(), dayOf())}</b>days in a row</span></p>
+  {/if}
   {#if part === "main"}<p class="muted lsub">{scope ? scopeDesc : "All your writing. Your views are the Library, zoomed in."}</p>{/if}
 
   <section class="recent">
@@ -347,6 +351,21 @@
     align-items: center;
     gap: 16px;
     width: 100%;
+  }
+  .ltoday {
+    display: none;
+    gap: 22px;
+    margin: 4px 0 14px;
+    font: 400 12.5px var(--font);
+    color: var(--muted);
+  }
+  .ltoday b {
+    display: block;
+    font: 600 18px/1.1 var(--font);
+    color: var(--text);
+  }
+  .ltoday b.a2 {
+    color: var(--accent-2-ink, var(--accent-2));
   }
   /* 0.31.0: words against the work's goal, as its home last counted them, in the second accent */
   .wprog {

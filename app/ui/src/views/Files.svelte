@@ -368,6 +368,14 @@
     saveSettings();
   }
 
+  /** 0.32.0 (Edizione, Lettera): a chapter's number, shown in place of its icon by the looks that ask for it: from
+   *  its name ("3 Harbour", "Capitolo 3", "Chapter 3"), for notes inside a work. */
+  function chapterNo(path: string, name: string): string | undefined {
+    const named = /\b(?:capitolo|chapter|kapitel|cap\.?|ch\.?)\s*(\d{1,3})\b/i.exec(name);
+    if (named) return String(Number(named[1]));
+    const lead = /^(\d{1,3})(?=[\s.\-–—_:)]|$)/.exec(name);
+    return lead && works.workOf(path) ? String(Number(lead[1])) : undefined;
+  }
   function activate(r: Row, newTab = false) {
     if (suppressClick) {
       suppressClick = false;
@@ -1374,7 +1382,7 @@
         {#if selecting}<input type="checkbox" class="pick" checked={chosen.has(r.path)} tabindex="-1" aria-label="Choose" onclick={(e) => e.preventDefault()} />{/if}
         <!-- 0.28.0 (his note: a note beside a folder looked indented): no chevron column; the folder's icon shows open or shut, so siblings line up -->
         {#if lk.emoji}<span class="ico emo">{lk.emoji}</span>
-        {:else}<span class="ico" data-kind={r.folder ? "folder" : r.note ? "note" : r.canvas ? "canvas" : "file"} style={lk.icoColor ? `color:${lk.icoColor}` : ""} use:icon={[r.folder ? (open.has(r.path) && !r.pinned && !grid ? "folder-open" : "folder") : r.note ? "file-text" : r.canvas ? "layout-dashboard" : "file", grid ? 30 : 16]}></span>{/if}
+        {:else}<span class="ico" data-kind={r.folder ? "folder" : r.note ? "note" : r.canvas ? "canvas" : "file"} data-num={r.note && !grid ? chapterNo(r.path, r.name) : undefined} style={lk.icoColor ? `color:${lk.icoColor}` : ""} use:icon={[r.folder ? (open.has(r.path) && !r.pinned && !grid ? "folder-open" : "folder") : r.note ? "file-text" : r.canvas ? "layout-dashboard" : "file", grid ? 30 : 16]}></span>{/if}
         {#if renaming === r.path}
           <input class="rename" bind:value={newName} onblur={finishRename} onkeydown={renameKey} onclick={(e) => e.stopPropagation()} />
         {:else}

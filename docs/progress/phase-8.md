@@ -277,3 +277,8 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - Rivista keeps its id (`rivista`, saved prefs carry over) and is restyled as R1 "Edizione": section hairlines only (no dotted rows), the quiet bar's open item underlined (`:not([data-bars="bold"])`, also `.bbar .bitem` and `.pdtabs`), `section.recent .card.pick:first-child` = Continue writing (accent-soft), works list default (`library` option now "A list of titles" first), round-2 tuned dark (bg #141413, paper #1c1c1a, text #ede7da, line #2a2926, rule #3d3a35). Round 2's other changes wait for his approval.
 - New look `lettera` (kit/looks.ts, kit/looks.css end): @fontsource/courier-prime + special-elite (main.ts, FONTS `courier`, `elite`), Phosphor bold icons (scripts/look-icons.mjs now also writes kit/icons/bold.ts), `[`/`]` round the open bar item, folders uppercase, the Library's works as a counter-numbered contents list with a dotted leader (`strong::after`), red margin line as a background on `.note .scroll` (laptop, `--margin-red`).
 - Library `.wprog`: words against `goal.words` from `works.counted` (each work home's last count, localStorage `wb.counted`).
+
+## 0.32.0 (10 Dec): round 2 of Edizione and Lettera (approved by him)
+
+- Markup shared by every look, shown only by these two (kit/looks.css end): Library `.ltoday` (words today, % of settings.dailyGoal, W.streak), Editor `.nfoot` (goal line after the text) and `.ndate` (Lettera: `place:`/`luogo:`/`ort:` property + the note's mtime), Files `.ico[data-num]` (chapterNo() in Files.svelte; the number replaces the icon via ::before).
+- Lettera: phone margin line on `.note .scroll`, italic `.sub` metas, brackets on `.bbar .ptab.on`.

@@ -1130,3 +1130,34 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 /* Lettera on the phone: the kind goes under the title, so a long title keeps the line. */
 :root[data-look="lettera"] body.is-mobile .library .card.work .small { flex-basis: 100%; padding-left: 34px; text-align: left; }
 :root[data-look="lettera"] details.section > summary { text-decoration: none; }
+
+/* ── 0.32.0: round 2 of Edizione and Lettera (his approval, 10 Dec) ─────────────────────────────────────────────
+   Edizione: today's goal under the masthead, chapters numbered in Folders (italic Playfair in the accent), the goal
+   line at the end of a note. Lettera: a place and date line over the note's title, the margin line on the phone too,
+   italic meta lines, the dotted goal line. Both: the panels' tabs in the bars' own style. */
+:root:is([data-look="rivista"], [data-look="lettera"]) .note .nfoot { display: flex; }
+:root[data-look="rivista"] .library .ltoday { display: flex; }
+:root[data-look="rivista"] .library .ltoday b { font-family: var(--font); }
+:root:is([data-look="rivista"], [data-look="lettera"]) .files .ico[data-num] svg { display: none; }
+:root:is([data-look="rivista"], [data-look="lettera"]) .files .ico[data-num]::before { content: attr(data-num); color: var(--accent-ink); line-height: 1; }
+:root[data-look="rivista"] .files .ico[data-num]::before { font: italic 600 17px/1 var(--title-font); }
+:root[data-look="lettera"] .files .ico[data-num]::before { font: 700 14px/1 var(--font); }
+:root[data-look="rivista"] .files .ico[data-kind="note"]:not([data-num]) { opacity: 0.55; }
+:root[data-look="rivista"] .note .cm-h2 { font-style: italic; }
+:root[data-look="rivista"][data-dark] .note .nfoot .g { background: #2e2d2a; }
+/* Lettera */
+:root[data-look="lettera"] .note .ndate { display: block; }
+:root[data-look="lettera"] .note .nfoot { font-family: var(--font); }
+:root[data-look="lettera"] .note .nfoot .g { height: 0; background: none; border-top: 1.5px dotted var(--rule); }
+:root[data-look="lettera"] .note .nfoot .g i { display: none; }
+:root[data-look="lettera"] body.is-mobile .note .scroll {
+  background-image: linear-gradient(color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--accent) 45%, transparent));
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+  background-position: 8px 0;
+}
+:root[data-look="lettera"] .files .sub,
+:root[data-look="lettera"] .library .card .small { font-style: italic; }
+:root[data-look="lettera"] .files .ico[data-kind="note"]:not([data-num]) { opacity: 0.6; }
+:root[data-look="lettera"]:not([data-bars="bold"]) .bbar .ptab.on::before { content: "["; }
+:root[data-look="lettera"]:not([data-bars="bold"]) .bbar .ptab.on::after { content: "]"; }

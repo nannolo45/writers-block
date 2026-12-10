@@ -1,4 +1,23 @@
-Test build 0.31.0: **Edizione and Lettera, your two picks, light and dark.** It installs over 0.30.0.
+Test build 0.32.0: **round 2 of Edizione and Lettera, as you approved.** It installs over 0.31.0.
+
+- **Phone:** `writers-block-0.32.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.32.0:**
+
+- **Edizione (Rivista):** today's goal under the Library's title (words today, % of your daily goal, days in a row); chapters numbered in Folders in italic Playfair, in place of the note icon; a goal line at the end of each note (words, a thin bar, "640 of 1,000 today"); headings in italics.
+- **Lettera:** a place and date line, right-aligned in italics, above the note's title (the day it was last changed; add `place: Trieste` to a note's properties for the place); the red margin line on the phone too; italic meta lines in lists; [brackets] on the open panel tab; a dotted goal line at the end of a note; chapters numbered in Folders.
+- Chapter numbers come from the name: "Capitolo 3" or "Chapter 3" anywhere, "3 Harbour" inside a work.
+
+**Try (0.32.0):**
+
+1. Phone, Rivista: the Library shows words today, the goal % and days in a row under its title.
+2. Folders › Romanzo: Capitolo 1 and 2 show 1 and 2 instead of the note icon.
+3. Open a chapter and scroll to its end: a line with its words and today's goal.
+4. Lettera: open a note; the date sits on the right above the title, a faint red line runs down the left.
+5. Add `place: Trieste` to a note's properties: the line reads "Trieste, 10 December".
+6. Lettera › Panels: the open tab is in [brackets].
+
+**0.31.0:** **Edizione and Lettera, your two picks, light and dark.** It installs over 0.30.0.
 
 - **Phone:** `writers-block-0.31.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
