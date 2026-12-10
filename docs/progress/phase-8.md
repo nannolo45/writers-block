@@ -256,3 +256,7 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 ## 0.29.4 (10 Dec): WB on the desktop
 
 - `app/src-tauri/icons/source.png` (every desktop icon and Android's fallback launcher icon, made by `tauri icon` in CI) is now the WB lettering, white on #1f5c3f in a rounded square. A static icon: only the phone's follows the accent.
+
+## 0.29.5 (10 Dec): the Capolettera icon
+
+- His pick of the nine on https://claude.ai/artifact/HxkiNTQxSM7TenFkZKsz23: R4 Capolettera. scripts/android-icons.mjs draws it (Playfair Display 800 W in the accent, Jost 600 B in ink, paths baked in) on `@color/wb_paper` (#FBF9F3), one `wb_mark_N` per accent; `app/src-tauri/icons/source.png` is the same on an ivory rounded card with the W in #1f5c3f (desktop and Android's base icon, so the install screen matches). CI's adaptive background is now #FBF9F3.

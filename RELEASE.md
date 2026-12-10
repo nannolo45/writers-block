@@ -1,4 +1,18 @@
-Test build 0.29.4: **the WB icon on Windows and Linux too.** It installs over 0.29.3.
+Test build 0.29.5: **your icon, Capolettera.** It installs over 0.29.4.
+
+- **Phone:** `writers-block-0.29.5.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.29.5:**
+
+- **The app icon is R4 Capolettera:** a big Playfair W like a drop cap with a small B, on Rivista's ivory paper. On the phone the W takes your look's accent; on the laptop it is Rivista's forest green. The install screen shows it too.
+
+**Try (0.29.5):**
+
+1. Phone: install; the install screen and the home screen show the Capolettera icon.
+2. Change the accent, go to the home screen and wait a few seconds: the W takes the new colour.
+3. Laptop: the taskbar and the app menu show it.
+
+**0.29.4:** **the WB icon on Windows and Linux too.** It installs over 0.29.3.
 
 - **Phone:** `writers-block-0.29.4.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
