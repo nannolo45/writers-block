@@ -14,7 +14,10 @@
 // The screen takes them on start and each time the app comes back (`shared_take` in lib.rs, state/inbox.svelte.ts).
 // Usage: node scripts/android-activity.mjs app/src-tauri/gen/android
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ICONS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../app/ui/src/kit/launcherColours.json"), "utf8")).length;
 
 function find(dir) {
   for (const name of readdirSync(dir)) {
@@ -106,8 +109,12 @@ const helper = `
     switchLauncherIcon()
   }
 
+  // 0.29.3: the screen's choice may sit in the data folder or in files/ (where Tauri keeps app data): the newest wins.
   private fun launcherAlias(): String {
-    val want = try { File(applicationInfo.dataDir, "wb-icon").readText().trim() } catch (e: Exception) { "" }
+    val found = listOf(File(applicationInfo.dataDir, "wb-icon"), File(filesDir, "wb-icon"), File(applicationInfo.dataDir, "files/wb-icon"))
+      .filter { it.exists() }
+      .maxByOrNull { it.lastModified() }
+    val want = try { found?.readText()?.trim() ?: "" } catch (e: Exception) { "" }
     return if (Regex("Icon[0-9]{1,2}").matches(want)) want else "Icon0"
   }
 
@@ -117,14 +124,15 @@ const helper = `
       val pm = packageManager
       val target = ComponentName(this, "$packageName.$want")
       if (pm.getComponentEnabledSetting(target) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return
-      // the wanted alias must exist before the others are turned off
-      pm.getActivityInfo(target, PackageManager.MATCH_DISABLED_COMPONENTS)
       pm.setComponentEnabledSetting(target, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-      for (i in 0 until 64) {
+      // the aliases (scripts/android-icons.mjs, one per colour of kit/launcherColours.json)
+      for (i in 0 until ${ICONS}) {
         val c = ComponentName(this, "$packageName.Icon$i")
         if (c == target) continue
-        try { pm.getActivityInfo(c, PackageManager.MATCH_DISABLED_COMPONENTS) } catch (e: Exception) { break }
-        pm.setComponentEnabledSetting(c, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+        try {
+          pm.setComponentEnabledSetting(c, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+        } catch (e: Exception) {
+        }
       }
       addQuickNoteShortcut()
     } catch (e: Exception) {
@@ -139,7 +147,7 @@ const helper = `
         .setActivity(ComponentName(this, "$packageName." + launcherAlias()))
         .setShortLabel("New note")
         .setLongLabel("New quick note")
-        .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+        .setIcon(Icon.createWithResource(this, resources.getIdentifier("wb_icon_" + launcherAlias().removePrefix("Icon"), "mipmap", packageName).takeIf { it != 0 } ?: R.mipmap.ic_launcher))
         .setIntent(open)
         .build()
       sm.dynamicShortcuts = listOf(s)

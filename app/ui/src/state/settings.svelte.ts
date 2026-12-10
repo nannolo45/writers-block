@@ -75,6 +75,8 @@ export interface Settings {
   panelOrder: string[];
   /** 0.29.2: the bottom bars' look on the phone: the open item tinted (quiet) or filled with the accent (bold). */
   bars: "quiet" | "bold";
+  /** 0.29.3: the bottom bars (views, panels) as items side by side ("tabs") or one big button for the open one ("one"). */
+  barLayout: "tabs" | "one";
   todayHidden: string[];
   /** Quotes, dashes and ellipses while typing. */
   typography: boolean;
@@ -232,6 +234,7 @@ export const DEFAULTS: Settings = {
   todayOrder: [],
   panelOrder: [],
   bars: "quiet",
+  barLayout: "tabs",
   todayHidden: [],
   typography: true,
   quotesIt: "guillemets",

@@ -111,7 +111,7 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   // 0.26: phone, the big view button opens the first four and All views; laptop, the switcher has the views by
   // category; 0.27.1: the Library on top, set apart (the way back from any view, Ctrl+0)
   if (isPhone(page)) {
-    await page.locator(".files .vbig").click();
+    await page.locator(".files .vopen").click();
     await expect(page.locator(".vsheet .vrow")).toHaveText([/Folders/, /Racconti/, /Search/, /Submissions/, /New view/, /All views/]);
     await page.locator(".vsheet-back").click({ position: { x: 10, y: 10 } });
   } else {
@@ -315,7 +315,7 @@ test("0.9.1: a view by a folder's tag lists what is inside; no pill repeating th
 test("0.26, phone: All views, a view dragged above the line is a tap away; below it, not", async ({ page }) => {
   test.skip(!isPhone(page));
   const errors = await start(page);
-  await page.locator(".files .vbig").click();
+  await page.locator(".files .vopen").click();
   await page.locator(".vsheet .vallrow").click();
   const drag = async (name: string, to: string, below = false) => {
     const h = page.locator(`.allv [data-vid]`, { hasText: name }).locator(".vhandle");
@@ -333,7 +333,7 @@ test("0.26, phone: All views, a view dragged above the line is a tap away; below
   expect(order.indexOf("~recent")).toBe(1);
   expect(await page.evaluate(() => (window as any).wbSettings.served)).toBe(5);
   await page.getByRole("button", { name: "Done" }).click();
-  await page.locator(".files .vbig").click();
+  await page.locator(".files .vopen").click();
   await expect(page.locator(".vsheet .vrow")).toHaveText([/Folders/, /Recent/, /Racconti/, /Search/, /Submissions/, /New view/, /All views/]);
   expect(errors).toEqual([]);
 });
@@ -428,7 +428,7 @@ test("0.27.4: saving a view is always there: the save button with nothing filter
     await page.keyboard.press("Control+g");
     await page.locator(".vsw-new").click();
   } else {
-    await page.locator(".vbig").first().click();
+    await page.locator(".vopen").first().click();
     await page.locator(".vsheet .vnewrow").click();
   }
   await expect(page.locator(".menu").last()).toContainText("Save as a view");

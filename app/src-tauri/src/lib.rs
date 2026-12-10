@@ -934,8 +934,19 @@ async fn shared_take(st: St<'_>) -> Result<Vec<SharedItem>, String> {
 #[tauri::command]
 #[specta::specta]
 async fn launcher_icon(st: St<'_>, name: String) -> Result<(), String> {
-    let file = st.inbox_dir.with_file_name("wb-icon");
-    blocking(move || std::fs::write(&file, name).map_err(|e| e.to_string())).await
+    // Where MainActivity looks (the app's data folder, beside wb-inbox), and Tauri's own data folder.
+    let files = [st.inbox_dir.with_file_name("wb-icon"), st.data_dir.join("wb-icon")];
+    blocking(move || {
+        let mut last = Ok(());
+        for f in files.iter() {
+            if let Some(dir) = f.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            last = std::fs::write(f, &name).map_err(|e| e.to_string());
+        }
+        last
+    })
+    .await
 }
 
 /// The screen has saved everything after "close-requested": close for real.

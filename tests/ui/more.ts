@@ -49,9 +49,9 @@ export async function openSection(page: Page, id: string) {
  *  switcher: its × leaves the view. */
 export async function openView(page: Page, name: string) {
   const files = page.locator(".files:visible").first();
-  if (await files.locator(".vbig").count()) {
+  if (await files.locator(".vopen").count()) {
     if (name === "Files" || name === "Library") name = "Folders";
-    await files.locator(".vbar .vbig").click();
+    await files.locator(".vbar .vopen").click();
     const row = page.locator(".vsheet .vrow", { hasText: new RegExp(`^\\s*${name}\\s*$`) });
     if (await row.count()) return row.first().click();
     await page.locator(".vsheet .vallrow").click();

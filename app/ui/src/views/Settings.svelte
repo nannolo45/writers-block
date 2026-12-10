@@ -47,6 +47,68 @@
   const page = $derived(ui.settingsPage);
   const pageDef = $derived(SECTIONS.find((x) => x.id === page));
   const tab = $derived(pageDef && pageDef.tabs.some(([t]) => t === ui.settingsTab) ? ui.settingsTab : pageDef?.tabs[0][0]);
+  // ── 0.29.3 (his ask): a search bar over the sections. Each entry: what it is called on its page, its tab, other words.
+  const FIND: [string, string, string][] = [
+    ["Look", "look", "classic fiume rivista pop theme design style"],
+    ["Light or dark", "look", "dark mode night evening theme"],
+    ["Accent", "look", "colour color main"],
+    ["Second accent", "look", "colour color numbers progress"],
+    ["Bars", "look", "bottom bar tabs side by side one at a time layout views panels"],
+    ["Open item", "look", "tinted filled bold highlight bar"],
+    ["Window buttons", "look", "close minimise laptop"],
+    ["Text size", "text", "font size bigger smaller"],
+    ["Font", "text", "fonts typeface writing titles menus lists"],
+    ["Line width on a large screen", "text", "column width"],
+    ["Notes show", "writing", "reading source live preview markdown"],
+    ["Typewriter mode", "writing", "centre middle line"],
+    ["Focus mode keeps bright", "writing", "focus dim paragraph sentence"],
+    ["Spelling", "language", "spell check dictionary words"],
+    ["Languages", "language", "italian english german"],
+    ["Smart typography", "language", "quotes dashes ellipsis"],
+    ["Quotes in Italian", "language", "guillemets"],
+    ["Words a day", "goals", "goal target count"],
+    ["Automatic versions", "versions", "history backup"],
+    ["A break is", "versions", "pause minutes"],
+    ["Export folder", "versions", "exports"],
+    ["Every save is kept on this device for", "versions", "history days keep"],
+    ["Poem mode in every note", "works", "poems syllables rhymes"],
+    ["Underline names from the bible", "works", "characters bible"],
+    ["Today and next", "works", "library today panel"],
+    ["Update links when a note moves", "links", "rename move links"],
+    ["Folder for pasted pictures", "links", "images attachments paste"],
+    ["Your name", "general", "author comments"],
+    ["Vault folder", "general", "folder vault location"],
+    ["Tags", "tags", "tag colours colors palette genre"],
+    ["File Organizer", "files", "folders notes rows indent grid list icons"],
+    ["Views", "views", "views order served folders"],
+    ["Buttons", "buttons", "toolbar keyboard header buttons"],
+    ["Screens", "screens", "phone screens strip order"],
+    ["Shortcuts", "shortcuts", "keys keyboard hotkeys"],
+    ["Sync", "sync", "github nas device webdav backup"],
+  ];
+  let findText = $state("");
+  const found = $derived.by(() => {
+    const q = findText.trim().toLowerCase();
+    if (!q) return [];
+    const words = q.split(/\s+/);
+    return FIND.filter(([label, , more]) => { const hay = `${label} ${more}`.toLowerCase(); return words.every((w) => hay.includes(w)); }).slice(0, 12);
+  });
+  const whereOf = (t: string) => { const sec = sectionOf(t); const tabName = sec?.tabs.find(([x]) => x === t)?.[1]; return sec ? (sec.tabs.length > 1 && tabName ? `${sec.name} › ${tabName}` : sec.name) : ""; };
+  /** A result: its page and tab, then the setting itself, brought into view and marked for a moment. */
+  async function goFound(label: string, t: string) {
+    findText = "";
+    openPage(t);
+    await tick();
+    await tick();
+    const root = document.querySelector(".settings");
+    const el = [...(root?.querySelectorAll<HTMLElement>(".lab, label, summary, h3, strong, .toggle, button") ?? [])].find((x) => x.textContent?.trim().toLowerCase().startsWith(label.toLowerCase()));
+    if (!el) return;
+    const d = el.closest("details");
+    if (d && !d.open && el.tagName !== "SUMMARY") d.open = true;
+    el.scrollIntoView({ block: "center" });
+    el.classList.add("found");
+    setTimeout(() => el.classList.remove("found"), 1600);
+  }
   /** Opens a section's page, on a tab when "id" names one. */
   function openPage(id: string) {
     id = ALIAS[id] ?? id;
@@ -251,6 +313,22 @@
 
 <div class="settings" data-page={page ?? undefined}>
   {#if !pageDef}
+    <div class="sfind">
+      <span use:icon={["search", 18]}></span>
+      <input type="search" placeholder="Search settings" aria-label="Search settings" bind:value={findText} onkeydown={(e) => { if (e.key === "Enter" && found[0]) void goFound(found[0][0], found[0][1]); }} />
+    </div>
+    {#if findText.trim()}
+      <div class="sfound" role="list" aria-label="Settings found">
+        {#each found as [label, t] (label)}
+          <button class="seccard sfrow" role="listitem" onclick={() => void goFound(label, t)}>
+            <span class="stext"><strong>{label}</strong><span class="muted">{whereOf(t)}</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </button>
+        {:else}
+          <p class="muted">Nothing called that. Try another word.</p>
+        {/each}
+      </div>
+    {:else}
     <nav class="sections" aria-label="Settings">
       {#each SECTIONS as x (x.id)}
         <button class="seccard" data-id={x.id} onclick={() => openPage(x.id)}>
@@ -260,6 +338,7 @@
         </button>
       {/each}
     </nav>
+    {/if}
     <p class="muted small ver">Writer’s Block {info?.version ?? ""} · {info?.os ?? ""} {info?.arch ?? ""}</p>
   {:else}
     <div class="pagehead">
@@ -323,6 +402,19 @@
           {/each}
         </div>
       {/each}
+      <!-- 0.29.3 (his ask: where do I switch?): the bars' layout and colour, for every bar at once -->
+      <p class="lab">Bars <span class="muted">· views and panels at the bottom</span></p>
+      <div class="row" role="radiogroup" aria-label="Bars">
+        {#each [["tabs", "Side by side"], ["one", "One at a time"]] as [v, label] (v)}
+          <button class="pill" role="radio" aria-checked={(settings.barLayout ?? "tabs") === v} onclick={() => set("barLayout", v as "tabs")}>{label}</button>
+        {/each}
+      </div>
+      <p class="lab">Open item <span class="muted">· in every bar, top and bottom</span></p>
+      <div class="row" role="radiogroup" aria-label="Open item">
+        {#each [["quiet", "Tinted"], ["bold", "Filled"]] as [v, label] (v)}
+          <button class="pill" role="radio" aria-checked={(settings.bars ?? "quiet") === v} onclick={() => set("bars", v as "quiet")}>{label}</button>
+        {/each}
+      </div>
       <details class="more">
         <summary>More of {look.name}</summary>
       {#each layoutOptions.filter((o) => o.id !== "mode") as o (o.id)}
@@ -342,12 +434,6 @@
           {/each}
         </div>
       {/if}
-      <p class="lab">Bars at the bottom</p>
-      <div class="row" role="radiogroup" aria-label="Bars at the bottom">
-        {#each [["quiet", "Quiet"], ["bold", "Bold"]] as [v, label] (v)}
-          <button class="pill" role="radio" aria-checked={(settings.bars ?? "quiet") === v} onclick={() => set("bars", v as "quiet")}>{label}</button>
-        {/each}
-      </div>
       {#if look.id !== "classic" || settings.lookPrefs.classic}
         <div class="row gap"><button class="ghost" onclick={resetLook}>Back to {look.name}'s own settings</button></div>
       {/if}
@@ -603,6 +689,38 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px 0 24px;
+  }
+  .sfind {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 0 12px;
+    height: 44px;
+    border-radius: var(--radius, 10px);
+    background: var(--bg-2);
+    color: var(--muted);
+  }
+  .sfind input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    outline: none;
+  }
+  .sfound {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  :global(.settings .found) {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+    transition: outline-color 0.4s;
   }
   .seccard {
     height: auto;

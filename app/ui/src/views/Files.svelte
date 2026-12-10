@@ -68,6 +68,9 @@
   // Phone: the big view button at the bottom, its sheet (the views a tap away) and All views (every view, dragged into
   // his order). Laptop: the switcher at the top (Ctrl+G), the Library first, the rest by category.
   let sheet = $state<null | "served" | "all">(null);
+  // 0.29.3: the views side by side in the bottom bar: the first few he serves, as many as fit beside "Views"
+  let vtW = $state(0);
+  const vtShown = $derived(views.served.slice(0, Math.max(1, Math.floor((vtW || 390) / 68) - 1)));
   let switching = $state(false);
   let swPos = $state({ x: 8, y: 96 });
   let swFilter = $state("");
@@ -1086,11 +1089,25 @@
   {#if phone}
     <!-- 0.26: the open view's name is a big button at the bottom; its sheet has the views a tap away and All views -->
     <div class="vbar bbar" data-no-swipe>
-      <button class="vbig bitem lead" style={views.current?.color ? `--vcolor:${views.current.color}` : ""} onclick={() => (sheet = "served")} aria-haspopup="dialog" aria-label="Views: {openTab.name}" data-all={tabs.map((t) => t.name).join("|")}>
+      {#if (settings.barLayout ?? "tabs") === "tabs"}
+        <!-- 0.29.3 (his note: one design language): side by side like the panels' bar, as many as fit, the rest under Views -->
+        <div class="vtrow" bind:clientWidth={vtW} data-all={tabs.map((t) => t.name).join("|")}>
+          {#each vtShown as t (t.id)}
+            <button class="vt bitem" class:on={ui.left === t.id} style={t.color ? `--vcolor:${t.color}` : ""} onclick={() => pick(t.id)} aria-pressed={ui.left === t.id}>
+              <span class="vi" use:icon={[t.icon, 20]}></span><span class="vtl" class:vtn={ui.left === t.id}>{t.name}</span>
+            </button>
+          {/each}
+          <button class="vt bitem vopen" class:on={!vtShown.some((t) => t.id === ui.left)} onclick={() => (sheet = sheet ? null : "served")} aria-haspopup="dialog" aria-label="Views: {openTab.name}">
+            <span class="vi" use:icon={["layout-grid", 20]}></span><span class="vtl" class:vtn={!vtShown.some((t) => t.id === ui.left)}>{vtShown.some((t) => t.id === ui.left) ? "Views" : openTab.name}</span>
+          </button>
+        </div>
+      {:else}
+      <button class="vbig bitem lead vopen" style={views.current?.color ? `--vcolor:${views.current.color}` : ""} onclick={() => (sheet = "served")} aria-haspopup="dialog" aria-label="Views: {openTab.name}" data-all={tabs.map((t) => t.name).join("|")}>
         <span class="vi" use:icon={[openTab.icon, 20]}></span>
         <span class="vtn">{openTab.name}</span>
         <span class="vchev" use:icon={["chevron-up", 18]}></span>
       </button>
+      {/if}
     </div>
   {:else}
     <!-- 0.26: the laptop's switcher (Ctrl+G): his views by category, Ctrl+1–9; the Library is the tab row's first tab -->
@@ -2180,6 +2197,36 @@
     font-size: 15px !important;
     font-weight: 600 !important;
     text-align: left;
+  }
+  .vtrow {
+    display: flex;
+    justify-content: space-around;
+    gap: 2px;
+  }
+  .vt {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 92px;
+    height: 54px;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .vt .vi {
+    color: inherit;
+  }
+  .vt:not(.on) .vi {
+    color: var(--vcolor, currentColor);
+  }
+  .vt .vtl {
+    flex: none;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .vbig .vtn {
     flex: 1;

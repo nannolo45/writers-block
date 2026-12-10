@@ -246,3 +246,9 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - kit/holdDrag.svelte.ts: long press then drag along a bar (`data-hold-id`); used by the keyboard toolbar (saves `iface.setKeyboard`).
 - Files: phone header without the app name; grid tiles: `.main` no wrap, name clamped to 2 lines, pills/meta hidden, no fixed heights; `html { text-size-adjust: 100% }`.
 - Launcher icon: `scripts/android-icons.mjs` (CI) adds aliases `<id>.Icon0…15` of MainActivity with vector icons (the dot in kit/launcherColours.json's colours); MainActivity loses LAUNCHER. The screen calls `launcher_icon` (lib.rs, writes `wb-icon` beside `wb-inbox`) with the nearest colour (kit/launcher.ts); MainActivity.onStop switches aliases and republishes the New note shortcut on the enabled alias.
+
+## 0.29.3 (10 Dec): one bar layout, Settings search, WB icon
+
+- His rule: he likes both bar layouts, but every bar follows one at a time. `settings.barLayout` ("tabs" | "one"): Files' views (`.vtrow` of `.vt` items + `.vopen` for the sheet) and the phone panels (`.pone` in "one") both follow it; Settings › Look › Design has Bars and Open item (not under More any more). Tests open the views sheet with `.vopen`.
+- Settings search: `FIND` in Settings.svelte (label, tab, other words); a result opens the page/tab, opens a closed fold, scrolls to the setting and outlines it (`.found`).
+- Launcher icon: the WB lettering of the Manifesto direction (Archivo 900, path baked into scripts/android-icons.mjs) white on `@color/wb_accent_N`. 0.29.2 did not switch on his phone: MainActivity now reads `wb-icon` from dataDir, filesDir or dataDir/files (newest), `launcher_icon` writes it beside wb-inbox and in Tauri's data folder, and the alias loop no longer stops at getActivityInfo. The accent used is the look's own (not the darkened screen value).

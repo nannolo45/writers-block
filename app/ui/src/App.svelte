@@ -232,7 +232,7 @@
     ui.pageBg = getComputedStyle(r).getPropertyValue("--bg").trim() || ui.pageBg;
     // 0.29.2: the phone's launcher icon in this accent (switched when the app goes out of sight)
     if (host.inApp && phone) {
-      const alias = launcherFor(getComputedStyle(r).getPropertyValue("--accent"));
+      const alias = launcherFor(def.id === "classic" ? getComputedStyle(r).getPropertyValue("--accent") : prefs.accent);
       if (alias && alias !== lastLauncher) {
         lastLauncher = alias;
         void host.launcherIcon(alias).catch(() => {});
@@ -1383,6 +1383,14 @@
     <!-- 0.28.3 (his ask): the panels' bar at the bottom, in reach; no sideways scrolling; long press and drag to arrange -->
     <div class="pphone">
       <div class="pbody">{@render panelBody(panelTab, -1)}</div>
+      {#if settings.barLayout === "one"}
+        <!-- 0.29.3: "one at a time" (Settings › Look › Design › Bars), as the views' big button -->
+        <div class="pbar bbar">
+          <button class="pone bitem lead" onclick={(e) => { if (menu?.title === "Panels") { menu = null; return; } const r = e.currentTarget.getBoundingClientRect(); menu = { title: "Panels", x: r.left, y: r.top, width: r.width, items: pbarAll.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], on: panelTab === t, run: () => (panelTab = t) })) }; }} aria-haspopup="menu" aria-label="Panel: {PANEL_TABS.find(([t]) => t === panelTab)?.[1] ?? ''}">
+            <span use:icon={[PANEL_ICONS[panelTab] ?? "panel-right", 20]}></span><span class="ponet">{PANEL_TABS.find(([t]) => t === panelTab)?.[1] ?? ""}</span><span use:icon={["chevron-up", 18]}></span>
+          </button>
+        </div>
+      {:else}
       <div class="pbar bbar" role="tablist" aria-label="Panels" bind:clientWidth={pbarW}>
         {#each pbarShown as [t, label] (t)}
           <button class="ptab bitem" class:on={panelTab === t} class:lifted={plift?.id === t} data-ptab={t} role="tab" aria-selected={panelTab === t}
@@ -1399,6 +1407,7 @@
           </button>
         {/if}
       </div>
+      {/if}
     </div>
   {/if}
 {/snippet}
@@ -2035,6 +2044,24 @@
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
+  }
+  .pone {
+    flex: 1;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    text-align: left;
+  }
+  .pone .ponet {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .ptab .ptl {
     max-width: 100%;

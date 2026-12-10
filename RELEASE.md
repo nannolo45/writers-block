@@ -1,4 +1,21 @@
-Test build 0.29.2: **one design language for every bar, the icon in your accent.** It installs over 0.29.1.
+Test build 0.29.3: **every bar in one layout, a search bar in Settings, the WB icon.** It installs over 0.29.2.
+
+- **Phone:** `writers-block-0.29.3.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.29.3:**
+
+- **One layout for every bar at the bottom:** Folders and the panels now both show their items side by side (the views you serve, then Views for the rest). Settings › Look › Design › Bars: "One at a time" turns both into one big button with a list; "Open item": tinted or filled.
+- **Settings has a search bar:** type a word (spell, dark, font, bars…); a result opens its page and tab and marks the setting.
+- **App icon:** the WB lettering from the Manifesto mockup, white on your accent. The switch now looks in both places the app may keep its choice, and no longer gives up on the first alias it can't read.
+
+**Try (0.29.3):**
+
+1. Files: the views sit side by side at the bottom like the panels' tabs; Views opens the rest.
+2. Settings › Look › Design › Bars › One at a time: Folders and the panels both become one big button.
+3. Settings: type "spell" in the search bar, tap Spelling: Language opens with Spelling marked.
+4. Change the accent, go to the home screen and wait a few seconds: the WB icon takes the colour. If the old icon disappears, add it again from the app list.
+
+**0.29.2:** **one design language for every bar, the icon in your accent.** It installs over 0.29.1.
 
 - **Phone:** `writers-block-0.29.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

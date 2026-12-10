@@ -116,6 +116,26 @@ test("phone (0.24): the screen names on top in every look, the views of Files in
     await expect(views).toBeVisible();
     const box = await views.boundingBox();
     expect(box!.y + box!.height).toBeGreaterThan(780); // at the bottom
-    await expect(views.locator(".vbig .vtn")).toHaveText("Folders"); // 0.26: the open view's name, a big button
+    await expect(views.locator(".vt.on .vtl")).toHaveText("Folders"); // 0.29.3: the views side by side, the open one marked
   }
+});
+
+test("0.29.3: Settings has a search bar; a result opens its page and tab and marks the setting", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("/");
+  await page.waitForFunction(() => (window as any).wbCommands);
+  await page.evaluate(() => (window as any).wbCommands.run("app.settings"));
+  const find = page.getByRole("searchbox", { name: "Search settings" });
+  await find.fill("spell");
+  await expect(page.locator(".sfound .sfrow").first()).toContainText("Spelling");
+  await expect(page.locator(".sfound .sfrow").first()).toContainText("General › Language");
+  await find.fill("bars");
+  await page.locator(".sfound .sfrow", { hasText: /^Bars/ }).click();
+  await expect(page.locator("#set-look")).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Bars" })).toBeVisible();
+  // 0.29.3: one layout for every bar at the bottom, switched here
+  await page.getByRole("radiogroup", { name: "Bars" }).getByRole("radio", { name: "One at a time" }).click();
+  expect(await page.evaluate(() => (window as any).wbSettings.barLayout)).toBe("one");
+  expect(errors).toEqual([]);
 });
