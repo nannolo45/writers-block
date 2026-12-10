@@ -1,4 +1,23 @@
-Test build 0.32.1: **the open note marked clearly, the shortcuts easy to find.** It installs over 0.32.0.
+Test build 0.33.0: **one screen to change a look, with pictures; calmer lines in Folders.** It installs over 0.32.1.
+
+- **Phone:** `writers-block-0.33.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.33.0:**
+
+- **Settings › Look is one screen:** pick a look at the top, then change everything about it below, in four folding sections (one open at a time): **Colours** (light or dark, accent, second accent, with a sample button, number and progress line), **Text and size** (the three fonts, weight and italic, interface size, text size, line width), **Bars** (Side by side or One at a time, Tinted or Filled, each shown as a small bar), and **More of the look** (its own options, each saying what it changes). The old Text tab is gone; search and Aa › Settings open its section.
+- **Folders:** a folder's tag colour shows on the folder's own bar only, no longer repeated on every row inside it beside the nesting lines.
+- Also in this build (0.32.1): the open note is a soft fill with a bolder name, not a green edge; Keyboard shortcuts… in ⋮ and the laptop status line.
+
+**Try (0.33.0):**
+
+1. Settings › Look: tap Lettera, then Rivista. The look changes and its sections stay below.
+2. Open Bars: the two layouts and the two open-item styles are drawn as small bars. Pick One at a time; every bar follows.
+3. Open Colours: change the accent; the sample button and number change with it.
+4. Open Text and size: change a font and the interface size.
+5. Folders: a coloured folder with notes inside: one coloured bar on the folder, a plain line beside its notes.
+6. ⋮ › Keyboard shortcuts…
+
+**0.32.1:** **the open note marked clearly, the shortcuts easy to find.** It installs over 0.32.0.
 
 - **Phone:** `writers-block-0.32.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

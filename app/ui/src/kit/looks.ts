@@ -16,6 +16,8 @@ export interface LookOption {
   choices: [string, string][];
   /** Shown only on the phone or only on the laptop. */
   only?: "phone" | "laptop";
+  /** 0.33.0: what it changes on screen, said beside it. */
+  hint?: string;
 }
 
 export interface LookDef {
@@ -103,10 +105,10 @@ export const LOOKS: LookDef[] = [
     options: [
       MODE,
       ...TEXT("manrope", "manrope", "manrope"),
-      { id: "tone", label: "Grey", choices: [["cool", "Cool"], ["warm", "Warm"], ["ink", "Ink (darker bars)"]] },
-      { id: "library", label: "Library", choices: [["river", "A river"], ["cards", "Cards"]] },
-      { id: "sheet", label: "The note", only: "laptop", choices: [["sheet", "A sheet beside the lists"], ["flat", "Flat, edge to edge"]] },
-      { id: "density", label: "Spacing", choices: [["comfy", "Comfortable"], ["compact", "Compact"], ["airy", "Airy"]] },
+      { hint: "the colour of the bars and lists", id: "tone", label: "Grey", choices: [["cool", "Cool"], ["warm", "Warm"], ["ink", "Ink (darker bars)"]] },
+      { hint: "how works show in the Library", id: "library", label: "Library", choices: [["river", "A river"], ["cards", "Cards"]] },
+      { hint: "the page you write on", id: "sheet", label: "The note", only: "laptop", choices: [["sheet", "A sheet beside the lists"], ["flat", "Flat, edge to edge"]] },
+      { hint: "room between rows", id: "density", label: "Spacing", choices: [["comfy", "Comfortable"], ["compact", "Compact"], ["airy", "Airy"]] },
     ],
   },
   {
@@ -120,9 +122,9 @@ export const LOOKS: LookDef[] = [
     options: [
       MODE,
       ...TEXT("sourceserif", "playfair", "jost"),
-      { id: "paper", label: "Paper", choices: [["ivory", "Ivory"], ["white", "White"], ["newsprint", "Newsprint"]] },
-      { id: "library", label: "Library", choices: [["contents", "A list of titles"], ["covers", "Covers"]] },
-      { id: "rules", label: "Rules", choices: [["hairline", "Hairline"], ["double", "Double"], ["none", "None"]] },
+      { hint: "the page behind everything", id: "paper", label: "Paper", choices: [["ivory", "Ivory"], ["white", "White"], ["newsprint", "Newsprint"]] },
+      { hint: "how works show in the Library", id: "library", label: "Library", choices: [["contents", "A list of titles"], ["covers", "Covers"]] },
+      { hint: "the line over each section", id: "rules", label: "Rules", choices: [["hairline", "Hairline"], ["double", "Double"], ["none", "None"]] },
     ],
   },
   {
@@ -147,10 +149,10 @@ export const LOOKS: LookDef[] = [
     options: [
       MODE,
       ...TEXT("dmsans", "bricolage", "dmsans"),
-      { id: "bg", label: "Background", choices: [["lilac", "Lilac"], ["mint", "Mint"], ["peach", "Peach"], ["sky", "Sky"], ["cream", "Cream"]] },
-      { id: "corners", label: "Corners", choices: [["round", "Round"], ["soft", "Soft"], ["blob", "Very round"]] },
-      { id: "candy", label: "Works", choices: [["candy", "A colour each"], ["plain", "All white"]] },
-      { id: "panels", label: "Panels", only: "laptop", choices: [["float", "Floating cards"], ["flat", "Flat"]] },
+      { hint: "the colour behind the cards", id: "bg", label: "Background", choices: [["lilac", "Lilac"], ["mint", "Mint"], ["peach", "Peach"], ["sky", "Sky"], ["cream", "Cream"]] },
+      { hint: "how round buttons and cards are", id: "corners", label: "Corners", choices: [["round", "Round"], ["soft", "Soft"], ["blob", "Very round"]] },
+      { hint: "the Library's work cards", id: "candy", label: "Works", choices: [["candy", "A colour each"], ["plain", "All white"]] },
+      { hint: "the side panels beside the note", id: "panels", label: "Panels", only: "laptop", choices: [["float", "Floating cards"], ["flat", "Flat"]] },
     ],
   },
 ];

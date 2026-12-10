@@ -41,7 +41,7 @@
   // panel's (#set-<id>), and the "at" of openSettings.
   const SECTIONS: { id: string; name: string; icon: string; hint: string; tabs: [string, string][] }[] = [
     { id: "general", name: "General", icon: "sliders-horizontal", hint: "Your name, language, the vault folder", tabs: [["general", "App"], ["language", "Language"]] },
-    { id: "look", name: "Look", icon: "palette", hint: "Design, text, tags, File Organizer", tabs: [["look", "Design"], ["text", "Text"], ["tags", "Tags"], ["files", "File Organizer"]] },
+    { id: "look", name: "Look", icon: "palette", hint: "Look and colours, text and size, bars, tags, File Organizer", tabs: [["look", "Look"], ["tags", "Tags"], ["files", "File Organizer"]] },
     { id: "writing", name: "Writing", icon: "pen-line", hint: "Editor, goals, versions", tabs: [["writing", "Editor"], ["goals", "Goals"], ["versions", "Versions"]] },
     { id: "works", name: "Views and works", icon: "folder-tree", hint: "Views, works, links", tabs: [["views", "Views"], ["works", "Works"], ["links", "Links"]] },
     { id: "keys", name: "Buttons and keys", icon: "square-mouse-pointer", hint: "Toolbars, phone screens, shortcuts", tabs: [["buttons", "Buttons"], ["screens", "Screens"], ["shortcuts", "Shortcuts"]] },
@@ -102,7 +102,7 @@
     const words = q.split(/\s+/);
     return FIND.filter(([label, , more]) => { const hay = `${label} ${more}`.toLowerCase(); return words.every((w) => hay.includes(w)); }).slice(0, 12);
   });
-  const whereOf = (t: string) => { const sec = sectionOf(t); const tabName = sec?.tabs.find(([x]) => x === t)?.[1]; return sec ? (sec.tabs.length > 1 && tabName ? `${sec.name} › ${tabName}` : sec.name) : ""; };
+  const whereOf = (t: string) => { if (t === "text") return "Look › Text and size"; const sec = sectionOf(t); const tabName = sec?.tabs.find(([x]) => x === t)?.[1]; return sec ? (sec.tabs.length > 1 && tabName ? `${sec.name} › ${tabName}` : sec.name) : ""; };
   /** A result: its page and tab, then the setting itself, brought into view and marked for a moment. */
   async function goFound(label: string, t: string) {
     findText = "";
@@ -113,13 +113,20 @@
     const el = [...(root?.querySelectorAll<HTMLElement>(".lab, label, summary, h3, strong, .toggle, button") ?? [])].find((x) => x.textContent?.trim().toLowerCase().startsWith(label.toLowerCase()));
     if (!el) return;
     const d = el.closest("details");
-    if (d && !d.open && el.tagName !== "SUMMARY") d.open = true;
+    if (d && !d.open) d.open = true;
     el.scrollIntoView({ block: "center" });
     el.classList.add("found");
     setTimeout(() => el.classList.remove("found"), 1600);
   }
   /** Opens a section's page, on a tab when "id" names one. */
   function openPage(id: string) {
+    // 0.33.0: Text is a section of the Look screen now, not a tab
+    if (id === "text") {
+      openPage("look");
+      ui.settingsTab = "text";
+      lookSec = "text";
+      return;
+    }
     id = ALIAS[id] ?? id;
     const sec = sectionOf(id);
     if (!sec) return;
@@ -157,6 +164,14 @@
   const OLD_FONT: Record<string, string> = { serif: "literata", sans: "nunito", mono: "mono" };
   const writeFont = $derived(settings.lookPrefs?.[look.id]?.write ?? (look.id === "classic" ? OLD_FONT[settings.font] : undefined) ?? lookPrefs.write);
   let fontOpen: string | null = $state(null);
+  // 0.33.0: the Look screen's sections, one open at a time; coming from Text (a search, Text tools) opens Text and size
+  let lookSec: string = $state(ui.settingsTab === "text" ? "text" : "colours");
+  $effect(() => { if (ui.settingsTab === "text") lookSec = "text"; });
+  function secToggle(id: string, e: Event) {
+    const open = (e.currentTarget as HTMLDetailsElement).open;
+    if (open) lookSec = id;
+    else if (lookSec === id) lookSec = "";
+  }
   const fontOf = (id: string) => (id === "write" ? writeFont : lookPrefs[id]);
   function setLookPref(k: string, v: string) {
     settings.lookPrefs = { ...settings.lookPrefs, [look.id]: { ...prefsOf(look.id, settings.lookPrefs), [k]: v } };
@@ -415,159 +430,201 @@
   {/if}
 
   {#if tab === "look" && page === "look"}
+    <!-- 0.33.0 (his ask: pick a look, then change everything about it on the same screen, each setting showing what it
+         changes): the looks on top, then the chosen one's sections, one open at a time, each with a small picture -->
     <section class="spanel" id="set-look">
       <div class="looks" role="radiogroup" aria-label="Look">
         {#each LOOKS as l (l.id)}
           <button class="lookcard" role="radio" aria-checked={settings.look === l.id} onclick={() => set("look", l.id)}>
             <span class="lsw" style="background:{l.swatch[0]}"><span style="background:{l.swatch[1]}"></span><span style="background:{l.swatch[2]}"></span></span>
             <strong>{l.name}</strong>
-            <span class="muted small">{l.pitch}</span>
           </button>
         {/each}
       </div>
+      <p class="muted small lpitch">{look.pitch}</p>
 
-      {#if look.id === "classic"}
-        <p class="lab">Light or dark</p>
-        <div class="row">
-          {#each themes as [v, label]}
-            <button class="pill" aria-pressed={settings.theme === v} onclick={() => set("theme", v)}>{label}</button>
-          {/each}
+      <div class="csecs">
+      <!-- Colours -->
+      <details class="csec" open={lookSec === "colours"} ontoggle={(e) => secToggle("colours", e)}>
+        <summary>
+          <span class="ftext"><strong>Colours</strong><span class="muted">Light or dark, the accent for what you press, the second one for numbers</span></span>
+          <span class="cpic" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--accent)"></i><i style="background:var(--accent-2)"></i></span>
+        </summary>
+        <div class="cbody">
+          {#if look.id === "classic"}
+            <p class="lab">Light or dark</p>
+            <div class="row">
+              {#each themes as [v, label]}
+                <button class="pill pic" aria-pressed={settings.theme === v} onclick={() => set("theme", v)}><span class="mode m-{v}" aria-hidden="true"></span>{label}</button>
+              {/each}
+            </div>
+          {:else}
+            {#each layoutOptions.filter((o) => o.id === "mode") as o (o.id)}
+              <p class="lab">{o.label}</p>
+              <div class="row">
+                {#each o.choices as [v, label] (v)}
+                  <button class="pill pic" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}><span class="mode m-{v}" style="--l:{look.swatch[0]}" aria-hidden="true"></span>{label}</button>
+                {/each}
+              </div>
+            {/each}
+            <p class="lab">Accent <span class="muted">· buttons, the open item, links</span></p>
+            <div class="row">
+              {#each look.accents as c (c)}
+                <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent.toLowerCase() === c} aria-label="Accent {c}" onclick={() => setLookPref("accent", c)}></button>
+              {/each}
+              <label class="anycol" class:on={!look.accents.includes(lookPrefs.accent.toLowerCase())}>
+                More colours<input type="color" value={lookPrefs.accent} oninput={(e) => setLookPref("accent", e.currentTarget.value)} aria-label="Any accent colour" />
+              </label>
+            </div>
+          {/if}
+          <p class="lab">Second accent <span class="muted">· numbers, progress, counts</span></p>
+          <div class="row">
+            <button class="acc none" aria-pressed={lookPrefs.accent2 === "none"} aria-label="No second accent" title="None: plain text colours" onclick={() => setLookPref("accent2", "none")}><span use:icon={["ban", 16]}></span></button>
+            {#each look.secondaries as c (c)}
+              <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent2.toLowerCase() === c} aria-label="Second accent {c}" onclick={() => setLookPref("accent2", c)}></button>
+            {/each}
+            <label class="anycol" class:on={lookPrefs.accent2 !== "none" && !look.secondaries.includes(lookPrefs.accent2.toLowerCase())}>
+              More colours<input type="color" value={lookPrefs.accent2 === "none" ? "#888888" : lookPrefs.accent2} oninput={(e) => setLookPref("accent2", e.currentTarget.value)} aria-label="Any second accent colour" />
+            </label>
+          </div>
+          <div class="cdemo" aria-hidden="true"><span class="cbtn">New work…</span><span class="cnum">640</span><span class="muted small">words today</span><span class="cprog"><i></i></span></div>
         </div>
-      {:else}
-        <p class="lab">Accent</p>
-        <div class="row">
-          {#each look.accents as c (c)}
-            <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent.toLowerCase() === c} aria-label="Accent {c}" onclick={() => setLookPref("accent", c)}></button>
-          {/each}
-          <label class="anycol" class:on={!look.accents.includes(lookPrefs.accent.toLowerCase())}>
-            More colours<input type="color" value={lookPrefs.accent} oninput={(e) => setLookPref("accent", e.currentTarget.value)} aria-label="Any accent colour" />
-          </label>
-        </div>
-      {/if}
-      <p class="lab">Second accent <span class="muted">· numbers, progress, counts</span></p>
-      <div class="row">
-        <button class="acc none" aria-pressed={lookPrefs.accent2 === "none"} aria-label="No second accent" title="None: plain text colours" onclick={() => setLookPref("accent2", "none")}><span use:icon={["ban", 16]}></span></button>
-        {#each look.secondaries as c (c)}
-          <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent2.toLowerCase() === c} aria-label="Second accent {c}" onclick={() => setLookPref("accent2", c)}></button>
-        {/each}
-        <label class="anycol" class:on={lookPrefs.accent2 !== "none" && !look.secondaries.includes(lookPrefs.accent2.toLowerCase())}>
-          More colours<input type="color" value={lookPrefs.accent2 === "none" ? "#888888" : lookPrefs.accent2} oninput={(e) => setLookPref("accent2", e.currentTarget.value)} aria-label="Any second accent colour" />
-        </label>
-      </div>
-      {#each layoutOptions.filter((o) => o.id === "mode") as o (o.id)}
-        <p class="lab">{o.label}</p>
-        <div class="row">
-          {#each o.choices as [v, label] (v)}
-            <button class="pill" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}>{label}</button>
-          {/each}
-        </div>
-      {/each}
-      <!-- 0.29.3 (his ask: where do I switch?): the bars' layout and colour, for every bar at once -->
-      <p class="lab">Bars <span class="muted">· views and panels, on the phone and the laptop</span></p>
-      <div class="row" role="radiogroup" aria-label="Bars">
-        {#each [["tabs", "Side by side"], ["one", "One at a time"]] as [v, label] (v)}
-          <button class="pill" role="radio" aria-checked={(settings.barLayout ?? "tabs") === v} onclick={() => set("barLayout", v as "tabs")}>{label}</button>
-        {/each}
-      </div>
-      <p class="lab">Open item <span class="muted">· in every bar, top and bottom</span></p>
-      <div class="row" role="radiogroup" aria-label="Open item">
-        {#each [["quiet", "Tinted"], ["bold", "Filled"]] as [v, label] (v)}
-          <button class="pill" role="radio" aria-checked={(settings.bars ?? "quiet") === v} onclick={() => set("bars", v as "quiet")}>{label}</button>
-        {/each}
-      </div>
-      <details class="more">
-        <summary>More of {look.name}</summary>
-      {#each layoutOptions.filter((o) => o.id !== "mode") as o (o.id)}
-        <p class="lab">{o.label}</p>
-        <div class="row">
-          {#each o.choices as [v, label] (v)}
-            <button class="pill" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}>{label}</button>
-          {/each}
-        </div>
-      {/each}
+      </details>
 
-      {#if host.inApp && !isPhone}
-        <p class="lab">Window buttons</p>
-        <div class="row" role="radiogroup" aria-label="Window buttons">
-          {#each [["system", "The system's"], ["left", "On the left"], ["right", "On the right"]] as [v, label] (v)}
-            <button class="pill" role="radio" aria-checked={settings.windowButtons === v} onclick={() => set("windowButtons", v as "system")}>{label}</button>
-          {/each}
+      <!-- Text: fonts and sizes -->
+      <details class="csec" id="set-text" open={lookSec === "text"} ontoggle={(e) => secToggle("text", e)}>
+        <summary>
+          <span class="ftext"><strong>Text and size</strong><span class="muted">Fonts, bold and italic, the size of the interface and of your writing</span></span>
+          <span class="cpic aa" aria-hidden="true"><b style="font-family:{fontFamily(fontOf('headline'))}">A</b><b style="font-family:{fontFamily(fontOf('write'))}">a</b></span>
+        </summary>
+        <div class="cbody">
+          <div class="sample" aria-label="The three fonts">
+            <span class="sample-ui" style="font-family:{fontFamily(fontOf('ui'))}"><span use:icon={"folder"}></span> Racconti › Il faro <span class="muted">· Menus and lists</span></span>
+            <strong style="font-family:{fontFamily(fontOf('headline'))}">The river at night <span class="muted small">· Titles</span></strong>
+            <p style="font-family:{fontFamily(fontOf('write'))};font-size:{settings.textSize}px">She kept the letters in a tin box, under the stairs, where the damp could not reach them — or so she thought.</p>
+          </div>
+          <div class="fontlist">
+            {#each textOptions as o (o.id)}
+              {@const st = settings.fontStyle?.[o.id]}
+              <button class="fontrow" aria-expanded={fontOpen === o.id} onclick={() => (fontOpen = fontOpen === o.id ? null : o.id)}>
+                <span class="ftext"><strong>{o.label}</strong><span class="muted">{TEXT_WHERE[o.id]}</span></span>
+                <span class="fnow" style="font-family:{fontFamily(fontOf(o.id))};{st?.w ? `font-weight:${st.w};` : ''}{st?.i ? 'font-style:italic' : ''}">{[...o.choices, ...myFonts()].find(([v]) => v === fontOf(o.id))?.[1] ?? "Font"}</span>
+                <span class="fchev" use:icon={[fontOpen === o.id ? "chevron-up" : "chevron-down", 16]}></span>
+              </button>
+              {#if fontOpen === o.id}
+                <div class="fbody">
+                  <div class="row fonts" role="radiogroup" aria-label={o.label}>
+                    {#each [...o.choices, ...myFonts()] as [v, label] (v)}
+                      <button class="pill font" role="radio" aria-checked={fontOf(o.id) === v} style="font-family:{fontFamily(v)}" onclick={() => setLookPref(o.id, v)}>{label}</button>
+                    {/each}
+                    <button class="pill font addf" onclick={(e) => addFontMenu(e, o.id)}><span use:icon={["plus", 14]}></span> Add a font</button>
+                    <button class="pill font addf" onclick={() => ((dlFont = o.id), (fontName = ""), (fontMsg = ""))}><span use:icon={["download", 14]}></span> Download</button>
+                  </div>
+                  <div class="row" role="radiogroup" aria-label="{o.label}: weight">
+                    {#each WEIGHTS as [w, label] (w)}
+                      <button class="pill" role="radio" aria-checked={(st?.w ?? 0) === w} style={w ? `font-weight:${w}` : ""} onclick={() => setFontStyle(o.id, { w })}>{label}</button>
+                    {/each}
+                  </div>
+                  <Toggle label="Italic" checked={!!st?.i} onchange={(v) => setFontStyle(o.id, { i: v })} />
+                </div>
+              {/if}
+            {/each}
+          </div>
+          {#if fontMsg}<p class="small bad">{fontMsg}</p>{/if}
+          <!-- 0.30.0 (his ask): the interface's own size, not only the writing's -->
+          <p class="lab">Interface size <span class="muted">· buttons, menus, lists{isPhone ? "" : ", the whole window"}</span></p>
+          <div class="row">
+            <button class="pill" aria-pressed={settings.uiScale === 0} onclick={() => set("uiScale", 0)}>Auto</button>
+            <button onclick={() => set("uiScale", stepScale(scaleOf(settings.uiScale, isPhone), -1))} aria-label="Smaller interface">A−</button>
+            <span class="size">{Math.round(scaleOf(settings.uiScale, isPhone) * 100)}%</span>
+            <button onclick={() => set("uiScale", stepScale(scaleOf(settings.uiScale, isPhone), 1))} aria-label="Larger interface">A+</button>
+          </div>
+          <p class="muted small hint">{settings.uiScale === 0 ? (isPhone ? "Auto: 100% on a phone, a little bigger on a tablet." : "Auto: grows with the window on a large screen.") : "Auto fits it to the screen again."} {isPhone ? "" : `${pretty("Mod+=")} and ${pretty("Mod+-")} change it too.`}</p>
+          <p class="lab">Text size <span class="muted">· your writing</span></p>
+          <div class="row">
+            <button onclick={() => set("textSize", Math.max(13, settings.textSize - 1))} aria-label="Smaller text">A−</button>
+            <span class="size">{settings.textSize}</span>
+            <button onclick={() => set("textSize", Math.min(28, settings.textSize + 1))} aria-label="Larger text">A+</button>
+          </div>
+          {#if !isPhone}
+            <p class="lab">Line width on a large screen <span class="muted">· how wide the writing runs</span></p>
+            <div class="row">
+              {#each widths as [v, label]}
+                <button class="pill pic" aria-pressed={settings.lineWidth === v} onclick={() => set("lineWidth", v)}><span class="lw lw-{v}" aria-hidden="true"><i></i></span>{label}</button>
+              {/each}
+            </div>
+          {/if}
+          {#if iface.data.fonts.length}
+            <details class="more">
+              <summary>Your fonts</summary>
+              {#each iface.data.fonts as f (f.id)}
+                <div class="row myfont"><span class="grow" style="font-family:{fontFamily(f.id)}">{f.name}</span><span class="muted small">{f.file || f.files?.length ? "on every device" : "installed on this device"}</span><button class="small ghost" onclick={() => removeFont(f.id)}>Remove</button></div>
+              {/each}
+            </details>
+          {/if}
         </div>
+      </details>
+
+      <!-- Bars -->
+      <details class="csec" open={lookSec === "bars"} ontoggle={(e) => secToggle("bars", e)}>
+        <summary>
+          <span class="ftext"><strong>Bars</strong><span class="muted">The screen names, views, panels and the keyboard's toolbar</span></span>
+          <span class="cpic bpic" class:one={(settings.barLayout ?? "tabs") === "one"} class:filled={settings.bars === "bold"} aria-hidden="true"><i class="on"></i><i></i><i></i></span>
+        </summary>
+        <div class="cbody">
+          <!-- 0.29.3 (his ask: where do I switch?): the bars' layout and colour, for every bar at once -->
+          <p class="lab">Bars <span class="muted">· views and panels, on the phone and the laptop</span></p>
+          <div class="pics" role="radiogroup" aria-label="Bars">
+            {#each [["tabs", "Side by side", "All the items in a row"], ["one", "One at a time", "One big button; the rest in a sheet"]] as [v, label, what] (v)}
+              <button class="picopt" role="radio" aria-checked={(settings.barLayout ?? "tabs") === v} onclick={() => set("barLayout", v as "tabs")}>
+                <span class="bdemo" class:one={v === "one"} class:filled={settings.bars === "bold"} aria-hidden="true">{#if v === "one"}<i class="on">Folders ⌃</i>{:else}<i>Library</i><i class="on">Folders</i><i>Note</i>{/if}</span>
+                <strong>{label}</strong><span class="muted small">{what}</span>
+              </button>
+            {/each}
+          </div>
+          <p class="lab">Open item <span class="muted">· in every bar, top and bottom</span></p>
+          <div class="pics" role="radiogroup" aria-label="Open item">
+            {#each [["quiet", "Tinted", "A soft wash of the accent"], ["bold", "Filled", "Solid accent, paper-coloured text"]] as [v, label, what] (v)}
+              <button class="picopt" role="radio" aria-checked={(settings.bars ?? "quiet") === v} onclick={() => set("bars", v as "quiet")}>
+                <span class="bdemo" class:filled={v === "bold"} aria-hidden="true"><i>Library</i><i class="on">Folders</i><i>Note</i></span>
+                <strong>{label}</strong><span class="muted small">{what}</span>
+              </button>
+            {/each}
+          </div>
+          {#if host.inApp && !isPhone}
+            <p class="lab">Window buttons</p>
+            <div class="row" role="radiogroup" aria-label="Window buttons">
+              {#each [["system", "The system's"], ["left", "On the left"], ["right", "On the right"]] as [v, label] (v)}
+                <button class="pill" role="radio" aria-checked={settings.windowButtons === v} onclick={() => set("windowButtons", v as "system")}>{label}</button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      </details>
+
+      <!-- The look's own settings -->
+      {#if layoutOptions.some((o) => o.id !== "mode")}
+        <details class="csec more" open={lookSec === "own"} ontoggle={(e) => secToggle("own", e)}>
+          <summary>
+            <span class="ftext"><strong>More of {look.name}</strong><span class="muted">{layoutOptions.filter((o) => o.id !== "mode").map((o) => o.label).join(", ")}</span></span>
+            <span class="cpic" aria-hidden="true"><i style="background:{look.swatch[0]}"></i><i style="background:{look.swatch[1]}"></i><i style="background:{look.swatch[2]}"></i></span>
+          </summary>
+          <div class="cbody">
+            {#each layoutOptions.filter((o) => o.id !== "mode") as o (o.id)}
+              <p class="lab">{o.label}{#if o.hint}<span class="muted"> · {o.hint}</span>{/if}</p>
+              <div class="row">
+                {#each o.choices as [v, label] (v)}
+                  <button class="pill" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}>{label}</button>
+                {/each}
+              </div>
+            {/each}
+          </div>
+        </details>
       {/if}
+      </div>
       {#if look.id !== "classic" || settings.lookPrefs.classic}
         <div class="row gap"><button class="ghost" onclick={resetLook}>Back to {look.name}'s own settings</button></div>
       {/if}
-      </details>
-    </section>
-  {:else if tab === "text" && page === "look"}
-    <section class="spanel" id="set-text">
-      <div class="sample" aria-label="The three fonts">
-        <span class="sample-ui" style="font-family:{fontFamily(fontOf('ui'))}"><span use:icon={"folder"}></span> Racconti › Il faro <span class="muted">· Menus and lists</span></span>
-        <strong style="font-family:{fontFamily(fontOf('headline'))}">The river at night <span class="muted small">· Titles</span></strong>
-        <p style="font-family:{fontFamily(fontOf('write'))};font-size:{settings.textSize}px">She kept the letters in a tin box, under the stairs, where the damp could not reach them — or so she thought.</p>
-      </div>
-      <!-- 0.30.0 (his ask): the interface's own size, not only the writing's -->
-      <p class="lab">Interface size <span class="muted">· buttons, menus, lists{isPhone ? "" : ", the whole window"}</span></p>
-      <div class="row">
-        <button class="pill" aria-pressed={settings.uiScale === 0} onclick={() => set("uiScale", 0)}>Auto</button>
-        <button onclick={() => set("uiScale", stepScale(scaleOf(settings.uiScale, isPhone), -1))} aria-label="Smaller interface">A−</button>
-        <span class="size">{Math.round(scaleOf(settings.uiScale, isPhone) * 100)}%</span>
-        <button onclick={() => set("uiScale", stepScale(scaleOf(settings.uiScale, isPhone), 1))} aria-label="Larger interface">A+</button>
-      </div>
-      <p class="muted small hint">{settings.uiScale === 0 ? (isPhone ? "Auto: 100% on a phone, a little bigger on a tablet." : "Auto: grows with the window on a large screen.") : "Auto fits it to the screen again."} {isPhone ? "" : `${pretty("Mod+=")} and ${pretty("Mod+-")} change it too.`}</p>
-      <div class="fontlist">
-        {#each textOptions as o (o.id)}
-          {@const st = settings.fontStyle?.[o.id]}
-          <button class="fontrow" aria-expanded={fontOpen === o.id} onclick={() => (fontOpen = fontOpen === o.id ? null : o.id)}>
-            <span class="ftext"><strong>{o.label}</strong><span class="muted">{TEXT_WHERE[o.id]}</span></span>
-            <span class="fnow" style="font-family:{fontFamily(fontOf(o.id))};{st?.w ? `font-weight:${st.w};` : ''}{st?.i ? 'font-style:italic' : ''}">{[...o.choices, ...myFonts()].find(([v]) => v === fontOf(o.id))?.[1] ?? "Font"}</span>
-            <span class="fchev" use:icon={[fontOpen === o.id ? "chevron-up" : "chevron-down", 16]}></span>
-          </button>
-          {#if fontOpen === o.id}
-            <div class="fbody">
-              <div class="row fonts" role="radiogroup" aria-label={o.label}>
-                {#each [...o.choices, ...myFonts()] as [v, label] (v)}
-                  <button class="pill font" role="radio" aria-checked={fontOf(o.id) === v} style="font-family:{fontFamily(v)}" onclick={() => setLookPref(o.id, v)}>{label}</button>
-                {/each}
-                <button class="pill font addf" onclick={(e) => addFontMenu(e, o.id)}><span use:icon={["plus", 14]}></span> Add a font</button>
-                <button class="pill font addf" onclick={() => ((dlFont = o.id), (fontName = ""), (fontMsg = ""))}><span use:icon={["download", 14]}></span> Download</button>
-              </div>
-              <div class="row" role="radiogroup" aria-label="{o.label}: weight">
-                {#each WEIGHTS as [w, label] (w)}
-                  <button class="pill" role="radio" aria-checked={(st?.w ?? 0) === w} style={w ? `font-weight:${w}` : ""} onclick={() => setFontStyle(o.id, { w })}>{label}</button>
-                {/each}
-              </div>
-              <Toggle label="Italic" checked={!!st?.i} onchange={(v) => setFontStyle(o.id, { i: v })} />
-            </div>
-          {/if}
-        {/each}
-      </div>
-      <p class="lab">Text size <span class="muted">· your writing</span></p>
-      <div class="row">
-        <button onclick={() => set("textSize", Math.max(13, settings.textSize - 1))} aria-label="Smaller text">A−</button>
-        <span class="size">{settings.textSize}</span>
-        <button onclick={() => set("textSize", Math.min(28, settings.textSize + 1))} aria-label="Larger text">A+</button>
-      </div>
-      {#if fontMsg}<p class="small bad">{fontMsg}</p>{/if}
-      {#if iface.data.fonts.length}
-        <details class="more">
-          <summary>Your fonts</summary>
-          {#each iface.data.fonts as f (f.id)}
-            <div class="row myfont"><span class="grow" style="font-family:{fontFamily(f.id)}">{f.name}</span><span class="muted small">{f.file || f.files?.length ? "on every device" : "installed on this device"}</span><button class="small ghost" onclick={() => removeFont(f.id)}>Remove</button></div>
-          {/each}
-        </details>
-      {/if}
-      <details class="more">
-        <summary>More</summary>
-        <p class="lab">Line width on a large screen</p>
-        <div class="row">
-          {#each widths as [v, label]}
-            <button class="pill" aria-pressed={settings.lineWidth === v} onclick={() => set("lineWidth", v)}>{label}</button>
-          {/each}
-        </div>
-      </details>
-
-
     </section>
   {:else if tab === "writing" && page === "writing"}
     <section class="spanel" id="set-writing">
@@ -1207,5 +1264,215 @@
   .settings :global(input[type="range"]),
   .settings :global(input[type="radio"]) {
     accent-color: var(--accent);
+  }
+  /* ── 0.33.0: the Look screen: the looks, then folding sections with small pictures of what they change ── */
+  .looks {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important;
+  }
+  .lookcard {
+    padding: 8px !important;
+  }
+  .lpitch {
+    margin: 4px 0 10px;
+  }
+  .csecs {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 10px;
+  }
+  .csec > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 4px;
+    cursor: pointer;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  }
+  .csec > summary::-webkit-details-marker {
+    display: none;
+  }
+  .csec > summary::after {
+    content: "›";
+    color: var(--muted);
+    font-size: 18px;
+    transition: transform 0.15s;
+  }
+  .csec[open] > summary::after {
+    transform: rotate(90deg);
+  }
+  .csec[open] > summary strong {
+    color: var(--accent-ink, var(--accent));
+  }
+  .cbody {
+    padding: 4px 2px 14px;
+  }
+  .cpic {
+    display: flex;
+    gap: 3px;
+    flex: none;
+  }
+  .cpic i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  }
+  .cpic.aa b {
+    font-size: 20px;
+    line-height: 1;
+  }
+  .cpic.bpic {
+    gap: 2px;
+    padding: 3px;
+    background: var(--bg-2);
+    border-radius: var(--radius, 6px);
+  }
+  .cpic.bpic i {
+    width: 12px;
+    height: 10px;
+    border: 0;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--text) 18%, transparent);
+  }
+  .cpic.bpic.one i:not(.on) {
+    display: none;
+  }
+  .cpic.bpic.one i.on {
+    width: 40px;
+  }
+  .cpic.bpic i.on {
+    background: var(--accent-soft);
+    outline: 1px solid var(--accent);
+  }
+  .cpic.bpic.filled i.on {
+    background: var(--accent);
+  }
+  .pill.pic {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mode {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+    background: var(--l, #f6f0e6);
+  }
+  .mode.m-dark,
+  .mode.m-night {
+    background: #1c1c1a;
+  }
+  .mode.m-evening {
+    background: #3a3430;
+  }
+  .mode.m-system {
+    background: linear-gradient(135deg, var(--l, #f6f0e6) 50%, #1c1c1a 50%);
+  }
+  .cdemo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius, 8px);
+    background: var(--bg-2);
+  }
+  .cbtn {
+    padding: 6px 12px;
+    border-radius: var(--radius, 8px);
+    background: var(--accent);
+    color: var(--paper, #fff);
+    font-size: 13px;
+  }
+  .cnum {
+    font-weight: 600;
+    font-size: 18px;
+    color: var(--accent-2-ink, var(--accent-2));
+  }
+  .cprog {
+    flex: 1;
+    min-width: 60px;
+    height: 3px;
+    background: color-mix(in srgb, var(--accent-2) 20%, transparent);
+  }
+  .cprog i {
+    display: block;
+    width: 64%;
+    height: 100%;
+    background: var(--accent-2);
+  }
+  .lw {
+    width: 22px;
+    height: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+    border-radius: 2px;
+  }
+  .lw i {
+    height: 6px;
+    background: currentColor;
+    opacity: 0.5;
+  }
+  .lw-narrow i { width: 8px; }
+  .lw-medium i { width: 12px; }
+  .lw-wide i { width: 16px; }
+  .lw-full i { width: 20px; }
+  .pics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .picopt {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 10px;
+    text-align: left;
+    white-space: normal;
+  }
+  .picopt[aria-checked="true"] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .bdemo {
+    display: flex;
+    gap: 3px;
+    width: 100%;
+    padding: 4px;
+    margin-bottom: 4px;
+    border-radius: var(--radius, 6px);
+    background: var(--bg-2);
+  }
+  .bdemo i {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 2px;
+    border-radius: var(--radius, 6px);
+    font: 500 10.5px/1 var(--font);
+    font-style: normal;
+    text-align: center;
+    color: color-mix(in srgb, var(--text) 70%, var(--muted));
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .bdemo i.on {
+    background: var(--accent-soft);
+    color: var(--accent-ink, var(--accent));
+  }
+  .bdemo.filled i.on {
+    background: var(--accent-ink, var(--accent));
+    color: var(--paper, #fff);
+  }
+  .bdemo.one i.on {
+    flex: 1;
   }
 </style>

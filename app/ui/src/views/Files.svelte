@@ -301,6 +301,10 @@
     if (!store || r.kind !== "item") return none;
     const e = store.effective(r.path);
     const l = store.look(r.path);
+    // 0.32.1 (his note: too many stacked lines): a colour passed down from a folder shows on the folder's own bar, not
+    // again on every row inside it, beside the nesting line
+    const up = r.path.includes("/") ? store.effective(r.path.slice(0, r.path.lastIndexOf("/"))) : null;
+    const passed = !!up && !!up.bar && up.accent === e.accent;
     const info = settings.fo.rowInfo;
     const bg = ui.pageBg;
     const style = [
@@ -328,7 +332,7 @@
       emoji: l.icon ?? "",
       icoColor,
       star: !!l.star && info.star,
-      bar: e.bar && e.accent ? e.accent : "",
+      bar: e.bar && e.accent && !passed ? e.accent : "",
       badge: r.folder && settings.fo.sortLabels ? org.badge(store.autoSort(r.path)) : null,
       pills,
     };

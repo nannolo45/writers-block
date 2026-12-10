@@ -287,3 +287,8 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 
 - He read Rivista's open-note edge (`.item.active` inset 3px accent) as a tag colour: the open row is now accent-soft + a bolder name in every look (kit/looks.css end); left edges (`.bar`) are tag/folder colours only.
 - "Keyboard shortcuts…" ends the ⋮ menu (menuItems in App.svelte), and the laptop status line has a button for it (command `app.shortcuts`).
+
+## 0.33.0 (11 Dec): the Look screen (his ask: pick a look, then change everything about it in one place, and see what each setting changes)
+
+- Settings.svelte: the Look page's tabs are Look, Tags, File Organizer. `#set-look` = look cards, then `details.csec` sections (`lookSec`, one open at a time): Colours, Text and size (`#set-text`), Bars (`.pics` / `.picopt` / `.bdemo` pictures), More of the look (`LookOption.hint` says what each changes). `openPage("text")` opens Look with Text and size; goFound opens the section holding a found setting. tests/ui/more.ts openSection opens Colours for "look" and Text and size for "text".
+- Files.svelte lookOf(): a bar passed down from a folder (`up.bar && up.accent === e.accent`) is not drawn again on rows inside it.

@@ -24,7 +24,7 @@ export async function moreItem(page: Page, name: string | RegExp) {
  *  shortcuts, sync, general, screens (0.27: General first; File Organizer under Look). */
 const SECTION: Record<string, [string, string]> = {
   general: ["general", "App"], language: ["general", "Language"],
-  look: ["look", "Design"], text: ["look", "Text"], tags: ["look", "Tags"], files: ["look", "File Organizer"],
+  look: ["look", "Look"], text: ["look", "Look"], tags: ["look", "Tags"], files: ["look", "File Organizer"],
   writing: ["writing", "Editor"], goals: ["writing", "Goals"], versions: ["writing", "Versions"], history: ["writing", "Versions"],
   views: ["works", "Views"], works: ["works", "Works"], links: ["works", "Links"],
   buttons: ["keys", "Buttons"], screens: ["keys", "Screens"], shortcuts: ["keys", "Shortcuts"],
@@ -32,7 +32,7 @@ const SECTION: Record<string, [string, string]> = {
 };
 export async function openSection(page: Page, id: string) {
   const panel = page.locator(`#set-${id === "history" ? "versions" : id}`);
-  if (await panel.count()) return;
+  if ((await panel.count()) && id !== "text" && id !== "look") return;
   const [sec, tab] = SECTION[id];
   if (!(await page.locator(`.seccard[data-id="${sec}"]`).count())) {
     const back = page.getByRole("button", { name: "All settings" });
@@ -42,6 +42,12 @@ export async function openSection(page: Page, id: string) {
   const t = page.locator(".stab", { hasText: new RegExp(`^${tab}$`) });
   if (await t.count()) await t.click();
   await panel.waitFor();
+  // 0.33.0: Text and size is a folding section of the Look screen
+  if (id === "text" && (await panel.getAttribute("open")) === null) await panel.locator("summary").first().click();
+  if (id === "look") {
+    const colours = page.locator("#set-look details.csec", { has: page.locator("summary", { hasText: /^\s*Colours/ }) });
+    if ((await colours.getAttribute("open")) === null) await colours.locator("summary").click();
+  }
 }
 
 /** Opens a view of Files by name (0.26): on the phone from the big view button's sheet, or All views; on the laptop
