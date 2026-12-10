@@ -252,3 +252,7 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - His rule: he likes both bar layouts, but every bar follows one at a time. `settings.barLayout` ("tabs" | "one"): Files' views (`.vtrow` of `.vt` items + `.vopen` for the sheet) and the phone panels (`.pone` in "one") both follow it; Settings › Look › Design has Bars and Open item (not under More any more). Tests open the views sheet with `.vopen`.
 - Settings search: `FIND` in Settings.svelte (label, tab, other words); a result opens the page/tab, opens a closed fold, scrolls to the setting and outlines it (`.found`).
 - Launcher icon: the WB lettering of the Manifesto direction (Archivo 900, path baked into scripts/android-icons.mjs) white on `@color/wb_accent_N`. 0.29.2 did not switch on his phone: MainActivity now reads `wb-icon` from dataDir, filesDir or dataDir/files (newest), `launcher_icon` writes it beside wb-inbox and in Tauri's data folder, and the alias loop no longer stops at getActivityInfo. The accent used is the look's own (not the darkened screen value).
+
+## 0.29.4 (10 Dec): WB on the desktop
+
+- `app/src-tauri/icons/source.png` (every desktop icon and Android's fallback launcher icon, made by `tauri icon` in CI) is now the WB lettering, white on #1f5c3f in a rounded square. A static icon: only the phone's follows the accent.

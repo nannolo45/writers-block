@@ -1,4 +1,16 @@
-Test build 0.29.3: **every bar in one layout, a search bar in Settings, the WB icon.** It installs over 0.29.2.
+Test build 0.29.4: **the WB icon on Windows and Linux too.** It installs over 0.29.3.
+
+- **Phone:** `writers-block-0.29.4.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.29.4:**
+
+- **Windows and Linux:** the app's icon (taskbar, window, menu) is the WB lettering, white on Rivista's forest green. The phone's icon keeps following your accent.
+
+**Try (0.29.4):**
+
+1. Laptop: install it; the taskbar and the app menu show the green WB icon.
+
+**0.29.3:** **every bar in one layout, a search bar in Settings, the WB icon.** It installs over 0.29.2.
 
 - **Phone:** `writers-block-0.29.3.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 
