@@ -1,4 +1,20 @@
-Test build 0.32.0: **round 2 of Edizione and Lettera, as you approved.** It installs over 0.31.0.
+Test build 0.32.1: **the open note marked clearly, the shortcuts easy to find.** It installs over 0.32.0.
+
+- **Phone:** `writers-block-0.32.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.32.1:**
+
+- The open note in Folders is marked by a soft fill and a bolder name, in every look. The coloured edge on the left now only ever means a tag's or a folder's colour (it was the open-note marker in Rivista, Fiume and Lettera, and looked like a tag).
+- **Keyboard shortcuts…** is in the ⋮ menu everywhere, and the laptop's status line has a "Ctrl+/ Shortcuts" button. Both open the full list, where each shortcut can be changed.
+
+**Try (0.32.1):**
+
+1. Folders: open a note. Its row is tinted and its name bolder; no green edge.
+2. A folder with a tag colour still shows its colour edge.
+3. ⋮ › Keyboard shortcuts…: the full list opens.
+4. Laptop: the status line's "Ctrl+/ Shortcuts" opens the same list; Ctrl+/ or F1 too.
+
+**0.32.0:** **round 2 of Edizione and Lettera, as you approved.** It installs over 0.31.0.
 
 - **Phone:** `writers-block-0.32.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

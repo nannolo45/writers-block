@@ -1161,3 +1161,8 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="lettera"] .files .ico[data-kind="note"]:not([data-num]) { opacity: 0.6; }
 :root[data-look="lettera"]:not([data-bars="bold"]) .bbar .ptab.on::before { content: "["; }
 :root[data-look="lettera"]:not([data-bars="bold"]) .bbar .ptab.on::after { content: "]"; }
+
+/* ── 0.32.1 (his note: the open note's green edge read like a tag's colour bar): the open note is marked the same way
+   in every look, by a soft accent fill and its name in the accent; edges on the left belong to tags and colours only. ── */
+:root[data-look] .files .item.active { background: var(--accent-soft); box-shadow: none; }
+.files .item.active .name { color: var(--text) !important; font-weight: calc(var(--ui-w, 400) + 200); }

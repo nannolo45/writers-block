@@ -282,3 +282,8 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 
 - Markup shared by every look, shown only by these two (kit/looks.css end): Library `.ltoday` (words today, % of settings.dailyGoal, W.streak), Editor `.nfoot` (goal line after the text) and `.ndate` (Lettera: `place:`/`luogo:`/`ort:` property + the note's mtime), Files `.ico[data-num]` (chapterNo() in Files.svelte; the number replaces the icon via ::before).
 - Lettera: phone margin line on `.note .scroll`, italic `.sub` metas, brackets on `.bbar .ptab.on`.
+
+## 0.32.1 (10 Dec): the open note's marker, the shortcuts list
+
+- He read Rivista's open-note edge (`.item.active` inset 3px accent) as a tag colour: the open row is now accent-soft + a bolder name in every look (kit/looks.css end); left edges (`.bar`) are tag/folder colours only.
+- "Keyboard shortcuts…" ends the ⋮ menu (menuItems in App.svelte), and the laptop status line has a button for it (command `app.shortcuts`).

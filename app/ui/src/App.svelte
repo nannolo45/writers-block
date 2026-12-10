@@ -1082,6 +1082,8 @@
     }
     const sp = commands.get("app.syncPanel");
     if (sp) items.push({ label: "Sync…", run: () => void sp.run(), sep: true });
+    // 0.32.1 (his question "what about all the shortcuts?"): the full list, always one tap from ⋮
+    items.push({ label: "Keyboard shortcuts…", icon: "keyboard", keys: pretty(commands.keysOf("app.shortcuts")), run: () => void commands.run("app.shortcuts"), sep: !sp });
     return items;
   }
   function noteMenu(e: MouseEvent) {
@@ -1311,6 +1313,7 @@
         {#if comments.openCount(ws.active)}<button class="ghost small" onclick={() => openPanel("comments")} title="Open comments on this note">{comments.openCount(ws.active)} {comments.openCount(ws.active) === 1 ? "comment" : "comments"}</button>{/if}
         <button class="ghost small" onclick={toggleMode} title={pretty(commands.keysOf("view.mode"))}>{settings.mode === "live" ? "Live preview" : "Source"}</button>
       {/if}
+      {#if !phone}<button class="ghost small" onclick={() => void commands.run("app.shortcuts")} title="Every shortcut, and change them">{pretty(commands.keysOf("app.shortcuts"))} Shortcuts</button>{/if}
       {#if syncState}
         <button class="ghost small syncitem" class:busy={syncState === "busy"} onclick={() => (ui.syncSheet = true)} aria-label="Sync: {syncWord}" title={sync.label}><span class="sdot {syncState}"></span>{syncWord}</button>
       {/if}
