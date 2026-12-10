@@ -239,3 +239,10 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - App.svelte: phone panels = `.pphone` (body + bottom `.pbar`); tabs fit `floor(width/68)` plus More; 450 ms hold then drag reorders, saved as `settings.panelOrder`.
 - Editor.svelte: hide-keyboard button removed; spelling bar wraps and shows 3 suggestions. Versions.svelte: history summary in body text.
 - Word long-press menu = Android's system selection menu; the app cannot reorder it.
+
+## 0.29.2 (10 Dec): one design language
+
+- His rule: one design language everywhere, top bars as bottom bars; any alternative goes in Settings, applied to all. Global classes in kit/look.css: `.bbar` (the bar) and `.bitem` (its items; `.on`/`.lead` = the open one). `settings.bars` ("quiet" | "bold") sets `data-bars` on the root. The screen strip (kit/ScreenStrip.svelte) is restyled to match at the end of kit/looks.css.
+- kit/holdDrag.svelte.ts: long press then drag along a bar (`data-hold-id`); used by the keyboard toolbar (saves `iface.setKeyboard`).
+- Files: phone header without the app name; grid tiles: `.main` no wrap, name clamped to 2 lines, pills/meta hidden, no fixed heights; `html { text-size-adjust: 100% }`.
+- Launcher icon: `scripts/android-icons.mjs` (CI) adds aliases `<id>.Icon0…15` of MainActivity with vector icons (the dot in kit/launcherColours.json's colours); MainActivity loses LAUNCHER. The screen calls `launcher_icon` (lib.rs, writes `wb-icon` beside `wb-inbox`) with the nearest colour (kit/launcher.ts); MainActivity.onStop switches aliases and republishes the New note shortcut on the enabled alias.

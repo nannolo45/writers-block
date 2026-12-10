@@ -73,6 +73,8 @@ export interface Settings {
   todayOrder: string[];
   /** 0.28.3: the phone's panel bar, in his order (long press and drag). */
   panelOrder: string[];
+  /** 0.29.2: the bottom bars' look on the phone: the open item tinted (quiet) or filled with the accent (bold). */
+  bars: "quiet" | "bold";
   todayHidden: string[];
   /** Quotes, dashes and ellipses while typing. */
   typography: boolean;
@@ -229,6 +231,7 @@ export const DEFAULTS: Settings = {
   checkAll: false,
   todayOrder: [],
   panelOrder: [],
+  bars: "quiet",
   todayHidden: [],
   typography: true,
   quotesIt: "guillemets",

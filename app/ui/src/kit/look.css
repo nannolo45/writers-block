@@ -110,6 +110,8 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
 }
+/* 0.29.2: the phone's own text scaling must not inflate some boxes and not others */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body.is-mobile { --btn: 40px; font-size: 15px; }
 
 /* Thin scrollbars everywhere, without arrows (Windows draws thick ones with arrows by default). */
@@ -285,4 +287,32 @@ button.acc {
   min-height: 0;
   aspect-ratio: 1 / 1;
   flex: none;
+}
+
+/* ── 0.29.2: ONE language for every control bar at the bottom of the phone (his rule): the keyboard toolbar, the
+   panels' tabs and the views' button share the bar, the items, the type and the open item's colour. Settings ›
+   Look › More: Quiet (the open item tinted) or Bold (filled with the accent), for all of them at once. ── */
+.bbar {
+  background: var(--bg-2);
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+}
+.bitem {
+  border: 0;
+  border-radius: var(--radius, 10px);
+  background: transparent;
+  color: color-mix(in srgb, var(--text) 78%, var(--muted));
+  font: 500 12px/1.1 var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.bitem.on,
+.bitem.lead {
+  background: var(--accent-soft);
+  color: var(--accent-ink, var(--accent));
+}
+:root[data-bars="bold"] .bitem.on,
+:root[data-bars="bold"] .bitem.lead {
+  background: var(--accent-ink, var(--accent));
+  color: var(--paper, #fff);
 }

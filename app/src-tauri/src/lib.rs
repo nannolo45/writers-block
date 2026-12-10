@@ -930,6 +930,14 @@ async fn shared_take(st: St<'_>) -> Result<Vec<SharedItem>, String> {
     blocking(move || Ok(take_shared(&dir))).await
 }
 
+/// The phone's launcher icon in the look's accent (0.29.2): MainActivity switches to it when the app goes out of sight.
+#[tauri::command]
+#[specta::specta]
+async fn launcher_icon(st: St<'_>, name: String) -> Result<(), String> {
+    let file = st.inbox_dir.with_file_name("wb-icon");
+    blocking(move || std::fs::write(&file, name).map_err(|e| e.to_string())).await
+}
+
 /// The screen has saved everything after "close-requested": close for real.
 #[tauri::command]
 #[specta::specta]
@@ -991,6 +999,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             backup_restore,
             app_quit,
             shared_take,
+            launcher_icon,
             index::index_status,
             index::index_rebuild,
             index::index_search,

@@ -36,6 +36,7 @@
   import { format } from "../editor/format";
   import { commands } from "../state/commands.svelte";
   import { iface } from "../state/interface.svelte";
+  import { HoldDrag } from "../kit/holdDrag.svelte";
   import { icon } from "../kit/icon";
   import { sync } from "../state/sync.svelte";
   import SyncDot from "../kit/SyncDot.svelte";
@@ -451,6 +452,14 @@
   let kbMore = $state(false);
   const kbFit = $derived(Math.max(1, Math.floor((kbW + 4) / 52)));
   const kbShown = $derived(kbMore || kbButtons.length <= kbFit ? kbButtons : kbButtons.slice(0, kbFit - 1));
+  // 0.29.2 (his ask): long press a button and drag it to rearrange the toolbar in place (saved as in Settings › Buttons)
+  const kbDrag = new HoldDrag((id, before) => {
+    const all = iface.data.keyboard.filter((x) => x !== id);
+    let at = before ? all.indexOf(before) : -1;
+    if (at < 0) { const last = kbShown.filter((c) => c.id !== id).at(-1)?.id; at = last ? all.indexOf(last) + 1 : all.length; }
+    all.splice(at, 0, id);
+    iface.setKeyboard(all);
+  });
 
   const tab = $derived(ws.tabs.find((t) => t.path === shown));
   const saveText = $derived(!tab ? "" : tab.state === "saved" ? "Saved" : tab.state === "saving" ? "Saving…" : tab.state === "failed" ? "Not saved yet" : "Unsaved");
@@ -492,7 +501,7 @@
   {#if barUp}
     {#if phoneMiss}
       {@const m = phoneMiss}
-      <div class="bar spellbar row" style="bottom: {barBottom + 52}px" aria-label="Spelling of “{m.word}”">
+      <div class="bar bbar spellbar row" style="bottom: {barBottom + 52}px" aria-label="Spelling of “{m.word}”">
         {#each m.suggestions.slice(0, 3) as s}
           <button class="pill" onpointerdown={keepFocus} onclick={() => { replaceWord(m.from, m.to, m.word, s); phoneMiss = null; }}>{s}</button>
         {:else}
@@ -502,15 +511,17 @@
         <button class="pill" onpointerdown={keepFocus} onclick={() => { void writing.addWord(m.word); phoneMiss = null; }} aria-label="Add “{m.word}” to my dictionary">+ Dictionary</button>
       </div>
     {/if}
-    <div class="bar row" style="bottom: {barBottom}px" role="toolbar" aria-label="Formatting">
+    <div class="bar bbar row" style="bottom: {barBottom}px" role="toolbar" aria-label="Formatting">
       <div class="kb" class:open={kbMore} bind:clientWidth={kbW}>
         {#each kbShown as c (c.id)}
-          <button class:on={c.on?.()} onpointerdown={keepFocus} onclick={() => void c.run()} aria-label={commands.nameOf(c)} title={commands.nameOf(c)}>
+          <button class="bitem" class:on={c.on?.()} class:lifted={kbDrag.lift?.id === c.id} data-hold-id={c.id} style={kbDrag.style(c.id)}
+            onpointerdown={(e) => { keepFocus(e); kbDrag.down(e, c.id); }} onpointermove={kbDrag.move} onpointerup={kbDrag.up} onpointercancel={kbDrag.cancel}
+            oncontextmenu={(e) => e.preventDefault()} onclick={() => kbDrag.tap(() => void c.run())} aria-label={commands.nameOf(c)} title={commands.nameOf(c)}>
             <span use:icon={[c.icon ?? "circle", 22]}></span>
           </button>
         {/each}
         {#if kbButtons.length > kbFit}
-          <button class="kbmore" class:on={kbMore} onpointerdown={keepFocus} onclick={() => (kbMore = !kbMore)} aria-label={kbMore ? "Fewer buttons" : "More buttons"} aria-expanded={kbMore}><span use:icon={["more-horizontal", 22]}></span></button>
+          <button class="kbmore bitem" class:on={kbMore} onpointerdown={keepFocus} onclick={() => (kbMore = !kbMore)} aria-label={kbMore ? "Fewer buttons" : "More buttons"} aria-expanded={kbMore}><span use:icon={["more-horizontal", 22]}></span></button>
         {/if}
       </div>
       <!-- 0.28.3 (his note): no hide-keyboard button; the phone's own back closes the keyboard -->
@@ -604,9 +615,6 @@
     right: 0;
     gap: 6px;
     flex-wrap: nowrap;
-    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
-    background: var(--bg-2);
-    border-top: 1px solid var(--line);
     z-index: 20;
   }
   .bar .kb {
@@ -635,19 +643,19 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--text);
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
-  .bar button:active,
-  .bar button.on {
-    background: var(--bg-3, color-mix(in srgb, var(--text) 10%, transparent));
+  .bar button:active:not(.on) {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
   }
-  .bar .done {
-    border-left: 1px solid var(--line);
-    border-radius: 0;
-    color: var(--muted);
+  .bar button.lifted {
+    position: relative;
+    z-index: 3;
+    background: var(--paper);
+    box-shadow: var(--shadow, 0 4px 14px rgb(0 0 0 / 0.2));
   }
   .scroll.barup {
     padding-bottom: 68px;
@@ -656,7 +664,6 @@
     padding-bottom: 120px;
   }
   .spellbar {
-    border-top: 1px solid var(--line);
     padding-bottom: 6px;
     gap: 6px;
     flex-wrap: wrap;

@@ -36,7 +36,9 @@ if (kt.includes("askForAllFilesAccess")) {
 }
 
 const imports = [
+  "android.content.ComponentName",
   "android.content.Intent",
+  "android.content.pm.PackageManager",
   "android.content.pm.ShortcutInfo",
   "android.content.pm.ShortcutManager",
   "android.graphics.drawable.Icon",
@@ -96,11 +98,45 @@ const helper = `
     }
   }
 
+  // Writer’s Block (0.29.2): the launcher icon in the look's accent. Each colour is an alias of this activity
+  // (scripts/android-icons.mjs); the screen writes the one it wants into wb-icon, and it is switched on here, when
+  // the app goes out of sight, so the switch never closes the screen in use.
+  override fun onStop() {
+    super.onStop()
+    switchLauncherIcon()
+  }
+
+  private fun launcherAlias(): String {
+    val want = try { File(applicationInfo.dataDir, "wb-icon").readText().trim() } catch (e: Exception) { "" }
+    return if (Regex("Icon[0-9]{1,2}").matches(want)) want else "Icon0"
+  }
+
+  private fun switchLauncherIcon() {
+    try {
+      val want = launcherAlias()
+      val pm = packageManager
+      val target = ComponentName(this, "$packageName.$want")
+      if (pm.getComponentEnabledSetting(target) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return
+      // the wanted alias must exist before the others are turned off
+      pm.getActivityInfo(target, PackageManager.MATCH_DISABLED_COMPONENTS)
+      pm.setComponentEnabledSetting(target, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+      for (i in 0 until 64) {
+        val c = ComponentName(this, "$packageName.Icon$i")
+        if (c == target) continue
+        try { pm.getActivityInfo(c, PackageManager.MATCH_DISABLED_COMPONENTS) } catch (e: Exception) { break }
+        pm.setComponentEnabledSetting(c, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+      }
+      addQuickNoteShortcut()
+    } catch (e: Exception) {
+    }
+  }
+
   private fun addQuickNoteShortcut() {
     try {
       val sm = getSystemService(ShortcutManager::class.java) ?: return
       val open = Intent(this, MainActivity::class.java).setAction("com.writers.block.CAPTURE")
       val s = ShortcutInfo.Builder(this, "quick-note")
+        .setActivity(ComponentName(this, "$packageName." + launcherAlias()))
         .setShortLabel("New note")
         .setLongLabel("New quick note")
         .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))

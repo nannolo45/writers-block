@@ -1085,8 +1085,8 @@
 <div class="files" oncontextmenu={(e) => contextmenu(e, null)}>
   {#if phone}
     <!-- 0.26: the open view's name is a big button at the bottom; its sheet has the views a tap away and All views -->
-    <div class="vbar" data-no-swipe>
-      <button class="vbig" style={views.current?.color ? `--vcolor:${views.current.color}` : ""} onclick={() => (sheet = "served")} aria-haspopup="dialog" aria-label="Views: {openTab.name}" data-all={tabs.map((t) => t.name).join("|")}>
+    <div class="vbar bbar" data-no-swipe>
+      <button class="vbig bitem lead" style={views.current?.color ? `--vcolor:${views.current.color}` : ""} onclick={() => (sheet = "served")} aria-haspopup="dialog" aria-label="Views: {openTab.name}" data-all={tabs.map((t) => t.name).join("|")}>
         <span class="vi" use:icon={[openTab.icon, 20]}></span>
         <span class="vtn">{openTab.name}</span>
         <span class="vchev" use:icon={["chevron-up", 18]}></span>
@@ -1170,7 +1170,7 @@
       <button class="vrow vallrow" onclick={() => (sheet = "all")}>
         <span class="vi" use:icon={["layout-grid", 20]}></span><span class="vrn">All views</span><span class="muted small">{tabs.length}</span><span use:icon={["chevron-right", 18]}></span>
       </button>
-      <button class="vbig vclose" onclick={() => (sheet = null)} aria-label="Close the views">
+      <button class="vbig vclose bitem lead" onclick={() => (sheet = null)} aria-label="Close the views">
         <span class="vchev" use:icon={["chevron-down", 18]}></span><span class="vtn">{openTab.name}</span>
       </button>
     </div>
@@ -1794,21 +1794,46 @@
     font-size: 26px;
     line-height: 30px;
   }
-  .list.grid .item .main {
+  /* 0.29.2 (his note: names ran over the next tiles on his phone): a tile sizes to its content and never spills;
+     the name is the only text, two lines at most, and nothing in it may shrink or overflow. */
+  .list.grid .item {
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: hidden;
+    border-bottom: 0 !important;
+  }
+  .list.grid .item .main,
+  .list.grid .item .main.wrap {
+    flex: none;
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: center;
     width: 100%;
     min-width: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .list.grid .item .main > *,
+  .list.grid .item .main.two .l1 {
+    flex: none;
+    max-width: 100%;
+  }
+  .list.grid .item .pills,
+  .list.grid .item .l2,
+  .list.grid .item .star {
+    display: none;
   }
   .list.grid .item .name {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     -webkit-box-orient: vertical;
-    overflow: hidden;
+    overflow: hidden !important;
     white-space: normal;
     word-break: break-word;
     font-size: 0.92em;
+    line-height: 1.25;
+    max-height: 2.5em;
   }
   .list.grid .item .pills {
     justify-content: center;
@@ -2144,24 +2169,16 @@
   /* ── 0.26: the views ─────────────────────────────────────────────────────────────────────────────────────── */
   .vbar {
     order: 10;
-    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--line);
-    background: var(--bg);
   }
   .vbig {
     width: 100%;
-    height: 52px;
+    height: 54px;
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 0 16px;
-    border: 0;
-    border-radius: var(--radius-card, 14px);
-    background: var(--accent-ink);
-    color: var(--paper, #fff);
-    font-family: var(--title-font);
-    font-size: 19px;
-    font-weight: 600;
+    font-size: 15px !important;
+    font-weight: 600 !important;
     text-align: left;
   }
   .vbig .vtn {

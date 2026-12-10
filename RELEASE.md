@@ -1,4 +1,24 @@
-Test build 0.29.1: **panels at the bottom, blocks with an end mark.** It installs over 0.29.0.
+Test build 0.29.2: **one design language for every bar, the icon in your accent.** It installs over 0.29.1.
+
+- **Phone:** `writers-block-0.29.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.29.2:**
+
+- **One language for the bars:** the screen names on top, the keyboard toolbar, the panels' tabs and the Folders button share the same bar, type, corners and open-item colour in every look. Settings › Look › More › Bars: Quiet (the open item tinted, the default) or Bold (filled with the accent), for all of them at once.
+- **Keyboard toolbar:** long-press a button and drag it to rearrange it in place (saved, the same order as Settings › Buttons).
+- **Files header:** no app name there any more (it stays in the Library); the open note's name leads.
+- **Files grid:** tiles grow with their names (two lines at most) and never run over the next row.
+- **App icon:** the dot on the phone's launcher icon takes the look's accent (or the nearest of 16 colours). It changes when you leave the app. The first time, your launcher may drop the old icon from the home screen: add it again from the app list.
+
+**Try (0.29.2):**
+
+1. Every look: the top screen names and the bottom bars look the same (same tint on the open one). Settings › Look › More › Bars › Bold: both turn filled.
+2. In a note, long-press B on the keyboard toolbar, drag it right, let go: it stays there.
+3. Files: the header shows only the note's name, the sync dot, the cog and ⋮.
+4. Files › grid view: long names take two lines and nothing overlaps.
+5. Change the accent (Settings › Look), go to the home screen: the icon's dot has the new colour (allow a few seconds).
+
+**0.29.1:** **panels at the bottom, blocks with an end mark.** It installs over 0.29.0.
 
 - **Phone:** `writers-block-0.29.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

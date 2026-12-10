@@ -342,6 +342,12 @@
           {/each}
         </div>
       {/if}
+      <p class="lab">Bars at the bottom</p>
+      <div class="row" role="radiogroup" aria-label="Bars at the bottom">
+        {#each [["quiet", "Quiet"], ["bold", "Bold"]] as [v, label] (v)}
+          <button class="pill" role="radio" aria-checked={(settings.bars ?? "quiet") === v} onclick={() => set("bars", v as "quiet")}>{label}</button>
+        {/each}
+      </div>
       {#if look.id !== "classic" || settings.lookPrefs.classic}
         <div class="row gap"><button class="ghost" onclick={resetLook}>Back to {look.name}'s own settings</button></div>
       {/if}

@@ -137,6 +137,8 @@ export interface Host {
   backupRestore(paths: string[]): Promise<{ restored: number; failed: [string, string][] }>;
   /** What Android's share sheet and the "New note" shortcut brought since the last call (Phase 8), taken once. */
   sharedTake(): Promise<SharedItem[]>;
+  /** 0.29.2: the phone's launcher icon to show next (Android only; elsewhere nothing happens). */
+  launcherIcon(name: string): Promise<void>;
 }
 
 // ── inside the app ──────────────────────────────────────────────────────────────────────────────────────────
@@ -291,6 +293,9 @@ const tauriHost: Host = {
   backupRestorePlan: () => commands.backupRestorePlan() as Promise<RestoreItem[]>,
   backupRestore: (paths) => commands.backupRestore(paths),
   sharedTake: () => commands.sharedTake(),
+  launcherIcon: async (name) => {
+    await commands.launcherIcon(name);
+  },
   onSyncProgress(fn) {
     void events.syncProgress.listen((e) => fn(e.payload));
   },
@@ -519,6 +524,7 @@ function browserHost(): Host {
     async sharedTake() {
       return pretendShared.splice(0);
     },
+    async launcherIcon() {},
     async backupRestore(paths) {
       let restored = 0;
       for (const p of paths) {

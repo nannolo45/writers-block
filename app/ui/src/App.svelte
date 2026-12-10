@@ -8,6 +8,7 @@
   // that one list. The frame never scrolls as a page, and a solid band sits under the phone's status bar.
   import { onMount, untrack } from "svelte";
   import { host, type AppInfo } from "./host";
+  import { launcherFor } from "./kit/launcher";
   import { settings, loadSettings, saveSettings, saveSettingsNow } from "./state/settings.svelte";
   import { ws, titleOf } from "./state/workspace.svelte";
   import FolderPicker from "./kit/FolderPicker.svelte";
@@ -202,6 +203,7 @@
   $effect(() => {
     if (host.inApp && !phone) void host.windowFrame(!winButtons).catch(() => {});
   });
+  let lastLauncher = "";
   // The look (kit/looks.ts): its name and each of its settings as data attributes on the root, read by kit/looks.css;
   // its accent and the colours made from it as variables.
   $effect(() => {
@@ -228,12 +230,23 @@
       for (const [k, v] of Object.entries(accentSet(prefs.accent, page, dark))) r.style.setProperty(k, v);
     }
     ui.pageBg = getComputedStyle(r).getPropertyValue("--bg").trim() || ui.pageBg;
+    // 0.29.2: the phone's launcher icon in this accent (switched when the app goes out of sight)
+    if (host.inApp && phone) {
+      const alias = launcherFor(getComputedStyle(r).getPropertyValue("--accent"));
+      if (alias && alias !== lastLauncher) {
+        lastLauncher = alias;
+        void host.launcherIcon(alias).catch(() => {});
+      }
+    }
     // 0.26.2: the second accent, in every look (Classic too)
     {
       const page = getComputedStyle(r).getPropertyValue("--bg").trim() || "#ffffff";
       const dark = def.id === "classic" ? settings.theme === "evening" || settings.theme === "night" || (settings.theme === "system" && deviceDark) : r.dataset.dark !== undefined;
       for (const [k, v] of Object.entries(accent2Set(prefs.accent2, page, dark))) r.style.setProperty(k, v);
     }
+  });
+  $effect(() => {
+    document.documentElement.dataset.bars = settings.bars === "bold" ? "bold" : "quiet";
   });
   $effect(() => {
     const r = document.documentElement;
@@ -1338,9 +1351,10 @@
     {@render workHeader()}
     <BookSettings {work} />
   {:else if id === "files"}
-    <header class="bar">
-      <strong class="grow">Writer’s Block</strong>
-      {#if ws.tabs.length}<button class="ghost" onclick={() => show(noteScreen)} aria-label="Back to the open note">{titleOf(ws.active ?? ws.tabs[0].path)} ›</button>{/if}
+    <!-- 0.29.2 (his note: too crowded): no app name here; it lives in the Library. The open note's name leads. -->
+    <header class="bar fhead">
+      {#if ws.tabs.length}<button class="ghost fnote" onclick={() => show(noteScreen)} aria-label="Back to the open note"><span class="fnt">{titleOf(ws.active ?? ws.tabs[0].path)}</span> ›</button>{/if}
+      <span class="grow"></span>
       <SyncDot />
       <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
       <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-vertical"}></span></button>
@@ -1369,9 +1383,9 @@
     <!-- 0.28.3 (his ask): the panels' bar at the bottom, in reach; no sideways scrolling; long press and drag to arrange -->
     <div class="pphone">
       <div class="pbody">{@render panelBody(panelTab, -1)}</div>
-      <div class="pbar" role="tablist" aria-label="Panels" bind:clientWidth={pbarW}>
+      <div class="pbar bbar" role="tablist" aria-label="Panels" bind:clientWidth={pbarW}>
         {#each pbarShown as [t, label] (t)}
-          <button class="ptab" class:on={panelTab === t} class:lifted={plift?.id === t} data-ptab={t} role="tab" aria-selected={panelTab === t}
+          <button class="ptab bitem" class:on={panelTab === t} class:lifted={plift?.id === t} data-ptab={t} role="tab" aria-selected={panelTab === t}
             style={plift?.id === t ? `transform:translateX(${plift.dx}px)` : ""}
             onpointerdown={(e) => pdown(e, t)} onpointermove={pmove} onpointerup={pup} onpointercancel={() => pcancel()}
             oncontextmenu={(e) => e.preventDefault()}
@@ -1380,7 +1394,7 @@
           </button>
         {/each}
         {#if pbarMore.length}
-          <button class="ptab" class:on={pbarMore.some(([t]) => t === panelTab)} onclick={(e) => { const r = e.currentTarget.getBoundingClientRect(); menu = { title: "Panels", x: r.left, y: r.top, items: pbarMore.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], on: panelTab === t, run: () => (panelTab = t) })) }; }} aria-label="More panels">
+          <button class="ptab bitem" class:on={pbarMore.some(([t]) => t === panelTab)} onclick={(e) => { const r = e.currentTarget.getBoundingClientRect(); menu = { title: "Panels", x: r.left, y: r.top, items: pbarMore.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], on: panelTab === t, run: () => (panelTab = t) })) }; }} aria-label="More panels">
             <span use:icon={["more-horizontal", 20]}></span><span class="ptl">More</span>
           </button>
         {/if}
@@ -1492,6 +1506,23 @@
     padding: 0 6px;
     background: var(--bg-2);
     border-bottom: 1px solid var(--line);
+  }
+  .fhead .fnote {
+    min-width: 0;
+    max-width: 70%;
+    display: inline-flex;
+    gap: 4px;
+  }
+  .fhead .fnt {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  header.bar strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .bar strong {
     padding-left: 8px;
@@ -1987,9 +2018,6 @@
     display: flex;
     justify-content: space-around;
     gap: 2px;
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
-    background: var(--bg-2);
-    border-top: 1px solid var(--line);
     overflow: hidden;
   }
   .ptab {
@@ -2003,36 +2031,22 @@
     align-items: center;
     justify-content: center;
     gap: 3px;
-    border: 0;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--muted);
     touch-action: none;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
   }
   .ptab .ptl {
-    font-size: 11.5px;
-    line-height: 1.1;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .ptab.on {
-    color: var(--accent-ink, var(--accent));
-    background: var(--accent-soft);
   }
   .ptab.lifted {
     position: relative;
     z-index: 3;
     background: var(--paper);
     box-shadow: var(--shadow, 0 4px 14px rgb(0 0 0 / 0.2));
-  }
-  .pbar .ptab.on {
-    background: var(--accent-soft);
-    border-color: var(--accent);
   }
   .empty {
     padding: 16px;

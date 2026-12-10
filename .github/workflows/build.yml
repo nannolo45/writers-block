@@ -224,6 +224,7 @@ jobs:
           test -f src-tauri/gen/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
           node ../scripts/android-manifest.mjs src-tauri/gen/android/app/src/main/AndroidManifest.xml
           node ../scripts/android-activity.mjs src-tauri/gen/android
+          node ../scripts/android-icons.mjs src-tauri/gen/android
           node ../scripts/android-signing.mjs src-tauri/gen/android
       # The release APK for 64-bit ARM phones only (every recent Android phone): Rust optimised, a fraction of the debug
       # build's size, not marked debuggable; signed with the fixed test key until the real key (PLAN, section 7).

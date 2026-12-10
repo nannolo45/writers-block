@@ -84,6 +84,8 @@ export const commands = {
 	/**  The screen has saved everything after "close-requested": close for real. */
 	appQuit: () => __TAURI_INVOKE<void>("app_quit"),
 	sharedTake: () => __TAURI_INVOKE<SharedItem_Serialize[]>("shared_take"),
+	/**  The phone's launcher icon in the look's accent (0.29.2): MainActivity switches to it when the app goes out of sight. */
+	launcherIcon: (name: string) => __TAURI_INVOKE<null>("launcher_icon", { name }),
 	indexStatus: () => __TAURI_INVOKE<IndexStatus>("index_status"),
 	/**  Builds the index again from the notes (it is only a copy: nothing is lost). */
 	indexRebuild: () => __TAURI_INVOKE<null>("index_rebuild"),
