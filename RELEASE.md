@@ -1,4 +1,19 @@
-Test build 0.36.0: **every comment and version tagged with when it was made; revision passes.** It installs over 0.35.0.
+Test build 0.36.1: **comments one tap away.** It installs over 0.36.0.
+
+- **Phone:** `writers-block-0.36.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.36.1:**
+
+- **Phone:** a Comment button in the toolbar above the keyboard, right after Italic (added once to an arrangement you made before; Settings › Buttons and keys › Buttons moves or removes it). Select words and tap it; with nothing selected it comments at the cursor.
+- **Laptop:** right-click on selected words › Comment on the selection (Ctrl+Alt+M still works). A misspelled word keeps its spelling menu.
+- The Story panel's Edit stage no longer says "Long-press words": it says how it really works.
+
+**Try (0.36.1):**
+
+1. Open a note, select a few words, tap the speech-bubble button above the keyboard. The comment box opens in Comments.
+2. On the laptop: select words, right-click, Comment on the selection.
+
+**0.36.0:** **every comment and version tagged with when it was made; revision passes.** It installs over 0.35.0.
 
 - **Phone:** `writers-block-0.36.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

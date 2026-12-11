@@ -34,7 +34,7 @@
   import { picture, attachFile } from "../editor/files";
   import { tiles, MAIN } from "../state/tiles.svelte";
   import { format } from "../editor/format";
-  import { commands } from "../state/commands.svelte";
+  import { commands, pretty } from "../state/commands.svelte";
   import { iface } from "../state/interface.svelte";
   import { HoldDrag } from "../kit/holdDrag.svelte";
   import { icon } from "../kit/icon";
@@ -135,6 +135,26 @@
     items.push({ label: `Add “${word}” to my dictionary`, run: () => void writing.addWord(word) });
     items.push({ label: `Ignore “${word}” for now`, run: () => writing.ignore(word) });
     menu = { items, x, y, title: "" };
+  }
+
+  /** 0.36.1 (his ask): right-click on selected words (laptop): Comment on them; a misspelled word keeps its own menu. */
+  function selectionMenu(e: MouseEvent) {
+    if (phone || e.defaultPrevented || !view) return;
+    const sel = view.state.selection.main;
+    if (sel.empty) return;
+    const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+    if (pos === null || pos < sel.from || pos > sel.to) return;
+    e.preventDefault();
+    const text = view.state.sliceDoc(sel.from, sel.to);
+    menu = {
+      title: "",
+      x: e.clientX,
+      y: e.clientY,
+      items: [
+        { label: "Comment on the selection", icon: "message-square-plus", keys: pretty(commands.keysOf("note.comment")), run: () => void commands.run("note.comment") },
+        { label: "Copy", icon: "copy", sep: true, run: () => void navigator.clipboard?.writeText(text) },
+      ],
+    };
   }
 
   let missTimer: ReturnType<typeof setTimeout> | null = null;
@@ -526,7 +546,8 @@
         <button class="ghost" onclick={() => (versionsState.compare = null)}>Stop showing</button>
       </div>
     {/if}
-    <div class="cm" bind:this={host} class:hidden={!shown}></div>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="cm" bind:this={host} class:hidden={!shown} oncontextmenu={selectionMenu}></div>
     {#if shown}
       <!-- 0.32.0 (Edizione, Lettera): the goal line at the end of the note; other looks keep it in the status line -->
       <div class="nfoot">

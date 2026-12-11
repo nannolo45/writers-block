@@ -91,6 +91,17 @@ test("the Story panel: the timeline of the story's flow; his own flow, used for 
     await expect(page.locator(".story [data-tl]:focus")).toHaveCount(1);
     await page.keyboard.press("Control+Shift+S");
     await expect(page.locator(".cm-content").last()).toBeFocused();
+    // 0.36.1: right-click on selected words: Comment on them
+    await page.keyboard.press("Control+Home");
+    await page.keyboard.press("Shift+End");
+    await page.locator(".cm-line").first().click({ button: "right" });
+    await page.locator(".menu").last().getByRole("menuitem", { name: /Comment on the selection/ }).click();
+    await expect(page.locator(".comments textarea, .card.draft textarea").first()).toBeVisible();
+  } else {
+    // 0.36.1: Comment sits in the toolbar above the keyboard
+    await page.locator(".strip .names .name", { hasText: /^Note$/ }).click();
+    await page.locator(".cm-content").last().click();
+    await expect(page.getByRole("button", { name: "Comment on the selection" })).toBeVisible();
   }
   expect(errors).toEqual([]);
 });

@@ -314,3 +314,8 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - state/works: setStage keeps `stageFrom` (when each stage began) and starts a pass on entering Edit; `passes` [{n, name?, from}] in the work's file; passesOf() (a pass 1 from the day the stage before Edit ended when none is kept), startPass(), namePass(), tagOf(w, iso) (pass, else the stage whose stageDays covers the day, else the current stage; null with no dates).
 - kit/StageTag + kit/TagFilter in Comments and Versions (ui.tagOnly shared by both); Story panel Edit: Passes list, "+ Start pass N" (addVersion "End of pass N"), inline name input.
 - Round 8 mockups: https://claude.ai/artifact/ToujxiehYnCQzB52BfdBHb (he chose A; B, passes as flow stages, not built).
+
+## 0.36.1 (11 Dec): comments one tap away
+
+- state/interface: KEYBOARD_DEFAULT has note.comment after format.italic; NEW_KEYS adds it once to an existing arrangement (after Italic, else at the end).
+- Editor: selectionMenu() on right-click inside a selection (laptop; spelling's menu wins on a misspelled word): Comment on the selection, Copy.

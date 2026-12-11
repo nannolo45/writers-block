@@ -306,7 +306,7 @@
               </button>
             {:else}
               <button class="line" data-tl data-stage={m} data-what="Comment" tabindex="-1" onclick={() => void commands.run("note.comment")}>
-                <span class="rt"><span class="nm">No comments on this part</span><span class="mt">{phone ? "Long-press words to add one" : `Select words, then ${pretty(commands.keysOf("note.comment"))}`}</span></span>
+                <span class="rt"><span class="nm">No comments on this part</span><span class="mt">{phone ? "Select words, then Comment above the keyboard" : `Select words, then ${pretty(commands.keysOf("note.comment"))}`}</span></span>
               </button>
             {/each}
             {#if threads.length > 3}<button class="line more" data-tl data-stage={m} data-what="All comments" tabindex="-1" onclick={() => onpanel("comments")}><span class="rt"><span class="nm">All {threads.length} comments</span></span><span class="go" use:icon={["chevron-right", 14]}></span></button>{/if}

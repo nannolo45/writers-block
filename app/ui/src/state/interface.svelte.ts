@@ -11,7 +11,7 @@ export const HEADER_MAX = { laptop: 8, phone: 4 };
 
 /** The toolbar above the phone's keyboard as it starts: the formatting buttons, Make block (shown only in a story),
  *  undo and redo. Commands that don't apply at the moment are left out of the bar. */
-export const KEYBOARD_DEFAULT = ["view.text", "format.bold", "format.italic", "format.heading", "format.list", "format.link", "work.makeBlock", "edit.undo", "edit.redo"];
+export const KEYBOARD_DEFAULT = ["view.text", "format.bold", "format.italic", "note.comment", "format.heading", "format.list", "format.link", "work.makeBlock", "edit.undo", "edit.redo"];
 
 /** 0.30.0: a font he added (Settings › Look › Text › Add a font): a file kept in the vault's `_app/fonts/` (so every
  *  device has it), or a font installed on the device, by its name. */
@@ -30,9 +30,9 @@ export interface InterfaceData {
   /** Buttons a newer version put in his toolbar once (he can take them out again). */
   added: string[];
 }
-const DEFAULT: InterfaceData = { header: { laptop: [], phone: [] }, keyboard: [...KEYBOARD_DEFAULT], fonts: [], added: ["view.text"] };
+const DEFAULT: InterfaceData = { header: { laptop: [], phone: [] }, keyboard: [...KEYBOARD_DEFAULT], fonts: [], added: ["view.text", "note.comment"] };
 /** 0.30.0: Text tools (Aa) goes first in the toolbar above the keyboard, once, also for an arrangement made before. */
-const NEW_KEYS = ["view.text"];
+const NEW_KEYS = ["view.text", "note.comment"];
 
 class InterfaceState {
   data: InterfaceData = $state(structuredClone(DEFAULT));
@@ -99,7 +99,13 @@ function parse(text: string | null): InterfaceData {
     out.added = ids(d?.added);
     for (const k of NEW_KEYS)
       if (!out.added.includes(k)) {
-        if (!out.keyboard.includes(k)) out.keyboard.unshift(k);
+        // 0.36.1 (his ask): Comment goes in once, after Italic (in sight, not under More), else at the end
+        if (!out.keyboard.includes(k)) {
+          const at = k === "note.comment" ? out.keyboard.indexOf("format.italic") : -1;
+          if (k === "view.text") out.keyboard.unshift(k);
+          else if (at >= 0) out.keyboard.splice(at + 1, 0, k);
+          else out.keyboard.push(k);
+        }
         out.added.push(k);
       }
     if (Array.isArray(d?.fonts))

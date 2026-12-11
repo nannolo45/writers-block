@@ -100,7 +100,7 @@ test("Settings › Buttons: the keyboard toolbar is his to arrange, and follows 
   await s.getByRole("button", { name: "Add a button to the toolbar above the keyboard" }).click();
   await page.locator(".menu").last().getByRole("menuitem", { name: "Note ›" }).click();
   await page.locator(".menu").last().getByRole("menuitem", { name: "Quote" }).click();
-  await expect.poll(async () => (await data(page, "_app/interface.md"))?.keyboard).toEqual(["view.text", "format.bold", "format.italic", "format.list", "format.link", "work.makeBlock", "edit.undo", "edit.redo", "format.quote"]);
+  await expect.poll(async () => (await data(page, "_app/interface.md"))?.keyboard).toEqual(["view.text", "format.bold", "format.italic", "note.comment", "format.list", "format.link", "work.makeBlock", "edit.undo", "edit.redo", "format.quote"]);
   await s.locator(".spick", { hasText: "Quote" }).click();
   await s.getByRole("button", { name: "Move Quote earlier" }).click();
   await expect.poll(async () => (await data(page, "_app/interface.md"))?.keyboard?.slice(-2)).toEqual(["format.quote", "edit.redo"]);
