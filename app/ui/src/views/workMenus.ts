@@ -57,12 +57,13 @@ export function makeItItems(path: string): MenuItem[] {
 }
 
 /** "Short story · Write": the chip's words. */
-export function chipText(note: string | null): { kind: string; action: string; inWork: boolean } {
+export function chipText(note: string | null): { kind: string; action: string; inWork: boolean; part?: boolean } {
   const cur = works.current;
   const of = works.workOf(note);
   // inside the open work (a piece opened from its collection included), the open work's modes
   const inside = !!cur && !!note && cur.folder && note.startsWith(cur.path + "/");
   if (cur && (!note || of?.path === cur.path || note === cur.path || inside)) return { kind: W.kindName(cur.kind), action: works.modesOf(cur).length ? W.MODE_NAMES[works.mode] : "", inWork: true };
-  if (of) return { kind: W.kindName(of.kind), action: "Open its story", inWork: false };
+  // 0.35.0 (design H): a part of a story says so under its title ("Part 3 of …" opens the Story panel); no chip here
+  if (of) return { kind: W.kindName(of.kind), action: "", inWork: false, part: true };
   return { kind: "Just a note", action: "Make it a story…", inWork: false };
 }

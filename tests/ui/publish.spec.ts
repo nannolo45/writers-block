@@ -113,6 +113,10 @@ test("Publish: the book page beside the text, settings kept with the work, publi
 
 /** Laptop (0.26): the right column's switcher. */
 async function panel(page: Page, name: string) {
-  await page.locator(".side .pswb").click();
+  // the panel's tabs side by side (0.30.0): the tab, or under More panels; one at a time: the switcher
+  const tab = page.locator(".side .pdtabs").getByRole("tab", { name, exact: true });
+  if (await tab.count()) return tab.click();
+  if (await page.locator(".side .pdtabs").count()) await page.locator(".side").getByRole("button", { name: "More panels" }).click();
+  else await page.locator(".side .pswb").click();
   await page.locator(".menu").last().getByRole("menuitem", { name: new RegExp(`^(✓ )?${name}$`) }).click();
 }

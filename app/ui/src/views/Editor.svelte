@@ -15,7 +15,7 @@
   import { missAt, recheck, type Miss } from "../editor/spell";
   import { ui } from "../state/ui.svelte";
   import { writing } from "../state/writing.svelte";
-  import { goalOf } from "@wb/core";
+  import { goalOf, works as Wk } from "@wb/core";
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
   import { mode, redrawHeads } from "../editor/live";
   import { poemLang, poemSlot, poemTools } from "../editor/poem";
@@ -41,7 +41,7 @@
   import { sync } from "../state/sync.svelte";
   import SyncDot from "../kit/SyncDot.svelte";
 
-  let { phone = false, onbible = () => {} }: { phone?: boolean; onbible?: (entry: string) => void } = $props();
+  let { phone = false, onbible = () => {}, onstory = () => {} }: { phone?: boolean; onbible?: (entry: string) => void; onstory?: () => void } = $props();
 
   let host: HTMLDivElement;
   let scroller: HTMLDivElement;
@@ -480,6 +480,20 @@
   });
 
   const tab = $derived(ws.tabs.find((t) => t.path === shown));
+  /** 0.35.0 (design H): "Part 3 of Amare e tutto il resto ›" under the title of a story's part; it opens the Story panel. */
+  const partOf = $derived.by(() => {
+    if (!shown) return "";
+    void works.rev;
+    const w = works.workOf(shown);
+    if (!w || w.kind === "notes" || w.kind === "none") return "";
+    if (!w.folder) {
+      const at = works.stageOf(w);
+      return `${Wk.kindName(w.kind)}${at ? `, at ${Wk.MODE_NAMES[at]}` : ""}`;
+    }
+    const parts = works.notesOf(w).filter((n) => !n.folder && n.chapter);
+    const i = parts.findIndex((n) => n.path === shown);
+    return i >= 0 ? `Part ${i + 1} of ${w.title}` : `In ${w.title}`;
+  });
   const saveText = $derived(!tab ? "" : tab.state === "saved" ? "Saved" : tab.state === "saving" ? "Saving…" : tab.state === "failed" ? "Not saved yet" : "Unsaved");
 </script>
 
@@ -499,6 +513,7 @@
         rows="1"
         oninput={fitTitle}
       ></textarea>
+      {#if partOf}<button class="partof" onclick={onstory} title="The story's timeline">{partOf} <span use:icon={["chevron-right", 13]}></span></button>{/if}
       {#if phone}
         <div class="meta muted">
           {#if ws.stats.poem}{ws.stats.poem + " · "}{/if}{ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words{settings.dailyGoal ? ` · ${writing.today.toLocaleString()} of ${settings.dailyGoal.toLocaleString()} today` : ""} · <span class:bad={tab?.state === "failed"}>{saveText}</span>{#if sync.dot}{" · "}<SyncDot word />{/if}
@@ -602,6 +617,21 @@
     color: var(--text);
     font: 560 calc(var(--text-size) * 1.6) / 1.25 var(--title-font);
     outline: none;
+  }
+  .partof {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: var(--line-width);
+    margin: -2px auto 10px;
+    padding: 2px 2px;
+    border: 0;
+    background: none;
+    font: 500 12.5px/1.3 var(--font);
+    color: var(--accent-ink, var(--accent));
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
   }
   .title:focus {
     box-shadow: 0 1px 0 var(--line);

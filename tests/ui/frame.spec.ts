@@ -130,7 +130,8 @@ test("the right panel: Versions (save one, read it, put it back; every save at t
   await more(page);
   await moreItem(page, "Versions of this note");
   // the note has headings (0.26, the laptop: the panel's switcher lists them)
-  if (isPhone(page)) await expect(page.getByRole("tab", { name: "Outline" })).toBeVisible();
+  // 0.35.0: the Story tab comes first in a story, so Outline may be under More
+  if (isPhone(page)) await expect(page.getByRole("tab", { name: "Outline" }).or(page.getByRole("button", { name: "More panels" }))).toBeVisible();
   await page.getByRole("button", { name: "Save a version…" }).click();
   await page.getByRole("dialog", { name: "Save a version" }).locator("input").fill("Prima");
   await page.getByRole("dialog", { name: "Save a version" }).getByRole("button", { name: "Save" }).click();
@@ -146,7 +147,11 @@ test("the right panel: Versions (save one, read it, put it back; every save at t
   await shot(page, "versions");
   // Outline: the headings, a tap goes there
   // 0.30.0: the laptop's panels side by side too (Bars: side by side), as on the phone
-  await page.getByRole("tab", { name: "Outline" }).click();
+  if (await page.getByRole("tab", { name: "Outline" }).count()) await page.getByRole("tab", { name: "Outline" }).click();
+  else {
+    await page.getByRole("button", { name: "More panels" }).first().click();
+    await page.locator(".menu").last().getByRole("menuitem", { name: /Outline$/ }).click();
+  }
   await expect(page.locator(".outline button")).toHaveText(["La barca"]);
   expect(errors).toEqual([]);
 });

@@ -25,6 +25,7 @@
   import Editor from "./views/Editor.svelte";
   import Settings from "./views/Settings.svelte";
   import Versions from "./views/Versions.svelte";
+  import Story from "./views/Story.svelte";
   import Comments from "./views/Comments.svelte";
   import ExportAs from "./views/ExportAs.svelte";
   import Import from "./views/Import.svelte";
@@ -77,7 +78,7 @@
   /** Laptop: the Library zoomed into the open view (his own views only), or null for everything. */
   const libScope = $derived(phone ? null : views.scopeOf(views.current));
   let screen: "note" | "settings" | "story" | "library" | "home" | "canvas" = $state("note");
-  type PanelTab = "versions" | "comments" | "links" | "bible" | "outline" | "check" | "today" | "book" | "booksettings";
+  type PanelTab = "story" | "versions" | "comments" | "links" | "bible" | "outline" | "check" | "today" | "book" | "booksettings";
   let panelTab: PanelTab = $state("outline");
   // 0.26: on the laptop the right column is always there: the panels beside a note, Today and next beside the Library.
   let panelOpen = $state(!document.body.classList.contains("is-mobile"));
@@ -91,6 +92,30 @@
   const NAMES: Record<string, string> = { library: "Library", files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", order: "Order", revision: "Revision", versions: "Versions", binder: "Binder", submissions: "Submissions", bible: "Bible", book: "Book", booksettings: "Book settings" };
   /** The open work (Phase 4C): its mode decides the phone's row and, on the laptop, what the centre shows. */
   const work = $derived(works.current);
+  /** 0.35.0: the story the open note belongs to (or the open work): the Story panel's timeline. */
+  const storyWork = $derived.by(() => {
+    const w = works.workOf(ws.active) ?? work;
+    return w && w.kind !== "notes" && w.kind !== "none" ? w : null;
+  });
+  /** Ctrl+Shift+1–4: the Story panel opens on that stage of the story's flow, the keyboard in it. */
+  function openStage(n: number) {
+    if (!storyWork) return;
+    const m = works.modesOf(storyWork)[n - 1];
+    if (!m) return;
+    openPanel("story");
+    ui.storyAsk = { stage: m, n: ui.storyAsk.n + 1, at: Date.now() };
+  }
+  /** Ctrl+Shift+S: into the Story panel, or back to the text from it. */
+  function storyFocus() {
+    if (document.activeElement?.closest(".story")) {
+      document.querySelector<HTMLElement>(".cm-content")?.focus();
+      if (phone) show(noteScreen);
+      return;
+    }
+    if (!storyWork) return;
+    openPanel("story");
+    ui.storyAsk = { stage: "", n: ui.storyAsk.n + 1, at: Date.now() };
+  }
   // Plain values, so a plan changing (a drag on the map) does not redraw the story or rebuild the row mid-gesture.
   const workPath = $derived(work?.path ?? null);
   // 0.28.0 (his note: the work's header stayed after switching to another view): another view on the left, or a
@@ -344,7 +369,7 @@
       works.changed(c);
     });
     writing.onWords = () => works.recordSoon();
-    if (!host.inApp) Object.assign(window, { wbPlanner: planner, wbHooks: () => ws.hooks, wbSettings: settings, wbCommands: commands, wbSync: sync, wbWorks: works }); // for screen tests
+    if (!host.inApp) Object.assign(window, { wbPlanner: planner, wbHooks: () => ws.hooks, wbSettings: settings, wbCommands: commands, wbSync: sync, wbWorks: works, wbWs: ws }); // for screen tests
     registerCommands();
     boards.start();
     if (settings.vault) await openVault(settings.vault);
@@ -662,9 +687,9 @@
     return ws.active ? headingsOf(ws.hooks.text() ?? "") : [];
   });
   const inPublish = $derived(!!work && works.mode === "publish" && !["home", "library"].includes(screen));
-  const PANEL_ICONS: Record<string, string> = { book: "book-open", booksettings: "settings-2", versions: "history", comments: "message-square", links: "link", bible: "book-user", outline: "list-tree", check: "spell-check", today: "calendar" };
+  const PANEL_ICONS: Record<string, string> = { story: "git-commit-vertical", book: "book-open", booksettings: "settings-2", versions: "history", comments: "message-square", links: "link", bible: "book-user", outline: "list-tree", check: "spell-check", today: "calendar" };
   const PANEL_TABS = $derived(
-    ([...(inPublish ? [["book", "Book"], ["booksettings", "Book settings"]] : []), ["versions", "Versions"], ["comments", "Comments"], ["links", "Links"], ["bible", "Bible"], ["outline", "Outline"], ["check", "Check"], ["today", "Today and next"]] as [PanelTab, string][]).filter(([t]) => (t !== "outline" || headings.length > 0) && (t !== "bible" || bibleShows)),
+    ([...(storyWork ? [["story", "Story"]] : []), ...(inPublish ? [["book", "Book"], ["booksettings", "Book settings"]] : []), ["versions", "Versions"], ["comments", "Comments"], ["links", "Links"], ["bible", "Bible"], ["outline", "Outline"], ["check", "Check"], ["today", "Today and next"]] as [PanelTab, string][]).filter(([t]) => (t !== "outline" || headings.length > 0) && (t !== "bible" || bibleShows)),
   );
   $effect(() => {
     if (!PANEL_TABS.some(([t]) => t === panelTab)) panelTab = "versions";
@@ -683,7 +708,8 @@
   let pbarW = $state(0);
   const pbarAll = $derived.by(() => {
     const order = settings.panelOrder ?? [];
-    const rank = (t: string) => (order.includes(t) ? order.indexOf(t) : 100 + PANEL_TABS.findIndex(([x]) => x === t));
+    // the Story tab (0.35.0) comes first until he puts it elsewhere
+    const rank = (t: string) => (order.includes(t) ? order.indexOf(t) : t === "story" ? -1 : 100 + PANEL_TABS.findIndex(([x]) => x === t));
     return [...PANEL_TABS].sort((a, b) => rank(a[0]) - rank(b[0]));
   });
   const pbarFit = $derived(Math.max(3, Math.floor((pbarW || 390) / 68)));
@@ -951,11 +977,22 @@
         id: `work.mode${n}`,
         name: `Mode ${n}`,
         group: "Work" as const,
-        keys: `Mod+Shift+${n}`,
         noMenu: true,
         when: () => !!work && works.modesOf(work).length >= n,
         label: () => (work ? MODE_NAMES[works.modesOf(work)[n - 1]] ?? `Mode ${n}` : `Mode ${n}`),
         run: () => void works.setMode(works.modesOf(work!)[n - 1]),
+      })),
+      // 0.35.0: the Story panel's timeline from the keyboard (his ask with design H)
+      { id: "story.focus", icon: "git-commit-vertical", name: "The story's timeline (in and out)", group: "View", keys: "Mod+Shift+S", when: () => !!storyWork, run: storyFocus },
+      ...([1, 2, 3, 4] as const).map((n) => ({
+        id: `story.stage${n}`,
+        name: `Story stage ${n}`,
+        group: "View" as const,
+        keys: `Mod+Shift+${n}`,
+        noMenu: true,
+        when: () => !!storyWork && works.modesOf(storyWork).length >= n,
+        label: () => (storyWork ? `Story: ${MODE_NAMES[works.modesOf(storyWork)[n - 1]] ?? `stage ${n}`}` : `Story stage ${n}`),
+        run: () => openStage(n),
       })),
       // Formatting: the toolbar above the phone's keyboard and the shortcuts; not in ⋯ (still in the palette)
       { id: "format.bold", icon: "bold", name: "Bold", group: "Note", keys: "Mod+B", noMenu: true, when: hasNote, run: () => ws.hooks.format("bold") },
@@ -1221,7 +1258,7 @@
         {#if works.modesOf(work).length}
           <div class="modes" role="tablist" aria-label="Modes">
             {#each works.modesOf(work) as m, i (m)}
-              <button class="mode" role="tab" class:on={works.mode === m && screen !== "home"} aria-selected={works.mode === m && screen !== "home"} title="{MODE_NAMES[m]} ({pretty(commands.keysOf(`work.mode${i + 1}`))})" onclick={() => void works.setMode(m)}>{MODE_NAMES[m]}</button>
+              <button class="mode" role="tab" class:on={works.mode === m && screen !== "home"} aria-selected={works.mode === m && screen !== "home"} title="{MODE_NAMES[m]}{commands.keysOf(`work.mode${i + 1}`) ? ` (${pretty(commands.keysOf(`work.mode${i + 1}`))})` : ""}" onclick={() => void works.setMode(m)}>{MODE_NAMES[m]}</button>
             {/each}
           </div>
           {#if works.mode === "plan" && screen === "story"}
@@ -1311,6 +1348,7 @@
     </div>
     <footer class="status row">
       <span class:bad={activeTab?.state === "failed"}>{saveText}</span>
+      {#if ui.storyWhere}<span class="swhere" title="Where the keyboard is: ↑↓ move, → opens, ← up, Enter, Esc back to the text">{ui.storyWhere}</span>{/if}
       <span class="grow"></span>
       {#if ws.active}
         {#if settings.dailyGoal}<span class="today" title="Words written today, all notes">{writing.today.toLocaleString()} of {settings.dailyGoal.toLocaleString()} today</span>{/if}
@@ -1366,6 +1404,8 @@
     {:else}
       <BookSettings {work} />
     {/if}
+  {:else if tab === "story" && storyWork}
+    <Story work={storyWork} {phone} onopen={(p) => { ws.openNote(p); toNote(); requestAnimationFrame(() => document.querySelector<HTMLElement>(".cm-content")?.focus()); }} onpanel={(t) => openPanel(t)} onflows={() => openSettings("flow")} />
   {:else if tab === "today"}
     <!-- 0.28.0 (his ask): the Library's right column, beside a note too -->
     <div class="today-panel"><Library part="side" scope={libScope} scopeName={libScope ? views.current?.name : undefined} onopen={(p) => { ws.openNote(p); toNote(); }} onsubs={() => showLeft("~subs")} /></div>
@@ -1389,14 +1429,14 @@
 {#snippet noteOrBoard(onPhone: boolean)}
   <!-- a free board in columns shows as columns; the editor stays underneath, holding the note's text -->
   {#if boards.shows(ws.active)}<Columns path={ws.active!} />{/if}
-  <div class="edhold" class:gone={boards.shows(ws.active)}><Editor phone={onPhone} onbible={() => openPanel("bible")} /></div>
+  <div class="edhold" class:gone={boards.shows(ws.active)}><Editor phone={onPhone} onbible={() => openPanel("bible")} onstory={() => openPanel("story")} /></div>
 {/snippet}
 
 {#snippet titleChip(title: string)}
   {@const c = chipText(ws.active)}
   <div class="tc grow">
     <span class="tct">{title}</span>
-    <button class="chip" onclick={chipMenu} aria-label="{c.kind}{c.action ? ` · ${c.action}` : ''}"><span>{c.kind}</span>{#if c.action}<span class="muted">· {c.action}</span>{/if}{#if c.inWork}<span class="muted">⌄</span>{/if}</button>
+    {#if !c.part}<button class="chip" onclick={chipMenu} aria-label="{c.kind}{c.action ? ` · ${c.action}` : ''}"><span>{c.kind}</span>{#if c.action}<span class="muted">· {c.action}</span>{/if}{#if c.inWork}<span class="muted">⌄</span>{/if}</button>{/if}
   </div>
 {/snippet}
 

@@ -180,3 +180,21 @@ test("works: a chapter's status and synopsis, read and written as properties Obs
   assert.equal(WM.statusInfo("Done").name, "Done");
   assert.equal(WM.statusInfo("revisione").name, "revisione"); // his own word, kept
 });
+
+test("his flows (0.35.0): kept in _works/_flows.md, read back on another device; broken ones left out; not a work", async () => {
+  const p = new MemoryPlatform({});
+  const s = new works.WorkStore(p);
+  await s.load();
+  assert.equal(s.flows.default, works.KIND_FLOW);
+  const mine: works.Flow = { id: "mine-1", name: "My pantser", stages: ["write", "edit"], notes: { write: "Keep going" } };
+  await s.setFlows({ mine: [mine], default: "mine-1" });
+  const t = await p.read(works.FLOWS_FILE);
+  assert.ok(t && t.includes("My pantser"));
+  const other = new works.WorkStore(p);
+  await other.load();
+  assert.deepEqual(other.flows, { mine: [mine], default: "mine-1" });
+  assert.equal(other.files.size, 0);
+  assert.equal(works.cleanFlow({ id: "x", name: "No stages", stages: ["nope"] }), null);
+  assert.deepEqual(works.cleanFlow({ id: "y", name: "Y", stages: ["edit", "edit", "write"] })?.stages, ["edit", "write"]);
+  assert.equal(works.stagesLine(works.FLOWS.find((f) => f.id === "gardener")!.stages), "Write · Plan · Edit · Submit");
+});

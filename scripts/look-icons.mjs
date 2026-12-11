@@ -29,7 +29,7 @@ const MAP = {
   "settings-2": "gear-six", "share-2": "share-network", sheet: "table", speaker: "speaker-high", "spell-check": "text-aa", split: "split-horizontal",
   "square-mouse-pointer": "cursor-click", stars: "sparkle", "sticky-note": "note", strikethrough: "text-strikethrough", tags: "tag-simple",
   text: "text-t", "text-search": "magnifying-glass", "trash-2": "trash-simple", type: "text-aa", undo: "arrow-counter-clockwise",
-  "a-large-small": "text-aa", download: "download-simple", loader: "spinner", keyboard: "keyboard", "undo-2": "arrow-u-up-left", variable: "brackets-curly", summary: "article", "x": "x", "circle-dot": "radio-button", "check": "check",
+  "a-large-small": "text-aa", "git-commit-vertical": "git-commit", route: "path", download: "download-simple", loader: "spinner", keyboard: "keyboard", "undo-2": "arrow-u-up-left", variable: "brackets-curly", summary: "article", "x": "x", "circle-dot": "radio-button", "check": "check",
 };
 const pascal = (n) => n.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());
 const src = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? src(path.join(d, e.name)) : /\.(ts|svelte)$/.test(e.name) ? [path.join(d, e.name)] : []));

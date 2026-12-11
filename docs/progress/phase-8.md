@@ -299,3 +299,12 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - Shelves: CAP 4 (phone) / 8 (laptop); folderOf() finds the shelf's shared folder for "All N in Files ›" (App openFolder → reveal).
 - Editor: the title is a growing `<textarea class="title">` (fitTitle); App whereOfNote() for the phone's note header.
 - "Open its story" is unchanged here: its redesign is being mocked up elsewhere.
+
+## 0.35.0 (11 Dec): the story's timeline and his flows
+
+- core works/flows.ts: Flow (id, name, stages in his order, about, a note per stage), FLOWS (ready-made; "kind" = each kind's own), FLOW_STAGES, STAGE_ABOUT, cleanFlow(). WorkStore reads/writes `_works/_flows.md` ({ mine, default }) like `_tags.md`; setFlows().
+- state/works: flows / mine / defaultFlow / flowOf(w) (a work's `flow`, else the default for novels, short stories and poems) / setFlow; modesOf() follows the flow's order. stageOf(w) (`stage` in the work's file, else Plan when nothing is planned, else Write) and setStage() (keeps `stageDays`).
+- views/Story.svelte: the timeline (one stage open; Write: card + parts from notesOf(); Edit: revision step from the plan, comments placed in the note, listVersions; Submit/Publish run commands). Keyboard inside it (rows are `[data-tl]`); ui.storyAsk opens a stage and focuses it; ui.storyWhere feeds the status line.
+- App: PanelTab "story" first (rank -1 unless he placed it), storyWork = the note's work or the open one; commands story.focus (Mod+Shift+S) and story.stage1–4 (Mod+Shift+1–4; work.mode1–4 kept without keys). chipText's `part` hides the chip for a part of a story; Editor shows `.partof` (onstory → openPanel("story")).
+- views/FlowSettings.svelte in Settings › Views and works › Flow (FIND: "Flow for every story", "Your own flows").
+- Tests: tests/ui/flow.spec.ts; frame/publish specs reach panels under More panels.

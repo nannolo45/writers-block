@@ -22,4 +22,8 @@ export const ui = $state({
   settingsPage: null as string | null,
   /** …and its tab. */
   settingsTab: "" as string,
+  /** 0.35.0: the Story panel's timeline: a stage asked to open (Ctrl+Shift+1–4) and focus moved into it. */
+  storyAsk: { stage: "", n: 0, at: 0 },
+  /** Where the keyboard is in the Story panel ("Story › Edit › Comment"), for the laptop's status line. */
+  storyWhere: "",
 });

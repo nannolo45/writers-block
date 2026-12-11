@@ -21,6 +21,7 @@
   import { organizer } from "../state/organizer.svelte";
   import { ui } from "../state/ui.svelte";
   import { links } from "../state/links.svelte";
+  import FlowSettings from "./FlowSettings.svelte";
   import Toggle from "../kit/Toggle.svelte";
   import Menu from "../kit/Menu.svelte";
   import Dialog from "../kit/Dialog.svelte";
@@ -43,7 +44,7 @@
     { id: "general", name: "General", icon: "sliders-horizontal", hint: "Your name, language, the vault folder", tabs: [["general", "App"], ["language", "Language"]] },
     { id: "look", name: "Look", icon: "palette", hint: "Look and colours, text and size, bars, tags, File Organizer", tabs: [["look", "Look"], ["tags", "Tags"], ["files", "File Organizer"]] },
     { id: "writing", name: "Writing", icon: "pen-line", hint: "Editor, goals, versions", tabs: [["writing", "Editor"], ["goals", "Goals"], ["versions", "Versions"]] },
-    { id: "works", name: "Views and works", icon: "folder-tree", hint: "Views, works, links", tabs: [["views", "Views"], ["works", "Works"], ["links", "Links"]] },
+    { id: "works", name: "Views and works", icon: "folder-tree", hint: "Views, works, your flow, links", tabs: [["views", "Views"], ["works", "Works"], ["flow", "Flow"], ["links", "Links"]] },
     { id: "keys", name: "Buttons and keys", icon: "square-mouse-pointer", hint: "Toolbars, phone screens, shortcuts", tabs: [["buttons", "Buttons"], ["screens", "Screens"], ["shortcuts", "Shortcuts"]] },
     { id: "vault", name: "Sync", icon: "refresh-cw", hint: "Keep your devices the same", tabs: [["sync", "Sync"]] },
   ];
@@ -62,6 +63,8 @@
     ["Bars", "look", "bottom bar tabs side by side one at a time layout views panels laptop desktop icons"],
     ["Open item", "look", "tinted filled bold highlight bar"],
     ["Window buttons", "look", "close minimise laptop"],
+    ["Flow for every story", "flow", "flow stages plan write edit submit publish planner pantser gardener snowflake default process"],
+    ["Your own flows", "flow", "flow new custom stages order mine make define save"],
     ["Library sections", "works", "library order arrange rearrange sections hide show add remove note board inbox works shelves home"],
     ["Interface size", "text", "zoom ui bigger smaller scale buttons menus enlarge tiny small large"],
     ["Text size", "text", "font size bigger smaller writing"],
@@ -729,6 +732,8 @@
         <Toggle label="A novel's versions keep only changed chapters" hint="Smaller, but Obsidian's Story Planner can't read them" checked={settings.storyChangedOnly} onchange={(v) => set("storyChangedOnly", v)} />
       </details>
     </section>
+  {:else if tab === "flow" && page === "works"}
+    <section class="spanel" id="set-flow"><FlowSettings /></section>
   {:else if tab === "links" && page === "works"}
     <section class="spanel" id="set-links">
       <Toggle label="Update links when a note moves" checked={settings.updateLinks} onchange={(v) => set("updateLinks", v)} />

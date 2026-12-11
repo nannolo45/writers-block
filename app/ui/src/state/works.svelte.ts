@@ -91,7 +91,68 @@ class Works {
   }
   modesOf(w: Work | null): Mode[] {
     if (!w) return [];
+    const f = this.flowOf(w);
+    if (f) return f.stages.filter((m) => AVAILABLE.includes(m));
     return W.modesOf(w.kind, w.data?.modes).filter((m) => AVAILABLE.includes(m));
+  }
+
+  // ── flows (0.35.0): the stages a story goes through, his way ───────────────────────────────────────────────
+  /** Ready-made flows, then his own. */
+  get flows(): W.Flow[] {
+    void this.rev;
+    return [...W.FLOWS, ...(this.store?.flows.mine ?? [])];
+  }
+  get mine(): W.Flow[] {
+    void this.rev;
+    return this.store?.flows.mine ?? [];
+  }
+  get defaultFlow(): string {
+    void this.rev;
+    const d = this.store?.flows.default ?? W.KIND_FLOW;
+    return this.flows.some((f) => f.id === d) ? d : W.KIND_FLOW;
+  }
+  flowById(id: string | null | undefined): W.Flow | null {
+    return id ? (this.flows.find((f) => f.id === id) ?? null) : null;
+  }
+  /** The flow a work follows: its own, else the default for stories and poems; null means its kind's stages. */
+  flowOf(w: Work | null): W.Flow | null {
+    if (!w) return null;
+    const own = this.flowById(w.data?.flow as string | undefined);
+    if (own) return own.id === W.KIND_FLOW ? null : own;
+    if (w.data?.modes) return null;
+    if (!["novel", "short", "poem"].includes(w.kind)) return null;
+    const d = this.flowById(this.defaultFlow);
+    return d && d.id !== W.KIND_FLOW ? d : null;
+  }
+  /** The flow's id shown for a work: its own pick, or "" when it follows the default. */
+  ownFlow(w: Work): string {
+    const id = w.data?.flow as string | undefined;
+    return id && this.flowById(id) ? id : "";
+  }
+  async setFlow(w: Work, id: string | null) {
+    await this.store?.update(w.path, w.kind, { flow: id ?? undefined, modes: undefined });
+    if (this.open === w.path && !this.modesOf(w).includes(this.mode) && this.modesOf(w).length) this.mode = this.modesOf(w)[0];
+  }
+  async saveFlows(mine: W.Flow[], def: string) {
+    await this.store?.setFlows({ mine, default: def });
+  }
+  /** Where a story is: the stage he moved it to, else the first of its flow that is not Plan once it has text. */
+  stageOf(w: Work): Mode | null {
+    const list = this.modesOf(w);
+    const at = w.data?.stage as Mode | undefined;
+    if (at && list.includes(at)) return at;
+    if (list[0] === "plan" && !planner.store?.get(w.path)?.blocks.length) return "plan";
+    return list.includes("write") ? "write" : (list[0] ?? null);
+  }
+  /** "Done with Write: on to Edit": the story moves to a stage; the day each stage was left is kept. */
+  async setStage(w: Work, m: Mode) {
+    const list = this.modesOf(w);
+    const cur = this.stageOf(w);
+    const days = { ...((w.data?.stageDays as Record<string, string> | undefined) ?? {}) };
+    const today = new Date().toISOString().slice(0, 10);
+    if (cur && list.indexOf(m) > list.indexOf(cur)) for (const s of list.slice(list.indexOf(cur), list.indexOf(m))) days[s] ??= today;
+    for (const s of list.slice(list.indexOf(m))) delete days[s];
+    await this.store?.update(w.path, w.kind, { stage: m, stageDays: Object.keys(days).length ? days : undefined });
   }
   /** The note a work opens on in Write: a note work is its note; a folder, the note last worked on inside it, the
    *  plan's first chapter, or its first note. */

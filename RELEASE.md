@@ -1,4 +1,24 @@
-Test build 0.34.0: **arrange the Library your way; shorter shelves; the title once, whole.** It installs over 0.33.0.
+Test build 0.35.0: **the story's timeline, and your own flow.** It installs over 0.34.0.
+
+- **Phone:** `writers-block-0.35.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.35.0:**
+
+- **Story panel** (design H): the first panel tab when a note belongs to a story. Its stages run top to bottom (Plan · Write · Edit · Submit, or whatever its flow has). The stage the story is at opens by itself, one at a time. Write holds this part's card and the parts; Edit holds the revision step, this part's comments and versions; Submit and Publish hold their tools. "Done with Write: on to Edit" moves the story on, and the stages before it get a tick and the day.
+- **"Part 3 of Romanzo ›"** under a part's title (a one-note story says "Short story, at Write ›") opens the Story panel. The old "Novel · Open its story" chip is gone.
+- **Your flow:** Settings › Views and works › Flow. Ready-made flows: As its kind, Planner, Pantser (no Plan), Gardener (write, then plan), Snowflake, Fast draft, Poet, Book, Collection. Each shows its stages as the Story panel will. "Make my own from it" copies one: rename it, drag stages into your order, take stages out, give each a line. "Use for every story" makes it the default; any story can pick its own at the bottom of its Story panel. Flows are saved in the vault (`_works/_flows.md`), so the phone and the laptop share them.
+- **Laptop keys:** Ctrl+Shift+S goes into the Story panel and back to the text; Ctrl+Shift+1–4 open that stage; ↑↓ move, → opens, ← goes up, Enter writes the part, Esc returns to the text. A focus ring shows where you are, and so does the status line ("Story › Edit › Step 1"). The work's mode tabs lost these keys (they are in the Story panel now).
+
+**Try (0.35.0):**
+
+1. Open a chapter of a novel (or a short story): under the title tap "Part … ›". The Story panel opens with the stage it is at.
+2. Tap Edit: the revision step, the comments and the versions of this part are there. Tap Write: tap another part to open it.
+3. Open the stage it is at and tap "Done with …: on to …". The stage gets a tick.
+4. At the bottom of the Story panel: Flow › Pantser. Plan disappears from the timeline and from the mode tabs.
+5. "Your flows…" › Pantser › Make my own from it: rename it, drag Edit above Write, take Submit out, Use for every story. Back in the story the timeline follows.
+6. On the laptop: Ctrl+Shift+S, then the arrows, Enter on a part, Esc, Ctrl+Shift+2.
+
+**0.34.0:** **arrange the Library your way; shorter shelves; the title once, whole.** It installs over 0.33.0.
 
 - **Phone:** `writers-block-0.34.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

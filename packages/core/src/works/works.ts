@@ -9,11 +9,14 @@
 //      notes of a novel are its chapters.
 // Nothing is written for 2, 3 and 4 until he changes something. A kind the app does not know is kept as written.
 import { readDataBlock, writeDataFile } from "../formats/datafile";
+import { cleanFlow, KIND_FLOW, type FlowsData } from "./flows";
 import type { Change, Platform } from "../platform";
 import { guessKind, isKnownKind, kindInfo, type KnownKind, type Mode } from "./kinds";
 
 export const WORKS = "_works";
 export const TAG_KINDS = `${WORKS}/_tags.md`;
+/** 0.35.0: his own flows and the default one (flows.ts). */
+export const FLOWS_FILE = `${WORKS}/_flows.md`;
 
 /** A work's file, named as `_planner` names plans: the path with "/" as "__"; a note work ends " · note". */
 export const workKey = (path: string) => (/\.md$/i.test(path) ? `${path.replace(/\.md$/i, "").replace(/\//g, "__")} · note` : path.replace(/\//g, "__") || "Vault");
@@ -158,6 +161,8 @@ export class WorkStore {
   files = new Map<string, WorkData>(); // by work path
   /** What each tag means, as he set it ("none": nothing); tags not here are guessed from their names. */
   tagKinds: Record<string, string> = {};
+  /** His own flows and the default one. */
+  flows: FlowsData = { mine: [], default: KIND_FLOW };
   private fileOfPath = new Map<string, string>(); // work path -> its file
   private listeners = new Set<() => void>();
   private ownWrites = new Map<string, string>();
@@ -175,6 +180,7 @@ export class WorkStore {
   async load() {
     this.files.clear();
     this.fileOfPath.clear();
+    this.flows = { mine: [], default: KIND_FLOW };
     for (const e of await this.p.list(WORKS, false).catch(() => [])) if (e.kind === "file") await this.readFile(e.path);
     this.emit();
   }
@@ -183,6 +189,12 @@ export class WorkStore {
     if (path === TAG_KINDS) {
       const d = text ? (readDataBlock(text) as { tags?: Record<string, string> } | null) : null;
       this.tagKinds = d?.tags && typeof d.tags === "object" ? { ...d.tags } : {};
+      return;
+    }
+    if (path === FLOWS_FILE) {
+      const d = text ? (readDataBlock(text) as Partial<FlowsData> | null) : null;
+      const mine = Array.isArray(d?.mine) ? d!.mine.map(cleanFlow).filter((f): f is NonNullable<typeof f> => !!f) : [];
+      this.flows = { mine, default: typeof d?.default === "string" && d.default ? d.default : KIND_FLOW };
       return;
     }
     for (const [k, f] of this.fileOfPath) if (f === path) (this.fileOfPath.delete(k), this.files.delete(k));
@@ -202,6 +214,7 @@ export class WorkStore {
       if (c.type === "deleted") {
         for (const [k, f] of this.fileOfPath) if (f === c.path) (this.fileOfPath.delete(k), this.files.delete(k));
         if (c.path === TAG_KINDS) this.tagKinds = {};
+        if (c.path === FLOWS_FILE) this.flows = { mine: [], default: KIND_FLOW };
       } else await this.readFile(c.path);
       this.emit();
       return;
@@ -288,6 +301,14 @@ export class WorkStore {
     await this.p.write(TAG_KINDS, text);
     this.emit();
     return n;
+  }
+  /** His flows and the default one, written to `_works/_flows.md`. */
+  async setFlows(next: FlowsData) {
+    this.flows = { mine: next.mine.map((f) => ({ ...f })), default: next.default || KIND_FLOW };
+    const text = writeDataFile("# His flows\n\nThe stages his stories go through, as he set them in Settings › Flow, and the one used when a story has none of its own. Kept by Writer’s Block.", this.flows);
+    this.ownWrites.set(FLOWS_FILE, text);
+    await this.p.write(FLOWS_FILE, text);
+    this.emit();
   }
   async setTagKind(id: string, kind: string | null) {
     this.tagKinds = { ...this.tagKinds, [id]: kind ?? "none" };
