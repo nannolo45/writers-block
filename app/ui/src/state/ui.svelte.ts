@@ -26,4 +26,6 @@ export const ui = $state({
   storyAsk: { stage: "", n: 0, at: 0 },
   /** Where the keyboard is in the Story panel ("Story › Edit › Comment"), for the laptop's status line. */
   storyWhere: "",
+  /** 0.36.0: Comments and Versions show only what was made in this stage or pass ("": everything). */
+  tagOnly: "",
 });

@@ -54,6 +54,24 @@ test("the Story panel: the timeline of the story's flow; his own flow, used for 
   } else await page.locator(".tab", { hasText: "La barca" }).first().click();
   await expect.poll(() => heads(page)).toEqual(["Write", "Edit", "Submit"]);
 
+  // 0.36.0: revision passes inside Edit; what is kept is tagged with its pass, and a tag shows only those
+  if (!(await page.locator(".story .tl.open", { hasText: "Write" }).count())) await page.locator(".story .tl", { hasText: "Write" }).click();
+  await page.getByRole("button", { name: "Done with Write: on to Edit" }).click();
+  await expect(page.locator(".story .pass")).toHaveCount(1);
+  await page.getByRole("button", { name: /Start pass 2/ }).click();
+  await page.locator(".story input.pname").fill("Lines");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".story .pass.on")).toContainText("Lines");
+  await expect(page.locator(".story .ver", { hasText: "End of pass 1" })).toContainText("Pass 1");
+  if (isPhone(page)) await page.locator(".pbar .ptab", { hasText: "Versions" }).click();
+  else await page.locator(".side .pdtabs").getByRole("tab", { name: "Versions", exact: true }).click();
+  await page.locator(".vrow .stag", { hasText: "Pass 1" }).click();
+  await expect(page.locator(".tagf .tf.on")).toHaveText("Pass 1");
+  await page.locator(".vrow .stag", { hasText: "Pass 1" }).click();
+  await expect(page.locator(".vrow")).toHaveCount(1);
+  if (isPhone(page)) await page.locator(".pbar .ptab", { hasText: "Story" }).click();
+  else await page.locator(".side .pdtabs").getByRole("tab", { name: "Story", exact: true }).click();
+
   if (!isPhone(page)) {
     // the laptop's keys: in and out, a stage by number, arrows, Esc back to the text
     await page.locator(".cm-content").last().click();

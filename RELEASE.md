@@ -1,4 +1,21 @@
-Test build 0.35.0: **the story's timeline, and your own flow.** It installs over 0.34.0.
+Test build 0.36.0: **every comment and version tagged with when it was made; revision passes.** It installs over 0.35.0.
+
+- **Phone:** `writers-block-0.36.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.36.0:**
+
+- **Tags:** Comments and Versions still show everything, and each item carries a small tag with where the story stood when it was made: Plan, Draft (Write), Pass 1, Pass 2, Submit… Tap a tag (or one in the "Show" row on top) to see only those; tap again or All to see everything. Tags come from the dates the Story panel keeps, so items made before you moved a story through its stages have no tag.
+- **Revision passes inside Edit** (option A of round 8): reaching Edit starts Pass 1. "+ Start pass 3" in the Story panel keeps this part as a version, "End of pass 2", and opens the next pass. Tap a pass to name it (Structure, Lines, Read aloud). Going back to Edit later also starts a new pass. The revision steps stay as they were, inside whichever pass you are in.
+- If you would rather plan passes in your flow (option B: Edit · Structure, Edit · Lines as stages of their own), it can still be added.
+
+**Try (0.36.0):**
+
+1. Story panel of a short story: "Done with …" until it reaches Edit. Under Edit, Passes shows Pass 1.
+2. Tap "+ Start pass 2", type a name, Enter. Pass 2 is highlighted; Versions under Edit shows "End of pass 1" tagged PASS 1.
+3. Add a comment on some words: in Comments it is tagged PASS 2.
+4. Comments or Versions: tap a tag. Only that pass shows; "Show: All" brings everything back.
+
+**0.35.0:** **the story's timeline, and your own flow.** It installs over 0.34.0.
 
 - **Phone:** `writers-block-0.35.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

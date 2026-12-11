@@ -308,3 +308,9 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - App: PanelTab "story" first (rank -1 unless he placed it), storyWork = the note's work or the open one; commands story.focus (Mod+Shift+S) and story.stage1–4 (Mod+Shift+1–4; work.mode1–4 kept without keys). chipText's `part` hides the chip for a part of a story; Editor shows `.partof` (onstory → openPanel("story")).
 - views/FlowSettings.svelte in Settings › Views and works › Flow (FIND: "Flow for every story", "Your own flows").
 - Tests: tests/ui/flow.spec.ts; frame/publish specs reach panels under More panels.
+
+## 0.36.0 (11 Dec): stage tags and revision passes
+
+- state/works: setStage keeps `stageFrom` (when each stage began) and starts a pass on entering Edit; `passes` [{n, name?, from}] in the work's file; passesOf() (a pass 1 from the day the stage before Edit ended when none is kept), startPass(), namePass(), tagOf(w, iso) (pass, else the stage whose stageDays covers the day, else the current stage; null with no dates).
+- kit/StageTag + kit/TagFilter in Comments and Versions (ui.tagOnly shared by both); Story panel Edit: Passes list, "+ Start pass N" (addVersion "End of pass N"), inline name input.
+- Round 8 mockups: https://claude.ai/artifact/ToujxiehYnCQzB52BfdBHb (he chose A; B, passes as flow stages, not built).

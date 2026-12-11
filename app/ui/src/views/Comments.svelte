@@ -8,6 +8,10 @@
   import { comments, plain, type Placed } from "../state/comments.svelte";
   import { settings, saveSettings } from "../state/settings.svelte";
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
+  import StageTag from "../kit/StageTag.svelte";
+  import TagFilter from "../kit/TagFilter.svelte";
+  import { works } from "../state/works.svelte";
+  import { ui } from "../state/ui.svelte";
 
   let { path }: { path: string } = $props();
   const phone = document.body.classList.contains("is-mobile");
@@ -22,11 +26,16 @@
   let menu: { items: MenuItem[]; x: number; y: number; title: string } | null = $state(null);
 
   const store = $derived((void comments.tick, comments.store));
-  const list: Placed[] = $derived.by(() => {
+  // 0.36.0: each comment tagged with the stage or pass it was made in; a tag tapped shows only those
+  const storyOf = $derived((void works.rev, works.workOf(path)));
+  const tagOf = (iso: string) => (storyOf ? works.tagOf(storyOf, iso) : null);
+  const shownAll: Placed[] = $derived.by(() => {
     void comments.tick;
     if (comments.placedFor !== path) return [];
     return comments.placed.filter((p) => !store?.isHidden(p.thread.status) && (settings.commentFilter === "all" || !store?.isClosed(p.thread.status)));
   });
+  const tags = $derived([...new Set(shownAll.map((p) => tagOf(p.thread.created)?.label).filter((x): x is string => !!x))]);
+  const list: Placed[] = $derived(ui.tagOnly ? shownAll.filter((p) => tagOf(p.thread.created)?.label === ui.tagOnly) : shownAll);
   const closedCount = $derived((void comments.tick, comments.placedFor === path ? comments.placed.filter((p) => store?.isClosed(p.thread.status)).length : 0));
   const draft = $derived(comments.draft?.path === path ? comments.draft : null);
 
@@ -143,6 +152,7 @@
     </div>
   {/if}
 
+  <TagFilter {tags} />
   <div class="list">
     {#each list as p (p.thread.id)}
       {@const t = p.thread}
@@ -156,6 +166,7 @@
         <div class="who row">
           <button class="pill cat on" style="--c: {cat.color}" onclick={(e) => categoryMenu(e, t.id, t.category)} aria-label="Category: {cat.name}">{cat.name}</button>
           <span class="muted small grow">{t.author || "—"} · {when(t.created)}{t.edited ? " · edited" : ""}{closed ? " · resolved" : ""}</span>
+          <StageTag tag={tagOf(t.created)} />
         </div>
         {#if editing?.thread === t.id && !editing.reply}
           <!-- svelte-ignore a11y_autofocus -->

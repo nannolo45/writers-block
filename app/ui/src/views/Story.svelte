@@ -6,7 +6,8 @@
   // the part's card and the parts in Write, the revision step, comments and versions in Edit.
   // Laptop keys: Ctrl+Shift+S in and out, Ctrl+Shift+1–4 a stage, ↑↓ move, → opens, ← goes up, Enter writes the
   // part, Esc back to the text. The status line says where the keyboard is.
-  import { works as W, story as S, listVersions, type Version } from "@wb/core";
+  import { works as W, story as S, listVersions, addVersion, type Version } from "@wb/core";
+  import { settings } from "../state/settings.svelte";
   import { works, type Work, type Mode } from "../state/works.svelte";
   import { ws, titleOf } from "../state/workspace.svelte";
   import { comments } from "../state/comments.svelte";
@@ -81,6 +82,45 @@
     });
   });
 
+  // 0.36.0: revision passes inside Edit; everything made is tagged with its stage or pass
+  const passes = $derived((void works.rev, works.passesOf(work)));
+  const lastPass = $derived(passes[passes.length - 1] ?? null);
+  const tagOf = (iso: string) => works.tagOf(work, iso)?.label ?? "";
+  let naming: number | null = $state(null);
+  const short = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  function passWhen(i: number): string {
+    const p = passes[i];
+    const next = passes[i + 1];
+    const a = p.from ? short(p.from) : "";
+    if (!next) return a ? `since ${a}` : "now";
+    const b = short(next.from);
+    return a ? (a === b ? a : `${a} – ${b}`) : `until ${b}`;
+  }
+  function passCount(n: number): string {
+    const label = `Pass ${n}`;
+    const c = threads.filter((t) => tagOf(t.thread.created) === label).length;
+    const v = vers.filter((x) => tagOf(x.created) === label).length;
+    return [c ? `${c} ${c === 1 ? "comment" : "comments"}` : "", v ? `${v} ${v === 1 ? "version" : "versions"}` : ""].filter(Boolean).join(", ");
+  }
+  /** "Start pass 3": this part keeps a version, "End of pass 2", then the next pass begins. */
+  async function newPass() {
+    const cur = lastPass;
+    const text = note ? ws.hooks.text() : null;
+    if (cur && note && text !== null && ws.platform) {
+      await ws.flushAll();
+      await addVersion(ws.platform, note, `End of pass ${cur.n}${cur.name ? ` (${cur.name})` : ""}`, "Kept by itself when the next revision pass began.", text, settings.author);
+      versionsState.tick++;
+    }
+    await works.startPass(work);
+    naming = works.passesOf(works.find(work.path) ?? work).at(-1)?.n ?? null;
+    requestAnimationFrame(() => box?.querySelector<HTMLInputElement>("input.pname")?.focus());
+  }
+  async function savePassName(n: number, v: string) {
+    naming = null;
+    await works.namePass(work, n, v);
+    requestAnimationFrame(() => box?.querySelector<HTMLElement>(`[data-pass="${n}"]`)?.focus());
+  }
+
   const day = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const when = (iso: string) => {
     const d = new Date(iso);
@@ -96,7 +136,7 @@
     if (m === "plan") what = plan?.blocks.length ? `${S.frameworkById(plan.framework).name}, ${plan.blocks.length} ${plan.blocks.length === 1 ? "part" : "parts"}` : "nothing planned yet";
     else if (m === "order") what = `${parts.length} ${parts.length === 1 ? "part" : "parts"}`;
     else if (m === "write") what = work.folder ? (partNo ? `part ${partNo} of ${parts.length}` : `${parts.length} ${parts.length === 1 ? "part" : "parts"}`) : `${ws.stats.words.toLocaleString()} words`;
-    else if (m === "edit") what = `step ${stepNo} of ${steps.length}${note && comments.openCount(note) ? ` · ${comments.openCount(note)} ${comments.openCount(note) === 1 ? "comment" : "comments"}` : ""}`;
+    else if (m === "edit") what = `${lastPass ? `pass ${lastPass.n}${lastPass.name ? `, ${lastPass.name}` : ""} · ` : ""}step ${stepNo} of ${steps.length}${note && comments.openCount(note) ? ` · ${comments.openCount(note)} ${comments.openCount(note) === 1 ? "comment" : "comments"}` : ""}`;
     else if (m === "submit") what = "magazines and contests";
     else if (m === "publish") what = "the book, compiled";
     return `${lead} · ${what}`;
@@ -125,7 +165,7 @@
     el.scrollIntoView({ block: "nearest" });
   }
   function key(e: KeyboardEvent) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).tagName === "INPUT") return;
     const all = rows();
     const cur = (e.target as HTMLElement).closest<HTMLElement>("[data-tl]");
     const i = cur ? all.indexOf(cur) : -1;
@@ -237,11 +277,30 @@
             {#if step?.questions[0]}<span class="mt">{step.questions[0]}</span>{/if}
             <span class="sb">Open the revision <span use:icon={["chevron-right", 13]}></span></span>
           </button>
+          {#if passes.length}
+            <p class="tlsub">Passes</p>
+            {#each passes as p, pi (p.n)}
+              {#if naming === p.n}
+                <!-- svelte-ignore a11y_autofocus -->
+                <input class="pname" value={p.name ?? ""} placeholder="Name it: Structure, Lines, Read aloud…" aria-label="Name of pass {p.n}" autofocus
+                  onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); void savePassName(p.n, e.currentTarget.value); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); naming = null; } }}
+                  onblur={(e) => { if (naming === p.n) void savePassName(p.n, e.currentTarget.value); }} />
+              {:else}
+                <button class="pass" class:on={p === lastPass && i === atIdx} data-tl data-stage={m} data-pass={p.n} data-what="Pass {p.n}" tabindex="-1" title="Tap to name it" onclick={() => (naming = p.n)}>
+                  <span class="ptag">Pass {p.n}</span>
+                  <span class="rt"><span class="nm">{p.name ?? (p === lastPass ? "This pass" : `Pass ${p.n}`)}</span><span class="mt">{passWhen(pi)}{note && passCount(p.n) ? ` · ${passCount(p.n)}` : ""}</span></span>
+                </button>
+              {/if}
+            {/each}
+            <button class="line more" data-tl data-stage={m} data-what="Start a pass" tabindex="-1" onclick={() => void newPass()}>
+              <span class="rt"><span class="nm">+ Start pass {(lastPass?.n ?? 0) + 1}</span><span class="mt">{note ? `Keeps this part as “End of pass ${lastPass?.n ?? 1}”; new comments and versions say Pass ${(lastPass?.n ?? 0) + 1}` : `New comments and versions say Pass ${(lastPass?.n ?? 0) + 1}`}</span></span>
+            </button>
+          {/if}
           {#if note}
             <p class="tlsub">Comments · {threads.length}</p>
             {#each threads.slice(0, 3) as t (t.thread.id)}
               <button class="cm" data-tl data-stage={m} data-what="Comment" tabindex="-1" onclick={() => { comments.focusId = t.thread.id; onpanel("comments"); }}>
-                <span class="who">{t.thread.author || "You"} · {when(t.thread.created)}</span>
+                <span class="who">{t.thread.author || "You"} · {when(t.thread.created)}{#if tagOf(t.thread.created)}<span class="ptag sm">{tagOf(t.thread.created)}</span>{/if}</span>
                 {#if t.thread.anchor.quote}<q>“{t.thread.anchor.quote.slice(0, 80)}”</q>{/if}
                 <span class="ct">{t.thread.text}</span>
               </button>
@@ -254,7 +313,7 @@
             <p class="tlsub">Versions · {vers.length}</p>
             {#each vers.slice(0, 3) as v (v.id)}
               <button class="ver" data-tl data-stage={m} data-what="Version" tabindex="-1" onclick={() => onpanel("versions")}>
-                <span class="rt"><span class="nm">{v.name}</span><span class="mt">{when(v.created)}</span></span>
+                <span class="rt"><span class="nm">{v.name}</span><span class="mt">{when(v.created)}</span></span>{#if tagOf(v.created)}<span class="ptag sm">{tagOf(v.created)}</span>{/if}
               </button>
             {/each}
             <button class="line more" data-tl data-stage={m} data-what="All versions" tabindex="-1" onclick={() => onpanel("versions")}>
@@ -532,6 +591,42 @@
   }
   .ct {
     font: 400 14px/1.4 var(--font);
+  }
+  .pass {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    min-height: 44px;
+  }
+  .pass.on {
+    background: var(--accent-soft);
+  }
+  .ptag {
+    flex: none;
+    font: 600 10px/22px var(--font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0 7px;
+    border-radius: 4px;
+    color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--line);
+    white-space: nowrap;
+  }
+  .pass.on .ptag {
+    color: var(--accent-ink, var(--accent));
+    box-shadow: inset 0 0 0 1px var(--accent-ink, var(--accent));
+  }
+  .ptag.sm {
+    margin-left: 8px;
+    font-size: 9.5px;
+    line-height: 18px;
+    padding: 0 5px;
+  }
+  .pname {
+    margin: 4px 0;
+    width: 100%;
+    box-sizing: border-box;
   }
   .sflow {
     display: flex;

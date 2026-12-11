@@ -9,6 +9,12 @@ import { planner } from "../story/controller.svelte";
 
 export type Work = W.Work;
 export type Mode = W.Mode;
+/** A revision pass inside Edit: its number, his name for it, and when it began. */
+export interface Pass {
+  n: number;
+  name?: string;
+  from: string;
+}
 
 /** Modes the app can do (all of them since Publish, 0.15.0). */
 const AVAILABLE: Mode[] = ["plan", "write", "edit", "submit", "order", "publish"];
@@ -144,15 +150,79 @@ class Works {
     if (list[0] === "plan" && !planner.store?.get(w.path)?.blocks.length) return "plan";
     return list.includes("write") ? "write" : (list[0] ?? null);
   }
-  /** "Done with Write: on to Edit": the story moves to a stage; the day each stage was left is kept. */
+  /** "Done with Write: on to Edit": the story moves to a stage; the day each stage was left is kept, and when each
+   *  was entered. Reaching Edit starts its first revision pass; coming back to Edit later starts another. */
   async setStage(w: Work, m: Mode) {
     const list = this.modesOf(w);
     const cur = this.stageOf(w);
     const days = { ...((w.data?.stageDays as Record<string, string> | undefined) ?? {}) };
-    const today = new Date().toISOString().slice(0, 10);
+    const from = { ...((w.data?.stageFrom as Record<string, string> | undefined) ?? {}) };
+    const now = new Date().toISOString();
+    const today = now.slice(0, 10);
     if (cur && list.indexOf(m) > list.indexOf(cur)) for (const s of list.slice(list.indexOf(cur), list.indexOf(m))) days[s] ??= today;
     for (const s of list.slice(list.indexOf(m))) delete days[s];
-    await this.store?.update(w.path, w.kind, { stage: m, stageDays: Object.keys(days).length ? days : undefined });
+    from[m] = now;
+    let passes = this.storedPasses(w);
+    if (m === "edit" && cur !== "edit") passes = [...passes, { n: passes.length + 1, from: now }];
+    await this.store?.update(w.path, w.kind, { stage: m, stageDays: Object.keys(days).length ? days : undefined, stageFrom: from, passes: passes.length ? passes : undefined });
+  }
+
+  // ── revision passes and tags (0.36.0, his ask: "see what came when … through tags picked up depending on where I
+  // stood in the flow"): every comment and version is tagged with the stage, or the revision pass, it was made in ──
+  private storedPasses(w: Work): Pass[] {
+    const raw = w.data?.passes;
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((p): p is Pass => !!p && typeof p === "object" && typeof (p as Pass).n === "number" && typeof (p as Pass).from === "string")
+      .map((p) => ({ n: p.n, from: p.from, ...(typeof p.name === "string" && p.name ? { name: p.name } : {}) }));
+  }
+  /** The story's revision passes; at Edit (or after it) with none kept yet, pass 1 is taken as started when the stage
+   *  before Edit was left. */
+  passesOf(w: Work): Pass[] {
+    void this.rev;
+    const kept = this.storedPasses(w);
+    if (kept.length) return kept;
+    const list = this.modesOf(w);
+    const at = this.stageOf(w);
+    const e = list.indexOf("edit");
+    if (e < 0 || !at || list.indexOf(at) < e) return [];
+    const days = (w.data?.stageDays as Record<string, string> | undefined) ?? {};
+    const before = list[e - 1];
+    return [{ n: 1, from: before && days[before] ? `${days[before]}T23:59:59.999Z` : "" }];
+  }
+  /** "Start pass 3": the current pass ends here, the next begins (named if he gives a name). */
+  async startPass(w: Work, name?: string) {
+    const passes = this.passesOf(w);
+    const next: Pass = { n: (passes[passes.length - 1]?.n ?? 0) + 1, from: new Date().toISOString(), ...(name ? { name } : {}) };
+    await this.store?.update(w.path, w.kind, { passes: [...passes, next], ...(this.stageOf(w) !== "edit" ? { stage: "edit" } : {}) });
+  }
+  async namePass(w: Work, n: number, name: string) {
+    const passes = this.passesOf(w).map((p) => (p.n === n ? { ...p, name: name.trim() || undefined } : p)).map((p) => (p.name ? p : { n: p.n, from: p.from }));
+    await this.store?.update(w.path, w.kind, { passes });
+  }
+  passLabel = (p: Pass) => `Pass ${p.n}`;
+  /** The tag of something made at `iso` in a story: Plan, Draft (Write), Pass 2, Submit…; null when the story kept
+   *  no dates yet (made before 0.35.0's stages). */
+  tagOf(w: Work, iso: string): { label: string; title: string } | null {
+    const list = this.modesOf(w);
+    const at = this.stageOf(w);
+    const passes = this.passesOf(w);
+    const days = (w.data?.stageDays as Record<string, string> | undefined) ?? {};
+    const from = (w.data?.stageFrom as Record<string, string> | undefined) ?? {};
+    const name = (m: Mode) => (m === "write" ? "Draft" : W.MODE_NAMES[m]);
+    const passAt = () => {
+      let p = passes[0];
+      for (const x of passes) if (!x.from || x.from <= iso) p = x;
+      return { label: this.passLabel(p), title: p.name ? `${this.passLabel(p)}: ${p.name}` : this.passLabel(p) };
+    };
+    if (passes.length && passes[0].from && iso >= passes[0].from && (!days.edit || iso.slice(0, 10) <= days.edit)) return passAt();
+    const d = iso.slice(0, 10);
+    for (const m of list) {
+      if (m === at) break;
+      if (days[m] && d <= days[m]) return m === "edit" && passes.length ? passAt() : { label: name(m), title: `Made during ${W.MODE_NAMES[m]}` };
+    }
+    if (at && (Object.keys(days).length || (from[at] && iso >= from[at]))) return at === "edit" && passes.length ? passAt() : { label: name(at), title: `Made during ${W.MODE_NAMES[at]}` };
+    return null;
   }
   /** The note a work opens on in Write: a note work is its note; a folder, the note last worked on inside it, the
    *  plan's first chapter, or its first note. */

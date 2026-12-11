@@ -10,6 +10,10 @@
   import { planner } from "../story/controller.svelte";
   import History from "./History.svelte";
   import Dialog from "../kit/Dialog.svelte";
+  import StageTag from "../kit/StageTag.svelte";
+  import TagFilter from "../kit/TagFilter.svelte";
+  import { works } from "../state/works.svelte";
+  import { ui } from "../state/ui.svelte";
 
   let { path, history = false, onclose }: { path: string; history?: boolean; onclose: () => void } = $props();
   let list: Version[] = $state([]);
@@ -49,10 +53,15 @@
   });
   // 0.27.2: the same version saved more than once (an import run twice: same name, time and text) shows once, with
   // how many copies; "Remove the copies" keeps one. Nothing differs between them, so nothing is lost.
+  // 0.36.0: each version tagged with the stage or pass it was kept in; a tag tapped shows only those
+  const storyOf = $derived((void works.rev, works.workOf(path)));
+  const tagOf = (iso: string) => (storyOf ? works.tagOf(storyOf, iso) : null);
+  const tags = $derived([...new Set(list.map((v) => tagOf(v.created)?.label).filter((x): x is string => !!x))]);
   const groups = $derived.by(() => {
     const out: { v: Version; copies: Version[] }[] = [];
     const at = new Map<string, number>();
     for (const v of list) {
+      if (ui.tagOnly && tagOf(v.created)?.label !== ui.tagOnly) continue;
       const k = `${v.name}\u0000${v.created.slice(0, 16)}\u0000${v.content.length}\u0000${v.content}`;
       const i = at.get(k);
       if (i === undefined) {
@@ -209,6 +218,7 @@
     {#if story}
       <button class="storyline" onclick={() => void planner.showStory(story)}>This note is part of a story: its versions hold the text, map, plan and revision too. <u>Open the story's Versions</u></button>
     {/if}
+    <TagFilter {tags} />
     <div class="list">
       {#each groups as { v, copies } (v.id)}
         {@const desc = (v.note || "").split("\n")[0].replace(IMPORTED, "")}
@@ -217,6 +227,7 @@
             <span class="vl1"><span class="nm">{#if v.star}★ {/if}{v.name}</span>{#if copies.length}<span class="vcopies" title="{copies.length + 1} identical copies">×{copies.length + 1}</span>{/if}<span class="vwhen">{when(v.created)}</span></span>
             {#if desc || IMPORTED.test(v.note || "")}<span class="vl2">{#if IMPORTED.test(v.note || "")}<span class="vsrc">Scrivener</span>{/if}{desc}</span>{/if}
           </button>
+          <StageTag tag={tagOf(v.created)} />
           <button class="ghost more" onclick={(e) => versionMenu(e, v, copies)} aria-label="More for {v.name}">⋯</button>
         </div>
       {:else}
