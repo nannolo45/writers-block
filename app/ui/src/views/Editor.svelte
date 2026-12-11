@@ -45,7 +45,7 @@
 
   let host: HTMLDivElement;
   let scroller: HTMLDivElement;
-  let titleInput: HTMLInputElement | undefined = $state();
+  let titleInput: HTMLTextAreaElement | undefined = $state();
   let view: EditorView | null = null;
   let shown: string | null = $state(null);
   let title = $state("");
@@ -324,6 +324,17 @@
     if (!to) title = titleOf(shown);
   }
 
+  /** 0.34.0 (his note: a long title was cut off): the title wraps onto as many lines as it needs. */
+  function fitTitle() {
+    if (!titleInput) return;
+    titleInput.style.height = "auto";
+    titleInput.style.height = `${titleInput.scrollHeight}px`;
+  }
+  $effect(() => {
+    void title;
+    void settings.textSize;
+    requestAnimationFrame(fitTitle);
+  });
   function titleKey(e: KeyboardEvent) {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -476,7 +487,7 @@
   <div class="scroll" class:barup={barUp} class:spellup={barUp && !!phoneMiss} bind:this={scroller} onscroll={() => tiles.scrolled(MAIN, scroller)}>
     {#if shown}
       <div class="ndate" aria-hidden="true">{notePlace ? `${notePlace}, ` : ""}{noteDay}</div>
-      <input
+      <textarea
         class="title"
         bind:this={titleInput}
         bind:value={title}
@@ -485,7 +496,9 @@
         aria-label="Note title"
         spellcheck="false"
         autocomplete="off"
-      />
+        rows="1"
+        oninput={fitTitle}
+      ></textarea>
       {#if phone}
         <div class="meta muted">
           {#if ws.stats.poem}{ws.stats.poem + " · "}{/if}{ws.stats.words.toLocaleString()}{ws.stats.goal ? ` of ${ws.stats.goal.toLocaleString()}` : ""} words{settings.dailyGoal ? ` · ${writing.today.toLocaleString()} of ${settings.dailyGoal.toLocaleString()} today` : ""} · <span class:bad={tab?.state === "failed"}>{saveText}</span>{#if sync.dot}{" · "}<SyncDot word />{/if}
@@ -577,6 +590,10 @@
   .title {
     display: block;
     width: 100%;
+    resize: none;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     max-width: var(--line-width);
     margin: 0 auto 6px;
     padding: 0 2px;

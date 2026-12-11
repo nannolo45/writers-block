@@ -71,6 +71,9 @@ export interface Settings {
   checkAll: boolean;
   /** 0.28.0: the Library's "Today and next" column: its blocks in his order, and the ones hidden. */
   todayOrder: string[];
+  /** 0.34.0 (his ask): the Library's sections, in his order, and the ones he took away. */
+  libraryOrder: string[];
+  libraryHidden: string[];
   /** 0.28.3: the phone's panel bar, in his order (long press and drag). */
   panelOrder: string[];
   /** 0.29.2: the bottom bars' look on the phone: the open item tinted (quiet) or filled with the accent (bold). */
@@ -239,6 +242,8 @@ export const DEFAULTS: Settings = {
   checks: ["spelling", "repeat", "forms", "tense", "spacing"],
   checkAll: false,
   todayOrder: [],
+  libraryOrder: [],
+  libraryHidden: [],
   panelOrder: [],
   bars: "quiet",
   barLayout: "tabs",
@@ -337,6 +342,31 @@ export async function saveSettingsNow() {
   if (timer) clearTimeout(timer);
   timer = null;
   await host.settingsWrite(JSON.stringify($state.snapshot(settings)));
+}
+
+/** 0.34.0: the Library's sections, in the usual order. Inbox, This week and Everything else are the phone's: on the
+ *  laptop they are in the right column. */
+export const LIBRARY_SECTIONS: { id: string; name: string; icon: string; phone?: boolean }[] = [
+  { id: "recent", name: "Pick up where you left off", icon: "clock" },
+  { id: "inbox", name: "Inbox", icon: "inbox", phone: true },
+  { id: "works", name: "Your works", icon: "library" },
+  { id: "board", name: "Note Board", icon: "layout-dashboard" },
+  { id: "world", name: "Out in the world", icon: "send" },
+  { id: "week", name: "This week", icon: "bar-chart-3", phone: true },
+  { id: "files", name: "Everything else", icon: "folder", phone: true },
+];
+export function libraryOrder(): string[] {
+  const known = LIBRARY_SECTIONS.map((b) => b.id);
+  const mine = (settings.libraryOrder ?? []).filter((id) => known.includes(id));
+  return [...mine, ...known.filter((id) => !mine.includes(id))];
+}
+/** Moves a section before another (null: to the end), keeping the rest of his order. */
+export function moveLibrarySection(id: string, before: string | null) {
+  const o = libraryOrder().filter((x) => x !== id);
+  const at = before ? o.indexOf(before) : -1;
+  o.splice(at < 0 ? o.length : at, 0, id);
+  settings.libraryOrder = o;
+  saveSettings();
 }
 
 /** 0.28.0: the blocks of "Today and next", in the usual order. */

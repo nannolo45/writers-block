@@ -63,7 +63,7 @@ test("a short story from the shelf: its home, then Plan, Write and Edit; rows pe
     await page.locator(".screen.here .onehead .chip").click();
     await moreItem(page, "Write");
     expect(await rowNames(page)).toEqual(["Binder", "Note", "Panels"]);
-    await expect(page.locator(".screen.here .onehead .tct")).toHaveText("La barca");
+    await expect(page.locator(".screen.here .onehead .tct")).toHaveText("Racconti"); // 0.34.0: the header says where the note is; its title is on the page;
     // every name of every row in sight at 390 px
     for (const n of await page.locator(".strip .names .name").all()) {
       const b = (await n.boundingBox())!;

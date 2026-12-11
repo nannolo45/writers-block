@@ -7,7 +7,8 @@
   import { ws, titleOf } from "../state/workspace.svelte";
   import { organizer } from "../state/organizer.svelte";
   import { writing } from "../state/writing.svelte";
-  import { settings, todayOrder } from "../state/settings.svelte";
+  import { settings, todayOrder, libraryOrder, moveLibrarySection, LIBRARY_SECTIONS } from "../state/settings.svelte";
+  import { parentOf } from "@wb/core";
   import { submissions } from "../state/submissions.svelte";
   import { icon } from "../kit/icon";
   import { hueOf } from "../kit/looks";
@@ -26,6 +27,7 @@
     onfiles = () => {},
     onsubs = () => {},
     onall = () => {},
+    onreveal = () => {},
     part = "all",
     scope = null,
     scopeName,
@@ -35,6 +37,8 @@
     onfiles?: () => void;
     onsubs?: () => void;
     onall?: () => void;
+    /** A folder to show open in Files (a shelf's "All in Files"). */
+    onreveal?: (path: string) => void;
     part?: "all" | "main" | "side";
     scope?: ((path: string) => boolean) | null;
     scopeName?: string;
@@ -69,6 +73,98 @@
     if (other.length) out.push({ id: "other", name: "Other kinds", list: other });
     return out;
   });
+  // 0.34.0 (his note: 92 short stories was far too many): a shelf shows its first few; the rest are in Files
+  const CAP = $derived(part === "main" ? 8 : 4);
+  let openShelves = $state(new Set<string>());
+  function toggleShelf(id: string) {
+    const n = new Set(openShelves);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    openShelves = n;
+  }
+  /** The folder all of a shelf's works are in (the nearest shared one), or null. */
+  function folderOf(list: Work[]): string | null {
+    let common: string[] | null = null;
+    for (const w of list) {
+      const parts = (parentOf(w.path) ?? "").split("/").filter(Boolean);
+      if (!common) common = parts;
+      else {
+        let i = 0;
+        while (i < common.length && i < parts.length && common[i] === parts[i]) i++;
+        common = common.slice(0, i);
+      }
+      if (!common.length) return null;
+    }
+    return common?.length ? common.join("/") : null;
+  }
+
+  // 0.34.0: the sections, in his order; a long press on a title lifts its section to drag it up or down
+  const sections = $derived(
+    libraryOrder().filter((id) => !settings.libraryHidden.includes(id) && (part === "all" || !LIBRARY_SECTIONS.find((x) => x.id === id)?.phone)),
+  );
+  let lift: { id: string; y0: number; dy: number } | null = $state(null);
+  let dropBefore: string | null = $state(null);
+  let holdTimer: ReturnType<typeof setTimeout> | null = null;
+  let holdStart: { id: string; x: number; y: number; pid: number; el: HTMLElement } | null = null;
+  let dragged = false;
+  const noScroll = (e: TouchEvent) => { if (lift) e.preventDefault(); };
+  function secAttrs(id: string) {
+    return {
+      "data-sec": id,
+      "data-lifted": lift?.id === id ? "" : undefined,
+      "data-dropbefore": dropBefore === id ? "" : undefined,
+      style: lift?.id === id ? `transform:translateY(${lift.dy}px)` : undefined,
+    };
+  }
+  function holdDown(e: PointerEvent) {
+    const t = e.target as HTMLElement;
+    if (!t.closest("h2, .ihead, .fold")) return;
+    const sec = t.closest<HTMLElement>("[data-sec]");
+    if (!sec || e.button > 0) return;
+    holdStart = { id: sec.dataset.sec!, x: e.clientX, y: e.clientY, pid: e.pointerId, el: e.currentTarget as HTMLElement };
+    holdTimer = setTimeout(() => {
+      const h = holdStart;
+      if (!h) return;
+      lift = { id: h.id, y0: h.y, dy: 0 };
+      try { h.el.setPointerCapture(h.pid); } catch { /* gone */ }
+      document.addEventListener("touchmove", noScroll, { passive: false });
+      navigator.vibrate?.(15);
+    }, 450);
+  }
+  function holdMove(e: PointerEvent) {
+    if (!lift) {
+      if (holdStart && Math.hypot(e.clientX - holdStart.x, e.clientY - holdStart.y) > 8) holdCancel();
+      return;
+    }
+    lift.dy = e.clientY - lift.y0;
+    const others = [...(holdStart?.el.querySelectorAll<HTMLElement>(":scope > [data-sec]") ?? [])].filter((x) => x.dataset.sec !== lift!.id);
+    const next = others.find((x) => { const r = x.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+    dropBefore = next?.dataset.sec ?? null;
+    // near the edges, the page scrolls on its own
+    const box = holdStart?.el.getBoundingClientRect();
+    if (box && holdStart) {
+      if (e.clientY < box.top + 60) holdStart.el.scrollTop -= 12;
+      else if (e.clientY > box.bottom - 60) holdStart.el.scrollTop += 12;
+    }
+  }
+  function holdUp() {
+    const l = lift;
+    const before = dropBefore;
+    holdCancel();
+    if (!l) return;
+    dragged = true;
+    setTimeout(() => (dragged = false), 50);
+    moveLibrarySection(l.id, before);
+  }
+  function holdCancel() {
+    if (holdTimer) clearTimeout(holdTimer);
+    holdTimer = null;
+    holdStart = null;
+    lift = null;
+    dropBefore = null;
+    document.removeEventListener("touchmove", noScroll);
+  }
+
   // Archived works: one folded shelf at the end (APP_DESIGN, section 5.7).
   const archived = $derived(works.list.filter((w) => w.data?.archived && inScope(w.path)));
   let showArchived = $state(false);
@@ -148,7 +244,7 @@
     {/each}
   </div>
 {:else}
-<div class="library" data-no-swipe-x>
+<div class="library" class:arranging={!!lift} data-no-swipe-x onpointerdown={holdDown} onpointermove={holdMove} onpointerup={holdUp} onpointercancel={holdCancel} onclickcapture={(e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); } }} oncontextmenu={(e) => { if (holdStart || lift) e.preventDefault(); }}>
   {#if part === "main" && scope}<p class="crumbs"><button class="link" onclick={onall}>Library</button> › {scopeName}</p>{/if}
   <div class="lhead">
     <h1>{scope ? scopeName : "Library"}</h1>
@@ -160,103 +256,119 @@
   {/if}
   {#if part === "main"}<p class="muted lsub">{scope ? scopeDesc : "All your writing. Your views are the Library, zoomed in."}</p>{/if}
 
-  <section class="recent">
-    <h2>Pick up where you left off</h2>
-    {#if recent.length}
-      <div class="picks">
-        {#each recent as r (r.path)}
-          {@const w = works.workOf(r.path)}
-          <button class="card pick" onclick={() => onopen(r.path)}>
-            <strong>{titleOf(r.path)}</strong>
-            <span class="muted small">{w ? `${w.title} · ` : ""}{ago(r.at)}</span>
-          </button>
-        {/each}
-      </div>
-    {:else}
-      <p class="muted">The notes you open and write show here, from every device.</p>
-    {/if}
-    {#if part === "all"}<p class="muted small today">{writing.today.toLocaleString()} words today{settings.dailyGoal ? ` of ${settings.dailyGoal.toLocaleString()}` : ""}</p>{/if}
-  </section>
-
-  {#if part === "all"}
-  <section class="inbox" aria-labelledby="inbox-h">
-    <div class="ihead">
-      <h2 id="inbox-h">Inbox <span class="muted small">{inboxNotes.length}</span></h2>
-      <button onclick={() => commands.run("note.quick")}><span use:icon={"plus"}></span> Quick note</button>
-    </div>
-    {#if inboxNotes.length}
-      <div class="picks">
-        {#each inboxNotes.slice(0, 6) as e (e.path)}
-          <button class="card pick" onclick={() => onopen(e.path)}>
-            <strong>{titleOf(e.path)}</strong>
-            <span class="muted small">{ago(e.mtime)}</span>
-          </button>
-        {/each}
-      </div>
-      {#if inboxNotes.length > 6}<p class="muted small">{inboxNotes.length - 6} more in the folder {inbox.folder}, in Files.</p>{/if}
-    {:else}
-      <p class="muted">Quick notes land here, and what you share from other apps (Share › Writer’s Block). File them later.</p>
-    {/if}
-  </section>
-  {/if}
-
-  {#each shelves as s (s.id)}
-    <section class="shelf" data-shelf={s.id}>
-      <h2>{s.name} <span class="muted small">{s.list.length}</span></h2>
-      <div class="cards">
-        {#each s.list as w (w.path)}
-          {@render workCard(w)}
-        {/each}
-      </div>
-    </section>
-  {:else}
-    <section>
-      <h2>Your works</h2>
-      <p class="muted">No works yet. Make one with <strong>New work…</strong>, mark a folder or a note from its menu in Files (“This is a novel…”), or say in Settings › Works which of your tags mean a kind.</p>
-    </section>
-  {/each}
-
-  {#if archived.length}
-    <section class="shelf" data-shelf="archived">
-      <button class="fold" aria-expanded={showArchived} onclick={() => (showArchived = !showArchived)}>
-        <span>{showArchived ? "⌄" : "›"}</span><h2>Archived <span class="muted small">{archived.length}</span></h2>
-      </button>
-      {#if showArchived}
-        <div class="cards">
-          {#each archived as w (w.path)}{@render workCard(w)}{/each}
+  <!-- 0.34.0 (his ask): the sections in his order (Settings › Views and works, or long-press a section's title here
+       and drag it, like icons on a phone's home screen), the ones he took away left out -->
+  {#each sections as sec (sec)}
+    {#if sec === "recent"}
+      <section class="recent" {...secAttrs(sec)}>
+        <h2>Pick up where you left off</h2>
+        {#if recent.length}
+          <div class="picks">
+            {#each recent as r (r.path)}
+              {@const w = works.workOf(r.path)}
+              <button class="card pick" onclick={() => onopen(r.path)}>
+                <strong>{titleOf(r.path)}</strong>
+                <span class="muted small">{w && w.title !== titleOf(r.path) ? `${w.title} · ` : ""}{ago(r.at)}</span>
+              </button>
+            {/each}
+          </div>
+        {:else}
+          <p class="muted">The notes you open and write show here, from every device.</p>
+        {/if}
+        {#if part === "all"}<p class="muted small today">{writing.today.toLocaleString()} words today{settings.dailyGoal ? ` of ${settings.dailyGoal.toLocaleString()}` : ""}</p>{/if}
+      </section>
+    {:else if sec === "inbox"}
+      <section class="inbox" aria-labelledby="inbox-h" {...secAttrs(sec)}>
+        <div class="ihead">
+          <h2 id="inbox-h">Inbox <span class="muted small">{inboxNotes.length}</span></h2>
+          <button onclick={() => commands.run("note.quick")}><span use:icon={"plus"}></span> Quick note</button>
         </div>
+        {#if inboxNotes.length}
+          <div class="picks">
+            {#each inboxNotes.slice(0, 6) as e (e.path)}
+              <button class="card pick" onclick={() => onopen(e.path)}>
+                <strong>{titleOf(e.path)}</strong>
+                <span class="muted small">{ago(e.mtime)}</span>
+              </button>
+            {/each}
+          </div>
+          {#if inboxNotes.length > 6}<p class="muted small">{inboxNotes.length - 6} more in the folder {inbox.folder}, in Files.</p>{/if}
+        {:else}
+          <p class="muted">Quick notes land here, and what you share from other apps (Share › Writer’s Block). File them later.</p>
+        {/if}
+      </section>
+    {:else if sec === "works"}
+      {#each shelves as s, si (s.id)}
+        {@const home = folderOf(s.list)}
+        {@const all = openShelves.has(s.id)}
+        <section class="shelf" data-shelf={s.id} {...(si === 0 ? secAttrs(sec) : {})}>
+          <div class="ihead shead">
+            <h2>{s.name} <span class="muted small">{s.list.length}</span></h2>
+            {#if s.list.length > CAP}
+              {#if home}
+                <button class="link small" onclick={() => onreveal(home)}>All {s.list.length} in Files ›</button>
+              {:else}
+                <button class="link small" onclick={() => toggleShelf(s.id)}>{all ? "Fewer" : `All ${s.list.length}`}</button>
+              {/if}
+            {/if}
+          </div>
+          <div class="cards">
+            {#each all ? s.list : s.list.slice(0, CAP) as w (w.path)}
+              {@render workCard(w)}
+            {/each}
+          </div>
+          {#if s.list.length > CAP && home}
+            <button class="link small more" onclick={() => toggleShelf(s.id)}>{all ? "Show fewer" : `Show all ${s.list.length} here`}</button>
+          {/if}
+        </section>
+      {:else}
+        <section {...secAttrs(sec)}>
+          <h2>Your works</h2>
+          <p class="muted">No works yet. Make one with <strong>New work…</strong>, mark a folder or a note from its menu in Files (“This is a novel…”), or say in Settings › Works which of your tags mean a kind.</p>
+        </section>
+      {/each}
+      {#if archived.length}
+        <section class="shelf" data-shelf="archived">
+          <button class="fold" aria-expanded={showArchived} onclick={() => (showArchived = !showArchived)}>
+            <span>{showArchived ? "⌄" : "›"}</span><h2>Archived <span class="muted small">{archived.length}</span></h2>
+          </button>
+          {#if showArchived}
+            <div class="cards">
+              {#each archived as w (w.path)}{@render workCard(w)}{/each}
+            </div>
+          {/if}
+        </section>
       {/if}
-    </section>
-  {/if}
-
-  {#if !scope}<NoteBoard {onopen} />{/if}
-
-  <section>
-    <h2>Out in the world</h2>
-    {#if submissions.list.length}
-      {#if elsewhere.length}
-        <button class="banner" onclick={onsubs}>“{elsewhere[0].waiting.title}” was accepted by {elsewhere[0].accepted.magazine} and still waits at {elsewhere[0].waiting.magazine}.</button>
-      {/if}
-      <button class="card wide" onclick={onsubs}>
-        <span><strong>{waiting}</strong> waiting</span>
-        <span><strong>{accepted}</strong> accepted</span>
-        <span class="muted">Submissions ›</span>
-      </button>
-    {:else}
-      <button class="card wide" onclick={onsubs}><span class="muted">Nothing sent yet. Submissions ›</span></button>
+    {:else if sec === "board"}
+      {#if !scope}<div class="secwrap" {...secAttrs(sec)}><NoteBoard {onopen} /></div>{/if}
+    {:else if sec === "world"}
+      <section {...secAttrs(sec)}>
+        <h2>Out in the world</h2>
+        {#if submissions.list.length}
+          {#if elsewhere.length}
+            <button class="banner" onclick={onsubs}>“{elsewhere[0].waiting.title}” was accepted by {elsewhere[0].accepted.magazine} and still waits at {elsewhere[0].waiting.magazine}.</button>
+          {/if}
+          <button class="card wide" onclick={onsubs}>
+            <span><strong>{waiting}</strong> waiting</span>
+            <span><strong>{accepted}</strong> accepted</span>
+            <span class="muted">Submissions ›</span>
+          </button>
+        {:else}
+          <button class="card wide" onclick={onsubs}><span class="muted">Nothing sent yet. Submissions ›</span></button>
+        {/if}
+      </section>
+    {:else if sec === "week"}
+      <section {...secAttrs(sec)}>
+        <h2>This week</h2>
+        <Week days={works.days()} goal={settings.dailyGoal} />
+      </section>
+    {:else if sec === "files"}
+      <section {...secAttrs(sec)}>
+        <button class="card wide" onclick={onfiles}><span use:icon={"folder"}></span><span class="grow">Everything else</span><span class="muted">Files ›</span></button>
+      </section>
     {/if}
-  </section>
-
-  {#if part === "all"}
-  <section>
-    <h2>This week</h2>
-    <Week days={works.days()} goal={settings.dailyGoal} />
-  </section>
-
-  <section>
-    <button class="card wide" onclick={onfiles}><span use:icon={"folder"}></span><span class="grow">Everything else</span><span class="muted">Files ›</span></button>
-  </section>
-  {/if}
+  {/each}
+  {#if lift}<p class="arrange-hint" aria-live="polite">Drop it where it should go</p>{/if}
 </div>
 {/if}
 
@@ -366,6 +478,45 @@
   }
   .ltoday b.a2 {
     color: var(--accent-2-ink, var(--accent-2));
+  }
+  /* 0.34.0: arranging the sections */
+  .library.arranging {
+    user-select: none;
+  }
+  .library :global([data-sec][data-lifted]) {
+    position: relative;
+    z-index: 5;
+    background: var(--bg);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: var(--radius, 8px);
+  }
+  .library :global([data-sec][data-dropbefore]) {
+    box-shadow: 0 -3px 0 var(--accent);
+  }
+  .arrange-hint {
+    position: sticky;
+    bottom: 8px;
+    align-self: center;
+    margin: 0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--paper, #fff);
+    font-size: 13px;
+  }
+  .shead {
+    margin-bottom: 10px;
+  }
+  .shead h2 {
+    margin: 0;
+  }
+  .shelf .more {
+    margin-top: 10px;
+  }
+  .secwrap {
+    display: block;
   }
   /* 0.31.0: words against the work's goal, as its home last counted them, in the second accent */
   .wprog {

@@ -1,4 +1,24 @@
-Test build 0.33.0: **one screen to change a look, with pictures; calmer lines in Folders.** It installs over 0.32.1.
+Test build 0.34.0: **arrange the Library your way; shorter shelves; the title once, whole.** It installs over 0.33.0.
+
+- **Phone:** `writers-block-0.34.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.34.0:**
+
+- **Arrange the Library:** long-press a section's title (Pick up, Inbox, your works, Note Board, Out in the world, This week…) and drag it up or down, like icons on a home screen. Or Settings › Views and works › Library: drag to reorder, tap a section to take it away or bring it back.
+- **Shelves are short:** each kind shows its first 4 works (8 on the laptop). "All 92 in Files ›" opens their folder in Files; "Show all here" opens the shelf in place.
+- **Pick up where you left off:** Continue writing takes the whole row; the other notes are cards of their own (Edizione), and a note that is its own work no longer says its name twice.
+- **The note's title wraps** onto more lines instead of being cut off. On the phone the note's header shows where the note is (its folder), not the title a second time.
+- The Titles font (Settings › Look › Text and size › Titles and headings) now says it also sets the app's name and screen titles.
+
+**Try (0.34.0):**
+
+1. Library: long-press "OUT IN THE WORLD" and drag it to the top. Let go: it stays there.
+2. Settings › Views and works › Library: tap Note Board › take it away. The Library no longer shows it.
+3. Short stories: only 4 show; tap "All … in Files ›".
+4. Open a note with a long title: the title wraps; the header above says its folder.
+5. Settings › Look › Text and size › Titles and headings: change it; "Writer’s Block" and "Library" change.
+
+**0.33.0:** **one screen to change a look, with pictures; calmer lines in Folders.** It installs over 0.32.1.
 
 - **Phone:** `writers-block-0.33.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

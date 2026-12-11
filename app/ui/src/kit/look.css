@@ -326,8 +326,8 @@ body { font-weight: var(--ui-w, 400); }
 :root[data-ui-italic]:not([data-write-italic]) .cm-content { font-style: normal; }
 :root[data-write-weight] .cm-content { font-weight: var(--write-w); }
 :root[data-write-italic] .cm-content { font-style: italic; }
-:root[data-title-weight] :is(.cm-h1, .cm-h2, .cm-h3, .cm-h4, .note input.title, header.bar strong, .vtitle, .library h1, .library h2, .library .big, .library .card.work strong, .pagehead h2, .tct, .wname, .allv-head h2) { font-weight: var(--title-w) !important; }
-:root[data-title-italic] :is(.cm-h1, .cm-h2, .cm-h3, .cm-h4, .note input.title, header.bar strong, .vtitle, .library h1, .library h2, .library .big, .library .card.work strong, .pagehead h2, .tct, .wname, .allv-head h2) { font-style: italic !important; }
+:root[data-title-weight] :is(.cm-h1, .cm-h2, .cm-h3, .cm-h4, .note .title, header.bar strong, .vtitle, .library h1, .library h2, .library .big, .library .card.work strong, .pagehead h2, .tct, .wname, .allv-head h2) { font-weight: var(--title-w) !important; }
+:root[data-title-italic] :is(.cm-h1, .cm-h2, .cm-h3, .cm-h4, .note .title, header.bar strong, .vtitle, .library h1, .library h2, .library .big, .library .card.work strong, .pagehead h2, .tct, .wname, .allv-head h2) { font-style: italic !important; }
 /* ==Highlighted== text (0.30.0: drawn, in the colour chosen in the note's Text tools) */
 .cm-hl { background: color-mix(in srgb, var(--hl, #f2c94c) 38%, transparent); border-radius: 3px; padding: 0 1px; }
 

@@ -2,7 +2,7 @@
   // Settings: collapsible sections, each control explained in one plain sentence. These settings belong to this
   // device (the laptop and the phone can each have their own).
   import { host, type AppInfo } from "../host";
-  import { settings, saveSettings, todayOrder, TODAY_BLOCKS, type Theme, type LineWidth, type Mode } from "../state/settings.svelte";
+  import { settings, saveSettings, todayOrder, TODAY_BLOCKS, libraryOrder, LIBRARY_SECTIONS, type Theme, type LineWidth, type Mode } from "../state/settings.svelte";
   import SortList from "../kit/SortList.svelte";
   import { ws } from "../state/workspace.svelte";
   import FolderPicker from "../kit/FolderPicker.svelte";
@@ -62,6 +62,7 @@
     ["Bars", "look", "bottom bar tabs side by side one at a time layout views panels laptop desktop icons"],
     ["Open item", "look", "tinted filled bold highlight bar"],
     ["Window buttons", "look", "close minimise laptop"],
+    ["Library sections", "works", "library order arrange rearrange sections hide show add remove note board inbox works shelves home"],
     ["Interface size", "text", "zoom ui bigger smaller scale buttons menus enlarge tiny small large"],
     ["Text size", "text", "font size bigger smaller writing"],
     ["Add a font", "text", "custom font file ttf otf woff installed my own fonts download google"],
@@ -164,6 +165,7 @@
   const OLD_FONT: Record<string, string> = { serif: "literata", sans: "nunito", mono: "mono" };
   const writeFont = $derived(settings.lookPrefs?.[look.id]?.write ?? (look.id === "classic" ? OLD_FONT[settings.font] : undefined) ?? lookPrefs.write);
   let fontOpen: string | null = $state(null);
+  let libRow: string | null = $state(null);
   // 0.33.0: the Look screen's sections, one open at a time; coming from Text (a search, Text tools) opens Text and size
   let lookSec: string = $state(ui.settingsTab === "text" ? "text" : "colours");
   $effect(() => { if (ui.settingsTab === "text") lookSec = "text"; });
@@ -702,6 +704,16 @@
     <section class="spanel" id="set-works">
       <Toggle label="Poem mode in every note" hint="Otherwise only in poems" checked={settings.poemMode} onchange={(v) => set("poemMode", v)} />
       <Toggle label="Underline names from the bible" checked={settings.markNames} onchange={(v) => set("markNames", v)} />
+      <!-- 0.34.0 (his ask): the Library's sections, in his order, shown or taken away; also by long-pressing a title -->
+      <h3 class="sub">Library</h3>
+      <p class="muted small">Its sections, top to bottom. Drag to reorder (or long-press a title in the Library and drag it there); tap to take one away or bring it back.{isPhone ? "" : " Inbox, This week and Everything else are the phone's; on the laptop they are in the right column."}</p>
+      <SortList label="Library sections" ids={libraryOrder()} name={(id) => LIBRARY_SECTIONS.find((b) => b.id === id)?.name ?? id} ico={(id) => LIBRARY_SECTIONS.find((b) => b.id === id)?.icon ?? ""}
+        dim={(id) => settings.libraryHidden.includes(id)} note={(id) => (settings.libraryHidden.includes(id) ? "Taken away" : LIBRARY_SECTIONS.find((b) => b.id === id)?.phone && !isPhone ? "Phone" : "")}
+        bind:open={libRow} onmove={(id, to) => { const o = libraryOrder().filter((x) => x !== id); o.splice(to, 0, id); settings.libraryOrder = o; saveSettings(); }}>
+        {#snippet edit(id)}
+          <Toggle label="In the Library" checked={!settings.libraryHidden.includes(id)} onchange={(v) => { settings.libraryHidden = v ? settings.libraryHidden.filter((x) => x !== id) : [...settings.libraryHidden, id]; saveSettings(); }} />
+        {/snippet}
+      </SortList>
       <!-- 0.28.0 (his ask): what the Library's right column shows, and in what order -->
       <h3 class="sub">Today and next</h3>
       <p class="muted small">The Library's right column, and its panel beside a note. Drag to reorder; tap to hide or show.</p>

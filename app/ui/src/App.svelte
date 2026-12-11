@@ -480,6 +480,11 @@
       else screen = "canvas";
     });
   });
+  /** Where a note is, for the phone's note header: its folders (the last two), or Library at the top. */
+  function whereOfNote(path: string): string {
+    const dir = parentOf(path);
+    return dir ? dir.split("/").slice(-2).join(" › ") : "Library";
+  }
   function chipMenu(e: MouseEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const note = ws.active;
@@ -857,6 +862,11 @@
     if (phone && !ws.active) back();
   }
   /** The open note's row in Files: its folders opened, scrolled to. */
+  /** A folder shown open in Files (the Library's "All in Files"). */
+  function openFolder(path: string) {
+    settings.expanded = [...new Set([...settings.expanded, path])];
+    reveal(path);
+  }
   function reveal(path: string) {
     const dirs: string[] = [];
     for (let d = parentOf(path); d; d = parentOf(d)) dirs.push(d);
@@ -1267,7 +1277,7 @@
           </div>
         {/if}
         {#if screen === "library"}
-          <Library part="main" scope={libScope} scopeName={libScope ? views.current?.name : undefined} scopeDesc={libScope && views.current ? views.describe(views.current) : undefined} onopen={(p) => { ws.openNote(p); toNote(); }} onfiles={() => { showLeft("main"); screen = "note"; }} onsubs={() => showLeft("~subs")} onall={() => (ui.left = "main")} />
+          <Library part="main" scope={libScope} scopeName={libScope ? views.current?.name : undefined} scopeDesc={libScope && views.current ? views.describe(views.current) : undefined} onopen={(p) => { ws.openNote(p); toNote(); }} onfiles={() => { showLeft("main"); screen = "note"; }} onreveal={(p) => openFolder(p)} onsubs={() => showLeft("~subs")} onall={() => (ui.left = "main")} />
         {:else if screen === "home" && work}
           <WorkHome {work} part="home" onopen={openFrom} />
         {:else if screen === "canvas" && canvases.path}
@@ -1411,7 +1421,7 @@
 {#snippet phoneScreen(id: string)}
   {#if id === "library"}
     <header class="bar"><strong class="grow">Writer’s Block</strong><SyncDot /><button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button><button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-vertical"}></span></button></header>
-    <Library onopen={(p) => { ws.openNote(p); show(noteScreen); }} onfiles={() => show("files")} onsubs={() => { ui.left = "~subs"; show("files"); }} />
+    <Library onopen={(p) => { ws.openNote(p); show(noteScreen); }} onfiles={() => show("files")} onreveal={(p) => { openFolder(p); show("files"); }} onsubs={() => { ui.left = "~subs"; show("files"); }} />
   {:else if id === "binder" && work}
     {@render workHeader()}
     <WorkHome {work} onopen={(p) => { openFrom(p); }} />
@@ -1447,7 +1457,8 @@
     {:else}
       <header class="bar onehead">
         {#if work}<button class="ghost back" onclick={() => { works.leave(); show("files"); }} aria-label="Out of the work">‹</button>{/if}
-        {@render titleChip(ws.active ? titleOf(ws.active) : (work?.title ?? ""))}
+        <!-- 0.34.0 (his note: the title showed twice, once cut off): the header says where the note is; its title is on the page -->
+        {@render titleChip(ws.active ? whereOfNote(ws.active) : (work?.title ?? ""))}
         {#if ws.stats.choices}<button class="ghost choose" onclick={() => ws.hooks.nextChoice()} aria-label="Places to choose">{ws.stats.choices} to choose</button>{/if}
         {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
         {@render headerButtons(iface.data.header.phone)}

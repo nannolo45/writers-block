@@ -77,7 +77,7 @@ export const TEXT_OPTIONS = ["write", "headline", "ui"];
 /** Where each font setting shows, said beside it in Settings. */
 export const TEXT_WHERE: Record<string, string> = {
   write: "The text of your notes",
-  headline: "Note titles, headings, screen titles",
+  headline: "The app's name, screen titles, note titles, headings",
   ui: "Files, menus, buttons, Settings",
 };
 

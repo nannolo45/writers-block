@@ -1166,3 +1166,10 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
    in every look, by a soft accent fill and its name in the accent; edges on the left belong to tags and colours only. ── */
 :root[data-look] .files .item.active { background: var(--accent-soft); box-shadow: none; }
 .files .item.active .name { color: var(--text) !important; font-weight: calc(var(--ui-w, 400) + 200); }
+
+/* ── 0.34.0 (his note: the notes to pick up were not told apart): Continue writing takes the whole row, the others
+   are cards of their own on a quiet fill, in Edizione and Lettera. ── */
+:root:is([data-look="rivista"], [data-look="lettera"]) .library section.recent .card.pick:first-child { grid-column: 1 / -1; }
+:root[data-look="rivista"] .library section.recent .card.pick:not(:first-child),
+:root[data-look="rivista"] .library .inbox .card.pick { padding: 12px 14px; background: var(--bg-2); }
+:root[data-look="rivista"] .library .card.pick strong { font-size: 17px; }

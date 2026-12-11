@@ -292,3 +292,10 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 
 - Settings.svelte: the Look page's tabs are Look, Tags, File Organizer. `#set-look` = look cards, then `details.csec` sections (`lookSec`, one open at a time): Colours, Text and size (`#set-text`), Bars (`.pics` / `.picopt` / `.bdemo` pictures), More of the look (`LookOption.hint` says what each changes). `openPage("text")` opens Look with Text and size; goFound opens the section holding a found setting. tests/ui/more.ts openSection opens Colours for "look" and Text and size for "text".
 - Files.svelte lookOf(): a bar passed down from a folder (`up.bar && up.accent === e.accent`) is not drawn again on rows inside it.
+
+## 0.34.0 (11 Dec): the Library arranged his way
+
+- settings.libraryOrder / libraryHidden, LIBRARY_SECTIONS + libraryOrder() + moveLibrarySection() (state/settings). Library.svelte renders sections in that order (each top element carries `data-sec`); a long press (450 ms) on a title lifts it, dragging shows `data-dropbefore`, release saves. Settings › Views and works › Works has the SortList ("Library").
+- Shelves: CAP 4 (phone) / 8 (laptop); folderOf() finds the shelf's shared folder for "All N in Files ›" (App openFolder → reveal).
+- Editor: the title is a growing `<textarea class="title">` (fitTitle); App whereOfNote() for the phone's note header.
+- "Open its story" is unchanged here: its redesign is being mocked up elsewhere.
