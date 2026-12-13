@@ -84,6 +84,8 @@ export interface Settings {
   /** 0.30.0: the size of the whole interface in percent (0: Auto, fitted to the screen). The laptop zooms the window;
    *  the phone scales the page. */
   uiScale: number;
+  /** 0.37.0: the note's zoom in percent (100: the text size as chosen), from Ctrl+scroll, a pinch or Ctrl+Alt+=/-/0. */
+  noteZoom: number;
   /** 0.30.0: weight (300–700, 0: the look's own) and italic of each font: "write", "headline", "ui". */
   fontStyle: Record<string, { w: number; i: boolean }>;
   /** 0.30.0: the colour of ==highlighted== text ("" : the look's own). */
@@ -249,6 +251,7 @@ export const DEFAULTS: Settings = {
   barLayout: "tabs",
   todayHidden: [],
   uiScale: 0,
+  noteZoom: 100,
   fontStyle: {},
   highlight: "",
   typography: true,

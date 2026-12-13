@@ -325,3 +325,11 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - His ask: in Settings › Shortcuts the group names (Note, View…) did not stand out from the rows, and groups should fold.
 - views/Shortcuts.svelte: each group is a bg-2 card with a header button (look icon, name 17px/650, count, › turning down; aria-expanded). Open: header in accent-soft, sticky under Settings' tabs (top 45px; the card uses overflow: clip so sticky works), rows on paper inside. All closed at first; which are open is kept while the app runs (module `kept`). Open all / Close all; a search opens every group with a match.
 - tests/ui/frame.spec.ts: a fold test (laptop + phone); the Change test opens all first.
+
+## 0.37.0 (13 Dec): zoom in a note
+
+- His note: "in a note there's no way to zoom in/out to adjust the view (ctrl scroll and or another shortcut would be great)".
+- kit/noteZoom.ts: settings.noteZoom (percent, 50–300, per device). App's style effect sets `--text-size` = textSize × zoom and scales `--line-width` with it, so the text, title and column grow together; textSize stays his chosen 100%. attachNoteZoom(window): Ctrl/Cmd+wheel over `.note, .cm-editor` (a notch = one step of ZOOM_STEPS, trackpad deltas smooth) and two-finger pinch (non-passive touchmove, snaps to 100% within ±4). onZoomShown feeds App's `.zoompill` (1.6 s, Reset).
+- Commands note.zoomIn (Mod+Alt+=, Mod+Alt++, Mod+Alt+Shift+0 for an Italian "="), note.zoomOut (Mod+Alt+-), note.zoomReset (Mod+Alt+0), group View. note.textBigger/Smaller and app.uiAuto keep their commands without keys. Ctrl+=/- stay the interface size, Ctrl+0 the Library.
+- TextTools (Aa): Zoom row (− n% +, the number resets). Icons zoom-in/zoom-out mapped to Phosphor magnifying-glass-plus/minus in scripts/look-icons.mjs.
+- Test: tests/ui/writing.spec.ts "note zoom" (laptop wheel + keys + palette; phone synthetic two-finger touch).

@@ -1,4 +1,25 @@
-Test build 0.36.2: **shortcut groups that stand out and fold.** It installs over 0.36.1.
+Test build 0.37.0: **zoom in and out of a note.** It installs over 0.36.2.
+
+- **Phone:** `writers-block-0.37.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.37.0:**
+
+- **Zoom in a note:** the text, the title and the line width grow or shrink together, like a browser's zoom, from 50% to 300%. 100% is the text size you chose in Settings, which stays as it is. Each device keeps its own zoom.
+- **Phone:** two fingers on the note, apart to zoom in, together to zoom out (it settles on 100% when you pass close to it).
+- **Laptop:** Ctrl+scroll over the note (a trackpad pinch too), or Ctrl+Alt+= to zoom in, Ctrl+Alt+- to zoom out, Ctrl+Alt+0 back to 100%. Ctrl+= and Ctrl+- still size the whole interface. The keys can be changed in Settings › Shortcuts ("Zoom in on the note", "Zoom out of the note", "Note zoom back to 100%").
+- After every change the zoom shows for a moment at the top, with Reset. Aa (Text tools) has a Zoom row: − 125% +, tap the number for 100%.
+- "Bigger text" and "Smaller text" lost their keys to the zoom (still in the commands list), and "Interface size: Auto" lost Ctrl+Alt+0 (Settings › Look still has Auto).
+
+**Try (0.37.0):**
+
+1. Open a note and put two fingers on the text, then spread them. The text grows and "Zoom 1xx%" shows at the top.
+2. Pinch them together past 100%: it stops on 100% for a moment, then shrinks.
+3. Tap Reset on the zoom label: back to 100%.
+4. Aa in the keyboard toolbar: Zoom row, tap + twice, then the number. Back to 100%.
+5. Close and reopen the app: the zoom you left is still there.
+6. On the laptop: Ctrl+scroll over the note, then Ctrl+Alt+0.
+
+**0.36.2:** **shortcut groups that stand out and fold.** It installs over 0.36.1.
 
 - **Phone:** `writers-block-0.36.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

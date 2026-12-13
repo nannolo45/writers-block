@@ -45,6 +45,7 @@
   import { setIconLook } from "./kit/icon";
   import { LOOKS, lookOf, prefsOf, accentSet, accent2Set, fontFamily } from "./kit/looks";
   import { applyScale, scaleOf, stepScale } from "./kit/uiScale";
+  import { attachNoteZoom, onZoomShown, zoomOf, zoomReset, zoomStep } from "./kit/noteZoom";
   import { loadMyFonts } from "./kit/myFonts";
   import TextTools from "./views/TextTools.svelte";
   import { ui } from "./state/ui.svelte";
@@ -207,6 +208,17 @@
   let palette = $state(false);
   // 0.30.0: the note's Text tools (size, font, marks, highlight), from Aa; a second press closes them
   let textTools: { x: number; y: number } | null = $state(null);
+  // 0.37.0: the note's zoom: Ctrl/Cmd+scroll and a pinch over a note, and the size shown for a moment after a change
+  let zoomPill: number | null = $state(null);
+  let zoomPillTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    onZoomShown((z) => {
+      zoomPill = z;
+      clearTimeout(zoomPillTimer);
+      zoomPillTimer = setTimeout(() => (zoomPill = null), 1600);
+    });
+    return attachNoteZoom(window);
+  });
   function uiStep(d: 1 | -1) {
     settings.uiScale = stepScale(scaleOf(settings.uiScale, phone), d);
     saveSettings();
@@ -292,9 +304,11 @@
   });
   $effect(() => {
     const r = document.documentElement;
-    r.style.setProperty("--text-size", `${settings.textSize}px`);
+    // 0.37.0: the note's zoom scales the text and the line width together (kit/noteZoom.ts)
+    const size = Math.round(settings.textSize * zoomOf()) / 100;
+    r.style.setProperty("--text-size", `${size}px`);
     const w = WIDTH[settings.lineWidth];
-    r.style.setProperty("--line-width", w ? `${w * settings.textSize}px` : "100%");
+    r.style.setProperty("--line-width", w ? `${w * size}px` : "100%");
     void loadMyFonts($state.snapshot(iface.data.fonts)); // 0.30.0: his own fonts, before the names are looked up
     const chosen = settings.lookPrefs?.[settings.look]?.write;
     const write = chosen ?? (settings.look === "classic" ? OLD_FONT[settings.font] : undefined) ?? prefsOf(settings.look, settings.lookPrefs).write;
@@ -1060,9 +1074,13 @@
       // 0.30.0: the interface's size and the writing's, from the keyboard
       { id: "app.uiBigger", icon: "zoom-in", name: "Bigger interface", group: "App", keys: "Mod+=", alsoKeys: ["Mod++"], noMenu: true, anywhere: true, run: () => uiStep(1) },
       { id: "app.uiSmaller", icon: "zoom-out", name: "Smaller interface", group: "App", keys: "Mod+-", noMenu: true, anywhere: true, run: () => uiStep(-1) },
-      { id: "app.uiAuto", name: "Interface size: Auto", group: "App", keys: "Mod+Alt+0", noMenu: true, run: () => { settings.uiScale = 0; saveSettings(); } },
-      { id: "note.textBigger", name: "Bigger text", group: "Note", keys: "Mod+Alt+=", alsoKeys: ["Mod+Alt++"], noMenu: true, run: () => { settings.textSize = Math.min(28, settings.textSize + 1); saveSettings(); } },
-      { id: "note.textSmaller", name: "Smaller text", group: "Note", keys: "Mod+Alt+-", noMenu: true, run: () => { settings.textSize = Math.max(13, settings.textSize - 1); saveSettings(); } },
+      { id: "app.uiAuto", name: "Interface size: Auto", group: "App", noMenu: true, run: () => { settings.uiScale = 0; saveSettings(); } },
+      { id: "note.textBigger", name: "Bigger text", group: "Note", noMenu: true, run: () => { settings.textSize = Math.min(28, settings.textSize + 1); saveSettings(); } },
+      { id: "note.textSmaller", name: "Smaller text", group: "Note", noMenu: true, run: () => { settings.textSize = Math.max(13, settings.textSize - 1); saveSettings(); } },
+      // 0.37.0: the note's zoom (Ctrl+scroll and a pinch do the same); "Mod+Alt+Shift+0" is = on an Italian keyboard
+      { id: "note.zoomIn", icon: "zoom-in", name: "Zoom in on the note", group: "View", keys: "Mod+Alt+=", alsoKeys: ["Mod+Alt++", "Mod+Alt+Shift+0"], noMenu: true, run: () => zoomStep(1) },
+      { id: "note.zoomOut", icon: "zoom-out", name: "Zoom out of the note", group: "View", keys: "Mod+Alt+-", noMenu: true, run: () => zoomStep(-1) },
+      { id: "note.zoomReset", name: "Note zoom back to 100%", group: "View", keys: "Mod+Alt+0", noMenu: true, run: zoomReset },
     ];
     commands.register(list);
   }
@@ -1608,6 +1626,13 @@
     items={ws.tabs.map((t) => ({ label: titleOf(t.path), on: t.path === ws.active, run: () => ws.openNote(t.path) }))}
     onclose={() => (tabsSheet = false)}
   />
+{/if}
+
+{#if zoomPill !== null}
+  <div class="zoompill" role="status" aria-live="polite">
+    <span>Zoom {zoomPill}%</span>
+    {#if zoomPill !== 100}<button class="ghost" onclick={zoomReset} aria-label="Back to 100%">Reset</button>{/if}
+  </div>
 {/if}
 
 <div class="toasts" aria-live="polite">
@@ -2246,6 +2271,30 @@
     border-radius: var(--radius);
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
     font-size: 13px;
+  }
+  .zoompill {
+    position: fixed;
+    left: 50%;
+    top: calc(64px + env(safe-area-inset-top));
+    transform: translateX(-50%);
+    z-index: 61;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 4px 14px;
+    background: var(--text);
+    color: var(--bg);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+    font: 500 13px var(--font);
+    font-variant-numeric: tabular-nums;
+  }
+  .zoompill:not(:has(button)) {
+    padding-right: 14px;
+  }
+  .zoompill .ghost {
+    color: var(--bg);
+    min-height: 28px;
   }
   .toast .ghost {
     color: var(--bg);

@@ -248,3 +248,51 @@ test("find in the note, word goal, paste from Word", async ({ page }) => {
   await expect.poll(() => vaultText(page, path), { timeout: 5000 }).toContain("**Il faro** e *la barca*\n\nSeconda riga");
   expect(await vaultText(page, path)).toMatch(/^---\ngoal: 10\n---\n/);
 });
+
+test("note zoom: Ctrl+scroll and Ctrl+Alt+=/-/0 on the laptop, two fingers on the phone; the size shows for a moment", async ({ page }) => {
+  const errors = await start(page);
+  await newNote(page, "Zoom me.");
+  const size = () => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".cm-scroller")!).fontSize));
+  const first = await size();
+  const box = (await page.locator(".cm-content").boundingBox())!;
+  if (isPhone(page)) {
+    // two fingers moving apart over the note
+    const cx = box.x + box.width / 2;
+    const cy = box.y + 20;
+    const fire = (type: string, d: number) =>
+      page.evaluate(
+        ([type, cx, cy, d]) => {
+          const el = document.querySelector(".cm-content")!;
+          const mk = (id: number, x: number) => new Touch({ identifier: id, target: el, clientX: x, clientY: cy as number });
+          const ts = type === "touchend" ? [] : [mk(1, (cx as number) - (d as number)), mk(2, (cx as number) + (d as number))];
+          el.dispatchEvent(new TouchEvent(type as string, { touches: ts, changedTouches: ts, bubbles: true, cancelable: true }));
+        },
+        [type, cx, cy, d] as const,
+      );
+    await fire("touchstart", 40);
+    await fire("touchmove", 60);
+    await fire("touchmove", 80);
+    await fire("touchend", 0);
+    expect(await size()).toBeCloseTo(first * 2, 0);
+    await expect(page.locator(".zoompill")).toContainText("200%");
+    await page.locator(".zoompill").getByRole("button", { name: "Back to 100%" }).click();
+    expect(await size()).toBeCloseTo(first, 1);
+  } else {
+    await page.mouse.move(box.x + 40, box.y + 10);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up("Control");
+    await expect(page.locator(".zoompill")).toContainText("110%");
+    expect(await size()).toBeCloseTo(first * 1.1, 1);
+    await page.keyboard.press("Control+Alt+-");
+    await page.keyboard.press("Control+Alt+-");
+    await expect(page.locator(".zoompill")).toContainText("90%");
+    await page.keyboard.press("Control+Alt+0");
+    expect(await size()).toBeCloseTo(first, 1);
+    // in the commands list (the same list as Settings › Shortcuts), with its keys
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.insertText("zoom in");
+    await expect(page.getByText("Zoom in on the note")).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});

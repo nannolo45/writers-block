@@ -3,11 +3,12 @@
   // one small panel from the note's Aa button (laptop: its header; phone: the toolbar above the keyboard, and ⋯).
   // Size and font of the writing, the marks for the selection, the highlight's colour. Pressing Aa again closes it.
   // Pressing its buttons keeps the cursor in the note, so the phone's keyboard stays up.
+  import { zoomOf, zoomReset, zoomStep } from "../kit/noteZoom";
   import { settings, saveSettings } from "../state/settings.svelte";
   import { ws } from "../state/workspace.svelte";
   import { FONTS, fontFamily, myFonts, lookOf, prefsOf, lookPalette } from "../kit/looks";
   import { icon } from "../kit/icon";
-  import { commands, pretty } from "../state/commands.svelte";
+  import { commands, isMac, pretty } from "../state/commands.svelte";
 
   let { x = 0, y = 0, phone = false, onclose, onsettings }: { x?: number; y?: number; phone?: boolean; onclose: () => void; onsettings: () => void } = $props();
 
@@ -84,6 +85,15 @@
     <button class="bitem sq" class:on={st.i} onclick={italic} aria-pressed={st.i} title="All the writing in italics" aria-label="All the writing in italics"><span use:icon={["italic", 16]}></span></button>
   </div>
 
+  <div class="row top">
+    <span class="lab">Zoom</span>
+    <button class="bitem sq" onclick={() => zoomStep(-1)} aria-label="Zoom out" title="Zoom out{keysOf('note.zoomOut')}"><span use:icon={["zoom-out", 16]}></span></button>
+    <button class="bitem num zoomnum" onclick={zoomReset} title="Back to 100%{keysOf('note.zoomReset')}" aria-label="Zoom {zoomOf()}%, back to 100%">{zoomOf()}%</button>
+    <button class="bitem sq" onclick={() => zoomStep(1)} aria-label="Zoom in" title="Zoom in{keysOf('note.zoomIn')}"><span use:icon={["zoom-in", 16]}></span></button>
+    <span class="grow"></span>
+    <span class="hint">{phone ? "Or two fingers on the note" : `Or ${isMac ? "⌘" : "Ctrl"} + scroll`}</span>
+  </div>
+
   <p class="lab">Font</p>
   <div class="fonts" role="radiogroup" aria-label="Font of your writing">
     {#each moreFonts ? allFonts : fewFonts as [v, label] (v)}
@@ -156,6 +166,14 @@
   }
   .top .lab {
     margin: 0 6px 0 0;
+  }
+  .zoomnum {
+    min-width: 58px;
+    padding: 0 6px;
+  }
+  .hint {
+    font-size: var(--fs-small, 12px);
+    color: var(--muted);
   }
   .grow {
     flex: 1;
