@@ -85,10 +85,32 @@ test("commands: the ⋯ menu in groups with shortcuts; the palette finds and run
   expect(errors).toEqual([]);
 });
 
+test("Settings › Shortcuts: groups are cards that fold; finding a command opens its group", async ({ page }) => {
+  const errors = await start(page);
+  const s = await openSettings(page, "shortcuts");
+  const note = s.getByRole("button", { name: /^Note\b/ });
+  await expect(note).toHaveAttribute("aria-expanded", "false");
+  await expect(s.getByRole("button", { name: "Change the shortcut of New note" })).toHaveCount(0);
+  await note.click();
+  await expect(note).toHaveAttribute("aria-expanded", "true");
+  await expect(s.getByRole("button", { name: "Change the shortcut of New note" })).toBeVisible();
+  await note.click();
+  await expect(s.getByRole("button", { name: "Change the shortcut of New note" })).toHaveCount(0);
+  await s.getByRole("textbox", { name: "Find a command" }).fill("search all");
+  await expect(s.getByRole("button", { name: "Change the shortcut of Search all notes" })).toBeVisible();
+  await s.getByRole("textbox", { name: "Find a command" }).fill("");
+  await s.getByRole("button", { name: "Open all", exact: true }).click();
+  await expect(s.locator(".ghead[aria-expanded=false]")).toHaveCount(0);
+  await s.getByRole("button", { name: "Close all", exact: true }).click();
+  await expect(s.locator(".ghead[aria-expanded=true]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("Settings › Shortcuts: press new keys; a taken one moves, and the usual comes back", async ({ page }) => {
   test.skip(isPhone(page), "keyboard shortcuts: laptop");
   const errors = await start(page);
   const s = await openSettings(page, "shortcuts");
+  await s.getByRole("button", { name: "Open all", exact: true }).click();
   await s.getByRole("button", { name: "Change the shortcut of Search all notes" }).click();
   await page.keyboard.press("Control+Alt+g");
   await expect(s.getByRole("status")).toContainText("“Search all notes”: Ctrl+Alt+G");

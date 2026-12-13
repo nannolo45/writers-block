@@ -6,7 +6,7 @@ The phases of work on the app: what each one builds and its exit test, where eac
 
 Each phase ends with something he can install and an exit test. The order keeps the editor and data safety first. Each phase is roughly one or two working conversations; Phases 1, 2 and 8 also need time on his devices.
 
-## Where things stand (11 Dec, after 0.36.1)
+## Where things stand (13 Dec, after 0.36.2)
 
 | Phase | What | State | Releases | Record |
 | --- | --- | --- | --- | --- |

@@ -1,4 +1,22 @@
-Test build 0.36.1: **comments one tap away.** It installs over 0.36.0.
+Test build 0.36.2: **shortcut groups that stand out and fold.** It installs over 0.36.1.
+
+- **Phone:** `writers-block-0.36.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.36.2:**
+
+- Settings › Buttons and keys › Shortcuts: each group (Note, View, Work, Tools, Files, Go, App) is now a card of its own with an icon, a bigger name and how many shortcuts it has. They start closed, so the screen is a short list of groups; tap one to open it, tap again to close. Open all / Close all sits above them.
+- An open group's header stays at the top while you scroll its shortcuts, so you can close it from anywhere.
+- Typing in "Find a command" opens every group that has a match.
+
+**Try (0.36.2):**
+
+1. Settings › Buttons and keys › Shortcuts: you see seven closed group cards.
+2. Tap View: it opens, its header turns the accent colour. Scroll down: the header stays under the tabs. Tap it to close.
+3. Tap Open all, then Close all.
+4. Type "focus" in Find a command: View opens by itself with Focus mode in it.
+5. Switch look (Rivista, Lettera, dark mode) and check the groups still read clearly.
+
+**0.36.1:** **comments one tap away.** It installs over 0.36.0.
 
 - **Phone:** `writers-block-0.36.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

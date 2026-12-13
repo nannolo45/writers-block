@@ -319,3 +319,9 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 
 - state/interface: KEYBOARD_DEFAULT has note.comment after format.italic; NEW_KEYS adds it once to an existing arrangement (after Italic, else at the end).
 - Editor: selectionMenu() on right-click inside a selection (laptop; spelling's menu wins on a misspelled word): Comment on the selection, Copy.
+
+## 0.36.2 (13 Dec): shortcut groups that fold
+
+- His ask: in Settings › Shortcuts the group names (Note, View…) did not stand out from the rows, and groups should fold.
+- views/Shortcuts.svelte: each group is a bg-2 card with a header button (look icon, name 17px/650, count, › turning down; aria-expanded). Open: header in accent-soft, sticky under Settings' tabs (top 45px; the card uses overflow: clip so sticky works), rows on paper inside. All closed at first; which are open is kept while the app runs (module `kept`). Open all / Close all; a search opens every group with a match.
+- tests/ui/frame.spec.ts: a fold test (laptop + phone); the Change test opens all first.
