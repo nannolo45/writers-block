@@ -341,3 +341,12 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - settings.panelTabs (0: as many as fit; 3–6): Settings › Look › Bars › "Panel tabs at once" (only with Bars: Side by side), phone and laptop, never more than fit. In the Settings search.
 - The laptop's panel tabs now reorder by holding one and dragging (same settings.panelOrder as the phone).
 - Phone fixes seen while checking every look: Lettera's [brackets] stacked over the open panel tab's icon and hid its name (now round the name); Edizione's and Lettera's phone panel names cut ("COMME…"), now tighter.
+
+## 0.38.0 (13 Dec): the parts of the app, named
+
+- His ask: a section in Settings that shows the right name for each part (with screenshots), and the names used consistently across the app.
+- docs/NAMES.md is the list (one name per part, laptop and phone). kit/parts.ts holds the same names and texts; views/Parts.svelte is Settings › General › Parts (tab "parts", in the Settings search; command app.parts "Parts of the app…" in ⋮ › App): numbered spots over pictures, tap to mark, a picture opens large, Laptop/Phone pills.
+- scripts/parts-shots.mjs takes the pictures (Rivista, demo vault, `vite preview` on 4173) into app/ui/src/assets/parts/*.jpg and parts.json (each part's spot in %). Rerun after a layout change.
+- Renames: the laptop's main view is Folders (views.svelte.ts MAIN), FilesSettings' "Files" row too; "file list" → Files, "the panel"/"right column" → Panels in commands, edge buttons, splitters and hints; Settings › Buttons places "Top bar, laptop", "Header, phone", "Keyboard toolbar"; the laptop's More button is ⋮ with the title "More menu" (aria-label stays "More" for the tests).
+- tests/ui/parts.spec.ts (the page on both devices, and a scan of labels for the old names); files/frame/phone specs updated for the new names.
+- Not done: the pictures are in one look (Rivista light), not his current one. tests/ui/strip.spec.ts:180 (laptop panel switcher focus) already failed before this change.

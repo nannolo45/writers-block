@@ -36,7 +36,7 @@ class Views {
     void organizer.rev;
     const store = organizer.store;
     const out: Omit<Tab, "cat">[] = [];
-    const MAIN = { id: "main", name: phone ? "Folders" : "Library", icon: phone ? "folder" : "library" };
+    const MAIN = { id: "main", name: "Folders", icon: "folder" };
     const SEARCH = { id: "~search", name: "Search", icon: "search" };
     const SUBS = { id: "~subs", name: "Submissions", icon: "send" };
     const PLAN = { id: "~plan", name: "Plan", icon: "map" };

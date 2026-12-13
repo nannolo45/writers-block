@@ -14,6 +14,7 @@
   import ButtonsSettings from "./ButtonsSettings.svelte";
   import Shortcuts from "./Shortcuts.svelte";
   import SyncMore from "./SyncMore.svelte";
+  import Parts from "./Parts.svelte";
   import { tick, untrack } from "svelte";
   import { icon } from "../kit/icon";
   import { works as W } from "@wb/core";
@@ -41,7 +42,7 @@
   // Five sections (0.24), each its own page with tabs, so a page is short: [tab id, label]. A tab's id is also its
   // panel's (#set-<id>), and the "at" of openSettings.
   const SECTIONS: { id: string; name: string; icon: string; hint: string; tabs: [string, string][] }[] = [
-    { id: "general", name: "General", icon: "sliders-horizontal", hint: "Your name, language, the vault folder", tabs: [["general", "App"], ["language", "Language"]] },
+    { id: "general", name: "General", icon: "sliders-horizontal", hint: "Your name, language, the vault folder, the parts of the app", tabs: [["general", "App"], ["language", "Language"], ["parts", "Parts"]] },
     { id: "look", name: "Look", icon: "palette", hint: "Look and colours, text and size, bars, tags, File Organizer", tabs: [["look", "Look"], ["tags", "Tags"], ["files", "File Organizer"]] },
     { id: "writing", name: "Writing", icon: "pen-line", hint: "Editor, goals, versions", tabs: [["writing", "Editor"], ["goals", "Goals"], ["versions", "Versions"]] },
     { id: "works", name: "Views and works", icon: "folder-tree", hint: "Views, works, your flow, links", tabs: [["views", "Views"], ["works", "Works"], ["flow", "Flow"], ["links", "Links"]] },
@@ -90,6 +91,7 @@
     ["Today and next", "works", "library today panel"],
     ["Update links when a note moves", "links", "rename move links"],
     ["Folder for pasted pictures", "links", "images attachments paste"],
+    ["Parts of the app", "parts", "names glossary help guide screenshots pictures top bar status line panels files views bar screen row header keyboard toolbar more menu what is called"],
     ["Your name", "general", "author comments"],
     ["Vault folder", "general", "folder vault location"],
     ["Tags", "tags", "tag colours colors palette genre"],
@@ -574,7 +576,7 @@
       <!-- Bars -->
       <details class="csec" open={lookSec === "bars"} ontoggle={(e) => secToggle("bars", e)}>
         <summary>
-          <span class="ftext"><strong>Bars</strong><span class="muted">The screen names, views, panels and the keyboard's toolbar</span></span>
+          <span class="ftext"><strong>Bars</strong><span class="muted">The screen row, views bar, panel bar and keyboard toolbar</span></span>
           <span class="cpic bpic" class:one={(settings.barLayout ?? "tabs") === "one"} class:filled={settings.bars === "bold"} aria-hidden="true"><i class="on"></i><i></i><i></i></span>
         </summary>
         <div class="cbody">
@@ -833,6 +835,10 @@
       {/if}
     
       <SyncMore />
+    </section>
+  {:else if tab === "parts" && page === "general"}
+    <section class="spanel" id="set-parts">
+      <Parts />
     </section>
   {:else if tab === "general" && page === "general"}
     <section class="spanel" id="set-general">

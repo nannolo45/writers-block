@@ -983,8 +983,8 @@
       { id: "view.tilesClose", icon: "x-square", name: "Close all tiles", group: "View", when: () => tiles.on, run: () => tiles.closeAll() },
       { id: "view.full", icon: "fullscreen", name: "Full screen", group: "View", keys: "F11", on: () => ui.full, run: () => void toggleFull() },
       { id: "view.fitColumns", icon: "move-horizontal", name: "Fit the side columns to their names", group: "View", keys: "Mod+Alt+W", when: () => !phone, run: () => { fitFiles(); fitSide(); fitExtra(); } },
-      { id: "view.files", icon: "panel-left", name: "Show or hide the file list", group: "View", keys: "Mod+\\", when: () => !phone, on: () => settings.sidebar, run: () => { settings.sidebar = !settings.sidebar; saveSettings(); } },
-      { id: "view.panel", icon: "panel-right", name: "Show or hide the panel", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen && (screen === "note" || panelHere), run: () => { if (panelOpen && (screen === "note" || panelHere)) panelOpen = false; else { panelOpen = true; panelHere = true; } } },
+      { id: "view.files", icon: "panel-left", name: "Show or hide Files", group: "View", keys: "Mod+\\", when: () => !phone, on: () => settings.sidebar, run: () => { settings.sidebar = !settings.sidebar; saveSettings(); } },
+      { id: "view.panel", icon: "panel-right", name: "Show or hide Panels", group: "View", keys: "Mod+Shift+\\", when: () => !phone, on: () => panelOpen && (screen === "note" || panelHere), run: () => { if (panelOpen && (screen === "note" || panelHere)) panelOpen = false; else { panelOpen = true; panelHere = true; } } },
       { id: "view.outline", icon: "list-tree", name: "Outline", group: "View", keys: "Mod+Shift+O", when: () => hasNote() && headings.length > 0, run: () => openPanel("outline") },
       { id: "view.links", icon: "link", name: "Links of this note", group: "View", keys: "Mod+Shift+L", when: hasNote, run: () => openPanel("links") },
       { id: "view.bible", icon: "users", name: "The story bible", group: "View", when: () => hasNote() && bibleShows, run: () => openPanel("bible") },
@@ -1045,8 +1045,8 @@
       { id: "files.recent", icon: "clock", name: "Recent notes", group: "Files", when: () => ws.ready, run: () => showLeft("~recent") },
       { id: "files.trash", icon: "trash", name: "The trash", group: "Files", when: () => ws.ready, run: () => showLeft("~trash") },
       { id: "files.emptyTrash", icon: "trash", name: "Empty the trash…", group: "Files", when: () => ws.ready, run: () => { showLeft("~trash"); ui.wantEmptyTrash = true; } },
-      { id: "files.undo", icon: "undo-2", name: "Undo in the file list", group: "Files", when: () => organizer.canUndo, run: () => void organizer.history?.undo() },
-      { id: "files.redo", icon: "redo-2", name: "Redo in the file list", group: "Files", when: () => organizer.canRedo, run: () => void organizer.history?.redo() },
+      { id: "files.undo", icon: "undo-2", name: "Undo in Files", group: "Files", when: () => organizer.canUndo, run: () => void organizer.history?.undo() },
+      { id: "files.redo", icon: "redo-2", name: "Redo in Files", group: "Files", when: () => organizer.canRedo, run: () => void organizer.history?.redo() },
       // Go
       { id: "go.back", icon: "arrow-left", name: "Back", group: "Go", keys: "Mod+[", alsoKeys: ["Alt+ArrowLeft"], noMenu: true, when: () => backList.length > 0, run: goBack },
       { id: "go.forward", icon: "arrow-right", name: "Forward", group: "Go", keys: "Mod+]", alsoKeys: ["Alt+ArrowRight"], noMenu: true, when: () => fwdList.length > 0, run: goForward },
@@ -1077,6 +1077,7 @@
       { id: "app.sync", icon: "refresh-cw", name: "Sync now", group: "App", when: () => sync.configured, run: () => void sync.run() },
       { id: "app.syncPanel", icon: "refresh-cw", name: "Sync…", group: "App", run: () => (ui.syncSheet = true) },
       { id: "app.shortcuts", icon: "keyboard", name: "Shortcuts…", group: "App", keys: "Mod+/", alsoKeys: ["F1"], anywhere: true, run: () => openSettings("shortcuts") },
+      { id: "app.parts", icon: "map", name: "Parts of the app…", group: "App", run: () => openSettings("parts") },
       { id: "app.settings", icon: "settings", name: "Settings", group: "App", keys: "Mod+,", run: () => openSettings() },
       { id: "app.look", icon: "palette", name: "Change the look…", group: "App", run: lookMenu },
       // 0.30.0: the interface's size and the writing's, from the keyboard
@@ -1320,17 +1321,17 @@
       {@render headerButtons(iface.data.header.laptop)}
       {#if ws.active && (screen === "note" || storyEditor) && !iface.data.header.laptop.includes("view.text")}<button class="ghost icon ttbtn" class:on={!!textTools} onclick={toggleTextTools} aria-label="Text tools" aria-expanded={!!textTools} title="Text tools: size, font, highlight ({pretty(commands.keysOf('view.text'))})"><span use:icon={"a-large-small"}></span></button>{/if}
       <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
-      <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-horizontal"}></span></button>
+      <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button>
       {#if winButtons === "right"}{@render winCtl()}{/if}
     </header>
     <div class="main" bind:clientWidth={mainW}>
       {#if !settings.sidebar && !ui.focus}
         <!-- 0.28.0 (his note: a closed column had no way back): a slim edge to bring it back -->
-        <button class="edge left" onclick={() => { settings.sidebar = true; saveSettings(); }} aria-label="Show the file list" title="Show the file list ({pretty(commands.keysOf('view.files'))})"><span use:icon={["panel-left", 16]}></span></button>
+        <button class="edge left" onclick={() => { settings.sidebar = true; saveSettings(); }} aria-label="Show Files" title="Show Files ({pretty(commands.keysOf('view.files'))})"><span use:icon={["panel-left", 16]}></span></button>
       {/if}
       {#if settings.sidebar && !ui.focus}
         <aside data-col="files" tabindex="-1" bind:clientWidth={filesW} style={settings.colFiles ? `width:${settings.colFiles}px` : ""}><Files onopen={toNote} onsettings={() => openSettings("files")} onwork={() => {}} onlibrary={() => works.showLibrary()} /></aside>
-        <Splitter label="Width of the file list" usual={270} width={settings.colFiles || 270} min={200} max={520} onfit={fitFiles} onchange={(w) => { settings.colFiles = w === 270 ? 0 : w; saveSettings(); }} />
+        <Splitter label="Width of Files" usual={270} width={settings.colFiles || 270} min={200} max={520} onfit={fitFiles} onchange={(w) => { settings.colFiles = w === 270 ? 0 : w; saveSettings(); }} />
       {/if}
       <section data-col="note" role="main" class:story={screen === "story"} class:with-editor={storyEditor}>
         {#if screen === "settings"}
@@ -1357,10 +1358,10 @@
         {/if}
       </section>
       {#if screen === "library" && !ui.focus}
-        <Splitter side="right" label="Width of the right column" usual={300} width={settings.colSide || 300} min={240} max={640} onfit={fitSide} onchange={(w) => { settings.colSide = w === 300 ? 0 : w; saveSettings(); }} />
+        <Splitter side="right" label="Width of Panels" usual={300} width={settings.colSide || 300} min={240} max={640} onfit={fitSide} onchange={(w) => { settings.colSide = w === 300 ? 0 : w; saveSettings(); }} />
         <aside class="side hub" style={settings.colSide ? `width:${settings.colSide}px` : ""} data-col="panels" tabindex="-1"><Library part="side" scope={libScope} scopeName={libScope ? views.current?.name : undefined} onopen={(p) => { ws.openNote(p); toNote(); }} onsubs={() => showLeft("~subs")} /></aside>
       {:else if panelOpen && !ui.focus && (screen === "note" || panelHere)}
-        <Splitter side="right" label="Width of the right column" usual={360} width={settings.colSide || 360} min={240} max={720} onfit={fitSide} onchange={(w) => { settings.colSide = w === 360 ? 0 : w; saveSettings(); }} />
+        <Splitter side="right" label="Width of Panels" usual={360} width={settings.colSide || 360} min={240} max={720} onfit={fitSide} onchange={(w) => { settings.colSide = w === 360 ? 0 : w; saveSettings(); }} />
         <aside class="side" class:wide={panelTab === "book" || panelTab === "booksettings"} style={settings.colSide ? `width:${settings.colSide}px` : ""} data-col="panels" tabindex="-1">{@render panelBody(panelTab, -1)}</aside>
         {#if !phone}
           {#each shownExtras as t, i (t)}
@@ -1369,7 +1370,7 @@
           {/each}
         {/if}
       {:else if !ui.focus && (screen === "note" || screen === "story")}
-        <button class="edge right" onclick={() => { panelOpen = true; panelHere = true; }} aria-label="Show the panel" title="Show the panel ({pretty(commands.keysOf('view.panel'))})"><span use:icon={["panel-right", 16]}></span></button>
+        <button class="edge right" onclick={() => { panelOpen = true; panelHere = true; }} aria-label="Show Panels" title="Show Panels ({pretty(commands.keysOf('view.panel'))})"><span use:icon={["panel-right", 16]}></span></button>
       {/if}
     </div>
     <footer class="status row">
@@ -1387,7 +1388,7 @@
         {#if comments.openCount(ws.active)}<button class="ghost small" onclick={() => openPanel("comments")} title="Open comments on this note">{comments.openCount(ws.active)} {comments.openCount(ws.active) === 1 ? "comment" : "comments"}</button>{/if}
         <button class="ghost small" onclick={toggleMode} title={pretty(commands.keysOf("view.mode"))}>{settings.mode === "live" ? "Live preview" : "Source"}</button>
       {/if}
-      {#if !phone}<button class="ghost small" onclick={() => void commands.run("app.shortcuts")} title="Every shortcut, and change them">{pretty(commands.keysOf("app.shortcuts"))} Shortcuts</button>{/if}
+      {#if !phone}<button class="ghost small" onclick={() => void commands.run("app.shortcuts")} title="Keyboard shortcuts: every shortcut, and change them">{pretty(commands.keysOf("app.shortcuts"))} Shortcuts</button>{/if}
       {#if syncState}
         <button class="ghost small syncitem" class:busy={syncState === "busy"} onclick={() => (ui.syncSheet = true)} aria-label="Sync: {syncWord}" title={sync.label}><span class="sdot {syncState}"></span>{syncWord}</button>
       {/if}
@@ -1424,7 +1425,7 @@
       </button>
       {/if}
       {#if idx < 0 && besideChoices.length}<button class="ghost icon" onclick={(e) => besideMenu(e.currentTarget.getBoundingClientRect())} aria-label="Open another panel beside" title="Open another panel beside ({pretty(commands.keysOf('view.panelBeside'))})"><span use:icon={["columns-2", 15]}></span></button>{/if}
-      <button class="ghost icon" onclick={() => (idx < 0 ? (panelOpen = false) : closeBeside(idx))} aria-label={idx < 0 ? "Hide the panel" : "Close this panel"} title={idx < 0 ? `Hide (${pretty(commands.keysOf("view.panel"))})` : "Close this panel"}><span use:icon={["x", 15]}></span></button>
+      <button class="ghost icon" onclick={() => (idx < 0 ? (panelOpen = false) : closeBeside(idx))} aria-label={idx < 0 ? "Hide Panels" : "Close this panel"} title={idx < 0 ? `Hide Panels (${pretty(commands.keysOf("view.panel"))})` : "Close this panel"}><span use:icon={["x", 15]}></span></button>
     </div>
   {/if}
   {#if (tab === "book" || tab === "booksettings") && work && inPublish}
@@ -1474,7 +1475,7 @@
     <button class="ghost back" onclick={() => { works.leave(); show("files"); }} aria-label="Out of the work">‹</button>
     {@render titleChip(work?.title ?? "")}
     <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
-    <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-vertical"}></span></button>
+    <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button>
   </header>
 {/snippet}
 
@@ -1489,7 +1490,7 @@
 
 {#snippet phoneScreen(id: string)}
   {#if id === "library"}
-    <header class="bar"><strong class="grow">Writer’s Block</strong><SyncDot /><button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button><button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-vertical"}></span></button></header>
+    <header class="bar"><strong class="grow">Writer’s Block</strong><SyncDot /><button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button><button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button></header>
     <Library onopen={(p) => { ws.openNote(p); show(noteScreen); }} onfiles={() => show("files")} onreveal={(p) => { openFolder(p); show("files"); }} onsubs={() => { ui.left = "~subs"; show("files"); }} />
   {:else if id === "binder" && work}
     {@render workHeader()}
@@ -1515,7 +1516,7 @@
       <span class="grow"></span>
       <SyncDot />
       <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
-      <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-vertical"}></span></button>
+      <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button>
     </header>
     <Files onopen={() => show(noteScreen)} onsettings={() => openSettings("files")} />
   {:else if id === "plan" || id === "map" || id === "board" || id === "revision" || id === "pane" || id === "versions"}
@@ -1532,7 +1533,7 @@
         {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
         {@render headerButtons(iface.data.header.phone)}
         <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
-        <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More"><span use:icon={"more-vertical"}></span></button>
+        <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button>
       </header>
     {/if}
     <Tiled hide={id === "manuscript" || ui.focus}>

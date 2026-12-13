@@ -169,7 +169,7 @@
     void rev();
     if (!store) return [];
     return store.tabIds(Object.keys(OTHERS)).map((id) => {
-      if (id === "main") return { id, name: "Files", icon: "folder", view: null as org.ViewDef | null };
+      if (id === "main") return { id, name: "Folders", icon: "folder", view: null as org.ViewDef | null };
       if (OTHERS[id]) return { id, name: OTHERS[id][0], icon: OTHERS[id][1], view: null };
       const v = store.views.find((x) => x.id === id)!;
       return { id, name: v?.name ?? id, icon: v?.icon ?? "filter", view: v ?? null };
@@ -334,7 +334,7 @@
   </div>
   <p class="muted small">A genre tag makes works: short stories or poems from each note right inside a tagged folder, a novel or a collection from the tagged folder. Other tags only sort and colour.</p>
 {:else}
-  <p class="muted">The tabs of the file list, in this order. Recent, Trash and Archive always follow.</p>
+  <p class="muted">The views in Files, in this order. Recent, Trash and Archive always follow.</p>
   <div class="views">
     {#each tabs as t, i (t.id)}
       <div class="vrow row" class:hid={store.isTabHidden(t.id)}>

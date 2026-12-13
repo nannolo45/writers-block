@@ -192,7 +192,7 @@ test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar
   await s.locator('[data-place="laptop"]').click();
   // 0.30.0: the app's own picker (groups open one at a time) in place of the system's list
   const addTypewriter = async (w: string) => {
-    await s.getByRole("button", { name: `Add a button to the ${w}'s header` }).click();
+    await s.getByRole("button", { name: w === "laptop" ? "Add a button to the laptop’s top bar" : "Add a button to the phone’s header" }).click(); // 0.37.0: the parts' names
     await page.locator(".menu").last().getByRole("menuitem", { name: "View ›" }).click();
     await page.locator(".menu").last().getByRole("menuitem", { name: "Typewriter mode" }).click();
   };

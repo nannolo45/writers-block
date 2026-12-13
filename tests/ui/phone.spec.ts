@@ -97,7 +97,7 @@ test("Settings › Buttons: the keyboard toolbar is his to arrange, and follows 
   await s.locator('[data-place="keyboard"]').click();
   await s.locator(".spick", { hasText: "Heading" }).click();
   await s.getByRole("button", { name: "Remove Heading" }).click();
-  await s.getByRole("button", { name: "Add a button to the toolbar above the keyboard" }).click();
+  await s.getByRole("button", { name: "Add a button to the keyboard toolbar" }).click();
   await page.locator(".menu").last().getByRole("menuitem", { name: "Note ›" }).click();
   await page.locator(".menu").last().getByRole("menuitem", { name: "Quote" }).click();
   await expect.poll(async () => (await data(page, "_app/interface.md"))?.keyboard).toEqual(["view.text", "format.bold", "format.italic", "note.comment", "format.list", "format.link", "work.makeBlock", "edit.undo", "edit.redo", "format.quote"]);

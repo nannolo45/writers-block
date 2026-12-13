@@ -107,7 +107,7 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   await expect(row(page, "La barca").locator(".emo")).toHaveText("⛵");
   // the tabs: Files, then Recent, Trash and Archive
   // (Search and Submissions sit beside Files, as in his Obsidian sidebar; names show whole or not at all)
-  expect(await viewNames(page)).toEqual([isPhone(page) ? "Folders" : "Library", "Racconti", "Search", "Submissions", "Plan", "Recent", "Trash", "Archive"]);
+  expect(await viewNames(page)).toEqual(["Folders", "Racconti", "Search", "Submissions", "Plan", "Recent", "Trash", "Archive"]);
   // 0.26: phone, the big view button opens the first four and All views; laptop, the switcher has the views by
   // category; 0.27.1: the Library on top, set apart (the way back from any view, Ctrl+0)
   if (isPhone(page)) {
@@ -140,7 +140,7 @@ test("0.8.0's bugs: his toolbar in three rows, tabs with whole names and an outl
   // medium icons are 24 px (27 on the phone), the big one 30 (34)
   expect(await rows.nth(1).locator("svg").getAttribute("width")).toBe(isPhone(page) ? "34" : "30");
   // tabs: whole names, the open one outlined; under them the open tab's title, not the vault's name in capitals
-  await expect(page.locator(".files:visible [data-all] .vtn").first()).toHaveText(isPhone(page) ? "Folders" : "Library");
+  await expect(page.locator(".files:visible [data-all] .vtn").first()).toHaveText("Folders"); // 0.37.0: one name on both
   // folder and note icons; the folder with a tag gets the tag's colour on its icon, and a pill with the tag's name
   await openFolder(page, "Racconti");
   await expect(row(page, "Racconti").locator(".ico svg")).toHaveCount(1);
@@ -281,7 +281,7 @@ test("nothing sticks out of the list at phone width (the bar of views scrolls si
 test("0.9.1: a view by a folder's tag lists what is inside; no pill repeating the folder; the view's rule is no chip; title in words; a canvas", async ({ page }) => {
   const errors = await start(page);
   // the title line names the open tab in words only
-  await expect(page.locator(".files:visible [data-all] .vtn").first()).toHaveText(isPhone(page) ? "Folders" : "Library");
+  await expect(page.locator(".files:visible [data-all] .vtn").first()).toHaveText("Folders"); // 0.37.0: one name on both
   // the folder Racconti carries the tag Racconti: no pill saying it again, its colour still on the bar
   await expect(row(page, "Racconti").locator(".tagpill")).toHaveCount(0);
   await expect(row(page, "Racconti").locator(".bar")).toHaveCount(1);

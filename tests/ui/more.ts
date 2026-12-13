@@ -51,7 +51,7 @@ export async function openSection(page: Page, id: string) {
 }
 
 /** Opens a view of Files by name (0.26): on the phone from the big view button's sheet, or All views; on the laptop
- *  from the switcher (Ctrl+G). The first view (Folders on the phone, Library on the laptop) is not in the laptop's
+ *  from the switcher (Ctrl+G). The first view (Folders, 0.37.0 on both) is not in the laptop's
  *  switcher: its × leaves the view. */
 export async function openView(page: Page, name: string) {
   const files = page.locator(".files:visible").first();

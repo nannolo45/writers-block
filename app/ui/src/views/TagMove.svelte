@@ -82,9 +82,9 @@
   {:else if !plan}
     <p class="muted">Looking for #tags in your notes…</p>
   {:else if !plan.tags.length}
-    <p class="muted">No note has #tags written in its text. Your tags are all in the file list already.</p>
+    <p class="muted">No note has #tags written in its text. Your tags are all in Files already.</p>
   {:else}
-    <p class="muted">These #tags are written in your notes. Each becomes a tag in the file list, on the notes that have it; a #tag with a / makes a tag inside another, as in the tags tree.</p>
+    <p class="muted">These #tags are written in your notes. Each becomes a tag in Files, on the notes that have it; a #tag with a / makes a tag inside another, as in the tags tree.</p>
     <ul class="tags">
       {#each plan.tags as t (t.tag)}
         {@const has = existing(t.tag)}

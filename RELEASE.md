@@ -1,3 +1,23 @@
+Test build 0.38.0: **the parts of the app, named.** It installs over 0.37.1.
+
+- **Phone:** `writers-block-0.38.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.38.0:**
+
+- Settings › General › **Parts**: pictures of the app (laptop, and the phone's Files, Note and Panels screens) with a number on each part, and the list of names below with what each is and its shortcut. Tap a number or a name to mark it on both; tap a picture to see it larger. Laptop / Phone switches between the two. Also in ⋮ › App › Parts of the app…, and in the Settings search ("parts", "names").
+- One name per part everywhere: Top bar, Library tab, Note tabs, Screen row, Header, Files, View switcher, Views bar, Folders toolbar, Note, Text tools, Keyboard toolbar, Panels, Panel tabs, Panel bar, Status line, Settings, More menu.
+- The laptop's left column now calls the view of everything **Folders**, as the phone does (it said "Library", the same word as the Library tab). Its × says "Back to Folders".
+- "File list" became **Files**, "the panel" and "right column" became **Panels** (Show or hide Files, Show or hide Panels, column widths, hints). Settings › Buttons: "Top bar, laptop", "Header, phone", "Keyboard toolbar".
+- The laptop's More menu button is ⋮ like the phone's (it was ⋯).
+
+**Try (0.38.0):**
+
+1. Phone: Settings › General › Parts. Three small pictures with numbers, the list under them. Tap "Keyboard toolbar": its number grows on the Note picture.
+2. Tap the Note picture: it opens large; tap again to close. Tap Laptop: the laptop picture and its 13 names.
+3. ⋮ › App › Parts of the app… opens the same page.
+4. Laptop: Files' big button says Folders (not Library); Ctrl+\ and Ctrl+Shift+\ are "Show or hide Files / Panels" in Shortcuts.
+5. Settings search: type "status line" or "parts": it finds Parts.
+
 Test build 0.37.1: **the side panel's tabs, clearly apart, and how many show.** It installs over 0.37.0.
 
 - **Phone:** `writers-block-0.37.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.

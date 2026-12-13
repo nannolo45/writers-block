@@ -152,7 +152,7 @@ export const LOOKS: LookDef[] = [
       { hint: "the colour behind the cards", id: "bg", label: "Background", choices: [["lilac", "Lilac"], ["mint", "Mint"], ["peach", "Peach"], ["sky", "Sky"], ["cream", "Cream"]] },
       { hint: "how round buttons and cards are", id: "corners", label: "Corners", choices: [["round", "Round"], ["soft", "Soft"], ["blob", "Very round"]] },
       { hint: "the Library's work cards", id: "candy", label: "Works", choices: [["candy", "A colour each"], ["plain", "All white"]] },
-      { hint: "the side panels beside the note", id: "panels", label: "Panels", only: "laptop", choices: [["float", "Floating cards"], ["flat", "Flat"]] },
+      { hint: "Panels, beside the note", id: "panels", label: "Panels", only: "laptop", choices: [["float", "Floating cards"], ["flat", "Flat"]] },
     ],
   },
 ];

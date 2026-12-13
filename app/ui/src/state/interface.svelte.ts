@@ -77,7 +77,7 @@ class InterfaceState {
       this.timer = null;
       const p = ws.platform;
       if (!p) return;
-      const text = writeDataFile("Your arrangement of Writer’s Block's buttons (the note header, the toolbar above the phone's keyboard). Change it in the app: Settings › Buttons.", $state.snapshot(this.data));
+      const text = writeDataFile("Your arrangement of Writer’s Block's buttons (the top bar, the phone's header, the keyboard toolbar). Change it in the app: Settings › Buttons.", $state.snapshot(this.data));
       this.raw = text;
       await p.mkdir("_app").catch(() => {});
       await p.write(INTERFACE, text);

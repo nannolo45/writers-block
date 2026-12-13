@@ -1129,7 +1129,7 @@
         <span class="vtn">{openTab.name}</span>
         <span class="vchev" use:icon={["chevron-down", 16]}></span>
       </button>
-      {#if ui.left !== "main"}<button class="ghost icon vout" onclick={() => pick("main")} aria-label="Back to the whole Library" title="Back to the whole Library (Ctrl+0)"><span use:icon={["x", 15]}></span></button>{/if}
+      {#if ui.left !== "main"}<button class="ghost icon vout" onclick={() => pick("main")} aria-label="Back to Folders" title="Back to Folders"><span use:icon={["x", 15]}></span></button>{/if}
       {#if ws.checking}<span class="muted small" title="Looking for changes in the vault">checking…</span>{/if}
     </div>
     <p class="vdesc">{views.describe(openTab)}</p>

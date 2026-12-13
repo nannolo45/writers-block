@@ -170,11 +170,11 @@
     {/if}
   </div>
 
-  {#each [["laptop", "Note header, laptop"], ["phone", "Note header, phone"]] as [where, title] (where)}
+  {#each [["laptop", "Top bar, laptop"], ["phone", "Header, phone"]] as [where, title] (where)}
     {@const w = where as "laptop" | "phone"}
     {@const ids = iface.data.header[w]}
     <div class="place" class:open={place === w}>
-      {@render head(w, title, ids.length ? `${ids.length} of ${HEADER_MAX[w]} beside ⋯` : "None yet, only ⋯", ids, cmdIcon)}
+      {@render head(w, title, ids.length ? `${ids.length} of ${HEADER_MAX[w]} beside ⋮` : "None yet, only ⋮", ids, cmdIcon)}
       {#if place === w}
         <div class="pbody">
           <SortList label={title} {ids} name={cmdName} ico={cmdIcon} bind:open={row} onmove={(id, to) => iface.setHeader(w, moveTo(ids, ids.indexOf(id), to))}>
@@ -186,7 +186,7 @@
             {/snippet}
           </SortList>
           {#if ids.length < HEADER_MAX[w]}
-            <div class="add"><Pick action lead="plus" placeholder="Add a button" label="Add a button to the {w === 'laptop' ? 'laptop' : 'phone'}'s header" options={withIcon.filter((c) => !ids.includes(c.id)).map((c) => [c.id, c.name, c.group, c.icon])} onpick={(v) => addHeader(w, v)} /></div>
+            <div class="add"><Pick action lead="plus" placeholder="Add a button" label="Add a button to the {w === 'laptop' ? 'laptop’s top bar' : 'phone’s header'}" options={withIcon.filter((c) => !ids.includes(c.id)).map((c) => [c.id, c.name, c.group, c.icon])} onpick={(v) => addHeader(w, v)} /></div>
           {/if}
         </div>
       {/if}
@@ -194,10 +194,10 @@
   {/each}
 
   <div class="place" class:open={place === "keyboard"}>
-    {@render head("keyboard", "Above the keyboard", "On the phone, while you type", iface.data.keyboard, cmdIcon)}
+    {@render head("keyboard", "Keyboard toolbar", "On the phone, above the keyboard while you type", iface.data.keyboard, cmdIcon)}
     {#if place === "keyboard"}
       <div class="pbody">
-        <SortList label="Above the keyboard" ids={iface.data.keyboard} name={cmdName} ico={cmdIcon} bind:open={row} onmove={(id, to) => iface.setKeyboard(moveTo(iface.data.keyboard, iface.data.keyboard.indexOf(id), to))}>
+        <SortList label="Keyboard toolbar" ids={iface.data.keyboard} name={cmdName} ico={cmdIcon} bind:open={row} onmove={(id, to) => iface.setKeyboard(moveTo(iface.data.keyboard, iface.data.keyboard.indexOf(id), to))}>
           {#snippet edit(id, i)}
             <div class="row">
               {@render moveBtns(cmdName(id), i, iface.data.keyboard.length, moveKey)}
@@ -205,7 +205,7 @@
             </div>
           {/snippet}
         </SortList>
-        <div class="add"><Pick action lead="plus" placeholder="Add a button" label="Add a button to the toolbar above the keyboard" options={forKeyboard.filter((c) => !iface.data.keyboard.includes(c.id)).map((c) => [c.id, c.name, c.group, c.icon])} onpick={(v) => iface.setKeyboard([...iface.data.keyboard, v])} /></div>
+        <div class="add"><Pick action lead="plus" placeholder="Add a button" label="Add a button to the keyboard toolbar" options={forKeyboard.filter((c) => !iface.data.keyboard.includes(c.id)).map((c) => [c.id, c.name, c.group, c.icon])} onpick={(v) => iface.setKeyboard([...iface.data.keyboard, v])} /></div>
         {#if !usualKeys}<button class="link" onclick={() => iface.setKeyboard([...KEYBOARD_DEFAULT])}>Back to the usual keyboard toolbar</button>{/if}
       </div>
     {/if}
