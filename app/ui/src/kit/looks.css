@@ -647,9 +647,9 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
    their icon in the accent (or their tag's colour); notes: regular, a small muted icon. A folder at the top is a
    step larger than one inside it, and each level inside draws a thin guide on its left. */
 .files .name { font-family: var(--font); }
-.files .item:has(.name.folder) .name { font-weight: var(--weight, calc(var(--ui-w, 400) + 250)); }
+.files .item:has(.name.folder) .name { font-weight: var(--weight, var(--ui-wt-b, calc(var(--ui-w, 400) + 250))); }
 .files .item:not(:has(.name.folder)) .name { font-weight: var(--weight, var(--ui-w, 400)); }
-.files .item[data-depth="0"]:has(.name.folder) .name { font-size: 1.06em; font-weight: var(--weight, calc(var(--ui-w, 400) + 350)); }
+.files .item[data-depth="0"]:has(.name.folder) .name { font-size: 1.06em; font-weight: var(--weight, var(--ui-wt-b, calc(var(--ui-w, 400) + 350))); }
 /* 0.30.0 (his note: a note inside "Capitolo 1" did not look inside it): a row inside a folder steps in as a whole
    (its colour, frame and bar too), and a faint line runs down from under its folder's icon. */
 .files .list:not(.grid) .item:not([data-depth="0"])::after { content: ""; position: absolute; left: calc(14px - var(--indent-px, 24px)); top: -2px; bottom: 0; width: 1px; background: color-mix(in srgb, var(--line) 80%, var(--muted)); pointer-events: none; }
@@ -1190,7 +1190,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 /* ── 0.32.1 (his note: the open note's green edge read like a tag's colour bar): the open note is marked the same way
    in every look, by a soft accent fill and its name in the accent; edges on the left belong to tags and colours only. ── */
 :root[data-look] .files .item.active { background: var(--accent-soft); box-shadow: none; }
-.files .item.active .name { color: var(--text) !important; font-weight: calc(var(--ui-w, 400) + 200); }
+.files .item.active .name { color: var(--text) !important; font-weight: var(--ui-wt-b, calc(var(--ui-w, 400) + 200)); }
 
 /* ── 0.34.0 (his note: the notes to pick up were not told apart): Continue writing takes the whole row, the others
    are cards of their own on a quiet fill, in Edizione and Lettera. ── */
@@ -1198,3 +1198,4 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="rivista"] .library section.recent .card.pick:not(:first-child),
 :root[data-look="rivista"] .library .inbox .card.pick { padding: 12px 14px; background: var(--bg-2); }
 :root[data-look="rivista"] .library .card.pick strong { font-size: 17px; }
+

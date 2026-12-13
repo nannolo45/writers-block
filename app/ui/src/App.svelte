@@ -320,6 +320,14 @@
     // 0.30.0: each font's weight and italic (Settings › Look › Text), the look's own when not set
     for (const [slot, pre] of [["write", "write"], ["headline", "title"], ["ui", "ui"]] as const) {
       const st = settings.fontStyle?.[slot];
+      // 0.38.1: the variables every weight and italic of that font's CSS reads (fontRoles.ts): its weight, its
+      // stronger step (folders, open items, bold in a note), and italic
+      const w = st?.w ?? 0;
+      const strong = pre === "write" ? Math.min(900, Math.max(700, w + 300)) : pre === "ui" ? Math.min(900, w + 200) : w;
+      if (w) { r.style.setProperty(`--${pre}-wt`, String(w)); r.style.setProperty(`--${pre}-wt-b`, String(strong)); }
+      else { r.style.removeProperty(`--${pre}-wt`); r.style.removeProperty(`--${pre}-wt-b`); }
+      if (st?.i) r.style.setProperty(`--${pre}-it`, "italic");
+      else r.style.removeProperty(`--${pre}-it`);
       if (st?.w) r.style.setProperty(`--${pre}-w`, String(st.w));
       else r.style.removeProperty(`--${pre}-w`);
       if (st?.i) r.dataset[`${pre}Italic`] = "";

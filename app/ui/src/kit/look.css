@@ -303,7 +303,7 @@ button.acc {
   background: transparent;
   color: color-mix(in srgb, var(--text) 78%, var(--muted));
   font: 500 12px/1.1 var(--font);
-  font-weight: calc(var(--ui-w, 400) + 100);
+  font-weight: var(--ui-wt-b, calc(var(--ui-w, 400) + 100));
   letter-spacing: 0;
   text-transform: none;
 }
@@ -323,11 +323,12 @@ button.acc {
    stay heavier than notes, by the same step); titles and the writing have their own. */
 body { font-weight: var(--ui-w, 400); }
 :root[data-ui-italic] body { font-style: italic; }
+/* 0.38.1: what the browser makes bold by itself (headings, strong, table heads) follows Menus and lists too */
+:where(:root[data-ui-weight]) :where(h1, h2, h3, h4, h5, h6, strong, b, th, summary) { font-weight: var(--ui-wt-b); }
 :root[data-ui-italic]:not([data-write-italic]) .cm-content { font-style: normal; }
 :root[data-write-weight] .cm-content { font-weight: var(--write-w); }
+/* titles: every rule in the title font follows Titles' weight and italic (fontRoles.ts, at build time) */
 :root[data-write-italic] .cm-content { font-style: italic; }
-:root[data-title-weight] :is(.cm-h1, .cm-h2, .cm-h3, .cm-h4, .note .title, header.bar strong, .vtitle, .library h1, .library h2, .library .big, .library .card.work strong, .pagehead h2, .tct, .wname, .allv-head h2) { font-weight: var(--title-w) !important; }
-:root[data-title-italic] :is(.cm-h1, .cm-h2, .cm-h3, .cm-h4, .note .title, header.bar strong, .vtitle, .library h1, .library h2, .library .big, .library .card.work strong, .pagehead h2, .tct, .wname, .allv-head h2) { font-style: italic !important; }
 /* ==Highlighted== text (0.30.0: drawn, in the colour chosen in the note's Text tools) */
 .cm-hl { background: color-mix(in srgb, var(--hl, #f2c94c) 38%, transparent); border-radius: 3px; padding: 0 1px; }
 

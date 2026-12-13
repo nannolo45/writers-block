@@ -1,3 +1,24 @@
+Test build 0.38.1: **the fonts follow their settings.** It installs over 0.38.0.
+
+- **Phone:** `writers-block-0.38.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.38.1:**
+
+- Settings › Look › Text and size: the weight (Light, Regular, Medium, Bold) and Italic of each font now reach everything in that font, in every look. Before, only some places followed them and the rest kept the look's own weights (folder names stayed bold at Light, titles kept the look's italic weight, Rivista's small-caps labels ignored them).
+- **Menus and lists:** everything in that font takes the weight you pick; things the look makes stronger (folders, the open item, section labels) take one step more (Light → folders in Regular-Medium, Regular → Semibold). Italic makes the whole interface italic.
+- **Titles:** every title, heading and big number in the title font takes exactly the weight you pick, and Italic makes them italic. Labels set in the menus font stay out of it.
+- **Writing:** the text of your notes takes the weight; **bold** in a note stays clearly bold (at least Bold).
+- With "Its own" nothing changes: every look looks as before (checked element by element in all five looks).
+- How: a build step rewrites every weight and italic in the app's styles to follow these settings (app/fontRoles.ts), so new screens follow them too.
+
+**Try (0.38.1):**
+
+1. Rivista dark, Settings › Look › Text and size › Menus and lists › Light: folder names in Files are no longer bold; notes are light.
+2. Regular: folders a little stronger than notes, not bold.
+3. Titles › Light + Italic: the note's title, the Library's headings and Files' title turn light italic; the small-caps labels (INBOX, NOTE BOARD) don't.
+4. Writing › Light: the note's text is light; **bold** words stay bold.
+5. Back to "Its own" for all three: everything as before. Try another look (Lettera, Pop) too.
+
 Test build 0.38.0: **the parts of the app, named.** It installs over 0.37.1.
 
 - **Phone:** `writers-block-0.38.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.

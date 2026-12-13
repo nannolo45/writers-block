@@ -18,9 +18,9 @@ import { marksField, commentClicks, commentLook } from "./comments";
 import { diffField, diffLook } from "./versions";
 
 const prose = HighlightStyle.define([
-  { tag: t.heading, fontWeight: "650" },
+  { tag: t.heading, fontWeight: "var(--title-wt, 650)" },
   { tag: t.emphasis, fontStyle: "italic" },
-  { tag: t.strong, fontWeight: "700" },
+  { tag: t.strong, fontWeight: "var(--write-wt-b, 700)" },
   { tag: t.strikethrough, textDecoration: "line-through", color: "var(--muted)" },
   { tag: t.link, color: "var(--accent)" },
   { tag: t.url, color: "var(--muted)" },
