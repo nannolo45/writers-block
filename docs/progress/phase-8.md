@@ -333,3 +333,11 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - Commands note.zoomIn (Mod+Alt+=, Mod+Alt++, Mod+Alt+Shift+0 for an Italian "="), note.zoomOut (Mod+Alt+-), note.zoomReset (Mod+Alt+0), group View. note.textBigger/Smaller and app.uiAuto keep their commands without keys. Ctrl+=/- stay the interface size, Ctrl+0 the Library.
 - TextTools (Aa): Zoom row (− n% +, the number resets). Icons zoom-in/zoom-out mapped to Phosphor magnifying-glass-plus/minus in scripts/look-icons.mjs.
 - Test: tests/ui/writing.spec.ts "note zoom" (laptop wheel + keys + palette; phone synthetic two-finger touch).
+
+## 0.37.1 (13 Dec): the side panel's tabs, separated, and how many show
+
+- His note (laptop screenshot, Edizione dark): the panel tabs (Story, Versions, Comments, ⌄) were not separated enough, and where can he change how many are shown at once? There was no setting: the laptop fitted as many as the width allowed.
+- App.svelte: laptop `.pdtab`s are separate slots: 6px apart and a faint tile (text 6%) when idle; Edizione and Lettera 10px apart with a faint short rule under each idle tab (looks.css), the open one as before. More sits at the end with "+N" and lists the hidden names in its tooltip. The fit now reserves room for the open tab's name (8px per letter + 52) and More (56).
+- settings.panelTabs (0: as many as fit; 3–6): Settings › Look › Bars › "Panel tabs at once" (only with Bars: Side by side), phone and laptop, never more than fit. In the Settings search.
+- The laptop's panel tabs now reorder by holding one and dragging (same settings.panelOrder as the phone).
+- Phone fixes seen while checking every look: Lettera's [brackets] stacked over the open panel tab's icon and hid its name (now round the name); Edizione's and Lettera's phone panel names cut ("COMME…"), now tighter.

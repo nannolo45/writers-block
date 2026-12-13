@@ -726,12 +726,19 @@
     const rank = (t: string) => (order.includes(t) ? order.indexOf(t) : t === "story" ? -1 : 100 + PANEL_TABS.findIndex(([x]) => x === t));
     return [...PANEL_TABS].sort((a, b) => rank(a[0]) - rank(b[0]));
   });
-  const pbarFit = $derived(Math.max(3, Math.floor((pbarW || 390) / 68)));
+  /** 0.36.2: Settings › Look › Bars › Panel tabs at once (0: as many as fit; never more than fit). */
+  //   a fit counts More's slot too, so N tabs = N + 1
+  const ptabsCap = (fit: number) => (settings.panelTabs ? Math.min(fit, settings.panelTabs + 1) : fit);
+  const pbarFit = $derived(ptabsCap(Math.max(3, Math.floor((pbarW || 390) / 68))));
   const pbarShown = $derived(pbarAll.length <= pbarFit ? pbarAll : pbarAll.slice(0, pbarFit - 1));
   const pbarMore = $derived(pbarAll.length <= pbarFit ? [] : pbarAll.slice(pbarFit - 1));
   // 0.30.0: the laptop's panel tabs (Bars: side by side): the open one with its name, the others as icons
   let pdW = $state(0);
-  const pdFit = $derived(Math.max(2, Math.floor(((pdW || 300) - 96) / 36) + 1));
+  // 0.36.2 (his note: the tabs ran together): each tab is its own slot with room between, so fewer fit
+  //   the open tab's name is sized for the widest look (Edizione's spaced capitals), each other tab 44px, More 56px
+  const pdOpenW = $derived(52 + 8 * (SHORT[panelTab] ?? PANEL_TABS.find(([t]) => t === panelTab)?.[1] ?? "").length);
+  const pdAllFit = $derived(pdOpenW + (pbarAll.length - 1) * 44 <= (pdW || 300));
+  const pdFit = $derived(ptabsCap(pdAllFit ? pbarAll.length : Math.max(2, Math.floor(((pdW || 300) - pdOpenW - 56) / 44) + 2)));
   const pdShown = $derived.by(() => {
     if (pbarAll.length <= pdFit) return pbarAll;
     const first = pbarAll.slice(0, pdFit - 1);
@@ -764,10 +771,11 @@
     if (!l) return;
     pjustDragged = true;
     const ids: string[] = pbarAll.map(([t]) => t);
-    const tabs = [...document.querySelectorAll<HTMLElement>(".pbar [data-ptab]")].filter((x) => x.dataset.ptab !== l.id);
+    const bar = (e.currentTarget as HTMLElement | null)?.closest("[role=tablist]") ?? document;
+    const tabs = [...bar.querySelectorAll<HTMLElement>("[data-ptab]")].filter((x) => x.dataset.ptab !== l.id);
     const before = tabs.find((x) => { const r = x.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
     const rest = ids.filter((t) => t !== l.id);
-    const at = before ? rest.indexOf(before.dataset.ptab!) : Math.min(rest.length, pbarShown.length - 1);
+    const at = before ? rest.indexOf(before.dataset.ptab!) : Math.min(rest.length, tabs.length);
     rest.splice(at < 0 ? rest.length : at, 0, l.id);
     settings.panelOrder = rest;
     saveSettings();
@@ -1397,13 +1405,16 @@
              Bars setting; side by side here, the open one named, as many as fit, the rest under ⌄ -->
         <div class="pdtabs" role="tablist" aria-label="Panels" bind:clientWidth={pdW}>
           {#each pdShown as [t, label] (t)}
-            <button class="pdtab bitem" class:on={panelTab === t} role="tab" aria-selected={panelTab === t} title={label} aria-label={label} onclick={() => (panelTab = t)} onkeydown={ptabKey}>
+            <button class="pdtab bitem" class:on={panelTab === t} class:lifted={plift?.id === t} data-ptab={t} role="tab" aria-selected={panelTab === t} title="{label} · hold and drag to move" aria-label={label}
+              style={plift?.id === t ? `transform:translateX(${plift.dx}px)` : ""}
+              onpointerdown={(e) => pdown(e, t)} onpointermove={pmove} onpointerup={pup} onpointercancel={() => pcancel()}
+              onclick={() => { if (pjustDragged) { pjustDragged = false; return; } panelTab = t; }} onkeydown={ptabKey}>
               <span use:icon={[PANEL_ICONS[t] ?? "panel-right", 16]}></span>{#if panelTab === t}<span class="pdl">{SHORT[t] ?? label}</span>{/if}
             </button>
           {/each}
           {#if pdMore.length}
-            <button class="pdtab bitem" class:on={pdMore.some(([t]) => t === panelTab)} aria-haspopup="menu" aria-label="More panels" title="More panels" onclick={(e) => { if (menu?.title === "More panels") { menu = null; return; } const r = e.currentTarget.getBoundingClientRect(); menu = { title: "More panels", x: r.left, y: r.bottom, items: pdMore.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], on: panelTab === t, run: () => (panelTab = t) })) }; }}>
-              <span use:icon={["chevron-down", 16]}></span>
+            <button class="pdtab bitem pdmore" class:on={pdMore.some(([t]) => t === panelTab)} aria-haspopup="menu" aria-label="More panels ({pdMore.length})" title="{pdMore.map(([, l]) => l).join(', ')} (how many show: Settings › Look › Bars)" onclick={(e) => { if (menu?.title === "More panels") { menu = null; return; } const r = e.currentTarget.getBoundingClientRect(); menu = { title: "More panels", x: r.left, y: r.bottom, items: pdMore.map(([t, label]) => ({ label, icon: PANEL_ICONS[t], on: panelTab === t, run: () => (panelTab = t) })) }; }}>
+              <span class="pdn">+{pdMore.length}</span><span use:icon={["chevron-down", 14]}></span>
             </button>
           {/if}
         </div>
@@ -2387,13 +2398,34 @@
     font: 600 14px/1 var(--title-font);
     text-align: left;
   }
+  /* 0.36.2 (his note: the tabs were not separated enough): every tab is its own slot, a soft tile with room
+     between; the open one tinted (or filled); More sits apart at the end with how many it holds. */
   .pdtabs {
     flex: 1;
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 6px;
     overflow: hidden;
+  }
+  .pdtab:not(.on) {
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+  }
+  .pdtab:not(.on):hover {
+    background: color-mix(in srgb, var(--text) 11%, transparent);
+  }
+  .pdtab.lifted {
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+  }
+  .pdmore {
+    margin-left: auto;
+    gap: 2px;
+    padding: 0 7px;
+  }
+  .pdn {
+    font: 600 11.5px/1 var(--font);
   }
   .pdtab {
     flex: none;

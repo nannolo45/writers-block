@@ -61,6 +61,7 @@
     ["Accent", "look", "colour color main"],
     ["Second accent", "look", "colour color numbers progress"],
     ["Bars", "look", "bottom bar tabs side by side one at a time layout views panels laptop desktop icons"],
+    ["Panel tabs at once", "look", "how many panel tabs shown side panel right comments versions links story more number count"],
     ["Open item", "look", "tinted filled bold highlight bar"],
     ["Window buttons", "look", "close minimise laptop"],
     ["Flow for every story", "flow", "flow stages plan write edit submit publish planner pantser gardener snowflake default process"],
@@ -587,6 +588,15 @@
               </button>
             {/each}
           </div>
+          {#if (settings.barLayout ?? "tabs") === "tabs"}
+            <!-- 0.36.2 (his ask: where can I change how many are shown at once?) -->
+            <p class="lab">Panel tabs at once <span class="muted">· the side panel's tabs; the rest under More. Hold one and drag to change the order</span></p>
+            <div class="row" role="radiogroup" aria-label="Panel tabs at once">
+              {#each [[0, "As many as fit"], [3, "3"], [4, "4"], [5, "5"], [6, "6"]] as [v, label] (v)}
+                <button class="pill" role="radio" aria-checked={(settings.panelTabs ?? 0) === v} onclick={() => set("panelTabs", v as number)}>{label}</button>
+              {/each}
+            </div>
+          {/if}
           <p class="lab">Open item <span class="muted">· in every bar, top and bottom</span></p>
           <div class="pics" role="radiogroup" aria-label="Open item">
             {#each [["quiet", "Tinted", "A soft wash of the accent"], ["bold", "Filled", "Solid accent, paper-coloured text"]] as [v, label, what] (v)}

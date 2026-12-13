@@ -1,4 +1,23 @@
-Test build 0.37.0: **zoom in and out of a note.** It installs over 0.36.2.
+Test build 0.37.1: **the side panel's tabs, clearly apart, and how many show.** It installs over 0.37.0.
+
+- **Phone:** `writers-block-0.37.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.37.1:**
+
+- The panel's tabs (Story, Versions, Comments…) are now separate places: each sits on its own soft tile with space between (in Edizione and Lettera, on its own faint short line instead). The ⌄ at the end says how many are under it ("+4") and names them when you hover it.
+- **How many show at once:** Settings › Look › Bars › Panel tabs at once: As many as fit (as before), 3, 4, 5 or 6. The rest wait under More (⌄ on the laptop). It shows when Bars is "Side by side".
+- **Which ones come first:** hold a tab and drag it (now on the laptop too, as on the phone).
+- Phone: in Lettera the open panel tab lost its name behind its [brackets]; in Edizione and Lettera "Comments" was cut. Both fixed.
+
+**Try (0.37.1):**
+
+1. Open a note, then the panels (Story, Versions, Comments at the bottom). In Edizione and Lettera "Comments" shows whole; in Lettera as [COMMENTS].
+2. Settings › Look › Bars › Panel tabs at once: pick 3. Back in the note's panels: 3 tabs, then More.
+3. Pick "As many as fit" again.
+4. Hold Links and drag it to the first place.
+5. Laptop: the tabs at the top of the right panel sit apart; ⌄ shows "+N". Hold one and drag to move it.
+
+**0.37.0:** **zoom in and out of a note.** It installs over 0.36.2.
 
 - **Phone:** `writers-block-0.37.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
 

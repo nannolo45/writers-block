@@ -80,6 +80,9 @@ export interface Settings {
   bars: "quiet" | "bold";
   /** 0.29.3: the bottom bars (views, panels) as items side by side ("tabs") or one big button for the open one ("one"). */
   barLayout: "tabs" | "one";
+  /** 0.36.2 (his ask: where do I change how many are shown?): the panel tabs shown at once, side by side, on the
+   *  phone and the laptop (0: as many as fit); the rest wait under More. */
+  panelTabs: number;
   todayHidden: string[];
   /** 0.30.0: the size of the whole interface in percent (0: Auto, fitted to the screen). The laptop zooms the window;
    *  the phone scales the page. */
@@ -249,6 +252,7 @@ export const DEFAULTS: Settings = {
   panelOrder: [],
   bars: "quiet",
   barLayout: "tabs",
+  panelTabs: 0,
   todayHidden: [],
   uiScale: 0,
   noteZoom: 100,

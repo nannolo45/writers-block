@@ -964,6 +964,20 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   color: var(--accent-ink) !important;
   box-shadow: inset 0 -2px 0 var(--accent) !important;
 }
+/* 0.36.2 (his note: the panel tabs ran together): in Edizione each idle tab sits on its own faint short rule,
+   with space between, so the row reads as separate places; the open one keeps the accent underline. */
+:root[data-look="rivista"] .pdtabs { gap: 10px; }
+/* the phone's panel bar: spaced capitals a little tighter, so Versions and Comments fit their slots whole */
+:root[data-look="rivista"]:not([data-bars="bold"]) .pbar.bbar .ptab.bitem:not(.sq):not(.lead) { letter-spacing: 0.04em !important; }
+:root[data-look="rivista"]:not([data-bars="bold"]) .pdtabs .pdtab:not(.on) {
+  background: transparent !important;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--text) 28%, transparent) !important;
+}
+:root[data-look="rivista"]:not([data-bars="bold"]) .pdtabs .pdtab:not(.on):hover {
+  color: var(--text) !important;
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--text) 40%, transparent) !important;
+}
+:root[data-look="rivista"]:not([data-bars="bold"]) .pdtabs .pdmore:not(.on) { box-shadow: none !important; }
 :root[data-look="rivista"] .strip .names { border-bottom-color: transparent !important; }
 :root[data-look="rivista"] .tab.on,
 :root[data-look="rivista"] .libtab.on { border-color: transparent; box-shadow: inset 0 -2px 0 var(--accent); }
@@ -1097,6 +1111,14 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="lettera"]:not([data-bars="bold"]) .pdtabs .pdtab.on::before { content: "["; }
 :root[data-look="lettera"]:not([data-bars="bold"]) .strip .names .name.on::after,
 :root[data-look="lettera"]:not([data-bars="bold"]) .pdtabs .pdtab.on::after { content: "]"; }
+/* 0.36.2: the panel tabs as typed slots: each idle one on a faint underline, space between. */
+:root[data-look="lettera"] .pdtabs { gap: 10px; }
+:root[data-look="lettera"]:not([data-bars="bold"]) .pdtabs .pdtab:not(.on):not(.pdmore) {
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--text) 30%, transparent) !important;
+}
+:root[data-look="lettera"]:not([data-bars="bold"]) .pdtabs .pdmore:not(.on) { background: transparent !important; }
 :root[data-look="lettera"] .tab, :root[data-look="lettera"] .libtab { border-radius: 0; }
 :root[data-look="lettera"] .tab.on, :root[data-look="lettera"] .libtab.on { border-color: transparent; box-shadow: inset 0 -2px 0 var(--accent); }
 /* Files: folders in typed capitals, notes plain. */
@@ -1159,8 +1181,11 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="lettera"] .files .sub,
 :root[data-look="lettera"] .library .card .small { font-style: italic; }
 :root[data-look="lettera"] .files .ico[data-kind="note"]:not([data-num]) { opacity: 0.6; }
-:root[data-look="lettera"]:not([data-bars="bold"]) .bbar .ptab.on::before { content: "["; }
-:root[data-look="lettera"]:not([data-bars="bold"]) .bbar .ptab.on::after { content: "]"; }
+/* 0.36.2: the phone's panel names a size smaller, so "[Comments]" fits its slot whole */
+:root[data-look="lettera"] .pbar.bbar .ptab.bitem:not(.sq) { font-size: 11px !important; letter-spacing: 0 !important; }
+/* 0.36.2: the brackets go round the open panel's name (round the whole tab they stacked over the icon and hid it) */
+:root[data-look="lettera"]:not([data-bars="bold"]) .bbar .ptab.on .ptl::before { content: "["; }
+:root[data-look="lettera"]:not([data-bars="bold"]) .bbar .ptab.on .ptl::after { content: "]"; }
 
 /* ── 0.32.1 (his note: the open note's green edge read like a tag's colour bar): the open note is marked the same way
    in every look, by a soft accent fill and its name in the accent; edges on the left belong to tags and colours only. ── */
