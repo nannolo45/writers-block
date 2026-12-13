@@ -650,6 +650,19 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 .files .item:has(.name.folder) .name { font-weight: var(--weight, var(--ui-wt-b, calc(var(--ui-w, 400) + 250))); }
 .files .item:not(:has(.name.folder)) .name { font-weight: var(--weight, var(--ui-w, 400)); }
 .files .item[data-depth="0"]:has(.name.folder) .name { font-size: 1.06em; font-weight: var(--weight, var(--ui-wt-b, calc(var(--ui-w, 400) + 350))); }
+/* 0.38.2 (his note: "this isn't in line with the icon"): the icon sits on the name's first line, also when a long
+   name wraps, in every look. The row's parts align on the name's first baseline; the line of parts is centred in the
+   row's height. The icon's first item is an invisible character with the name's line height, centred like the
+   icon: the icon's baseline is the name's, so the icon is centred on that first line, whatever the size of its box. */
+.files .list:not(.grid) .item { flex-wrap: wrap; align-content: center; align-items: first baseline; }
+.files .list:not(.grid) .item .main { flex-basis: 0; flex-grow: 1; }
+.files .list:not(.grid) .item .ico,
+.files .list:not(.grid) .item .more,
+.files .list:not(.grid) .item .badge,
+.files .list:not(.grid) .item .pick { align-self: auto; }
+.files .list:not(.grid) .item .ico { align-items: center; }
+.files .list:not(.grid) .item .ico:not([data-num])::before { content: "\200b"; width: 0; overflow: hidden; font-size: 1em; line-height: 1.3; }
+.files .list:not(.grid) .item[data-depth="0"]:has(.name.folder) .ico:not([data-num])::before { font-size: 1.06em; }
 /* 0.30.0 (his note: a note inside "Capitolo 1" did not look inside it): a row inside a folder steps in as a whole
    (its colour, frame and bar too), and a faint line runs down from under its folder's icon. */
 .files .list:not(.grid) .item:not([data-depth="0"])::after { content: ""; position: absolute; left: calc(14px - var(--indent-px, 24px)); top: -2px; bottom: 0; width: 1px; background: color-mix(in srgb, var(--line) 80%, var(--muted)); pointer-events: none; }

@@ -1,3 +1,18 @@
+Test build 0.38.2: **icons in line, a clearer note name in Files.** It installs over 0.38.1.
+
+- **Phone:** `writers-block-0.38.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.38.2:**
+
+- Files: each row's icon sits on the name's first line, also when a long name wraps onto two lines (it was centred between them), in every look, also the boxed icons of Fiume and Pop. The ⋯ button follows the first line too.
+- Phone, Files' header: the open note's name is bigger, in the title font, and takes up to two lines before it is cut; the › after it is in the accent. It, the sync dot and the buttons are now centred on one line (the ⚙ and ⋮ sat a few pixels high).
+
+**Try (0.38.2):**
+
+1. Files with a long folder or note name that wraps (Settings › Look › File Organizer, names on more lines): the icon is on the first line.
+2. Open a note with a long title, go to Files: its name shows in two lines, bigger, with › in the accent; the dot, ⚙ and ⋮ in line with it.
+3. Switch look (Fiume, Pop, Lettera): icons still on the first line.
+
 Test build 0.38.1: **the fonts follow their settings.** It installs over 0.38.0.
 
 - **Phone:** `writers-block-0.38.1.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.

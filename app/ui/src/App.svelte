@@ -1520,7 +1520,7 @@
   {:else if id === "files"}
     <!-- 0.29.2 (his note: too crowded): no app name here; it lives in the Library. The open note's name leads. -->
     <header class="bar fhead">
-      {#if ws.tabs.length}<button class="ghost fnote" onclick={() => show(noteScreen)} aria-label="Back to the open note"><span class="fnt">{titleOf(ws.active ?? ws.tabs[0].path)}</span> ›</button>{/if}
+      {#if ws.tabs.length}<button class="ghost fnote" onclick={() => show(noteScreen)} aria-label="Back to the open note"><span class="fnt">{titleOf(ws.active ?? ws.tabs[0].path)}</span><span class="fgo" aria-hidden="true">›</span></button>{/if}
       <span class="grow"></span>
       <SyncDot />
       <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
@@ -1695,17 +1695,44 @@
     background: var(--bg-2);
     border-bottom: 1px solid var(--line);
   }
+  /* 0.38.2 (his note): the open note's name may take two lines, centred on the header's line with the buttons */
   .fhead .fnote {
+    flex: 0 1 auto;
     min-width: 0;
-    max-width: 70%;
+    max-width: 75%;
+    height: auto;
+    min-height: var(--btn);
+    padding-top: 4px;
+    padding-bottom: 4px;
     display: inline-flex;
+    align-items: center;
     gap: 4px;
+    text-align: left;
   }
   .fhead .fnt {
+    font-family: var(--title-font);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .fhead .fgo {
+    flex: none;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--accent-ink, var(--accent));
+  }
+  /* the header's icons sit in the middle of their buttons (the icon's span was inline, a few px high) */
+  header.bar button.icon > span {
+    display: flex;
   }
   header.bar strong {
     white-space: nowrap;
