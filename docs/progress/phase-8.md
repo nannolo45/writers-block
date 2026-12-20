@@ -446,3 +446,13 @@ His notes from the phone (photos): Stilografica's three lines distracted and spa
 - Files (phone): the header row with the open note's name is gone; App.svelte passes `tail` (sync dot, cog, ⋮ in `.ftail`) to Files, which ends its toolbar with it (slim row, or the first of his own rows; a row of its own for special views). Tests reach ⋮ there via `:is(header, .ftail)`. `scripts/parts-shots.mjs` rerun.
 - `kit/looks.css`: Stilografica one 1 px gold line; Taccuino ribbon 9 px; Rossa softer red, plain folder icons; Cristallo no facet lines or hexagons; Quadretti grid half strength, only on Files (17 px laptop / 21 px phone squares = half a row pitch, from 10 px 4 px) and the note's `.cm-content` (1lh squares); a tagged name mixes 35 % of its colour into the text colour in every look.
 - Editor: the goal line at the end of a note shows only with a goal.
+
+## 0.42.4 (20 Dec): updates that finish by themselves
+
+- His test of 0.42.2: the question still waited for the app to be back, and the app stayed closed after the update (Android blocks starting an activity from the background).
+- The exemption Android offers is "Display over other apps" (`SYSTEM_ALERT_WINDOW`; Xiaomi adds its own background pop-up permission). `WBUpdater.canReopen()` (`Settings.canDrawOverlays`) and `askReopen()` (MIUI's permission editor on Xiaomi/Redmi/POCO, else `ACTION_MANAGE_OVERLAY_PERMISSION`, else app details). With it, the install answer away from the app starts Android's confirm at once, and UpdatedReceiver's start after `MY_PACKAGE_REPLACED` reopens the app. The switch "Finish updates by themselves" in Settings › General › App › Updates shows the permission (read again each time the app comes back) and opens the page.
+- The code went out first by mistake in a push without a version bump (it replaced 0.42.3's files); 0.42.4 is the same code under its own version.
+
+### Not done or not tested
+
+- Compiled only in CI; whether Xiaomi's background pop-up is needed besides the overlay permission depends on his phone. 0.42.5 follows as a dummy build to try it.

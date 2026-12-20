@@ -1,3 +1,18 @@
+Test build 0.42.4: **updates that finish by themselves on the phone.** Let the app install it (Update).
+
+**New in 0.42.4:**
+
+- Settings › General › App › Updates › **Finish updates by themselves**: switching it on opens Android's page for Writer’s Block. Allow "Display over other apps" (on Xiaomi the page also has "Display pop-up windows while running in the background": allow that too), then go back: the switch shows on.
+- With it on, "Update this app?" opens as soon as the download is in, even while you are in another app, and after the update the app opens again by itself. Android allows neither without that permission (that is why 0.42.2 still waited for you and stayed closed).
+- Without it nothing changes: a notification "Update ready", the question when you come back, a notification to reopen.
+
+**Try (0.42.4, then 0.42.5):**
+
+1. Update to 0.42.4 (it still installs the old way).
+2. Settings › General › App › Updates › Finish updates by themselves: allow it on Android's page, go back.
+3. When 0.42.5 is out (a dummy build, right after): tap Update, then switch to another app. "Update this app?" pops up over it. Tap Update.
+4. The app opens again on 0.42.5.
+
 Test build 0.42.3: **your notes on the new looks.** Let the app install it (Update on the message, or Settings › General › App › Updates).
 
 **New in 0.42.3:**
