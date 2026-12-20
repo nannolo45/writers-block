@@ -484,17 +484,68 @@
       ],
     };
   }
-  // 0.28.1 (his note: the row only scrolled by its scrollbar): no sideways scrolling. Icons only; what fits shows,
-  // the rest comes up in a second row behind "More" (tapped again, it folds).
+  // 0.28.1 (his note: the row only scrolled by its scrollbar): no free sideways scrolling. Icons only.
+  // 0.43.3 (his ask, the one exception to "no sideways scrolling"): the buttons come in pages as wide as the bar; a
+  // swipe left or right moves one page and snaps into place, dots show which page is open (tap a dot to go there).
   let kbW = $state(0);
-  let kbMore = $state(false);
   const kbFit = $derived(Math.max(1, Math.floor((kbW + 4) / 52)));
-  const kbShown = $derived(kbMore || kbButtons.length <= kbFit ? kbButtons : kbButtons.slice(0, kbFit - 1));
-  // 0.29.2 (his ask): long press a button and drag it to rearrange the toolbar in place (saved as in Settings › Buttons)
+  const kbPages = $derived.by(() => {
+    const out: (typeof kbButtons)[] = [];
+    for (let i = 0; i < kbButtons.length; i += kbFit) out.push(kbButtons.slice(i, i + kbFit));
+    return out.length ? out : [[]];
+  });
+  let kbPage = $state(0);
+  const kbAt = $derived(Math.min(kbPage, kbPages.length - 1));
+  // a new note, or the keyboard coming up again: back to the first page
+  $effect(() => { void shown; if (barUp) kbPage = 0; });
+  /** The finger on the bar: a sideways move past 10px (and more sideways than up) is a swipe, not a tap or a hold. */
+  let kbSwipe: { x: number; y: number; t: number; pid: number; on: boolean } | null = null;
+  let kbDx = $state(0);
+  let kbSwiping = $state(false);
+  let kbSwiped = false;
+  function kbDown(e: PointerEvent) {
+    e.preventDefault(); // a touch between the buttons keeps the keyboard up too
+    kbSwipe = { x: e.clientX, y: e.clientY, t: e.timeStamp, pid: e.pointerId, on: false };
+  }
+  function kbMove(e: PointerEvent) {
+    const s = kbSwipe;
+    if (!s || s.pid !== e.pointerId || kbDrag.lift) return;
+    const dx = e.clientX - s.x;
+    if (!s.on) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - s.y)) return;
+      if (kbPages.length < 2) { kbSwipe = null; return; }
+      s.on = true;
+      kbSwiping = true;
+      kbDrag.cancel();
+      try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* gone */ }
+    }
+    // past the first or the last page the bar follows the finger only a little, then springs back
+    const edge = (kbAt === 0 && dx > 0) || (kbAt === kbPages.length - 1 && dx < 0);
+    kbDx = edge ? dx / 4 : dx;
+  }
+  function kbUp(e: PointerEvent) {
+    const s = kbSwipe;
+    kbSwipe = null;
+    if (!s?.on) return;
+    const dx = e.clientX - s.x;
+    const fast = Math.abs(dx) / Math.max(1, e.timeStamp - s.t) > 0.4;
+    if (Math.abs(dx) > kbW * 0.2 || (fast && Math.abs(dx) > 24)) kbPage = Math.max(0, Math.min(kbPages.length - 1, kbAt + (dx < 0 ? 1 : -1)));
+    kbDx = 0;
+    kbSwiping = false;
+    kbSwiped = true;
+    setTimeout(() => (kbSwiped = false), 0);
+  }
+  function kbCancel() {
+    kbSwipe = null;
+    kbDx = 0;
+    kbSwiping = false;
+  }
+  // 0.29.2 (his ask): long press a button and drag it to rearrange the toolbar in place (saved as in Settings › Buttons);
+  // 0.43.3: within the page it is on
   const kbDrag = new HoldDrag((id, before) => {
     const all = iface.data.keyboard.filter((x) => x !== id);
     let at = before ? all.indexOf(before) : -1;
-    if (at < 0) { const last = kbShown.filter((c) => c.id !== id).at(-1)?.id; at = last ? all.indexOf(last) + 1 : all.length; }
+    if (at < 0) { const last = (kbPages[kbAt] ?? []).filter((c) => c.id !== id).at(-1)?.id; at = last ? all.indexOf(last) + 1 : all.length; }
     all.splice(at, 0, id);
     iface.setKeyboard(all);
   });
@@ -571,7 +622,7 @@
   {#if barUp}
     {#if phoneMiss}
       {@const m = phoneMiss}
-      <div class="bar bbar spellbar row" style="bottom: {barBottom + 52}px" aria-label="Spelling of “{m.word}”">
+      <div class="bar bbar spellbar row" style="bottom: {barBottom + (kbPages.length > 1 ? 58 : 52)}px" aria-label="Spelling of “{m.word}”">
         {#each m.suggestions.slice(0, 3) as s}
           <button class="pill" onpointerdown={keepFocus} onclick={() => { replaceWord(m.from, m.to, m.word, s); phoneMiss = null; }}>{s}</button>
         {:else}
@@ -582,16 +633,27 @@
       </div>
     {/if}
     <div class="bar bbar row" style="bottom: {barBottom}px" role="toolbar" aria-label="Formatting">
-      <div class="kb" class:open={kbMore} bind:clientWidth={kbW}>
-        {#each kbShown as c (c.id)}
-          <button class="bitem" class:on={c.on?.()} class:lifted={kbDrag.lift?.id === c.id} data-hold-id={c.id} style={kbDrag.style(c.id)}
-            onpointerdown={(e) => { keepFocus(e); kbDrag.down(e, c.id); }} onpointermove={kbDrag.move} onpointerup={kbDrag.up} onpointercancel={kbDrag.cancel}
-            oncontextmenu={(e) => e.preventDefault()} onclick={() => kbDrag.tap(() => void c.run())} aria-label={commands.nameOf(c)} title={commands.nameOf(c)}>
-            <span use:icon={[c.icon ?? "circle", 22]}></span>
-          </button>
-        {/each}
-        {#if kbButtons.length > kbFit}
-          <button class="kbmore bitem" class:on={kbMore} onpointerdown={keepFocus} onclick={() => (kbMore = !kbMore)} aria-label={kbMore ? "Fewer buttons" : "More buttons"} aria-expanded={kbMore}><span use:icon={["more-horizontal", 22]}></span></button>
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="kb" bind:clientWidth={kbW} onpointerdown={kbDown} onpointermove={kbMove} onpointerup={kbUp} onpointercancel={kbCancel} onclickcapture={(e) => { if (kbSwiped) { e.stopPropagation(); e.preventDefault(); } }}>
+        <div class="track" class:swiping={kbSwiping} style="transform: translateX({-kbAt * kbW + kbDx}px)">
+          {#each kbPages as pg, i (i)}
+            <div class="kpage" class:dotted={kbPages.length > 1} style="width: {kbW}px; grid-template-columns: repeat({kbFit}, 1fr)" inert={i !== kbAt} aria-hidden={i !== kbAt}>
+              {#each pg as c (c.id)}
+                <button class="bitem" class:on={c.on?.()} class:lifted={kbDrag.lift?.id === c.id} data-hold-id={c.id} style={kbDrag.style(c.id)}
+                  onpointerdown={(e) => { keepFocus(e); kbDrag.down(e, c.id); }} onpointermove={kbDrag.move} onpointerup={kbDrag.up} onpointercancel={kbDrag.cancel}
+                  oncontextmenu={(e) => e.preventDefault()} onclick={() => kbDrag.tap(() => void c.run())} aria-label={commands.nameOf(c)} title={commands.nameOf(c)}>
+                  <span use:icon={[c.icon ?? "circle", 22]}></span>
+                </button>
+              {/each}
+            </div>
+          {/each}
+        </div>
+        {#if kbPages.length > 1}
+          <div class="kdots">
+            {#each kbPages as _, i (i)}
+              <button class="kdot" class:at={i === kbAt} onpointerdown={keepFocus} onclick={() => (kbPage = i)} aria-label="Buttons, page {i + 1} of {kbPages.length}" aria-current={i === kbAt ? "true" : undefined}><i></i></button>
+            {/each}
+          </div>
         {/if}
       </div>
       <!-- 0.28.3 (his note): no hide-keyboard button; the phone's own back closes the keyboard -->
@@ -739,18 +801,57 @@
   .bar .kb {
     flex: 1;
     min-width: 0;
-    display: flex;
-    gap: 4px;
+    position: relative;
     overflow: hidden;
+    touch-action: none;
   }
-  .bar .kb.open {
-    flex-wrap: wrap;
+  /* 0.43.3: the pages side by side; only the open one shows, a swipe slides to the next and snaps */
+  .bar .track {
+    display: flex;
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
   }
-  .bar .kb:not(.open) {
-    justify-content: space-between;
+  .bar .track.swiping {
+    transition: none;
   }
-  .bar .kb.open .kbmore {
-    order: 99;
+  .bar .kpage {
+    flex: none;
+    display: grid;
+    justify-items: center;
+    align-items: center;
+  }
+  .bar .kpage.dotted {
+    padding-bottom: 6px;
+  }
+  .bar .kdots {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+  }
+  .bar .kdot {
+    min-width: 18px;
+    width: 18px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .bar .kdot i {
+    display: block;
+    width: 5px;
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--text) 28%, transparent);
+    transition: background 0.2s, width 0.2s;
+  }
+  .bar .kdot.at i {
+    width: 12px;
+    border-radius: 3px;
+    background: var(--accent-ink, var(--accent));
   }
   /* 0.28.1 (his ask: "a bit bigger"): 48px buttons, 22px icons */
   .bar button {

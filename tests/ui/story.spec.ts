@@ -201,8 +201,9 @@ test("Edit: the manuscript is the real editor with block heads; Make block, set 
     w.wbHooks().select(at, t.indexOf("\n", at));
   });
   if (isPhone(page)) {
-    // 0.28.1: what doesn't fit above the keyboard is behind More
-    if (!(await here(page).getByRole("button", { name: "Make block" }).count())) await here(page).getByRole("button", { name: "More buttons" }).click();
+    // 0.43.3: the keyboard toolbar comes in pages: go to the one with Make block
+    const dots = here(page).getByRole("button", { name: /^Buttons, page / });
+    for (let i = 0; i < (await dots.count()) && !(await here(page).getByRole("button", { name: "Make block" }).count()); i++) await dots.nth(i).click();
     await here(page).getByRole("button", { name: "Make block" }).click();
   }
   else await page.locator(".sp-make").click();
@@ -382,8 +383,9 @@ test("A novel's chapter cut into sections: Make block in a chapter, § opens it 
     h.select(at, t.indexOf("\n", at));
   });
   if (isPhone(page)) {
-    // 0.28.1: what doesn't fit above the keyboard is behind More
-    if (!(await here(page).getByRole("button", { name: "Make block" }).count())) await here(page).getByRole("button", { name: "More buttons" }).click();
+    // 0.43.3: the keyboard toolbar comes in pages: go to the one with Make block
+    const dots = here(page).getByRole("button", { name: /^Buttons, page / });
+    for (let i = 0; i < (await dots.count()) && !(await here(page).getByRole("button", { name: "Make block" }).count()); i++) await dots.nth(i).click();
     await here(page).getByRole("button", { name: "Make block" }).click();
   }
   else await page.locator(".sp-make").click();

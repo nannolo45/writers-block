@@ -1,3 +1,19 @@
+Test build 0.43.3: **the Keyboard toolbar swipes.** Let the app install it (Update on the message, or Settings › General › App › Updates).
+
+**New in 0.43.3:**
+
+- The Keyboard toolbar (above the keyboard while you type) now comes in pages instead of ⋯. Swipe it left or right: it slides one page and snaps into place. Every slot holds a button, so more show at once.
+- Dots under the buttons show which page is open; tap a dot to jump there.
+- Hold a button and drag still rearranges it, within its page. A swipe never presses a button, and touching the bar never closes the keyboard.
+
+**Try (0.43.3), on the phone:**
+
+1. Open a note and tap in the text: Aa, B, I, Comment, H, list, link, and two dots under them.
+2. Swipe the bar to the left: it slides to the next page (Undo, Redo, and the rest) and stops exactly there; the second dot is now the long one.
+3. Swipe right: back to the first page. Past the first or last page it only stretches a little and springs back.
+4. Tap a dot: it jumps to that page. Tap Bold: it still works, and the keyboard stays up.
+5. In a story's part: Make block is on the page after link.
+
 Test build 0.43.2: **Recent, the trash and the archive keep their toolbar.** Let the app install it (Update on the message, or Settings › General › App › Updates).
 
 - Since 0.42.3 those views showed an empty row with only sync, Settings and ⋮. Now they have the toolbar like the others: View (sort, filter by tags, save as a view), the list/grid switch, the filter by name, then sync, Settings and ⋮. Recent also has New note.

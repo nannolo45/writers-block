@@ -16,6 +16,13 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `tests/ui/sho
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
 const text = (page: Page) => page.evaluate(() => (window as any).wbHooks().text() as string);
 const kb = (page: Page) => page.getByRole("toolbar", { name: "Formatting" });
+/** 0.43.3: the keyboard toolbar comes in pages; go through them (by the dots) until the button shows. */
+async function kbFind(page: Page, name: string) {
+  const bar = kb(page);
+  const dots = bar.getByRole("button", { name: /^Buttons, page / });
+  for (let i = 0; i < (await dots.count()) && !(await bar.getByRole("button", { name, exact: true }).count()); i++) await dots.nth(i).click();
+  return bar.getByRole("button", { name, exact: true });
+}
 
 async function start(page: Page, onFiles = true) {
   const errors: string[] = [];
@@ -49,30 +56,47 @@ test("the toolbar above the keyboard: bold, italic, list, link, undo; Make block
   await newNote(page, "La notte era gelida.\nUna riga");
   const bar = kb(page);
   await expect(bar).toBeVisible();
-  // 0.28.1: bigger buttons; what doesn't fit is behind More, which opens a second row
-  if (await bar.getByRole("button", { name: "More buttons" }).count()) await bar.getByRole("button", { name: "More buttons" }).click();
-  for (const b of ["Bold", "Italic", "Heading", "Bulleted list", "Link to a note", "Undo", "Redo"]) await expect(bar.getByRole("button", { name: b })).toBeVisible();
-  // 0.28.1: no sideways scrolling: what fits shows, the rest behind More
-  expect(await bar.locator(".kb").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  // 0.43.3 (his ask): the buttons come in pages; a swipe moves one page and snaps, dots show where you are
+  for (const b of ["Bold", "Italic", "Heading", "Bulleted list", "Link to a note", "Undo", "Redo"]) await expect(await kbFind(page, b)).toBeVisible();
+  const dots = bar.getByRole("button", { name: /^Buttons, page / });
+  if ((await dots.count()) > 1) {
+    await dots.first().click();
+    await expect(bar.getByRole("button", { name: "Bold" })).toBeVisible();
+    const box = (await bar.locator(".kb").boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.8, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.5, y, { steps: 5 });
+    await page.mouse.move(box.x + box.width * 0.2, y, { steps: 5 });
+    await page.mouse.up();
+    await expect(bar.getByRole("button", { name: "Buttons, page 2 of " + (await dots.count()) })).toHaveAttribute("aria-current", "true");
+    await expect(bar.getByRole("button", { name: "Bold" })).toHaveCount(0);
+    // it snaps: the pages sit exactly one bar's width apart, never half way, and the swipe pressed nothing
+    await expect.poll(() => bar.locator(".track").evaluate((el) => Math.round(new DOMMatrix(getComputedStyle(el).transform).m41 + el.parentElement!.clientWidth))).toBe(0);
+    expect(await text(page)).toBe("La notte era gelida.\nUna riga");
+    await dots.first().click();
+  }
+  // still no free sideways scrolling: the bar itself never scrolls
+  expect(await bar.locator(".kb").evaluate((el) => el.scrollLeft)).toBe(0);
   // a plain note is not part of a story: no Make block
   await expect(bar.getByRole("button", { name: "Make block" })).toHaveCount(0);
   // the header keeps few buttons: no formatting there
   await expect(page.locator(".screen:not([inert]) header").getByRole("button", { name: "Bold" })).toHaveCount(0);
   await select(page, "gelida");
-  await bar.getByRole("button", { name: "Bold" }).click();
+  await (await kbFind(page, "Bold")).click();
   await expect.poll(() => text(page)).toContain("era **gelida**.");
   // the same words again: the marks go
-  await bar.getByRole("button", { name: "Bold" }).click();
+  await (await kbFind(page, "Bold")).click();
   await expect.poll(() => text(page)).toContain("era gelida.");
-  await bar.getByRole("button", { name: "Italic" }).click();
+  await (await kbFind(page, "Italic")).click();
   await expect.poll(() => text(page)).toContain("era *gelida*.");
   // the line of the cursor becomes a list item, a heading
   await select(page, "Una riga");
-  await bar.getByRole("button", { name: "Bulleted list" }).click();
+  await (await kbFind(page, "Bulleted list")).click();
   await expect.poll(() => text(page)).toContain("\n- Una riga");
-  await bar.getByRole("button", { name: "Undo" }).click();
+  await (await kbFind(page, "Undo")).click();
   await expect.poll(() => text(page)).toContain("\nUna riga");
-  await bar.getByRole("button", { name: "Redo" }).click();
+  await (await kbFind(page, "Redo")).click();
   await expect.poll(() => text(page)).toContain("\n- Una riga");
   // the editor keeps the cursor: typing goes on where it was
   await expect(page.locator(".cm-content")).toBeFocused();
@@ -110,9 +134,8 @@ test("Settings › Buttons: the keyboard toolbar is his to arrange, and follows 
     await page.goBack();
     await still(page);
     await newNote(page, "Una citazione");
-    if (!(await kb(page).getByRole("button", { name: "Quote" }).count())) await kb(page).getByRole("button", { name: "More buttons" }).click(); // 0.28.1
-    await expect(kb(page).getByRole("button", { name: "Quote" })).toBeVisible();
-    await expect(kb(page).getByRole("button", { name: "Heading" })).toHaveCount(0);
+    await expect(await kbFind(page, "Quote")).toBeVisible(); // 0.43.3: in pages
+    await expect(kb(page).locator("[aria-label=Heading]")).toHaveCount(0);
     await kb(page).getByRole("button", { name: "Quote" }).click();
     await expect.poll(() => text(page)).toBe("> Una citazione");
   } else {

@@ -488,3 +488,16 @@ His ask (with a phone screenshot of a long list): separate the versions more cle
 ## 0.43.2 (20 Dec): the toolbar back in Recent, the trash and the archive
 
 His note: "the sorting and filters shouldn't disappear from the other Views" (Recent showed only an empty row after 0.42.3 took away the Files title row). Files' slim toolbar (View, list/grid, filter by name, then sync/Settings/⋮) now shows in Recent, the trash and the archive too (New note in Recent, no New buttons in the trash/archive); his own toolbar rows still show in the other views. Recent applies a sort picked in View (else newest first). Test: `files.spec.ts` Recent.
+
+## 0.43.3 (20 Dec): the Keyboard toolbar in swipeable pages
+
+His ask: the Keyboard toolbar should swipe left and right to reveal more options (his one exception to "no sideways scrolling": pages that snap, never free scrolling).
+
+### Built
+
+- `views/Editor.svelte`: the buttons are split into pages as wide as the bar (as many 52 px slots as fit, no ⋯ slot). A sideways move past 10 px is a swipe (own pointer handling, `touch-action: none`): the track follows the finger, past the ends only a quarter as far, and on release snaps to the next page past 20 % of the width or after a quick flick. Dots under the buttons (`Buttons, page N of M`, tap to jump); pages out of sight are `inert` + `aria-hidden`. Back to page 1 for a new note or when the keyboard comes up. Touches between buttons no longer blur the editor. Hold and drag reorders within the page.
+- Tests: `phone.spec.ts` (a swipe moves exactly one page, presses nothing; `kbFind` goes through the pages), `story.spec.ts` (Make block through the pages). A real touch swipe (CDP touch events) checked by hand at 390 px.
+
+### Not done or not tested
+
+- On his phone.
