@@ -145,6 +145,29 @@ test("versions: a saved version compared with the note, in the panel and in the 
   expect(errors).toEqual([]);
 });
 
+test("versions: only the last 5 show, the older ones under one tap", async ({ page }) => {
+  const errors = await start(page);
+  await command(page, "Versions of this note");
+  for (let i = 1; i <= 7; i++) {
+    await page.locator(".versions").getByRole("button", { name: "Save a version…" }).click();
+    await page.locator(".dialog input").fill(`Giro ${i}`);
+    await page.locator(".dialog").getByRole("button", { name: "Save" }).click();
+    await expect(page.locator(".versions .vpick .nm", { hasText: `Giro ${i}` })).toBeVisible();
+  }
+  await expect(page.locator(".versions .vrow")).toHaveCount(5);
+  await expect(page.locator(".versions .vrow").first()).toContainText("Giro 7");
+  await expect(page.locator(".versions .vpick .nm", { hasText: "Giro 1" })).toHaveCount(0);
+  const more = page.locator(".versions .vmore");
+  await expect(more).toHaveText(/Show \d+ older versions?/);
+  await more.click();
+  await expect(page.locator(".versions .vpick .nm", { hasText: "Giro 1" })).toBeVisible();
+  await shot(page, "versions-older");
+  await expect(more).toHaveText("Show only the last 5");
+  await more.click();
+  await expect(page.locator(".versions .vrow")).toHaveCount(5);
+  expect(errors).toEqual([]);
+});
+
 test("export as Markdown with comments, and as PDF", async ({ page }) => {
   const errors = await start(page);
   await selectWords(page, "troppo calmo");

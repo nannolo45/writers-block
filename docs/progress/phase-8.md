@@ -473,3 +473,14 @@ He found none of 0.42.0's five "clean but cozy and analog" and asked for new dir
 ### Not done or not tested
 - Mockup details not carried over: Lampada's floating bottom tray, Pagina's table-of-contents leaders and centred titles, Taccuino's page inside the cover with rounded corners on the phone.
 - `strip.spec.ts:180` (Ctrl+Alt+arrows focus, laptop) still fails as it did before 0.42.
+
+## 0.43.1 (20 Dec): a tidier Versions panel
+
+His ask (with a phone screenshot of a long list): separate the versions more clearly, show only the last 5 and hide the rest under a tap.
+
+### Built
+- `views/Versions.svelte`: each version a soft tile (`--bg-2`, the look's radius, 6 px apart, more padding), no rules. Only the first 5 groups show; a quiet `.vmore` button toggles "Show N older versions" / "Show only the last 5" (resets on another note). The tag filter applies before the cap.
+- Test: `long.spec.ts` "versions: only the last 5 show, the older ones under one tap".
+
+### Not done or not tested
+- The story's own Versions (Story panel) is unchanged.

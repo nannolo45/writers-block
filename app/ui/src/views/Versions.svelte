@@ -71,6 +71,14 @@
     }
     return out;
   });
+  // 0.43.1 (his ask): only the last few versions show; the older ones wait under one tap
+  const FEW = 5;
+  let older = $state(false);
+  $effect.pre(() => {
+    void path;
+    older = false;
+  });
+  const shownGroups = $derived(older ? groups : groups.slice(0, FEW));
   async function removeCopies(copies: Version[]) {
     if (!ws.platform) return;
     for (const c of copies) await removeVersion(ws.platform, path, c.id);
@@ -220,7 +228,7 @@
     {/if}
     <TagFilter {tags} />
     <div class="list">
-      {#each groups as { v, copies } (v.id)}
+      {#each shownGroups as { v, copies } (v.id)}
         {@const desc = (v.note || "").split("\n")[0].replace(IMPORTED, "")}
         <div class="vrow" class:shown={versionsState.compare?.version.id === v.id && versionsState.compare.path === path}>
           <button class="vpick" onclick={() => { viewing = v; show = "changes"; }} title={v.note || v.name}>
@@ -233,6 +241,11 @@
       {:else}
         <p class="muted small empty">{loading ? "Reading…" : "No named versions yet. Save one to keep this text as it is now; sync keeps a version by itself when two devices changed the same words."}</p>
       {/each}
+      {#if groups.length > FEW}
+        <button class="ghost vmore" aria-expanded={older} onclick={() => (older = !older)}>
+          {older ? `Show only the last ${FEW}` : `Show ${groups.length - FEW} older ${groups.length - FEW === 1 ? "version" : "versions"}`}
+        </button>
+      {/if}
     </div>
     <details class="section hist" bind:open={historyOpen}>
       <summary>Every save on this device</summary>
@@ -325,14 +338,23 @@
   .list {
     display: flex;
     flex-direction: column;
-    gap: 0;
-    padding: 0 6px 8px;
+    gap: 6px;
+    padding: 0 10px 8px;
   }
-  /* 0.27.2: a calm list, no card per version: the name and when on one line, a short description under it */
+  /* 0.27.2: the name and when on one line, a short description under it. 0.43.1 (his ask: versions more clearly
+     apart): each version a soft tile with space between, no rules */
   .vrow {
     display: flex;
     align-items: center;
-    border-radius: 8px;
+    border-radius: var(--radius, 8px);
+    background: var(--bg-2);
+  }
+  .vmore {
+    align-self: flex-start;
+    height: auto;
+    padding: 6px 2px;
+    font: 500 13px/1.4 var(--font);
+    color: var(--accent-ink, var(--accent));
   }
   .vrow:hover,
   .vrow.shown {
@@ -345,8 +367,8 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 1px;
-    padding: 7px 8px;
+    gap: 2px;
+    padding: 10px 12px;
     border: 0;
     background: transparent;
     text-align: left;

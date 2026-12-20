@@ -1,3 +1,17 @@
+Test build 0.43.1: **a tidier Versions panel.** Let the app install it (Update).
+
+**New in 0.43.1:**
+
+- Each version in Panels › Versions sits on its own soft tile, with space between them, so one ends clearly where the next begins.
+- Only the last 5 versions show. "Show N older versions" under them opens the rest; "Show only the last 5" folds them again. Opening another note starts folded.
+
+**Try (0.43.1), on the phone:**
+
+1. Open a note with more than 5 versions, then Panels › Versions: 5 tiles, newest first, and "Show N older versions" under them.
+2. Tap it: the older ones appear; tap "Show only the last 5": they fold away.
+3. Tap a version: its changes open as before; ‹ Versions comes back to the list.
+4. A note with 5 versions or fewer: no button.
+
 Test build 0.43.0: **five new looks, from the round 3 mockups you picked.** They replace the five from 0.42. Let the app install it (Update on the message, or Settings › General › App › Updates).
 
 **New in 0.43.0:**
