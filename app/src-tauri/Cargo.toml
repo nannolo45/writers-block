@@ -1,7 +1,7 @@
 [package]
 name = "writers-block"
 description = "Writer's Block: the Tauri app (commands, events, platform glue). Logic lives in ../../crates and ../../packages/core."
-version = "0.39.1"
+version = "0.40.0"
 edition = "2021"
 license = "UNLICENSED"
 publish = false
@@ -25,6 +25,8 @@ wb-spell = { path = "../../crates/spell" }
 wb-typeset = { path = "../../crates/typeset" }
 wb-index = { path = "../../crates/index", features = ["specta"] }
 base64 = "0.22"
+# 0.40.0: updates downloaded from the releases (src/update.rs); already built for wb-sync
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 serde_json = "1"
 specta = { version = "=2.0.0-rc.26", features = ["derive"] }
 specta-typescript = "0.0.13"

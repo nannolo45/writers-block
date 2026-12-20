@@ -85,6 +85,7 @@ const helper = `
   @Volatile private var updTotal = -1L
   @Volatile private var updError = ""
   @Volatile private var updWaiting: String? = null
+  @Volatile private var updCancel = false
 
   inner class Updater {
     @JavascriptInterface
@@ -109,6 +110,14 @@ const helper = `
       return "ok"
     }
 
+    // Cancel (his ask, 20 Dec): the download stops at its next block and Android forgets the half-written APK.
+    @JavascriptInterface
+    fun cancel() {
+      updWaiting = null
+      if (updPhase == "download") updCancel = true
+      else if (updPhase == "permission" || updPhase == "error") updPhase = "idle"
+    }
+
     @JavascriptInterface
     fun state(): String =
       JSONObject().put("phase", updPhase).put("got", updGot).put("total", updTotal).put("error", updError).toString()
@@ -130,6 +139,7 @@ const helper = `
     updPhase = "download"
     updGot = 0L
     updTotal = -1L
+    updCancel = false
     Thread {
       var session: PackageInstaller.Session? = null
       try {
@@ -149,6 +159,7 @@ const helper = `
           sess.openWrite("writers-block.apk", 0, if (updTotal > 0) updTotal else -1).use { out ->
             val buf = ByteArray(65536)
             while (true) {
+              if (updCancel) throw InterruptedException("cancelled")
               val n = input.read(buf)
               if (n < 0) break
               out.write(buf, 0, n)
@@ -164,8 +175,14 @@ const helper = `
         sess.close()
       } catch (e: Exception) {
         try { session?.abandon() } catch (x: Exception) {}
-        updPhase = "error"
-        updError = "The update did not download: " + (e.message ?: e.toString())
+        if (updCancel) {
+          updCancel = false
+          updPhase = "idle"
+          updGot = 0L
+        } else {
+          updPhase = "error"
+          updError = "The update did not download: " + (e.message ?: e.toString())
+        }
       }
     }.start()
   }

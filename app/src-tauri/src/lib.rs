@@ -7,6 +7,7 @@
 
 mod index;
 mod sync;
+mod update;
 
 use serde::Serialize;
 use std::path::PathBuf;
@@ -935,7 +936,10 @@ async fn shared_take(st: St<'_>) -> Result<Vec<SharedItem>, String> {
 #[specta::specta]
 async fn launcher_icon(st: St<'_>, name: String) -> Result<(), String> {
     // Where MainActivity looks (the app's data folder, beside wb-inbox), and Tauri's own data folder.
-    let files = [st.inbox_dir.with_file_name("wb-icon"), st.data_dir.join("wb-icon")];
+    let files = [
+        st.inbox_dir.with_file_name("wb-icon"),
+        st.data_dir.join("wb-icon"),
+    ];
     blocking(move || {
         let mut last = Ok(());
         for f in files.iter() {
@@ -947,6 +951,41 @@ async fn launcher_icon(st: St<'_>, name: String) -> Result<(), String> {
         last
     })
     .await
+}
+
+/// Which release file updates this installation (`update.rs`): windows, appimage, deb, rpm, android or none.
+#[tauri::command]
+#[specta::specta]
+fn update_kind() -> String {
+    update::kind().to_string()
+}
+
+/// Starts downloading an update (a file of this repository's releases); `update_state` follows it.
+#[tauri::command]
+#[specta::specta]
+fn update_download(url: String) -> Result<(), String> {
+    update::download(url)
+}
+
+/// How far the update's download is.
+#[tauri::command]
+#[specta::specta]
+fn update_state() -> update::UpdateState {
+    update::state()
+}
+
+/// Stops the update's download (or drops a downloaded one not installed yet).
+#[tauri::command]
+#[specta::specta]
+fn update_cancel() {
+    update::cancel()
+}
+
+/// Installs the downloaded update and starts the new version (the screen has saved everything first).
+#[tauri::command]
+#[specta::specta]
+async fn update_apply(app: tauri::AppHandle) -> Result<(), String> {
+    update::apply(&app)
 }
 
 /// The screen has saved everything after "close-requested": close for real.
@@ -1009,6 +1048,11 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             backup_restore_plan,
             backup_restore,
             app_quit,
+            update_kind,
+            update_download,
+            update_state,
+            update_apply,
+            update_cancel,
             shared_take,
             launcher_icon,
             index::index_status,

@@ -7,8 +7,12 @@
 // - The phone: MainActivity (scripts/android-activity.mjs) gives the page `window.WBUpdater`. It downloads the APK
 //   straight into Android's package installer and Android asks once "Update this app?"; the first time, Android
 //   first asks to allow installing apps from Writer’s Block, and the download starts by itself on the way back.
-// - The laptop: the installer (Windows) or the AppImage (Linux) opens in the browser to download.
-import { host } from "../host";
+// - The laptop (0.40.0, his ask): Rust downloads this installation's file (src-tauri/src/update.rs: the Windows
+//   installer, the AppImage, or the .deb / .rpm it was installed from); when it is in, the screen saves everything
+//   and Rust installs it and starts the new version.
+import { host, inTauri } from "../host";
+import { commands } from "../bindings";
+import { saveSettingsNow } from "./settings.svelte";
 import { settings } from "./settings.svelte";
 import { ws } from "./workspace.svelte";
 
@@ -20,10 +24,39 @@ export const DOWNLOADS = `https://github.com/${REPO}/releases/download/`;
 const EVERY = 6 * 60 * 60 * 1000;
 
 interface Bridge {
+  /** "ok", or why not. */
+  install(url: string): Promise<string>;
+  state(): Promise<{ phase: Phase; got: number; total: number; error: string }>;
+  /** Laptop: installs what was downloaded (the app closes and the new one opens). */
+  apply?(): Promise<void>;
+  /** Stops the download (his ask: a way to stop an update). */
+  cancel(): Promise<void>;
+}
+/** The phone's, from MainActivity. */
+interface Android {
   install(url: string): string;
   state(): string;
+  /** From 0.40.0 (older builds have none). */
+  cancel?(): void;
 }
-const bridge = (): Bridge | null => (typeof window !== "undefined" ? ((window as unknown as { WBUpdater?: Bridge }).WBUpdater ?? null) : null);
+const android = (): Android | null => (typeof window !== "undefined" ? ((window as unknown as { WBUpdater?: Android }).WBUpdater ?? null) : null);
+/** The laptop's, from Rust; only where the app was installed from a release (`update_kind` is not "none"). */
+const desktop: Bridge = {
+  async install(url) {
+    try {
+      await commands.updateDownload(url);
+      return "ok";
+    } catch (e) {
+      return String(e);
+    }
+  },
+  state: async () => {
+    const s = await commands.updateState();
+    return { phase: s.phase as Phase, got: s.got ?? 0, total: s.total ?? 0, error: s.error };
+  },
+  apply: async () => void (await commands.updateApply()),
+  cancel: async () => void (await commands.updateCancel()),
+};
 
 export interface Release {
   version: string;
@@ -33,7 +66,7 @@ export interface Release {
   page: string;
 }
 
-type Phase = "idle" | "checking" | "none" | "found" | "permission" | "download" | "confirm" | "done" | "error";
+type Phase = "idle" | "checking" | "none" | "found" | "permission" | "download" | "ready" | "installing" | "confirm" | "done" | "error";
 
 class Updates {
   phase: Phase = $state("idle");
@@ -44,18 +77,35 @@ class Updates {
   checkedAt = $state(0);
   current = "";
   os = "";
+  /** Which release file fits this installation: android, windows, appimage, deb, rpm, none. */
+  kind = $state("");
   private poll: ReturnType<typeof setInterval> | null = null;
 
-  /** Can this device install by itself (the phone), or does it download in the browser (the laptop)? */
+  private bridge(): Bridge | null {
+    const a = android();
+    if (a)
+      return {
+        install: async (url) => a.install(url),
+        state: async () => JSON.parse(a.state()),
+        cancel: async () => a.cancel?.(),
+      };
+    return inTauri && ["windows", "appimage", "deb", "rpm"].includes(this.kind) ? desktop : null;
+  }
+
+  /** Can this device install by itself, or only download in the browser (a copy not installed from a release)? */
   get inApp() {
-    return !!bridge();
+    return !!android() || ["windows", "appimage", "deb", "rpm"].includes(this.kind);
   }
 
   start(current: string, os: string) {
     this.current = current;
     this.os = os;
     if (!host.inApp) return;
-    setTimeout(() => void this.auto(), 4000);
+    void commands
+      .updateKind()
+      .then((k) => (this.kind = k))
+      .catch(() => (this.kind = os === "android" ? "android" : "none"))
+      .finally(() => setTimeout(() => void this.auto(), 4000));
   }
 
   /** On opening and on coming back: quietly, at most every few hours; a found update shows a message. */
@@ -68,7 +118,7 @@ class Updates {
 
   /** Looks on GitHub. Returns the update, or null when this is the newest (or the check failed: see `error`). */
   async check(): Promise<Release | null> {
-    if (["download", "confirm", "permission"].includes(this.phase)) return this.release;
+    if (["download", "ready", "installing", "confirm", "permission"].includes(this.phase)) return this.release;
     this.phase = "checking";
     this.error = "";
     try {
@@ -76,7 +126,7 @@ class Updates {
       if (!res.ok) throw new Error(res.status === 403 ? "GitHub asks to wait a little (too many checks)." : `GitHub answered ${res.status}.`);
       const list = (await res.json()) as GhRelease[];
       this.checkedAt = Date.now();
-      this.release = pick(list, this.current, this.os);
+      this.release = pick(list, this.current, this.kind && this.kind !== "none" ? this.kind : this.os);
       this.phase = this.release ? "found" : "none";
       return this.release;
     } catch (e) {
@@ -86,11 +136,11 @@ class Updates {
     }
   }
 
-  /** Phone: download and install. Laptop: the file opens in the browser. */
+  /** Download and install (a copy not installed from a release: the file opens in the browser). */
   async install() {
     const r = this.release ?? (await this.check());
     if (!r) return;
-    const b = bridge();
+    const b = this.bridge();
     if (!b) {
       await host.openWeb(r.url);
       return;
@@ -98,7 +148,7 @@ class Updates {
     this.got = 0;
     this.total = r.size;
     this.error = "";
-    const answer = b.install(r.url);
+    const answer = await b.install(r.url);
     if (answer !== "ok") {
       this.phase = "error";
       this.error = answer;
@@ -108,23 +158,59 @@ class Updates {
     this.follow();
   }
 
-  /** The phone's download, read from MainActivity twice a second until Android's own screen takes over. */
+  /** The download, read twice a second until Android's own screen takes over, or (laptop) it is in. */
   private follow() {
     if (this.poll) clearInterval(this.poll);
-    this.poll = setInterval(() => {
-      const b = bridge();
+    this.poll = setInterval(async () => {
+      const b = this.bridge();
       if (!b) return;
       try {
-        const s = JSON.parse(b.state()) as { phase: Phase; got: number; total: number; error: string };
+        const s = await b.state();
         this.got = s.got;
         if (s.total > 0) this.total = s.total;
         this.error = s.error;
         this.phase = s.phase === "idle" ? "found" : s.phase;
         if (s.phase === "error" || s.phase === "done" || s.phase === "idle") this.stop();
+        if (s.phase === "ready" && b.apply) {
+          this.stop();
+          await this.apply(b);
+        }
       } catch {
         this.stop();
       }
     }, 500);
+  }
+
+  /** Can the update be stopped now? (Not once installing: Android's own screen has its Cancel.) */
+  get stoppable() {
+    return ["download", "permission"].includes(this.phase);
+  }
+
+  /** Stops the download; the update stays offered (Update starts it again). */
+  async cancel() {
+    const b = this.bridge();
+    if (!b) return;
+    await b.cancel();
+    this.stop();
+    this.got = 0;
+    this.error = "";
+    this.phase = this.release ? "found" : "idle";
+  }
+
+  /** Laptop: everything saved, then Rust installs and the new version opens. */
+  private async apply(b: Bridge) {
+    this.phase = "installing";
+    try {
+      await ws.flushAll();
+      await saveSettingsNow();
+      await b.apply!();
+    } catch (e) {
+      this.phase = "error";
+      this.error = String(e instanceof Error ? e.message : e);
+      // a refused password leaves the file downloaded: Update tries again
+      const s = await b.state().catch(() => null);
+      if (s?.phase === "ready") this.phase = "found";
+    }
   }
 
   private stop() {
@@ -146,6 +232,8 @@ class Updates {
         return "Allow Writer’s Block to install apps, then come back: the download starts by itself.";
       case "download":
         return `Downloading ${r?.version}… ${this.total > 0 ? Math.round((this.got / this.total) * 100) + "%" : mb(this.got)}`;
+      case "installing":
+        return this.kind === "deb" || this.kind === "rpm" ? "Installing: give your password in the window that opens." : "Installing: the app closes and opens again.";
       case "confirm":
         return "Android asks to install it: tap Update. The app restarts.";
       case "done":
@@ -179,9 +267,10 @@ export function newer(a: string, b: string): boolean {
   return false;
 }
 
-/** Which file a device takes from a release. */
-export function fileFor(os: string, names: string[]): string | undefined {
-  const test = os === "android" ? /\.apk$/i : os === "windows" ? /-setup\.exe$/i : os === "linux" ? /\.AppImage$/ : null;
+/** Which file an installation takes from a release (`kind` from update_kind; "linux" alone means the AppImage). */
+export function fileFor(kind: string, names: string[]): string | undefined {
+  const FILES: Record<string, RegExp> = { android: /\.apk$/i, windows: /-setup\.exe$/i, appimage: /\.AppImage$/, linux: /\.AppImage$/, deb: /\.deb$/, rpm: /\.rpm$/ };
+  const test = FILES[kind];
   return test ? names.find((n) => test.test(n)) : undefined;
 }
 

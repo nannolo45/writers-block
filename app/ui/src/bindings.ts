@@ -83,6 +83,16 @@ export const commands = {
 	backupRestore: (paths: string[]) => __TAURI_INVOKE<Restored>("backup_restore", { paths }),
 	/**  The screen has saved everything after "close-requested": close for real. */
 	appQuit: () => __TAURI_INVOKE<void>("app_quit"),
+	/**  Which release file updates this installation (`update.rs`): windows, appimage, deb, rpm, android or none. */
+	updateKind: () => __TAURI_INVOKE<string>("update_kind"),
+	/**  Starts downloading an update (a file of this repository's releases); `update_state` follows it. */
+	updateDownload: (url: string) => __TAURI_INVOKE<null>("update_download", { url }),
+	/**  How far the update's download is. */
+	updateState: () => __TAURI_INVOKE<UpdateState>("update_state"),
+	/**  Installs the downloaded update and starts the new version (the screen has saved everything first). */
+	updateApply: () => __TAURI_INVOKE<null>("update_apply"),
+	/**  Stops the update's download (or drops a downloaded one not installed yet). */
+	updateCancel: () => __TAURI_INVOKE<void>("update_cancel"),
 	sharedTake: () => __TAURI_INVOKE<SharedItem_Serialize[]>("shared_take"),
 	/**  The phone's launcher icon in the look's accent (0.29.2): MainActivity switches to it when the app goes out of sight. */
 	launcherIcon: (name: string) => __TAURI_INVOKE<null>("launcher_icon", { name }),
@@ -777,6 +787,17 @@ export type TagUse = {
 	from: number,
 	to: number,
 	line: number,
+};
+
+/**
+ *  How far an update is: `idle`, `download`, `ready` (downloaded, waiting for the screen to save and apply),
+ *  `installing`, or `error` (with `error`).
+ */
+export type UpdateState = {
+	phase: string,
+	got: number | null,
+	total: number | null,
+	error: string,
 };
 
 /* Tauri Specta runtime */

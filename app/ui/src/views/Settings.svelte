@@ -860,10 +860,11 @@
         {#if updates.phase === "found" || updates.phase === "error" && updates.release}
           <button class="primary" onclick={() => void updates.install()}><span use:icon={["download", 16]}></span> {updates.inApp ? `Update to ${updates.release?.version}` : `Download ${updates.release?.version}`}</button>
         {:else}
-          <button onclick={() => void updates.check()} disabled={!host.inApp || ["checking", "download", "confirm", "permission"].includes(updates.phase)}><span use:icon={["refresh-cw", 16]}></span> Check for updates</button>
+          <button onclick={() => void updates.check()} disabled={!host.inApp || ["checking", "download", "ready", "installing", "confirm", "permission"].includes(updates.phase)}><span use:icon={["refresh-cw", 16]}></span> Check for updates</button>
         {/if}
         {#if updates.status}<p class="muted small" role="status">{updates.status}</p>{/if}
         {#if updates.phase === "download" && updates.total > 0}<progress max={updates.total} value={updates.got}></progress>{/if}
+        {#if updates.stoppable}<button class="ghost" onclick={() => void updates.cancel()}><span use:icon={["x", 16]}></span> Stop the update</button>{/if}
       </div>
       <Toggle label="Look for updates" hint="When the app opens, on GitHub" checked={settings.updateCheck} onchange={(v) => set("updateCheck", v)} />
     </section>

@@ -1,3 +1,24 @@
+Test build 0.40.0: **the laptop updates itself too.** It installs over 0.39.1. On the phone, let the app install it (Update on the message). On the laptop, install this one by hand, the last time.
+
+- **Phone:** `writers-block-0.40.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.40.0:**
+
+- Windows and Linux: **Update** (on the "is ready" message, or Settings › General › App › Updates) now downloads the new build inside the app, saves everything, installs it and opens the new version. No browser, no installer to click through.
+- **Windows:** the installer runs on its own with only a progress bar, then the app reopens.
+- **Linux AppImage:** the new AppImage replaces the old file where it is, and starts.
+- **Linux .rpm / .deb:** a window asks for your password (installing a package needs it), then the app restarts on the new version. Cancel it and Update tries again later.
+- The app takes the same kind of file it was installed from (the .rpm stays an .rpm).
+- **Stop the update** (Settings › General › App › Updates, while it downloads), on the phone and the laptop: the download stops and its file is removed; Update starts it again. Switching off Look for updates does not stop a download already running.
+
+**Try (0.40.0):**
+
+1. Phone: open 0.39.1, tap Update on the message: 0.40.0 installs (no "Install unknown apps" this time).
+2. Laptop: install 0.40.0 by hand. When 0.40.1 is out (right after), open the app and tap Update.
+3. Windows: a small installer window with a bar, then the app opens again on 0.40.1. Linux .rpm: the password window, then the app restarts. AppImage: it restarts by itself.
+4. Settings › General › App: 0.40.1.
+5. Stop: start an update, tap Stop the update while it downloads: it stops, and Update is offered again.
+
 Test build 0.39.1: **the first build that arrives by itself.** Nothing else changed from 0.39.0.
 
 - Don't download this one: with 0.39.0 installed, open the app and tap **Update** on the message (or Settings › General › App › Updates). Follow 0.39.0's Try list below, steps 2 to 4.

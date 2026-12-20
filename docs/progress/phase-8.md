@@ -382,3 +382,15 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 ## 0.39.1 (20 Dec): a build to update to
 
 - Only the version: the first release 0.39.0 can find and install, to try the update on his phone. CI's 0.39.0 APK was checked to carry REQUEST_INSTALL_PACKAGES and the `WBUpdater` bridge (`@JavascriptInterface` kept through minification).
+
+## 0.40.0 (20 Dec): the laptop updates itself too
+
+- His ask after 0.39.0: the Windows and Linux builds should download and install updates like the phone.
+- `src-tauri/src/update.rs` (commands `update_kind`, `update_download`, `update_state`, `update_apply`): `update_kind` tells which release file fits this installation (`APPIMAGE` set → appimage; else Tauri's `bundle_type()` → deb / rpm; Windows → the NSIS setup; a dev build → none). The download runs in a thread with ureq (already built for wb-sync), only from this repository's release downloads and only the file that fits; a short download is refused. `update_apply`: Windows runs the setup with `/P /UPDATE` (passive, reopens the app, as Tauri's updater does) and exits; AppImage: written beside the old file, made executable, renamed over it, started, exit; deb/rpm: `pkexec dpkg -i` / `pkexec rpm -U`, then `app.restart()` (a refused password leaves it ready to retry).
+- `state/updates.svelte.ts`: one bridge shape for both (the phone's `WBUpdater`, the laptop's commands); on the laptop, phase `ready` → the screen flushes notes and settings, then `update_apply`. A copy not installed from a release (kind none) still opens the file in the browser.
+- Stop the update (his ask, 20 Dec): a button while downloading. Laptop `update_cancel` (an AtomicBool the loop checks per block; the part file is removed; a downloaded file waiting is dropped). Phone `WBUpdater.cancel()` (the loop throws, the PackageInstaller session is abandoned). Phase goes back to found. The Look for updates switch only stops checks, never a running download (his rule).
+- No Tauri updater plugin: it needs a signing key kept as a CI secret and a `latest.json`; the files are taken over HTTPS from this repository's releases only, as on the phone.
+
+### Not done or not tested
+
+- Run only in CI's builds; the install on Windows and Fedora has not run yet. 0.40.1 follows to try it. macOS has no build.
