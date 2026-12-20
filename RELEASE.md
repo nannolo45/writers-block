@@ -1,3 +1,7 @@
+Test build 0.40.1: **a build for the laptop to update to.** Nothing else changed from 0.40.0.
+
+- Don't download it: with 0.40.0 installed (phone or laptop), tap **Update** on the message or in Settings › General › App › Updates. Follow 0.40.0's Try list below.
+
 Test build 0.40.0: **the laptop updates itself too.** It installs over 0.39.1. On the phone, let the app install it (Update on the message). On the laptop, install this one by hand, the last time.
 
 - **Phone:** `writers-block-0.40.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.

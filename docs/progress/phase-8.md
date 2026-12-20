@@ -394,3 +394,7 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 ### Not done or not tested
 
 - Run only in CI's builds; the install on Windows and Fedora has not run yet. 0.40.1 follows to try it. macOS has no build.
+
+## 0.40.1 (20 Dec): a build for the laptop to update to
+
+- Only the version, so 0.40.0 on Windows and Linux has a release to install by itself. 0.40.0's Android, Windows and Linux builds passed CI.
