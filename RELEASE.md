@@ -1,3 +1,5 @@
+Test build 0.42.5: **a dummy build to try updates.** Nothing changed from 0.42.4. From 0.42.4 with Finish updates by themselves on, tap Update and follow 0.42.4's Try list, steps 3 and 4.
+
 Test build 0.42.4: **updates that finish by themselves on the phone.** Let the app install it (Update).
 
 **New in 0.42.4:**

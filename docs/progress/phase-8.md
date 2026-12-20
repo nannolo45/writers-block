@@ -456,3 +456,7 @@ His notes from the phone (photos): Stilografica's three lines distracted and spa
 ### Not done or not tested
 
 - Compiled only in CI; whether Xiaomi's background pop-up is needed besides the overlay permission depends on his phone. 0.42.5 follows as a dummy build to try it.
+
+## 0.42.5 (20 Dec): a dummy build to update to
+
+- Only the version (his ask: a dummy update to test). 0.42.4's APK was checked to carry SYSTEM_ALERT_WINDOW.
