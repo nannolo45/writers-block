@@ -1,3 +1,18 @@
+Test build 0.42.1: **phone updates finish by themselves.** Let the app install it: Update on the message (or Settings › General › App › Updates).
+
+**New in 0.42.1:**
+
+- **A download finished while you were in another app:** a notification says "Update ready". Tap it, or just go back to Writer’s Block: Android's "Update this app?" opens at once, with nothing else to tap first.
+- **After the update:** the app opens again by itself where your phone allows it; otherwise a notification "Writer’s Block updated, tap to open" brings it back.
+- The first time you tap Update, Android asks whether Writer’s Block may send notifications: allow it for both of the above.
+
+**Try (0.42.1, then the next build):**
+
+1. Update to 0.42.1 from 0.42.0 as usual (this one still behaves the old way, because the old build installs it). Allow notifications when asked on the next Update.
+2. When the next build is out: tap Update, switch to another app while it downloads. A notification "Update ready" appears.
+3. Go back to Writer’s Block (or tap the notification): "Update this app?" opens straight away. Tap Update.
+4. The app opens again by itself, or the "updated" notification is there: tap it.
+
 Test build 0.42.0: **five new looks, each from a real writing object.** They replace all the old looks. Let the app install it (Update on the message, or Settings › General › App › Updates).
 
 **New in 0.42.0:**

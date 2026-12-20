@@ -15,6 +15,8 @@ const perms = [
   '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
   // 0.39.0: updates installed from inside the app (scripts/android-activity.mjs, Updater)
   '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
+  // 0.42.1: "Update ready" / "Updated, tap to open"
+  '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
 ];
 for (const p of perms) {
   const name = /android:name="([^"]+)"/.exec(p)[1];
@@ -31,6 +33,19 @@ if (!xml.includes("android.intent.action.SEND")) {
   const at = xml.indexOf("</intent-filter>");
   if (at < 0) throw new Error("AndroidManifest.xml: no intent-filter on the main activity, cannot add Share");
   xml = xml.slice(0, at + "</intent-filter>".length) + share + xml.slice(at + "</intent-filter>".length);
+}
+// 0.42.1: reopens the app after it updated itself (UpdatedReceiver in scripts/android-activity.mjs)
+if (!xml.includes("UpdatedReceiver")) {
+  if (!xml.includes("</application>")) throw new Error("AndroidManifest.xml: no </application>");
+  xml = xml.replace(
+    "</application>",
+    `    <receiver android:name=".UpdatedReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>`,
+  );
 }
 writeFileSync(file, xml);
 console.log("Android manifest: storage permissions and Share added");

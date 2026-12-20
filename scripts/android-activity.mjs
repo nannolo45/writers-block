@@ -18,6 +18,12 @@
 // Android shows its own "Update this app?" (the APK is signed with the same test key, so it installs over this one).
 // The first time, Android's "Install unknown apps" switch for Writer’s Block opens; coming back with it allowed
 // starts the download. state() tells the page how far it is.
+// 0.42.1 (his test: the prompt never came while the app was in the background, and the app stayed closed after the
+// update): Android's answer comes to a receiver, not to the activity (an activity cannot open from the background).
+// If the app is in sight, "Update this app?" opens at once; if not, a notification says the update is ready, and
+// "Update this app?" opens as soon as the app is back. After the update, Android's MY_PACKAGE_REPLACED reaches
+// UpdatedReceiver (below MainActivity), which reopens the app where the phone allows it and else posts "Updated, tap to
+// open". Notifications need POST_NOTIFICATIONS (asked once, when Update is tapped, Android 13 and later).
 // Usage: node scripts/android-activity.mjs app/src-tauri/gen/android
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -45,7 +51,14 @@ if (kt.includes("askForAllFilesAccess")) {
 }
 
 const imports = [
+  "android.Manifest",
+  "android.app.Notification",
+  "android.app.NotificationChannel",
+  "android.app.NotificationManager",
   "android.app.PendingIntent",
+  "android.content.BroadcastReceiver",
+  "android.content.Context",
+  "android.content.IntentFilter",
   "android.content.ComponentName",
   "android.content.Intent",
   "android.content.pm.PackageInstaller",
@@ -86,6 +99,10 @@ const helper = `
   @Volatile private var updError = ""
   @Volatile private var updWaiting: String? = null
   @Volatile private var updCancel = false
+  // Android's "Update this app?" waiting for the app to be in sight (0.42.1)
+  @Volatile private var updConfirm: Intent? = null
+  @Volatile private var wbFront = false
+  private var updReceiver: BroadcastReceiver? = null
 
   inner class Updater {
     @JavascriptInterface
@@ -93,6 +110,7 @@ const helper = `
       if (!url.startsWith("https://github.com/nannolo45/writers-block/releases/download/") || !url.endsWith(".apk")) return "Not an update of Writer’s Block."
       if (updPhase == "download") return "ok"
       updError = ""
+      askToNotify()
       if (!packageManager.canRequestPackageInstalls()) {
         updWaiting = url
         updPhase = "permission"
@@ -126,6 +144,15 @@ const helper = `
   // Back from "Install unknown apps": allowed, the download starts; not allowed, the page says so.
   override fun onResume() {
     super.onResume()
+    wbFront = true
+    listenForInstall()
+    // 0.42.1: the update came in while the app was away: Android's question now
+    updConfirm?.let {
+      updConfirm = null
+      cancelNote(WB_NOTE_READY)
+      try { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { updPhase = "error"; updError = e.toString() }
+    }
+    cancelNote(WB_NOTE_UPDATED)
     val url = updWaiting ?: return
     updWaiting = null
     if (packageManager.canRequestPackageInstalls()) downloadUpdate(url)
@@ -133,6 +160,41 @@ const helper = `
       updPhase = "error"
       updError = "Installing apps from Writer’s Block is not allowed yet: tap Update again and switch it on."
     }
+  }
+
+  override fun onPause() {
+    super.onPause()
+    wbFront = false
+  }
+
+  override fun onDestroy() {
+    updReceiver?.let { try { applicationContext.unregisterReceiver(it) } catch (e: Exception) {} }
+    updReceiver = null
+    super.onDestroy()
+  }
+
+  private fun askToNotify() {
+    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+      runOnUiThread { try { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 41) } catch (e: Exception) {} }
+    }
+  }
+
+  private fun cancelNote(id: Int) {
+    try { getSystemService(NotificationManager::class.java)?.cancel(id) } catch (e: Exception) {}
+  }
+
+  // Android's answer to the install arrives here, whether the app is in sight or not.
+  private fun listenForInstall() {
+    if (updReceiver != null) return
+    val r = object : BroadcastReceiver() {
+      override fun onReceive(context: Context, intent: Intent) {
+        updateAnswer(intent)
+      }
+    }
+    val filter = IntentFilter(WB_UPDATE_ACTION)
+    if (Build.VERSION.SDK_INT >= 33) applicationContext.registerReceiver(r, filter, Context.RECEIVER_NOT_EXPORTED)
+    else applicationContext.registerReceiver(r, filter)
+    updReceiver = r
   }
 
   private fun downloadUpdate(url: String) {
@@ -168,10 +230,11 @@ const helper = `
             sess.fsync(out)
           }
         }
-        val back = Intent(this, MainActivity::class.java).setAction("com.writers.block.UPDATE")
+        runOnUiThread { listenForInstall() }
+        val back = Intent(WB_UPDATE_ACTION).setPackage(packageName)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
         updPhase = "confirm"
-        sess.commit(PendingIntent.getActivity(this, 7, back, flags).intentSender)
+        sess.commit(PendingIntent.getBroadcast(this, 7, back, flags).intentSender)
         sess.close()
       } catch (e: Exception) {
         try { session?.abandon() } catch (x: Exception) {}
@@ -189,12 +252,19 @@ const helper = `
 
   // Android's answer to the install: ask the user (its own "Update this app?"), or done, or why not.
   private fun updateAnswer(intent: Intent?): Boolean {
-    if (intent?.action != "com.writers.block.UPDATE") return false
+    if (intent?.action != WB_UPDATE_ACTION) return false
     when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)) {
       PackageInstaller.STATUS_PENDING_USER_ACTION -> {
         @Suppress("DEPRECATION")
         val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-        if (confirm != null) startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (confirm != null) {
+          if (wbFront) startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+          else {
+            // away: asked when the app is back; meanwhile a notification brings it back
+            updConfirm = confirm
+            wbNotify(this, WB_NOTE_READY, "Update ready", "Tap to install the new Writer’s Block")
+          }
+        }
       }
       PackageInstaller.STATUS_SUCCESS -> updPhase = "done"
       PackageInstaller.STATUS_FAILURE_ABORTED -> updPhase = "idle"
@@ -305,6 +375,44 @@ const helper = `
   }
 `;
 
+// 0.42.1: outside MainActivity: the update's names, the notification, and the receiver that reopens the app after an update.
+const after = `
+const val WB_UPDATE_ACTION = "com.writers.block.UPDATE"
+const val WB_NOTE_READY = 4101
+const val WB_NOTE_UPDATED = 4102
+
+fun wbNotify(context: Context, id: Int, title: String, text: String) {
+  try {
+    val nm = context.getSystemService(NotificationManager::class.java) ?: return
+    nm.createNotificationChannel(NotificationChannel("updates", "Updates", NotificationManager.IMPORTANCE_HIGH))
+    val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    val pi = PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    val n = Notification.Builder(context, "updates")
+      .setSmallIcon(android.R.drawable.stat_sys_download_done)
+      .setContentTitle(title)
+      .setContentText(text)
+      .setContentIntent(pi)
+      .setAutoCancel(true)
+      .build()
+    nm.notify(id, n)
+  } catch (e: Exception) {
+  }
+}
+
+// Writer’s Block 0.42.1: after an update Android closes the app; this reopens it (where the phone allows an app
+// to open from the background) and leaves a notification to tap otherwise. MainActivity removes it when it opens.
+class UpdatedReceiver : BroadcastReceiver() {
+  override fun onReceive(context: Context, intent: Intent) {
+    if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+    wbNotify(context, WB_NOTE_UPDATED, "Writer’s Block updated", "Tap to open the new version")
+    try {
+      context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+    }
+  }
+}
+`;
+
 if (/super\.onCreate\(savedInstanceState\)/.test(kt)) {
   kt = kt.replace(/super\.onCreate\(savedInstanceState\)/, "super.onCreate(savedInstanceState)\n    askForAllFilesAccess()\n    updateAnswer(intent)\n    keepShared(intent)\n    addQuickNoteShortcut()");
 } else if (/class MainActivity\s*:\s*TauriActivity\(\)\s*(\{\s*\})?\s*$/m.test(kt)) {
@@ -314,6 +422,6 @@ if (/super\.onCreate\(savedInstanceState\)/.test(kt)) {
   throw new Error("MainActivity.kt: unexpected shape, cannot add the All files access request:\n" + kt);
 }
 const last = kt.lastIndexOf("}");
-kt = kt.slice(0, last) + helper + kt.slice(last);
+kt = kt.slice(0, last) + helper + kt.slice(last) + after;
 writeFileSync(file, kt);
 console.log("MainActivity: asks for All files access, keeps what is shared, adds the New note shortcut →", file);

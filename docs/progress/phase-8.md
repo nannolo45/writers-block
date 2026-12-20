@@ -424,3 +424,12 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 ### Not done or not tested
 
 - Not on his phone yet. The mockups' page-inside-the-cover frame for Taccuino and the grammar's exact type sizes were not carried into every screen (titles follow the look's fonts; sizes stay the app's). Plan, Map, Canvas and Publish only take the tokens.
+
+## 0.42.1 (20 Dec): phone updates finish by themselves
+
+- His test of 0.40.x: a download finished in the background never showed Android's prompt (he had to tap again on return), and after installing the app stayed closed.
+- `scripts/android-activity.mjs`: the PackageInstaller answer now goes to a broadcast receiver on the application context (`PendingIntent.getBroadcast`, `RECEIVER_NOT_EXPORTED`), not to the activity (an activity cannot start from the background). In sight: "Update this app?" opens at once. Away: the confirm intent is kept (`updConfirm`), a notification "Update ready" is posted, and `onResume` opens the prompt. `UpdatedReceiver` (manifest, `MY_PACKAGE_REPLACED`, `scripts/android-manifest.mjs`) posts "Writer’s Block updated, tap to open" and tries to start MainActivity (blocked on most phones from the background; the notification is the fallback). `POST_NOTIFICATIONS` is asked when Update is tapped (Android 13+).
+
+### Not done or not tested
+
+- Compiled only in CI. Takes effect from the update after 0.42.1 (the build doing the installing is the one that matters).
