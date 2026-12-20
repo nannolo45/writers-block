@@ -144,6 +144,8 @@ export interface Settings {
   markNames: boolean;
   /** His name on comments and versions (Note Comments' and Note Versions' "Your name", taken over once). */
   author: string;
+  /** 0.39.0: look for a newer release on GitHub when the app opens (Settings › General › App, Updates). */
+  updateCheck: boolean;
   commentsAdopted: boolean;
   /** Comments: show only open ones, or all (resolved ones faded). */
   commentFilter: "open" | "all";
@@ -284,6 +286,7 @@ export const DEFAULTS: Settings = {
   attachments: "Attachments",
   markNames: false,
   author: "",
+  updateCheck: true,
   commentsAdopted: false,
   commentFilter: "all",
   autoVersions: true,

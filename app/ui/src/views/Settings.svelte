@@ -33,6 +33,7 @@
   import { addFontFile, addFontByName, removeFont, downloadFont, SUGGESTED } from "../kit/myFonts";
   import { iface } from "../state/interface.svelte";
   import { isPhone } from "../device";
+  import { updates } from "../state/updates.svelte";
 
   let { info, at = null }: { info: AppInfo | null; at?: string | null } = $props();
 
@@ -94,6 +95,7 @@
     ["Parts of the app", "parts", "names glossary help guide screenshots pictures top bar status line panels files views bar screen row header keyboard toolbar more menu what is called"],
     ["Your name", "general", "author comments"],
     ["Vault folder", "general", "folder vault location"],
+    ["Updates", "general", "update upgrade new version release apk install download github newest"],
     ["Tags", "tags", "tag colours colors palette genre"],
     ["File Organizer", "files", "folders notes rows indent grid list icons"],
     ["Views", "views", "views order served folders"],
@@ -853,6 +855,17 @@
         <p class="muted small">The list opens from what this device saw last time, then checks the vault for changes.</p>
         <button onclick={() => ws.refresh()} disabled={ws.checking}>{ws.checking ? "Checking…" : "Check for changes now"}</button>
       </details>
+      <p class="lab">Updates <span class="muted">this is {info?.version ?? ""}</span></p>
+      <div class="upd">
+        {#if updates.phase === "found" || updates.phase === "error" && updates.release}
+          <button class="primary" onclick={() => void updates.install()}><span use:icon={["download", 16]}></span> {updates.inApp ? `Update to ${updates.release?.version}` : `Download ${updates.release?.version}`}</button>
+        {:else}
+          <button onclick={() => void updates.check()} disabled={!host.inApp || ["checking", "download", "confirm", "permission"].includes(updates.phase)}><span use:icon={["refresh-cw", 16]}></span> Check for updates</button>
+        {/if}
+        {#if updates.status}<p class="muted small" role="status">{updates.status}</p>{/if}
+        {#if updates.phase === "download" && updates.total > 0}<progress max={updates.total} value={updates.got}></progress>{/if}
+      </div>
+      <Toggle label="Look for updates" hint="When the app opens, on GitHub" checked={settings.updateCheck} onchange={(v) => set("updateCheck", v)} />
     </section>
   {/if}
 </div>
@@ -955,6 +968,16 @@
   }
   .ver {
     text-align: center;
+  }
+  .upd {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .upd progress {
+    width: 100%;
+    accent-color: var(--accent);
   }
   /* A section's tabs: one line, sideways if they do not fit; the one shown underlined in the accent. */
   .stabs {

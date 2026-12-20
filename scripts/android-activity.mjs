@@ -12,6 +12,12 @@
 // - "New note" on the app icon's long-press menu (a dynamic shortcut, which can also be dragged to the home screen):
 //   it opens the app with the action com.writers.block.CAPTURE, written as `<time>.capture`.
 // The screen takes them on start and each time the app comes back (`shared_take` in lib.rs, state/inbox.svelte.ts).
+//
+// 0.39.0, updates from inside the app (state/updates.svelte.ts): the page gets `window.WBUpdater`. install(url)
+// streams the APK from the repository's Releases straight into Android's PackageInstaller (no file left behind) and
+// Android shows its own "Update this app?" (the APK is signed with the same test key, so it installs over this one).
+// The first time, Android's "Install unknown apps" switch for Writer’s Block opens; coming back with it allowed
+// starts the download. state() tells the page how far it is.
 // Usage: node scripts/android-activity.mjs app/src-tauri/gen/android
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -39,8 +45,10 @@ if (kt.includes("askForAllFilesAccess")) {
 }
 
 const imports = [
+  "android.app.PendingIntent",
   "android.content.ComponentName",
   "android.content.Intent",
+  "android.content.pm.PackageInstaller",
   "android.content.pm.PackageManager",
   "android.content.pm.ShortcutInfo",
   "android.content.pm.ShortcutManager",
@@ -50,7 +58,10 @@ const imports = [
   "android.os.Bundle",
   "android.os.Environment",
   "android.provider.Settings",
+  "android.webkit.JavascriptInterface",
   "java.io.File",
+  "java.net.HttpURLConnection",
+  "java.net.URL",
   "org.json.JSONObject",
 ];
 const pkg = /^package [^\n]+\n/m.exec(kt);
@@ -65,6 +76,118 @@ const helper = `
     super.onWebViewCreate(webView)
     webView.settings.useWideViewPort = true
     webView.settings.loadWithOverviewMode = false
+    webView.addJavascriptInterface(Updater(), "WBUpdater")
+  }
+
+  // Writer’s Block 0.39.0: updates from the repository's Releases, installed from inside the app.
+  @Volatile private var updPhase = "idle"
+  @Volatile private var updGot = 0L
+  @Volatile private var updTotal = -1L
+  @Volatile private var updError = ""
+  @Volatile private var updWaiting: String? = null
+
+  inner class Updater {
+    @JavascriptInterface
+    fun install(url: String): String {
+      if (!url.startsWith("https://github.com/nannolo45/writers-block/releases/download/") || !url.endsWith(".apk")) return "Not an update of Writer’s Block."
+      if (updPhase == "download") return "ok"
+      updError = ""
+      if (!packageManager.canRequestPackageInstalls()) {
+        updWaiting = url
+        updPhase = "permission"
+        runOnUiThread {
+          try {
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+          } catch (e: Exception) {
+            updPhase = "error"
+            updError = "Allow Writer’s Block to install apps in Android's settings (Apps › Special app access › Install unknown apps)."
+          }
+        }
+        return "ok"
+      }
+      downloadUpdate(url)
+      return "ok"
+    }
+
+    @JavascriptInterface
+    fun state(): String =
+      JSONObject().put("phase", updPhase).put("got", updGot).put("total", updTotal).put("error", updError).toString()
+  }
+
+  // Back from "Install unknown apps": allowed, the download starts; not allowed, the page says so.
+  override fun onResume() {
+    super.onResume()
+    val url = updWaiting ?: return
+    updWaiting = null
+    if (packageManager.canRequestPackageInstalls()) downloadUpdate(url)
+    else {
+      updPhase = "error"
+      updError = "Installing apps from Writer’s Block is not allowed yet: tap Update again and switch it on."
+    }
+  }
+
+  private fun downloadUpdate(url: String) {
+    updPhase = "download"
+    updGot = 0L
+    updTotal = -1L
+    Thread {
+      var session: PackageInstaller.Session? = null
+      try {
+        val installer = packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(packageName)
+        val id = installer.createSession(params)
+        val sess = installer.openSession(id)
+        session = sess
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.instanceFollowRedirects = true
+        conn.connectTimeout = 20000
+        conn.readTimeout = 60000
+        if (conn.responseCode !in 200..299) throw Exception("GitHub answered " + conn.responseCode)
+        updTotal = conn.contentLengthLong
+        conn.inputStream.use { input ->
+          sess.openWrite("writers-block.apk", 0, if (updTotal > 0) updTotal else -1).use { out ->
+            val buf = ByteArray(65536)
+            while (true) {
+              val n = input.read(buf)
+              if (n < 0) break
+              out.write(buf, 0, n)
+              updGot += n
+            }
+            sess.fsync(out)
+          }
+        }
+        val back = Intent(this, MainActivity::class.java).setAction("com.writers.block.UPDATE")
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+        updPhase = "confirm"
+        sess.commit(PendingIntent.getActivity(this, 7, back, flags).intentSender)
+        sess.close()
+      } catch (e: Exception) {
+        try { session?.abandon() } catch (x: Exception) {}
+        updPhase = "error"
+        updError = "The update did not download: " + (e.message ?: e.toString())
+      }
+    }.start()
+  }
+
+  // Android's answer to the install: ask the user (its own "Update this app?"), or done, or why not.
+  private fun updateAnswer(intent: Intent?): Boolean {
+    if (intent?.action != "com.writers.block.UPDATE") return false
+    when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)) {
+      PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+        @Suppress("DEPRECATION")
+        val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+        if (confirm != null) startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      }
+      PackageInstaller.STATUS_SUCCESS -> updPhase = "done"
+      PackageInstaller.STATUS_FAILURE_ABORTED -> updPhase = "idle"
+      else -> {
+        updPhase = "error"
+        updError = "Android did not install it (" + status + "): " + (intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "")
+      }
+    }
+    intent.action = Intent.ACTION_MAIN
+    return true
   }
 
   // Writer’s Block: the vault lives in a normal folder (Documents/Vault), which needs "All files access".
@@ -81,6 +204,7 @@ const helper = `
   // Writer’s Block: what another app shares, and the "New note" shortcut, wait in wb-inbox for the screen (Inbox).
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
+    if (updateAnswer(intent)) return
     keepShared(intent)
   }
 
@@ -165,10 +289,10 @@ const helper = `
 `;
 
 if (/super\.onCreate\(savedInstanceState\)/.test(kt)) {
-  kt = kt.replace(/super\.onCreate\(savedInstanceState\)/, "super.onCreate(savedInstanceState)\n    askForAllFilesAccess()\n    keepShared(intent)\n    addQuickNoteShortcut()");
+  kt = kt.replace(/super\.onCreate\(savedInstanceState\)/, "super.onCreate(savedInstanceState)\n    askForAllFilesAccess()\n    updateAnswer(intent)\n    keepShared(intent)\n    addQuickNoteShortcut()");
 } else if (/class MainActivity\s*:\s*TauriActivity\(\)\s*(\{\s*\})?\s*$/m.test(kt)) {
   // The template with an empty class: add onCreate.
-  kt = kt.replace(/class MainActivity\s*:\s*TauriActivity\(\)\s*(\{\s*\})?\s*$/m, "class MainActivity : TauriActivity() {\n  override fun onCreate(savedInstanceState: Bundle?) {\n    super.onCreate(savedInstanceState)\n    askForAllFilesAccess()\n    keepShared(intent)\n    addQuickNoteShortcut()\n  }\n}\n");
+  kt = kt.replace(/class MainActivity\s*:\s*TauriActivity\(\)\s*(\{\s*\})?\s*$/m, "class MainActivity : TauriActivity() {\n  override fun onCreate(savedInstanceState: Bundle?) {\n    super.onCreate(savedInstanceState)\n    askForAllFilesAccess()\n    updateAnswer(intent)\n    keepShared(intent)\n    addQuickNoteShortcut()\n  }\n}\n");
 } else {
   throw new Error("MainActivity.kt: unexpected shape, cannot add the All files access request:\n" + kt);
 }

@@ -13,6 +13,8 @@ const perms = [
   '<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />',
   '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
   '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
+  // 0.39.0: updates installed from inside the app (scripts/android-activity.mjs, Updater)
+  '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
 ];
 for (const p of perms) {
   const name = /android:name="([^"]+)"/.exec(p)[1];

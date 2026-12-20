@@ -365,3 +365,16 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 - kit/looks.css: list rows (not grid) align their parts on the name's first baseline (`align-items: first baseline`, `flex-wrap: wrap` + `align-content: center` to keep the line centred in the row's min-height; `.main` flex-basis 0 so nothing wraps). The icon's first item is a zero-width character with the name's line height (`.ico:not([data-num])::before`; Edizione's/Lettera's chapter numbers already are text), so the icon box, whatever its size, is centred on the first line.
 - App.svelte: `.fhead .fnt` title font 18px/600, two lines (line-clamp); › in the accent (`.fgo`); `header.bar button.icon > span { display: flex }` centres the header icons (the inline span left them ~3px high).
 - scripts/parts-shots.mjs rerun for the new header.
+
+## 0.39.0 (20 Dec): updates from inside the app
+
+- His ask: the app pulls new builds from GitHub, so he no longer downloads and installs each APK by hand.
+- `state/updates.svelte.ts`: reads GitHub's releases list (`/releases?per_page=10`, since every build is a pre-release and `/releases/latest` skips those), picks the newest release above this version that already has this device's file (`.apk`, `-setup.exe`, `.AppImage`; the release job runs before the Android and Desktop jobs upload, so a release without the file is skipped). Checked 4 s after start and on coming back (at most every 6 h), only in the app and with `settings.updateCheck` (default on). A found build shows a message with Update.
+- Phone: `scripts/android-activity.mjs` adds `window.WBUpdater` (a `@JavascriptInterface` object on the WebView). `install(url)` accepts only this repository's release downloads, asks for "Install unknown apps" the first time (`REQUEST_INSTALL_PACKAGES`, `scripts/android-manifest.mjs`; resumes the download in `onResume` once allowed), streams the APK into a `PackageInstaller` session and commits it with a PendingIntent back to MainActivity (`com.writers.block.UPDATE`), which opens Android's confirm screen. `state()` gives phase, bytes and error; the page polls it every 0.5 s. It installs over because every APK is signed with the fixed test key and Tauri's versionCode grows with the version.
+- Laptop: Update opens the file in the browser (no in-app installer on Windows/Linux yet: Tauri's updater plugin needs a signing key and a `latest.json` from CI).
+- Settings › General › App › Updates: version, Check for updates / Update to X, status line and progress bar, the Look for updates switch; "Updates" in the Settings search.
+
+### Not done or not tested
+
+- The Kotlin compiles only in CI's Android build; the install flow has not run on a device. 0.39.1 follows to try it.
+- Laptop installs are still by hand (the download is one click).

@@ -7,6 +7,7 @@
   // Every action is a command (state/commands): the ⋯ menu, the palette (Ctrl/Cmd+K) and the shortcuts come from
   // that one list. The frame never scrolls as a page, and a solid band sits under the phone's status bar.
   import { onMount, untrack } from "svelte";
+  import { updates } from "./state/updates.svelte";
   import { host, type AppInfo } from "./host";
   import { launcherFor } from "./kit/launcher";
   import { settings, loadSettings, saveSettings, saveSettingsNow } from "./state/settings.svelte";
@@ -398,6 +399,7 @@
     else if (!host.inApp) await openVault(start); // the browser's pretend vault
     else welcome = true;
     started = true;
+    if (info) updates.start(info.version, info.os);
 
     ws.changed = () => sync.soon();
     host.onCloseRequested(async () => {
@@ -418,6 +420,7 @@
       } else {
         const away = hiddenAt ? Date.now() - hiddenAt : Infinity;
         void takeShared();
+        void updates.auto();
         void ws.checkAgain().then(() => {
           if (away >= 60_000) sync.auto({ recheck: true });
         });

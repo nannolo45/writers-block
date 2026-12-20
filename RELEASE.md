@@ -1,3 +1,22 @@
+Test build 0.39.0: **updates from inside the app.** It installs over 0.38.2. Install this one by hand, the last time: from the next build on, the app updates itself.
+
+- **Phone:** `writers-block-0.39.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
+
+**New in 0.39.0:**
+
+- The app looks on GitHub for a newer build when it opens (and when you come back to it, at most every 6 hours). When there is one, a message says "Writer’s Block 0.39.1 is ready" with **Update**.
+- **Phone:** Update downloads the APK inside the app and Android asks "Update this app?": tap Update and the app restarts on the new build. The very first time, Android first opens "Install unknown apps" for Writer’s Block: switch it on and go back; the download then starts by itself.
+- **Laptop:** Update opens the new installer (Windows) or AppImage (Linux) in the browser to download.
+- Settings › General › App › **Updates**: the version you have, Check for updates, the download's progress, and Look for updates (on by default) to stop the automatic check.
+- A build is offered only once its file is on the release (CI adds the APK a few minutes after the release appears).
+
+**Try (0.39.0):**
+
+1. Install 0.39.0 by hand as usual. Settings › General › App › Updates › Check for updates: "You have the newest (0.39.0)".
+2. When 0.39.1 is out (pushed right after this one), open the app: the message offers it. Tap Update.
+3. The first time: allow Install unknown apps for Writer’s Block, go back; the progress shows in Settings › General › App.
+4. Android asks to update: tap Update. The app reopens; Settings › General › App shows 0.39.1.
+
 Test build 0.38.2: **icons in line, a clearer note name in Files.** It installs over 0.38.1.
 
 - **Phone:** `writers-block-0.38.2.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
