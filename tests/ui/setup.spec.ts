@@ -27,18 +27,31 @@ test("First setup: a look, the vault, then the tour walks every stop and ends", 
     if (i > 1) await expect(page.locator(".thole")).toBeVisible(); // each part is lit
     await card.locator(".tnext").click();
   }
-  await expect(card.locator(".tnext")).toHaveText("Done");
+  await expect(card.locator(".tnext")).toHaveText(/^Done/);
   await card.locator(".tnext").click();
   await expect(card).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).wbSettings.tourSeen)).toBe(true);
   expect(errors).toEqual([]);
 });
 
-test("The tour again from the More menu; Esc ends it", async ({ page }) => {
+test("The tour again from the More menu; its buttons stay put; → ← and Esc", async ({ page }) => {
   await page.goto("/");
   await page.waitForFunction(() => (window as any).wbSettings);
   await page.evaluate(() => (window as any).wbCommands.run("app.tour"));
-  await expect(page.locator(".tcard")).toBeVisible();
+  const card = page.locator(".tcard");
+  await expect(card).toBeVisible();
+  const at = async () => (await card.locator(".tnext").boundingBox())!;
+  const first = await at();
+  // 0.44.1 (his note): the keys, and Next in the same place on every stop
+  for (let i = 2; i <= 5; i++) {
+    await page.keyboard.press("ArrowRight");
+    await expect(card.locator(".tcount")).toHaveText(new RegExp(`^${i} of`));
+    await page.waitForTimeout(450);
+    const b = await at();
+    expect(Math.abs(b.x - first.x) + Math.abs(b.y - first.y)).toBeLessThan(1);
+  }
+  await page.keyboard.press("ArrowLeft");
+  await expect(card.locator(".tcount")).toHaveText(/^4 of/);
   await page.keyboard.press("Escape");
   await expect(page.locator(".tcard")).toHaveCount(0);
 });

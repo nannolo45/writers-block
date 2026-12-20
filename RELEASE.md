@@ -1,3 +1,13 @@
+Test build 0.44.1: **the tour's buttons stay in one place.** Let the app install it (Update).
+
+- The tour's card no longer moves from stop to stop: it stays at the bottom middle of the screen, always the same size, so End tour, Back and Next are in the same spot on every stop (the lit part still moves).
+- Keys on the laptop, shown on the buttons: **→**, ↓ or Enter for Next, **←**, ↑ or Backspace for Back, **Esc** to end the tour.
+
+**Try (0.44.1):**
+
+1. Laptop: ⋮ › App › Tour of the app. Press → several times: the card and its buttons stay put. ← goes back, Esc ends it.
+2. Phone: the same from ⋮ › App: tap Next with the thumb in one place through every stop.
+
 Test build 0.44.0: **note tabs on the phone, and more of a browser's tabs everywhere.** Let the app install it (Update).
 
 **New in 0.44.0:**

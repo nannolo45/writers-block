@@ -26,7 +26,6 @@
   let at = $state(0);
   let shown: number[] = $state([]); // the steps that apply here, by index into `steps`
   let rect = $state<DOMRect | null>(null);
-  let cardH = $state(160);
   let vw = $state(innerWidth);
   let vh = $state(innerHeight);
   let busy = false;
@@ -92,8 +91,8 @@
     const onButton = !!(e.target as HTMLElement)?.closest?.(".tcard button");
     if (k === "Tab" || ((k === "Enter" || k === " ") && onButton)) return;
     if (k === "Escape") onclose();
-    else if (k === "ArrowRight" || k === "Enter") next();
-    else if (k === "ArrowLeft") prev();
+    else if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || k === "Enter") next();
+    else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp" || k === "Backspace") prev();
     // nothing else reaches the app while the tour runs
     e.preventDefault();
     e.stopPropagation();
@@ -107,25 +106,9 @@
     const y = Math.max(3, rect.top - PAD);
     return { x, y, w: Math.min(vw - 3, rect.right + PAD) - x, h: Math.min(vh - 3, rect.bottom + PAD) - y };
   });
-  /** The card: under the part if it fits, else over it, else at the bottom (the phone) or inside the part. */
-  const cardW = $derived(Math.min(phone ? vw - 24 : 380, vw - 24));
-  const card = $derived.by(() => {
-    const gap = 12;
-    if (!hole) return { left: (vw - cardW) / 2, top: phone ? vh - cardH - 24 : (vh - cardH) / 2 };
-    const cx = hole.x + hole.w / 2;
-    const left = Math.min(Math.max(12, cx - cardW / 2), vw - cardW - 12);
-    const below = hole.y + hole.h + gap;
-    const above = hole.y - gap - cardH;
-    if (phone) {
-      // the phone: the card keeps to the bottom unless the part is there
-      const bottom = vh - cardH - 24;
-      if (hole.y + hole.h < bottom - gap) return { left, top: bottom };
-      return { left, top: Math.max(12, above) };
-    }
-    if (below + cardH < vh - 12) return { left, top: below };
-    if (above > 12) return { left, top: above };
-    return { left, top: Math.max(12, hole.y + hole.h - cardH - 24) };
-  });
+  /** 0.44.1 (his note: the buttons jumped about): the card stays in ONE place, bottom middle, at one height, so Back,
+   *  Next and End tour never move; it sits above the laptop's Status line and the phone's bottom bars. */
+  const cardW = $derived(Math.min(phone ? vw - 24 : 420, vw - 24));
 </script>
 
 <svelte:window onkeydowncapture={key} />
@@ -138,19 +121,20 @@
   {:else}
     <div class="tdim"></div>
   {/if}
-  <div class="tcard" bind:this={cardEl} bind:clientHeight={cardH} style="left:{card.left}px;top:{card.top}px;width:{cardW}px">
+  <div class="tcard" bind:this={cardEl} style="width:{cardW}px">
     <div class="thead">
       <span class="tcount">{pos + 1} of {total}</span>
-      <button class="ghost tend" onclick={onclose}>End tour</button>
+      <span class="tdots" aria-hidden="true">{#each shown as n (n)}<i class:on={n === at}></i>{/each}</span>
     </div>
-    <h2>{step.title}{#if step.keys}<kbd>{step.keys}</kbd>{/if}</h2>
-    <p>{step.text}</p>
-    <div class="tdots" aria-hidden="true">
-      {#each shown as n (n)}<i class:on={n === at}></i>{/each}
+    <div class="ttext">
+      <h2>{step.title}{#if step.keys}<kbd class="pkey">{step.keys}</kbd>{/if}</h2>
+      <p>{step.text}</p>
     </div>
     <div class="tacts">
-      <button class="ghost" onclick={prev} disabled={pos <= 0}>Back</button>
-      <button class="primary tnext" onclick={next}>{pos >= total - 1 ? "Done" : "Next"}</button>
+      <button class="ghost tend" onclick={onclose} title="End the tour (Esc)">End tour{#if !phone}<kbd>Esc</kbd>{/if}</button>
+      <span class="grow"></span>
+      <button class="ghost" onclick={prev} disabled={pos <= 0} title="Back (←)">{#if !phone}<kbd>←</kbd>{/if}Back</button>
+      <button class="primary tnext" onclick={next} title="Next (→ or Enter)">{pos >= total - 1 ? "Done" : "Next"}{#if !phone}<kbd>→</kbd>{/if}</button>
     </div>
   </div>
 </div>
@@ -181,15 +165,30 @@
   }
   .tcard {
     position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 44px;
+    height: 206px;
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
     padding: 14px 16px 12px;
     background: var(--paper);
     color: var(--text);
     border-radius: var(--radius-card, 14px);
     box-shadow: 0 8px 30px rgb(0 0 0 / 0.28);
-    transition:
-      top 0.25s ease,
-      left 0.25s ease;
+  }
+  :global(body.is-mobile) .tcard {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    height: 236px;
+  }
+  .ttext {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .grow {
+    flex: 1;
   }
   .thead {
     display: flex;
@@ -200,10 +199,13 @@
     font-size: 12px;
     color: var(--muted);
   }
-  .tend {
-    font-size: 13px;
-    padding: 2px 6px;
-    min-height: 0;
+  .tacts kbd {
+    background: transparent;
+    padding: 0;
+    margin: 0 6px;
+    font: 500 12px var(--font);
+    color: inherit;
+    opacity: 0.7;
   }
   h2 {
     margin: 4px 0 6px;
@@ -213,7 +215,7 @@
     gap: 8px;
     flex-wrap: wrap;
   }
-  kbd {
+  .pkey {
     font: 500 12px var(--font);
     color: var(--muted);
     background: var(--bg-2);
@@ -228,7 +230,6 @@
   .tdots {
     display: flex;
     gap: 5px;
-    margin-bottom: 10px;
   }
   .tdots i {
     width: 6px;
@@ -249,6 +250,8 @@
   }
   :global(body.is-mobile) .tacts button {
     min-height: 44px;
-    flex: 1;
+  }
+  :global(body.is-mobile) .tacts .tend {
+    min-width: 0;
   }
 </style>

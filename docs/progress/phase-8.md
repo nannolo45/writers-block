@@ -518,3 +518,7 @@ His ask: "multiple tabs in note view, to open multiple notes at once, like Obsid
 ### Not done or not tested
 - Not tried on his phone. No swipe between tabs on the Note screen itself (sideways swipes already change screens). Parts pictures not retaken (the count shows only with a note open).
 
+
+## 0.44.1 (20 Dec): the tour's card stays in one place
+
+- His note on 0.41.0's tour (laptop, Windows): the buttons jumped about from stop to stop, and he wanted keys to go forward, back and end. The card (kit/Tour.svelte) is now fixed at the bottom middle with a fixed height (text scrolls inside if long), above the laptop's Status line and the phone's bottom bars, so End tour / Back / Next never move. The keys (→ ↓ Enter, ← ↑ Backspace, Esc; they already worked) are now shown on the buttons on the laptop. tests/ui/setup.spec.ts checks that Next stays put and the keys.
