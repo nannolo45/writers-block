@@ -1,3 +1,5 @@
+Test build 0.42.2: **a build to try 0.42.1's update flow.** Nothing else changed. From 0.42.1, tap Update and follow 0.42.1's Try list below, steps 2 to 4.
+
 Test build 0.42.1: **phone updates finish by themselves.** Let the app install it: Update on the message (or Settings › General › App › Updates).
 
 **New in 0.42.1:**

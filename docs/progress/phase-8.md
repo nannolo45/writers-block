@@ -433,3 +433,7 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 ### Not done or not tested
 
 - Compiled only in CI. Takes effect from the update after 0.42.1 (the build doing the installing is the one that matters).
+
+## 0.42.2 (20 Dec): a build for 0.42.1 to update to
+
+- Only the version, so 0.42.1's new install flow (prompt on return, notifications, reopen) can be tried. 0.42.1's APK was checked to carry POST_NOTIFICATIONS and UpdatedReceiver for MY_PACKAGE_REPLACED.
