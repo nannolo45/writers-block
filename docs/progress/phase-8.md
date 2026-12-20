@@ -378,3 +378,7 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 
 - The Kotlin compiles only in CI's Android build; the install flow has not run on a device. 0.39.1 follows to try it.
 - Laptop installs are still by hand (the download is one click).
+
+## 0.39.1 (20 Dec): a build to update to
+
+- Only the version: the first release 0.39.0 can find and install, to try the update on his phone. CI's 0.39.0 APK was checked to carry REQUEST_INSTALL_PACKAGES and the `WBUpdater` bridge (`@JavascriptInterface` kept through minification).

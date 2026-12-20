@@ -1,3 +1,7 @@
+Test build 0.39.1: **the first build that arrives by itself.** Nothing else changed from 0.39.0.
+
+- Don't download this one: with 0.39.0 installed, open the app and tap **Update** on the message (or Settings › General › App › Updates). Follow 0.39.0's Try list below, steps 2 to 4.
+
 Test build 0.39.0: **updates from inside the app.** It installs over 0.38.2. Install this one by hand, the last time: from the next build on, the app updates itself.
 
 - **Phone:** `writers-block-0.39.0.apk`. **Windows:** the `…x64-setup.exe`. **Linux:** the `.AppImage`, or the `.rpm` on Fedora.
