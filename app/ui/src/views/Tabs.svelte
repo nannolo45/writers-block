@@ -155,7 +155,9 @@
     <p class="muted">No note is open.</p>
   {/if}
   {#snippet actions()}
-    <button class="primary" onclick={() => { onclose(); onnew(); }}><span use:icon={["plus", 16]}></span> New tab</button>
+    <!-- 0.45.0 (his "removing friction"): a new empty note in one tap, its title ready to type -->
+    <button class="primary" onclick={() => { onclose(); void ws.newNote().then(onopen); }}><span use:icon={["file-plus", 16]}></span> New note</button>
+    <button class="ghost" onclick={() => { onclose(); onnew(); }}><span use:icon={["plus", 16]}></span> New tab</button>
     {#if ws.tabs.length > 1 && ws.active}<button class="ghost" onclick={() => void ws.closeOthers(ws.active!)}>Close the others</button>{/if}
     {#if ws.closedTabs.length}<button class="ghost" onclick={() => { if (ws.reopenClosed()) { onopen(); onclose(); } }}><span use:icon={["rotate-ccw", 16]}></span> Reopen</button>{/if}
   {/snippet}

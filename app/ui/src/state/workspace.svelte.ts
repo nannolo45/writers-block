@@ -75,6 +75,8 @@ class Workspace {
   stats = $state({ words: 0, characters: 0, selected: 0, choices: 0, goal: null as number | null, poem: "" });
   /** A note whose title should be selected as soon as it shows (a new note: typing names it). */
   wantTitle: string | null = $state(null);
+  /** 0.45.0: a new tab is open with nothing in it yet: the note area shows views/NewTab.svelte's choices. */
+  blankTab = $state(false);
   hooks: EditorHooks = { reloaded() {}, moved() {}, focusTitle() {}, nextChoice() {}, select() {}, apply() {}, text: () => null, find() {}, selection: () => null, scrollTo() {}, redraw() {}, format() {}, undo() {}, redo() {} };
   /** Something in the vault was changed by the author (saved, made, renamed, trashed): the sync is told. */
   changed: () => void = () => {};
@@ -367,6 +369,7 @@ class Workspace {
   openNote(path: string, newTab = false) {
     // 0.44.0: Settings › General › "Notes open in a new tab" (a browser's way: the note open before stays in its tab)
     newTab ||= settings.newTabs;
+    this.blankTab = false;
     if (!this.tabs.some((t) => t.path === path)) {
       const i = this.tabs.findIndex((t) => t.path === this.active);
       const tab: TabInfo = { path, state: "saved", error: "" };

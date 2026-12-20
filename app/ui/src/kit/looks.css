@@ -320,24 +320,24 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
    rounded tiles for the open item, a pastel clay accent; the bars are the paper itself. ─────────────────────── */
 :root[data-look="lampada"] {
   --bg: #f5efe4; --bg-2: #ede5d6; --paper: #f8f3ea; --raised: #fbf7f0;
-  --text: #2b251e; --muted: #6c6152; --faint: #6f6455; --line: #e4dac8; --rule: #d6cab5;
+  --text: #201c16; --muted: #554c40; --faint: #574e42; --line: #e4dac8; --rule: #d6cab5;
   --ok: #5f7a52; --warn: #8a6400; --bad: #a2493a;
   --radius-s: 8px; --radius: 10px; --radius-card: 16px;
   --shadow: 0 1px 2px rgb(60 40 20 / 0.06), 0 8px 24px rgb(60 40 20 / 0.08);
   --glow: rgb(255 196 120 / 0.22);
-  --cv: #f5efe4; --cv-ink: #2b251e; --cv-ink2: #6c6152; --cv-line: transparent;
-  --cb: #ede5d6; --cb-ink: #2b251e; --cb-ink2: #6c6152; --cb-line: transparent;
+  --cv: #f5efe4; --cv-ink: #201c16; --cv-ink2: #554c40; --cv-line: transparent;
+  --cb: #ede5d6; --cb-ink: #201c16; --cb-ink2: #554c40; --cb-line: transparent;
   --tab-bg: #e6dccb; --tab-ink: #2b251e; --cb-tab-bg: #f8f3ea;
   --sc0: #b0866f; --sc1: #8c9a7d; --sc2: #8a8ea8; --sc3: #ab9468; --sc4: #957a92; --sc5: #8e877c;
 }
 :root[data-look="lampada"][data-dark] {
   --bg: #1f1a15; --bg-2: #2a231c; --paper: #241e18; --raised: #2a231c;
-  --text: #efe5d4; --muted: #a89a86; --faint: #9c8e7a; --line: #352c23; --rule: #4a3e31;
+  --text: #f5eee3; --muted: #bfb3a2; --faint: #b7ab9a; --line: #352c23; --rule: #4a3e31;
   --ok: #9db88a; --warn: #e0b46a; --bad: #e39a88;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.3);
   --glow: rgb(255 180 100 / 0.08);
-  --cv: #1f1a15; --cv-ink: #efe5d4; --cv-ink2: #a89a86;
-  --cb: #2a231c; --cb-ink: #efe5d4; --cb-ink2: #a89a86;
+  --cv: #1f1a15; --cv-ink: #f5eee3; --cv-ink2: #bfb3a2;
+  --cb: #2a231c; --cb-ink: #f5eee3; --cb-ink2: #bfb3a2;
   --tab-bg: #30281f; --tab-ink: #efe5d4; --cb-tab-bg: #3a3026;
   --sc0: #c9a08a; --sc1: #a9b598; --sc2: #a8abc2; --sc3: #c4ad82; --sc4: #b39ab0; --sc5: #aca497;
 }
@@ -352,22 +352,22 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
    rose-brown with nothing behind it, cards without frames, square corners, EB Garamond throughout. ───────────── */
 :root[data-look="pagina"] {
   --bg: #fbf7ef; --bg-2: #f3eee4; --paper: #fdfaf4; --raised: #fdfaf4;
-  --text: #1e1a15; --muted: #675f54; --faint: #6e655a; --line: #e8e1d4; --rule: #d8cfbf;
+  --text: #161410; --muted: #4f4840; --faint: #544d44; --line: #e8e1d4; --rule: #d8cfbf;
   --ok: #5b6e52; --warn: #8a6400; --bad: #9a4a3c;
   --radius-s: 0px; --radius: 2px; --radius-card: 0px;
   --shadow: none;
   --rubric: #8e5f54;
-  --cv: #fbf7ef; --cv-ink: #1e1a15; --cv-ink2: #675f54; --cv-line: transparent;
+  --cv: #fbf7ef; --cv-ink: #161410; --cv-ink2: #4f4840; --cv-line: transparent;
   --cb-line: transparent;
   --tab-bg: transparent; --tab-ink: #8e5f54;
   --sc0: #9a6c60; --sc1: #7a876b; --sc2: #6f7a90; --sc3: #a08a58; --sc4: #8a7790; --sc5: #857d72;
 }
 :root[data-look="pagina"][data-dark] {
   --bg: #161412; --bg-2: #1f1c19; --paper: #1a1816; --raised: #1f1c19;
-  --text: #e9e1d3; --muted: #9e9486; --faint: #948a7c; --line: #2a2622; --rule: #3a342e;
+  --text: #f1ece2; --muted: #b7aea2; --faint: #b0a79b; --line: #2a2622; --rule: #3a342e;
   --ok: #a3b898; --warn: #e0b46a; --bad: #e0998a;
   --rubric: #c9a196;
-  --cv: #161412; --cv-ink: #e9e1d3; --cv-ink2: #9e9486;
+  --cv: #161412; --cv-ink: #f1ece2; --cv-ink2: #b7aea2;
   --tab-ink: #c9a196;
   --sc0: #c9a196; --sc1: #a9b69a; --sc2: #a3acc0; --sc3: #c8b484; --sc4: #b5a3ba; --sc5: #aea69a;
 }
@@ -394,21 +394,21 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
    one is the card itself; a faded brick line under headings; typed meta. ──────────────────────────────────────── */
 :root[data-look="schedario"] {
   --bg: #fbf8ef; --bg-2: #f2eddf; --paper: #fdfbf5; --raised: #fdfbf5;
-  --text: #2a2925; --muted: #625c4f; --faint: #67614f; --line: #e6dfcc; --rule: #d2a89a;
+  --text: #201f1c; --muted: #4e4a40; --faint: #524d40; --line: #e6dfcc; --rule: #d2a89a;
   --ok: #5f7a52; --warn: #8a6400; --bad: #a2493a;
   --radius-s: 4px; --radius: 6px; --radius-card: 4px;
   --shadow: none;
   --manila: #e3d6b6;
-  --cv: #e3d6b6; --cv-ink: #2a2925; --cv-ink2: #575041; --cv-line: transparent;
+  --cv: #e3d6b6; --cv-ink: #201f1c; --cv-ink2: #464136; --cv-line: transparent;
   --tab-bg: #fbf8ef; --tab-ink: #2a2925;
   --sc0: #a8786a; --sc1: #7f8f78; --sc2: #6f7d98; --sc3: #a8925f; --sc4: #8f7c95; --sc5: #7f7a72;
 }
 :root[data-look="schedario"][data-dark] {
   --bg: #2a2722; --bg-2: #322e28; --paper: #2e2b25; --raised: #322e28;
-  --text: #ece5d6; --muted: #a69e8e; --faint: #9a9282; --line: #3a352e; --rule: #8f6a60;
+  --text: #f3eee4; --muted: #bdb6a8; --faint: #b5ae9f; --line: #3a352e; --rule: #8f6a60;
   --ok: #93b086; --warn: #e0b46a; --bad: #e39a88;
   --manila: #1e1c18;
-  --cv: #1e1c18; --cv-ink: #ece5d6; --cv-ink2: #a69e8e;
+  --cv: #1e1c18; --cv-ink: #f3eee4; --cv-ink2: #bdb6a8;
   --tab-bg: #2a2722; --tab-ink: #ece5d6;
   --sc0: #cda699; --sc1: #a9b8a2; --sc2: #a3aec4; --sc3: #c8b484; --sc4: #b8a6bd; --sc5: #aca79f;
 }
@@ -432,20 +432,20 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
    display serif for titles, drawn a size larger; cards drawn with a pencil line. ─────────────────────────────── */
 :root[data-look="grafite"] {
   --bg: #f2f1ed; --bg-2: #e8e7e2; --paper: #f6f5f2; --raised: #f8f7f4;
-  --text: #343432; --muted: #66655f; --faint: #6c6b66; --line: #dedcd6; --rule: #cfcdc6;
+  --text: #272726; --muted: #53524e; --faint: #575753; --line: #dedcd6; --rule: #cfcdc6;
   --ok: #5f7a52; --warn: #8a6400; --bad: #a2493a;
   --radius-s: 6px; --radius: 6px; --radius-card: 10px;
   --shadow: none;
-  --cv: #f2f1ed; --cv-ink: #262624; --cv-ink2: #66655f; --cv-line: transparent;
+  --cv: #f2f1ed; --cv-ink: #262624; --cv-ink2: #53524d; --cv-line: transparent;
   --cb-line: transparent;
   --tab-bg: #d3deca; --tab-ink: #262624;
   --sc0: #88a07c; --sc1: #7f8aa0; --sc2: #a8897c; --sc3: #a39670; --sc4: #958aa3; --sc5: #77766f;
 }
 :root[data-look="grafite"][data-dark] {
   --bg: #1b1b1a; --bg-2: #252523; --paper: #1f1f1e; --raised: #252523;
-  --text: #e6e5e0; --muted: #9c9b95; --faint: #908f89; --line: #2e2e2c; --rule: #3c3c39;
+  --text: #efeeeb; --muted: #b5b4af; --faint: #acaca6; --line: #2e2e2c; --rule: #3c3c39;
   --ok: #a3b898; --warn: #e0b46a; --bad: #e39a88;
-  --cv: #1b1b1a; --cv-ink: #e6e5e0; --cv-ink2: #9c9b95;
+  --cv: #1b1b1a; --cv-ink: #efeeeb; --cv-ink2: #b5b4af;
   --tab-bg: #4f5c49; --tab-ink: #eef2ea;
   --sc0: #a9bd9e; --sc1: #a3acc0; --sc2: #c4a99c; --sc3: #c2b78f; --sc4: #b5aac2; --sc5: #a3a29b;
 }
@@ -466,19 +466,19 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
    nothing over the words. ─────────────────────────────────────────────────────────────────────────────────────── */
 :root[data-look="taccuino"] {
   --bg: #f4eddf; --bg-2: #ebe2d0; --paper: #f7f1e6; --raised: #faf6ee;
-  --text: #262320; --muted: #685f53; --faint: #6e6458; --line: #e3d9c6; --rule: #d3c8b4;
+  --text: #1c1a18; --muted: #514a41; --faint: #554e45; --line: #e3d9c6; --rule: #d3c8b4;
   --ok: #5f7a52; --warn: #8a6400; --bad: #a2493a;
   --radius-s: 8px; --radius: 10px; --radius-card: 12px;
   --shadow: none;
-  --cv: #3a3632; --cv-ink: #f1eadb; --cv-ink2: #b9af9f; --cv-line: #3a3632;
+  --cv: #3a3632; --cv-ink: #f1eadb; --cv-ink2: #cac1b1; --cv-line: #3a3632;
   --tab-bg: rgb(241 234 219 / 0.13); --tab-ink: #f1eadb;
   --sc0: #9c8c78; --sc1: #8a9781; --sc2: #858ca3; --sc3: #a6956c; --sc4: #927c90; --sc5: #7e858f;
 }
 :root[data-look="taccuino"][data-dark] {
   --bg: #1f1d1b; --bg-2: #292623; --paper: #232120; --raised: #292623;
-  --text: #ece5d8; --muted: #a39a8c; --faint: #978e80; --line: #302c29; --rule: #423d38;
+  --text: #f3eee6; --muted: #bbb3a7; --faint: #b3ab9f; --line: #302c29; --rule: #423d38;
   --ok: #a3b898; --warn: #e0b46a; --bad: #e39a88;
-  --cv: #131211; --cv-ink: #ece5d8; --cv-ink2: #948b7e; --cv-line: #131211;
+  --cv: #131211; --cv-ink: #f3eee6; --cv-ink2: #b0a99d; --cv-line: #131211;
   --tab-bg: rgb(236 229 216 / 0.10); --tab-ink: #ece5d8;
   --sc0: #bfb09c; --sc1: #aab6a1; --sc2: #a8adc0; --sc3: #c4b48c; --sc4: #b29eb0; --sc5: #a3a9b2;
 }

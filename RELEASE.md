@@ -1,3 +1,21 @@
+Test build 0.45.0: **bigger, clearer text and a quicker new note.** Let the app install it (Update).
+
+**New in 0.45.0:**
+
+- **Text you can read.** Menus, lists, labels and the Status line are 10% bigger, and fonts that draw small for their size (EB Garamond in Pagina, Courier, Spectral, Instrument Serif…) are drawn up to 18% bigger, in the note too, so they read about as big as a plain sans. Settings › Look › Text and size › **Menu text size** (A− / A+, 85–150%) sets the menus and lists on their own; Text size still sets your writing.
+- **More contrast** in all five looks, light and dark: text a step darker (light) or brighter (dark), and grey hints and dates much nearer the text colour.
+- **New tab, like Obsidian:** + (or Ctrl+T, or New tab in the phone's Note tabs) shows a screen of choices instead of a search: **New note** (makes an empty Untitled note at once, its title ready to type over), New quick note, New canvas, New board in columns, Open a note…, and your five latest notes. A note area with nothing open shows the same. On the laptop the first choice is focused, so Ctrl+T then Enter makes a note; Esc goes back.
+- **One tap to a new note:** a **New note** button in the Library's header (beside New work…) and in the phone's Note tabs list.
+
+**Try (0.45.0), on the phone:**
+
+1. Look at Files, Settings and a note: the text is bigger and the grey text clearer than in 0.44.
+2. Settings › Look › Text and size › Menu text size: A+ twice, then Usual.
+3. Library: tap **New note**: an empty note opens with its title selected; type a name, Enter, write.
+4. In a note, tap the tab count in the Header › **New note**: another empty note, 2 tabs.
+5. Tab count › **New tab**: the choices; tap a recent note, it opens in its own tab.
+6. Laptop: Ctrl+T, Enter: a new note. Ctrl+T, Esc: back to the note you were on.
+
 Test build 0.44.1: **the tour's buttons stay in one place.** Let the app install it (Update).
 
 - The tour's card no longer moves from stop to stop: it stays at the bottom middle of the screen, always the same size, so End tour, Back and Next are in the same spot on every stop (the lit part still moves).

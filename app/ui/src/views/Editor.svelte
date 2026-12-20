@@ -40,6 +40,7 @@
   import { icon } from "../kit/icon";
   import { sync } from "../state/sync.svelte";
   import SyncDot from "../kit/SyncDot.svelte";
+  import NewTab from "./NewTab.svelte";
 
   let { phone = false, onbible = () => {}, onstory = () => {} }: { phone?: boolean; onbible?: (entry: string) => void; onstory?: () => void } = $props();
 
@@ -565,12 +566,17 @@
     const i = parts.findIndex((n) => n.path === shown);
     return i >= 0 ? `Part ${i + 1} of ${w.title}` : `In ${w.title}`;
   });
+  /** The note is on screen (not a new tab's choices, 0.45.0). */
+  const vis = $derived(!!shown && !ws.blankTab);
+  $effect(() => {
+    if (ws.blankTab) view?.contentDOM.blur();
+  });
   const saveText = $derived(!tab ? "" : tab.state === "saved" ? "Saved" : tab.state === "saving" ? "Saving…" : tab.state === "failed" ? "Not saved yet" : "Unsaved");
 </script>
 
-<div class="note" class:empty={!shown}>
+<div class="note" class:empty={!vis}>
   <div class="scroll" class:barup={barUp} class:spellup={barUp && !!phoneMiss} bind:this={scroller} onscroll={() => tiles.scrolled(MAIN, scroller)}>
-    {#if shown}
+    {#if vis}
       <div class="ndate" aria-hidden="true">{notePlace ? `${notePlace}, ` : ""}{noteDay}</div>
       <textarea
         class="title"
@@ -591,15 +597,15 @@
         </div>
       {/if}
     {/if}
-    {#if shown && versionsState.compare?.path === shown}
+    {#if vis && versionsState.compare?.path === shown}
       <div class="comparing row">
         <span class="grow">Changes since <strong>{versionsState.compare.version.name}</strong>: <span class="k add">added</span> <span class="k del">gone</span> <span class="k move">moved</span></span>
         <button class="ghost" onclick={() => (versionsState.compare = null)}>Stop showing</button>
       </div>
     {/if}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="cm" bind:this={host} class:hidden={!shown} oncontextmenu={selectionMenu}></div>
-    {#if shown}
+    <div class="cm" bind:this={host} class:hidden={!vis} oncontextmenu={selectionMenu}></div>
+    {#if vis}
       <!-- 0.32.0: the goal line at the end of the note. 0.42.1 (his question "what's the line?"): the line only shows with a goal to fill -->
       <div class="nfoot">
         <span>{ws.stats.words.toLocaleString()} words</span>
@@ -612,11 +618,8 @@
         {/if}
       </div>
     {/if}
-    {#if !shown}
-      <div class="nothing muted">
-        <p>No note open.</p>
-        <button onclick={() => ws.newNote()}>New note</button>
-      </div>
+    {#if !vis}
+      <NewTab {phone} />
     {/if}
   </div>
   {#if barUp}
@@ -785,10 +788,6 @@
   }
   .cm.hidden {
     display: none;
-  }
-  .nothing {
-    text-align: center;
-    margin-top: 20vh;
   }
   .bar {
     position: fixed;

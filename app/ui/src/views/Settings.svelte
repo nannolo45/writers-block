@@ -70,6 +70,7 @@
     ["Your own flows", "flow", "flow new custom stages order mine make define save"],
     ["Library sections", "works", "library order arrange rearrange sections hide show add remove note board inbox works shelves home"],
     ["Interface size", "text", "zoom ui bigger smaller scale buttons menus enlarge tiny small large"],
+    ["Menu text size", "text", "font size bigger smaller menus lists labels legible readable tiny small text ui"],
     ["Text size", "text", "font size bigger smaller writing"],
     ["Add a font", "text", "custom font file ttf otf woff installed my own fonts download google"],
     ["Your fonts", "text", "custom fonts remove"],
@@ -541,6 +542,14 @@
             <button onclick={() => set("uiScale", stepScale(scaleOf(settings.uiScale, isPhone), 1))} aria-label="Larger interface">A+</button>
           </div>
           <p class="muted small hint">{settings.uiScale === 0 ? (isPhone ? "Auto: 100% on a phone, a little bigger on a tablet." : "Auto: grows with the window on a large screen.") : "Auto fits it to the screen again."} {isPhone ? "" : `${pretty("Mod+=")} and ${pretty("Mod+-")} change it too.`}</p>
+          <!-- 0.45.0 (his note: Obsidian's text is bigger, UI and notes): the text of menus and lists on its own -->
+          <p class="lab">Menu text size <span class="muted">· menus, lists, labels</span></p>
+          <div class="row">
+            <button onclick={() => set("menuText", Math.max(85, (settings.menuText || 110) - 5))} aria-label="Smaller menu text">A−</button>
+            <span class="size">{settings.menuText || 110}%</span>
+            <button onclick={() => set("menuText", Math.min(150, (settings.menuText || 110) + 5))} aria-label="Larger menu text">A+</button>
+            {#if (settings.menuText || 110) !== 110}<button class="pill" onclick={() => set("menuText", 110)}>Usual</button>{/if}
+          </div>
           <p class="lab">Text size <span class="muted">· your writing</span></p>
           <div class="row">
             <button onclick={() => set("textSize", Math.max(13, settings.textSize - 1))} aria-label="Smaller text">A−</button>

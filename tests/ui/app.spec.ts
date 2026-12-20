@@ -230,7 +230,8 @@ test("settings: theme, text size", async ({ page }) => {
   await page.getByRole("button", { name: "Larger text" }).click();
   await shot(page, "settings");
   const size = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--text-size"));
-  expect(size).toBe(isPhone(page) ? "18px" : "19px");
+  // 0.45.0: Literata, drawn a touch small on its body, is lifted 2% (kit/looks.ts fontLift)
+  expect(parseFloat(size)).toBeCloseTo((isPhone(page) ? 18 : 19) * 1.02, 1);
   await openSection(page, "look");
   await page.getByRole("button", { name: "Light", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "look-light");

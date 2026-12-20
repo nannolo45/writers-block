@@ -73,7 +73,7 @@ test("phone: swiping moves one screen at a time, and Back walks back along them"
 
   await swipeLeft(page);
   await expect(onScreen(page)).toHaveText("Note");
-  await expect(page.getByText("No note open.", { exact: true })).toBeVisible();
+  await expect(page.locator(".ntab").getByRole("menuitem", { name: "New note" })).toBeVisible(); // 0.45.0: the new tab's choices
   await swipeLeft(page);
   await expect(onScreen(page)).toHaveText("Panels");
   await expect(page.getByRole("tab", { name: "Versions" })).toBeVisible();

@@ -77,6 +77,20 @@ function shorthand(value: string, role: string): string | null {
   const weight = w ? weightVar(role, w.trim()) : `var(--${role}-wt, 400)`;
   return `${sp}${style} ${weight} ${rest}`;
 }
+// 0.45.0 (his note: "see how Obsidian is much more legible… how big the text is, UI and notes as well"): every fixed
+// text size follows its font's role factor, `font-size: 13px` → `calc(13px * var(--ui-k, 1))` (title / write the
+// same). App.svelte sets the factors: Settings › Look › Text and size › Menu text size, times a lift for fonts drawn
+// small on their body (EB Garamond, Courier…), so every font reads about as big as a plain sans at that size.
+const PX = /^(\d+(?:\.\d+)?)px(\s*!important)?$/;
+function sized(value: string, role: string): string | null {
+  const m = PX.exec(value.trim());
+  return m ? `calc(${m[1]}px * var(--${role}-k, 1))${m[2] ?? ""}` : null;
+}
+/** The size inside a font shorthand ("italic 400 13px/1.4 var(--editor-font)"). */
+function sizedShorthand(value: string, role: string): string {
+  if (value.includes("-k, 1)")) return value;
+  return value.replace(/(^|\s)(\d+(?:\.\d+)?)px(?=[\s/])/, (_, sp, n) => `${sp}calc(${n}px * var(--${role}-k, 1))`);
+}
 const famRole = (v: string) => (v.includes("--title-font") ? "title" : v.includes("--editor-font") ? "write" : "ui");
 /** The last two parts of each selector, without Svelte's scoping class: how rules about the same thing find each other. */
 const keysOf = (sel: string) =>
@@ -125,8 +139,11 @@ export function fontRoles(src: string) {
           r.walkDecls((d) => {
             if (d.prop.startsWith("--") && /var\(--(?:font|title-font|editor-font)\)/.test(d.value)) {
               const v = shorthand(d.value, famRole(d.value));
-              if (v) d.value = v;
+              if (v) d.value = sizedShorthand(v, famRole(d.value));
             }
+            // the shared sizes (--fs-small, --fs-ui, --fs-head) are the menus' and lists'
+            if (/^--fs-/.test(d.prop)) d.value = sized(d.value, "ui") ?? d.value;
+            if (d.prop === "font-size") d.value = sized(d.value, "ui") ?? d.value;
           });
           return;
         }
@@ -139,6 +156,10 @@ export function fontRoles(src: string) {
         let hasW = false;
         let hasI = false;
         let viaVar = false;
+        r.walkDecls((d) => {
+          if (d.prop === "font-size") d.value = sized(d.value, role) ?? d.value;
+          else if (d.prop === "font" || (d.prop.startsWith("--fs-") && PX.test(d.value.trim()))) d.value = d.prop === "font" ? sizedShorthand(d.value, role) : (sized(d.value, "ui") ?? d.value);
+        });
         r.walkDecls((d) => {
           if (d.value.includes("--" + role + "-wt") || d.value.includes("--" + role + "-it")) {
             hasW = hasW || d.prop !== "font-style";

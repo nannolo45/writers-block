@@ -75,6 +75,14 @@ export const FONTS: [string, string, string][] = [
   ["geist", "Geist", '"Geist Variable", "Geist", system-ui, sans-serif'],
   ["mono", "Mono", 'ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", monospace'],
 ];
+/** 0.45.0: how much bigger each font is drawn so it reads about as big as a plain sans at the same size: its small
+ *  letters' height (x-height, a share of the size) brought up towards 0.48, never shrunk, at most +18%. Fonts not
+ *  listed (his own) stay as they are. */
+const XH: Record<string, number> = {
+  literata: 0.47, sourceserif: 0.475, fraunces: 0.48, newsreader: 0.44, cormorant: 0.4, garamond: 0.405, plexserif: 0.516,
+  instrument: 0.43, spectral: 0.43, courier: 0.43, elite: 0.45, jost: 0.465,
+};
+export const fontLift = (id: string): number => Math.round(Math.min(1.18, Math.max(1, 0.48 / (XH[id] ?? 0.48))) * 100) / 100;
 /** 0.30.0: the fonts he added (state/interface: a file in the vault, or one installed on the device), in every list. */
 let MINE: [string, string, string][] = [];
 export function setMyFonts(list: { id: string; name: string; file?: string; files?: unknown[] }[]) {

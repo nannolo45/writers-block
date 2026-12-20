@@ -47,7 +47,7 @@
   import ScreenStrip, { type StripScreen } from "./kit/ScreenStrip.svelte";
   import Splitter from "./kit/Splitter.svelte";
   import { setIconLook } from "./kit/icon";
-  import { LOOKS, lookOf, prefsOf, accentSet, accent2Set, fontFamily } from "./kit/looks";
+  import { LOOKS, lookOf, prefsOf, accentSet, accent2Set, fontFamily, fontLift } from "./kit/looks";
   import { applyScale, scaleOf, stepScale } from "./kit/uiScale";
   import { attachNoteZoom, onZoomShown, zoomOf, zoomReset, zoomStep } from "./kit/noteZoom";
   import { loadMyFonts } from "./kit/myFonts";
@@ -304,7 +304,14 @@
   $effect(() => {
     const r = document.documentElement;
     // 0.37.0: the note's zoom scales the text and the line width together (kit/noteZoom.ts)
-    const size = Math.round(settings.textSize * zoomOf()) / 100;
+    const prefsK = prefsOf(settings.look, settings.lookPrefs);
+    const writeId = settings.lookPrefs?.[settings.look]?.write ?? prefsK.write;
+    // 0.45.0: a font drawn small on its body (EB Garamond, Courier…) is drawn a little bigger (kit/looks.ts fontLift)
+    const size = Math.round(settings.textSize * zoomOf() * fontLift(writeId)) / 100;
+    const menu = (settings.menuText || 110) / 100;
+    r.style.setProperty("--ui-k", String(Math.round(menu * fontLift(prefsK.ui) * 1000) / 1000));
+    r.style.setProperty("--title-k", String(Math.round(menu * fontLift(prefsK.headline) * 1000) / 1000));
+    r.style.setProperty("--write-k", String(fontLift(writeId)));
     r.style.setProperty("--text-size", `${size}px`);
     const w = WIDTH[settings.lineWidth];
     r.style.setProperty("--line-width", w ? `${w * size}px` : "100%");
@@ -543,6 +550,11 @@
     history.back();
   }
   links.showNote = () => toNote();
+  /** 0.45.0: a new tab shows its choices (views/NewTab.svelte), like Obsidian's, instead of a search to fill in. */
+  function newTab() {
+    ws.blankTab = true;
+    toNote();
+  }
   function toNote() {
     if (phone) show(noteScreen);
     else if (screen !== "story" || planner.shownView !== "edit" || !planner.shownMs || !inStory) screen = "note";
@@ -1138,12 +1150,13 @@
       { id: "go.back", icon: "arrow-left", name: "Back", group: "Go", keys: "Mod+[", alsoKeys: ["Alt+ArrowLeft"], noMenu: true, when: () => backList.length > 0, run: goBack },
       { id: "go.forward", icon: "arrow-right", name: "Forward", group: "Go", keys: "Mod+]", alsoKeys: ["Alt+ArrowRight"], noMenu: true, when: () => fwdList.length > 0, run: goForward },
       { id: "go.files", icon: "folder", name: "Folders", group: "Go", keys: "Mod+Alt+F", noMenu: true, when: () => ws.ready, run: () => showLeft("main") },
-      { id: "go.newTab", icon: "plus", name: "New tab…", group: "Tools", keys: "Mod+T", anywhere: true, when: () => ws.ready, run: () => (switcher = "tab") },
+      { id: "go.newTab", icon: "plus", name: "New tab", group: "Tools", keys: "Mod+T", anywhere: true, when: () => ws.ready, run: newTab },
       // 0.44.0 (his ask: note tabs like a browser's)
       { id: "tabs.all", icon: "files", name: "All note tabs…", group: "Go", when: () => ws.tabs.length > 0, on: () => tabsSheet, run: () => (tabsSheet = !tabsSheet) },
       { id: "tabs.reopen", icon: "rotate-ccw", name: "Reopen the closed tab", group: "Go", keys: "Mod+Alt+Shift+T", anywhere: true, when: () => ws.closedTabs.length > 0, run: () => { if (ws.reopenClosed()) tabShown(); } },
       { id: "tabs.closeOthers", icon: "x", name: "Close the other tabs", group: "Note", when: () => !!ws.active && ws.tabs.length > 1, run: () => void ws.closeOthers(ws.active!).then(tabShown) },
       { id: "go.switcher", icon: "file-search", name: "Open a note…", group: "Tools", keys: "Mod+O", anywhere: true, when: () => ws.ready, run: () => (switcher = true) },
+      { id: "go.openInTab", icon: "file-search", name: "Open a note in a new tab…", group: "Tools", noMenu: true, when: () => ws.ready, run: () => (switcher = "tab") },
       { id: "go.library", icon: "library", name: "Library", group: "Go", keys: "Mod+0", when: () => ws.ready, run: () => { if (!phone) ui.left = "main"; works.showLibrary(); } },
       { id: "go.views", icon: "layout-list", name: "Go to a view…", group: "Go", keys: "Mod+G", when: () => ws.ready && !phone, run: () => { showLeft(); ui.wantViews++; } },
       ...([1, 2, 3, 4, 5, 6, 7, 8, 9] as const).map((n) => ({
@@ -1448,7 +1461,7 @@
       {/if}
       <div class="tabs" role="tablist" data-tauri-drag-region={winButtons ? "" : undefined} bind:this={tabsEl} onwheel={tabsWheel} onscroll={measureTabs}>
         {#each ws.tabs as t (t.path)}
-          <div class="tab" class:on={t.path === ws.active && (screen === "note" || storyEditor)} class:lifted={tdrag?.on && tdrag.path === t.path} role="tab" tabindex="0" aria-selected={t.path === ws.active} data-tab={t.path}
+          <div class="tab" class:on={t.path === ws.active && !ws.blankTab && (screen === "note" || storyEditor)} class:lifted={tdrag?.on && tdrag.path === t.path} role="tab" tabindex="0" aria-selected={t.path === ws.active} data-tab={t.path}
             style={tdrag?.on && tdrag.path === t.path ? `transform:translateX(${tdrag.dx}px)` : ""}
             onclick={() => { if (tdragged) { tdragged = false; return; } ws.openNote(t.path); screen = "note"; }}
             onkeydown={(e) => tabKey(e, t.path)}
@@ -1462,7 +1475,13 @@
             <button class="x" onclick={(e) => { e.stopPropagation(); void ws.closeTab(t.path); }} aria-label="Close {titleOf(t.path)}">×</button>
           </div>
         {/each}
-        <button class="ghost icon newtab" onclick={() => (switcher = "tab")} aria-label="New tab" title="New tab: open a note beside the others ({pretty(commands.keysOf('go.newTab'))})"><span use:icon={["plus", 16]}></span></button>
+        {#if ws.blankTab && (screen === "note" || storyEditor)}
+          <div class="tab on" role="tab" tabindex="0" aria-selected="true" title="New tab">
+            <span class="name">New tab</span>
+            <button class="x" onclick={(e) => { e.stopPropagation(); ws.blankTab = false; }} aria-label="Close the new tab">×</button>
+          </div>
+        {/if}
+        <button class="ghost icon newtab" onclick={newTab} aria-label="New tab" title="New tab: a new note, a canvas, a recent note ({pretty(commands.keysOf('go.newTab'))})"><span use:icon={["plus", 16]}></span></button>
       </div>
       {#if tabsOverflow}<button class="ghost" class:on={tabsSheet} onclick={tabsList} aria-label="All note tabs" aria-expanded={tabsSheet} title="All note tabs">⌄</button>{/if}
       {@render headerButtons(iface.data.header.laptop)}
@@ -1672,7 +1691,7 @@
       <header class="bar onehead">
         {#if work}<button class="ghost back" onclick={() => { works.leave(); show("files"); }} aria-label="Out of the work">‹</button>{/if}
         <!-- 0.34.0 (his note: the title showed twice, once cut off): the header says where the note is; its title is on the page -->
-        {@render titleChip(ws.active ? whereOfNote(ws.active) : (work?.title ?? ""))}
+        {#if ws.blankTab || (!ws.active && !work)}<div class="tc grow"><span class="tct">New tab</span></div>{:else}{@render titleChip(ws.active ? whereOfNote(ws.active) : (work?.title ?? ""))}{/if}
         {#if ws.stats.choices}<button class="ghost choose" onclick={() => ws.hooks.nextChoice()} aria-label="Places to choose">{ws.stats.choices} to choose</button>{/if}
         <!-- 0.44.0 (his ask: tabs like Firefox or Obsidian): the number of note tabs, always there; a tap shows them all -->
         {#if ws.tabs.length}<button class="ghost icon tabcount" class:on={tabsSheet} onclick={() => (tabsSheet = !tabsSheet)} aria-label="Note tabs: {ws.tabs.length} open" aria-expanded={tabsSheet} title="Note tabs"><span class="tcbox">{ws.tabs.length > 99 ? "∞" : ws.tabs.length}</span></button>{/if}
@@ -1782,7 +1801,7 @@
 {/if}
 
 {#if tabsSheet}
-  <Tabs onclose={() => (tabsSheet = false)} onopen={tabShown} onnew={() => (switcher = "tab")} />
+  <Tabs onclose={() => (tabsSheet = false)} onopen={tabShown} onnew={newTab} />
 {/if}
 
 {#if zoomPill !== null}

@@ -35,8 +35,9 @@ async function open(page: Page, ...names: string[]) {
   await expect(page.locator(".cm-content")).toBeVisible();
   await still(page);
 }
-/** A new tab through the Switcher (the phone's New tab, the laptop's +). */
+/** A new tab (the phone's New tab, the laptop's +): its choices (0.45.0), then Open a note… and the Switcher. */
 async function newTab(page: Page, name: string) {
+  await page.locator(".ntab").getByRole("menuitem", { name: /Open a note/ }).click();
   const input = page.getByPlaceholder(/Open in a new tab/);
   await input.fill(name);
   await expect(page.locator(".wbres").first()).toContainText(name);
@@ -152,5 +153,39 @@ test("Notes open in a new tab (Settings › General)", async ({ page }) => {
   await open(page, "Romanzo", "Capitolo 1");
   if (isPhone(page)) await expect(page.locator(".onehead .tabcount")).toHaveText("2");
   else await expect(page.locator(".tabs .tab")).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+// 0.45.0 (his note: Obsidian's new tab is a screen of choices, and New note simply makes an empty one)
+test("a new tab shows its choices; New note makes an empty note at once", async ({ page }) => {
+  const errors = await start(page);
+  await open(page, "Idee");
+  if (isPhone(page)) {
+    await page.locator(".onehead .tabcount").click();
+    await sheet(page).getByRole("button", { name: "New tab" }).click();
+  } else {
+    await page.getByRole("button", { name: "New tab", exact: true }).click();
+    await expect(page.locator("header.tabs-bar .tab.on .name")).toHaveText("New tab");
+  }
+  const choices = page.locator(".ntab");
+  await expect(choices).toBeVisible();
+  await expect(page.locator(".cm-content")).toBeHidden();
+  await shot(page, "newtab");
+  await choices.getByRole("menuitem", { name: "New note" }).click();
+  await expect(choices).toHaveCount(0);
+  await expect(page.getByLabel("Note title")).toHaveValue("Untitled");
+  if (isPhone(page)) await expect(page.locator(".onehead .tabcount")).toHaveText("2");
+  else await expect(page.locator("header.tabs-bar .tab")).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test("phone: New note in the Note tabs list, one tap", async ({ page }) => {
+  test.skip(!isPhone(page), "phone");
+  const errors = await start(page);
+  await open(page, "Idee");
+  await page.locator(".onehead .tabcount").click();
+  await sheet(page).getByRole("button", { name: "New note" }).click();
+  await expect(page.getByLabel("Note title")).toHaveValue("Untitled");
+  await expect(page.locator(".onehead .tabcount")).toHaveText("2");
   expect(errors).toEqual([]);
 });

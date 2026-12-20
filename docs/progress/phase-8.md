@@ -522,3 +522,21 @@ His ask: "multiple tabs in note view, to open multiple notes at once, like Obsid
 ## 0.44.1 (20 Dec): the tour's card stays in one place
 
 - His note on 0.41.0's tour (laptop, Windows): the buttons jumped about from stop to stop, and he wanted keys to go forward, back and end. The card (kit/Tour.svelte) is now fixed at the bottom middle with a fixed height (text scrolls inside if long), above the laptop's Status line and the phone's bottom bars, so End tour / Back / Next never move. The keys (→ ↓ Enter, ← ↑ Backspace, Esc; they already worked) are now shown on the buttons on the laptop. tests/ui/setup.spec.ts checks that Next stays put and the keys.
+
+
+## 0.45.0 (20 Dec): legibility and less friction
+
+His note, with a screenshot of the app beside Obsidian: "See how Obsidian is much more legible? Not only the text/bg contrast, but also how big the text is, UI and notes as well. Also adding a new note is much simpler, it opens to a screen with multi choice and if new note is selected it simply creates an empty one. Removing friction is the name of the game. Check the app for other unnecessary friction."
+
+### Built
+- Text size: `app/fontRoles.ts` now also rewrites every fixed `font-size: Npx` (and the size in a `font:` shorthand, and the `--fs-*` steps) to `calc(Npx * var(--<role>-k, 1))`. App.svelte sets `--ui-k` / `--title-k` = Menu text size (settings.menuText, default 110%) × the font's lift, `--write-k` = the writing font's lift, and multiplies `--text-size` by it. `kit/looks.ts` `fontLift(id)`: x-height brought up to 0.48, at most +18% (EB Garamond, Cormorant, Courier, Spectral, Instrument Serif, Newsreader…); his own fonts get none. Settings › Look › Text and size › Menu text size (85–150%, Usual), in the settings search.
+- Contrast: in all five looks (light and dark) `--text` moved 25% to black (light) / 35% to white (dark), `--muted` / `--faint` 30% towards the text, same for the bars' `--cv-ink(2)` / `--cb-ink(2)`. Muted text is now 6.9–8.4:1 on the page (was 5.2–6.3).
+- New tab: `views/NewTab.svelte` (choices New note, New quick note, New canvas, New board in columns, Open a note… (`go.openInTab`), five latest notes not open; ↑ ↓, Enter, Esc). `ws.blankTab`: + / Ctrl+T / the phone's New tab set it; the Editor shows the choices instead of the note (also with nothing open, replacing "No note open"); a "New tab" tab on the laptop row with ×; the phone Header says New tab; `openNote` clears it.
+- Friction: New note in the Library header (primary; New work… secondary) and in the phone's Note tabs list.
+- Tests: tabs.spec.ts (new tab choices on both, phone New note); strip.spec.ts and app.spec.ts follow the changes.
+
+### Friction looked at, not changed
+- New note already made an empty Untitled note with the title selected (Enter goes to the text); deleting goes to the trash without a question (only Empty the trash and deleting a version or a submission ask). Left as they are.
+
+### Not done or not tested
+- Not tried on his phone or Windows. Inline `style=` sizes in components are not scaled. writing.spec.ts:88 ("All open notes", renamed All note tabs in 0.44.0) and strip.spec.ts:180 already failed before.
