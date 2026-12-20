@@ -7,7 +7,7 @@
   // A saved vault that no longer opens comes back here on step 2, with the reason.
   import { onMount, untrack } from "svelte";
   import { host, listFolders, type FolderListing } from "../host";
-  import { settings, saveSettings, type Theme } from "../state/settings.svelte";
+  import { settings, saveSettings } from "../state/settings.svelte";
   import { LOOKS, lookOf, prefsOf } from "../kit/looks";
   import FolderPicker from "../kit/FolderPicker.svelte";
   import { icon } from "../kit/icon";
@@ -57,7 +57,6 @@
   type Shade = "system" | "light" | "dark";
   const SHADES: [Shade, string][] = [["system", "Same as the device"], ["light", "Light"], ["dark", "Dark"]];
   const shade = $derived.by((): Shade => {
-    if (look.id === "classic") return settings.theme === "system" ? "system" : settings.theme === "night" ? "dark" : "light";
     const m = prefsOf(look.id, settings.lookPrefs).mode;
     return m === "light" || m === "dark" ? m : "system";
   });
@@ -67,8 +66,7 @@
     setShade(was, id);
   }
   function setShade(s: Shade, id = settings.look) {
-    if (id === "classic") settings.theme = ({ system: "system", light: "paper", dark: "night" } as Record<Shade, Theme>)[s];
-    else settings.lookPrefs = { ...settings.lookPrefs, [id]: { ...prefsOf(id, settings.lookPrefs), mode: s } };
+    settings.lookPrefs = { ...settings.lookPrefs, [id]: { ...prefsOf(id, settings.lookPrefs), mode: s } };
     saveSettings();
   }
 

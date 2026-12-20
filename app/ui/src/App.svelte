@@ -252,8 +252,6 @@
   // ── look ────────────────────────────────────────────────────────────────────────────────────────────────────
   // Line widths in the note's own text size, so the title (larger) lines up with the text.
   const WIDTH = { narrow: 34, medium: 40, wide: 50, full: 0 };
-  // Classic's typeface from before 0.22 (serif, sans, mono), until a writing font is chosen in Settings › Look › Text.
-  const OLD_FONT: Record<string, string> = { serif: "literata", sans: "nunito", mono: "mono" };
   // The device's own light or dark, for the looks set to "Same as the device".
   let deviceDark = $state(matchMedia("(prefers-color-scheme: dark)").matches);
   // Laptop app: the window's buttons from the system, or the app's own on the left or right of the top bar.
@@ -271,11 +269,7 @@
     setIconLook(def.id);
     for (const k of Object.keys(r.dataset)) if (k.startsWith("lk")) delete r.dataset[k];
     for (const k of ["--accent", "--accent-ink", "--accent-soft", "--select", "--accent-2", "--accent-2-ink", "--accent-2-soft"]) r.style.removeProperty(k);
-    if (def.id === "classic") {
-      delete r.dataset.look;
-      delete r.dataset.dark;
-      r.dataset.theme = settings.theme;
-    } else {
+    {
       const dark = prefs.mode === "dark" || (prefs.mode === "system" && deviceDark);
       r.dataset.look = def.id;
       r.dataset.theme = dark ? "look-dark" : "look-light";
@@ -290,7 +284,7 @@
     ui.pageBg = getComputedStyle(r).getPropertyValue("--bg").trim() || ui.pageBg;
     // 0.29.2: the phone's launcher icon in this accent (switched when the app goes out of sight)
     if (host.inApp && phone) {
-      const alias = launcherFor(def.id === "classic" ? getComputedStyle(r).getPropertyValue("--accent") : prefs.accent);
+      const alias = launcherFor(prefs.accent);
       if (alias && alias !== lastLauncher) {
         lastLauncher = alias;
         void host.launcherIcon(alias).catch(() => {});
@@ -299,7 +293,7 @@
     // 0.26.2: the second accent, in every look (Classic too)
     {
       const page = getComputedStyle(r).getPropertyValue("--bg").trim() || "#ffffff";
-      const dark = def.id === "classic" ? settings.theme === "evening" || settings.theme === "night" || (settings.theme === "system" && deviceDark) : r.dataset.dark !== undefined;
+      const dark = r.dataset.dark !== undefined;
       for (const [k, v] of Object.entries(accent2Set(prefs.accent2, page, dark))) r.style.setProperty(k, v);
     }
   });
@@ -315,7 +309,7 @@
     r.style.setProperty("--line-width", w ? `${w * size}px` : "100%");
     void loadMyFonts($state.snapshot(iface.data.fonts)); // 0.30.0: his own fonts, before the names are looked up
     const chosen = settings.lookPrefs?.[settings.look]?.write;
-    const write = chosen ?? (settings.look === "classic" ? OLD_FONT[settings.font] : undefined) ?? prefsOf(settings.look, settings.lookPrefs).write;
+    const write = chosen ?? prefsOf(settings.look, settings.lookPrefs).write;
     r.style.setProperty("--editor-font", fontFamily(write));
     // Titles and headings, menus and lists: chosen in Settings › Look › Text, each look starting on its own.
     const prefs = prefsOf(settings.look, settings.lookPrefs);

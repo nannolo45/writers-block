@@ -2,6 +2,7 @@
 // so the laptop and the phone can each have their own text size and theme.
 import { host } from "../host";
 import { isPhone } from "../device";
+import { OLD_LOOKS } from "../kit/looks";
 import type { Kind, QuoteStyle, Today } from "@wb/core";
 
 export type Theme = "system" | "paper" | "evening" | "night";
@@ -221,7 +222,7 @@ export const MODE_ROWS: Record<string, string[]> = {
 
 export const DEFAULTS: Settings = {
   vault: null,
-  look: "classic",
+  look: "taccuino",
   lookPrefs: {},
   windowButtons: "system",
   theme: "system",
@@ -324,6 +325,15 @@ export async function loadSettings() {
     const oldTheme = (raw as { theme?: string }).theme;
     if (oldTheme === "light" || oldTheme === "sepia") settings.theme = "paper";
     else if (oldTheme === "dark") settings.theme = "night";
+    // 0.42.0: the five looks of before are gone; each moves to the new look nearest to it (kit/looks.ts), keeping
+    // light or dark (Classic's Paper, Evening and Night as the new look's Light or Dark).
+    if (OLD_LOOKS[settings.look]) {
+      const was = settings.look;
+      const to = OLD_LOOKS[was];
+      const mode = was === "classic" ? (settings.theme === "system" ? "system" : settings.theme === "paper" ? "light" : "dark") : (settings.lookPrefs?.[was]?.mode ?? "system");
+      settings.look = to;
+      if (!settings.lookPrefs?.[to]) settings.lookPrefs = { ...settings.lookPrefs, [to]: { mode } };
+    }
     settings.fo = { ...structuredClone(FO_DEFAULTS), ...settings.fo, rowInfo: { ...FO_DEFAULTS.rowInfo, ...settings.fo?.rowInfo } };
     // 0.30.0 (his note: a note inside a folder did not look inside it): the old default step of 18px becomes 24, so a
     // note's icon sits under its folder's name.

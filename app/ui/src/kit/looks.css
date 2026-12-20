@@ -1,10 +1,11 @@
-/* Looks (kit/looks.ts): Fiume, Rivista and Studio Pop, each a whole design language over the same app. App.svelte
-   sets data-look, data-dark (when the look is dark) and data-lk-<setting> on the root, and the accent with its
-   companions (--accent, --accent-ink, --accent-soft, --select) as inline variables. Classic is look.css alone.
+/* Looks (kit/looks.ts). 0.42.0: five looks, each taken from one real writing object: Taccuino, Rossa, Stilografica,
+   Quadretti and Cristallo (they replace Classic, Fiume, Rivista, Studio Pop and Lettera). App.svelte sets data-look,
+   data-dark (when the look is dark) and data-lk-<setting> on the root, and the accent with its companions (--accent,
+   --accent-ink, --accent-soft, --select) as inline variables. Every look sets data-look; look.css's :root values are
+   only what a look leaves unset.
 
-   Each look first sets the shared tokens (look.css), so every view follows; then a few shapes: the bars, the row
-   of screen names on the phone, the Library's layout and the panels on the laptop. The components' own (scoped)
-   rules stay as they are; these win by being more specific. */
+   Each look first sets the shared tokens (look.css), so every view follows; then the object's few details, at the
+   end of this file. The components' own (scoped) rules stay as they are; these win by being more specific. */
 
 /* ── Shared by the looks ─────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -24,598 +25,26 @@
 }
 :root[data-look] .strip.typing .names { display: none; }
 
-/* Spacing (Fiume) */
-:root[data-lk-density="compact"] body { --btn: 28px; --gap: 6px; }
-:root[data-lk-density="compact"] body.is-mobile { --btn: 36px; }
-:root[data-lk-density="airy"] body { --btn: 36px; --gap: 12px; }
-:root[data-lk-density="airy"] body.is-mobile { --btn: 44px; }
-:root[data-lk-density="airy"] .library { gap: 34px; }
-:root[data-lk-density="compact"] .library { gap: 14px; }
-
-/* A note on a sheet, or panels as cards, on the laptop: the page's colour inside them is the card's. */
-:root[data-lk-sheet="sheet"] body:not(.is-mobile) .frame > .main,
-:root[data-lk-panels="float"] body:not(.is-mobile) .frame > .main {
-  gap: 10px;
-  padding: 2px 10px 10px;
-}
-:root[data-lk-sheet="sheet"] body:not(.is-mobile) .frame > .main > section[data-col="note"],
-:root[data-lk-panels="float"] body:not(.is-mobile) .frame > .main > * {
-  --bg: var(--paper);
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-:root[data-lk-sheet="sheet"] body:not(.is-mobile) .frame > .main > aside { border: 0; background: transparent; }
-
-/* ── Fiume ───────────────────────────────────────────────────────────────────────────────────────────────────── */
-
-:root[data-look="fiume"] {
-  --bg: #eef0f4;
-  --bg-2: #e4e7ee;
-  --paper: #ffffff;
-  --raised: #ffffff;
-  --text: #22252c;
-  --muted: #5b606d;
-  --faint: #6b7080;
-  --line: #d5d9e2;
-  --ok: #1f8a5b;
-  --warn: #b7700f;
-  --bad: #c62f3c;
-  --radius: 12px;
-  --radius-card: 16px;
-  --shadow: 0 1px 2px rgb(30 34 50 / 0.05), 0 6px 18px rgb(30 34 50 / 0.07);
-  --font: "Manrope Variable", "Manrope", system-ui, sans-serif;
-  --title-font: "Manrope Variable", "Manrope", system-ui, sans-serif;
-}
-:root[data-look="fiume"][data-lk-tone="warm"] {
-  --bg: #f2f0ed;
-  --bg-2: #e9e6e1;
-  --line: #dcd7cf;
-  --text: #2a2724;
-  --muted: #635d56;
-  --faint: #716a62;
-}
-:root[data-look="fiume"][data-dark] {
-  --bg: #14161b;
-  --bg-2: #1b1e24;
-  --paper: #22252d;
-  --raised: #22252d;
-  --text: #e6e8ee;
-  --muted: #a2a7b3;
-  --faint: #8d92a0;
-  --line: #2e323b;
-  --ok: #5fd39a;
-  --warn: #f0b44c;
-  --bad: #ff6b7a;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px rgb(0 0 0 / 0.3);
-}
-:root[data-look="fiume"][data-dark][data-lk-tone="warm"] { --bg: #181614; --bg-2: #201d1a; --paper: #29251f; --raised: #29251f; --line: #36312b; }
-/* Ink: the bars in graphite, the page light. */
-:root[data-look="fiume"][data-lk-tone="ink"]:not([data-dark]) header.bar,
-:root[data-look="fiume"][data-lk-tone="ink"]:not([data-dark]) .strip .names,
-:root[data-look="fiume"][data-lk-tone="ink"]:not([data-dark]) .status {
-  --text: #eef0f4;
-  --muted: #aab0bd;
-  --line: #3a3e48;
-  --bg-2: #2c3038;
-  --paper: #2c3038;
-  --raised: #2c3038;
-  background: #22252c;
-  color: #eef0f4;
-}
-:root[data-look="fiume"] h1,
-:root[data-look="fiume"] h2 { font-weight: 800; letter-spacing: -0.015em; }
-:root[data-look="fiume"] details.section > summary { font-weight: 750; }
-:root[data-look="fiume"] .library h1 { font-size: 30px; }
-:root[data-look="fiume"] .library h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-:root[data-look="fiume"] .library h2 .small { letter-spacing: 0; }
-/* The screen names as chips. */
-:root[data-look="fiume"] .strip .names { background: var(--bg); padding-top: 6px; padding-bottom: 6px; }
-:root[data-look="fiume"][data-lk-nav="bottom"] .strip .names { border-top: 1px solid var(--line); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
-:root[data-look="fiume"] .strip .names .track { gap: 6px; }
-:root[data-look="fiume"] .strip .names .name { height: 30px; border: 1px solid var(--line); background: var(--paper); color: var(--muted); font-weight: 700; }
-:root[data-look="fiume"] .strip .names .name.on { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--paper); }
-/* The Library as a river: each section a stop on one line, the newest at the top. */
-:root[data-look="fiume"][data-lk-library="river"] .library > section {
-  position: relative;
-  margin-left: 8px;
-  padding-left: 24px;
-  border-left: 2px solid var(--line);
-}
-:root[data-look="fiume"][data-lk-library="river"] .library > section::before {
-  content: "";
-  position: absolute;
-  left: -8px;
-  top: 2px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 2px solid var(--accent);
-}
-:root[data-look="fiume"][data-lk-library="river"] .library > section:first-of-type::before { background: var(--accent); }
-:root[data-look="fiume"][data-lk-library="river"] .library .picks { grid-template-columns: 1fr; gap: 6px; }
-:root[data-look="fiume"][data-lk-library="river"] .library .card.pick { min-height: 0; flex-direction: row; align-items: baseline; justify-content: space-between; }
-:root[data-look="fiume"] .card { border-color: transparent; }
-:root[data-look="fiume"] .tab.on, :root[data-look="fiume"] .libtab.on { border-radius: 10px 10px 0 0; }
-
-/* ── Rivista ─────────────────────────────────────────────────────────────────────────────────────────────────── */
-
-:root[data-look="rivista"] {
-  --bg: #fbf9f3;
-  --bg-2: #f4f1e8;
-  --paper: #fffdf8;
-  --raised: #fffdf8;
-  --text: #1b1b1b;
-  --muted: #59554f;
-  --faint: #6e6a62;
-  --line: #e2dccf;
-  --rule: #b8b1a3;
-  --ok: #2d6a4f;
-  --warn: #8f6200;
-  --bad: #9b2226;
-  --radius: 2px;
-  --radius-card: 2px;
-  --pill: 3px;
-  --shadow: none;
-  --font: "Jost Variable", "Jost", system-ui, sans-serif;
-  --title-font: "Playfair Display Variable", "Playfair Display", Georgia, serif;
-  --serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
-  --label: 600 11px/1.3 var(--font);
-}
-:root[data-look="rivista"][data-lk-paper="white"] { --bg: #ffffff; --bg-2: #f5f5f3; --paper: #ffffff; --raised: #ffffff; --line: #dedcd6; }
-:root[data-look="rivista"][data-lk-paper="newsprint"] { --bg: #efeadf; --bg-2: #e6e0d2; --paper: #f7f3ea; --raised: #f7f3ea; --line: #cfc6b3; }
-:root[data-look="rivista"][data-dark] {
-  /* 0.31.0 (Edizione): the tuned dark of round 2, warm and soft, the rules quiet */
-  --bg: #141413;
-  --bg-2: #1c1c1b;
-  --paper: #1c1c1a;
-  --raised: #1c1c1a;
-  --text: #ede7da;
-  --muted: #b0a99c;
-  --faint: #9a9488;
-  --line: #2a2926;
-  --rule: #3d3a35;
-  --ok: #7cc79f;
-  --warn: #e3b45a;
-  --bad: #f08a8a;
-}
-:root[data-look="rivista"][data-dark][data-lk-paper="newsprint"] { --bg: #1a1814; --bg-2: #211e19; --paper: #26221c; --raised: #26221c; }
-
-/* Rules: under the masthead (the bars) and over each section. */
-:root[data-look="rivista"] header.bar { border-bottom: 1px solid var(--rule); }
-:root[data-look="rivista"][data-lk-rules="double"] header.bar { border-bottom: 3px double var(--rule); }
-:root[data-look="rivista"][data-lk-rules="none"] header.bar { border-bottom-color: var(--line); }
-:root[data-look="rivista"] .library > section > h2,
-:root[data-look="rivista"] .library .ihead { border-top: 1px solid var(--rule); padding-top: 8px; }
-:root[data-look="rivista"][data-lk-rules="double"] .library > section > h2,
-:root[data-look="rivista"][data-lk-rules="double"] .library .ihead { border-top: 3px double var(--rule); }
-:root[data-look="rivista"][data-lk-rules="none"] .library > section > h2,
-:root[data-look="rivista"][data-lk-rules="none"] .library .ihead { border-top: 0; padding-top: 0; }
-:root[data-look="rivista"] .library .ihead h2 { border: 0; padding: 0; }
-
-/* Labels in tracked small caps. */
-:root[data-look="rivista"] .library h2,
-:root[data-look="rivista"] h4,
-:root[data-look="rivista"] details.section > summary,
-:root[data-look="rivista"] .status {
-  font: var(--label);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-:root[data-look="rivista"] .library h2 .small { letter-spacing: 0.06em; }
-:root[data-look="rivista"] .library h1 { font-size: 40px; font-weight: 800; font-style: italic; letter-spacing: -0.01em; }
-:root[data-look="rivista"] header.bar strong { font-family: var(--title-font); font-size: 17px; font-weight: 700; }
-:root[data-look="rivista"] .card { box-shadow: none; }
-:root[data-look="rivista"] .pill[aria-pressed="true"],
-:root[data-look="rivista"] .pill[aria-checked="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-:root[data-look="rivista"] .status { background: var(--bg); border-top: 1px solid var(--rule); }
-:root[data-look="rivista"] .tab, :root[data-look="rivista"] .libtab { border-radius: 0; }
-:root[data-look="rivista"] .tab.on, :root[data-look="rivista"] .libtab.on { border-color: var(--rule); box-shadow: inset 0 3px 0 var(--accent); }
-:root[data-look="rivista"] body:not(.is-mobile) .frame > .main > aside[data-col="files"] { border-right: 1px solid var(--rule); }
-
-/* The screen names: a dark pill floating over the bottom, or a rule on top. */
-:root[data-look="rivista"] .strip .names { --pb: #1b1b1b; --pf: #d8d2c4; background: var(--bg); }
-:root[data-look="rivista"][data-dark] .strip .names { --pb: #efeae0; --pf: #4a463f; }
-:root[data-look="rivista"] .strip .names .name { font: 600 11px/1 var(--font); letter-spacing: 0.12em; text-transform: uppercase; }
-:root[data-look="rivista"][data-lk-nav="pill"] .strip .names { padding-top: 4px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-:root[data-look="rivista"][data-lk-nav="pill"] .strip .names .track { background: var(--pb); border-radius: 999px; padding: 5px; gap: 2px; }
-:root[data-look="rivista"][data-lk-nav="pill"] .strip .names .name { height: 32px; padding: 0 14px; color: var(--pf); border-radius: 999px; }
-:root[data-look="rivista"][data-lk-nav="pill"] .strip .names .name.on { background: var(--bg); color: var(--text); }
-:root[data-look="rivista"][data-lk-nav="top"] .strip .names { border-bottom: 1px solid var(--rule); }
-:root[data-look="rivista"][data-lk-nav="top"] .strip .names .name { border-radius: 0; background: transparent; }
-:root[data-look="rivista"][data-lk-nav="top"] .strip .names .name.on { background: transparent; color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
-
-/* The Library's works as covers, or as a table of contents. */
-:root[data-look="rivista"][data-lk-library="covers"] .library .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
-:root[data-look="rivista"][data-lk-library="covers"] .library .card.work {
-  aspect-ratio: 3 / 4;
-  justify-content: flex-end;
-  padding: 14px;
-  border: 0;
-  background: var(--paper);
-}
-:root[data-look="rivista"][data-lk-library="covers"] .library .card.work.withcover { aspect-ratio: auto; justify-content: flex-start; }
-:root[data-look="rivista"][data-lk-library="covers"] .library .card.work .wico { margin-bottom: auto; }
-:root[data-look="rivista"] .library .card.work strong { font-family: var(--title-font); font-size: 20px; font-style: italic; font-weight: 700; line-height: 1.15; }
-:root[data-look="rivista"][data-lk-library="contents"] .library .cards { display: flex; flex-direction: column; gap: 0; }
-:root[data-look="rivista"][data-lk-library="contents"] .library .card.work {
-  flex-direction: row;
-  align-items: baseline;
-  gap: 12px;
-  min-height: 46px;
-  padding: 10px 0;
-  border: 0;
-  background: transparent;
-}
-:root[data-look="rivista"][data-lk-library="contents"] .library .card.work .wico,
-:root[data-look="rivista"][data-lk-library="contents"] .library .card.work .wcover { display: none; }
-:root[data-look="rivista"][data-lk-library="contents"] .library .card.work .small { margin-left: auto; text-align: right; }
-:root[data-look="rivista"] .library .card.pick strong { font-family: var(--title-font); font-size: 16px; }
-
-/* ── Studio Pop ──────────────────────────────────────────────────────────────────────────────────────────────── */
-
-:root[data-look="pop"] {
-  --hue: #8b6cff;
-  --bg: #efe9ff;
-  --bg-2: #e5dcff;
-  --paper: #ffffff;
-  --raised: #ffffff;
-  --text: #1d1638;
-  --muted: #564e74;
-  --faint: #655d86;
-  --line: #d9cff7;
-  --ok: #138a5e;
-  --warn: #b26a00;
-  --bad: #d12a4f;
-  --radius: 14px;
-  --radius-card: 22px;
-  --pill: 999px;
-  --shadow: 0 2px 0 rgb(30 20 60 / 0.05), 0 8px 24px rgb(30 20 60 / 0.07);
-  --font: "DM Sans Variable", "DM Sans", system-ui, sans-serif;
-  --title-font: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
-  --c0: #ffd6e5; --c1: #ddd0ff; --c2: #c8f0dc; --c3: #ffe2b8; --c4: #c9e6ff; --c5: #fff1a8;
-}
-:root[data-look="pop"][data-lk-bg="mint"] { --hue: #2fbf8f; --bg: #e3f6ee; --bg-2: #d3efe3; --line: #c2e3d4; --text: #10261d; --muted: #45604f; --faint: #557060; }
-:root[data-look="pop"][data-lk-bg="peach"] { --hue: #ff8a5c; --bg: #ffeadf; --bg-2: #ffdccb; --line: #f5cdb9; --text: #2e1a12; --muted: #6a4c3f; --faint: #7a5b4d; }
-:root[data-look="pop"][data-lk-bg="sky"] { --hue: #3d8bff; --bg: #e3f0ff; --bg-2: #d2e5ff; --line: #c2d8f5; --text: #10213a; --muted: #475a76; --faint: #566a86; }
-:root[data-look="pop"][data-lk-bg="cream"] { --hue: #d9b44a; --bg: #fbf5e6; --bg-2: #f3ead3; --line: #e7dbbd; --text: #2a2416; --muted: #625841; --faint: #726750; }
-/* Dark: the background's colour, deep. */
-:root[data-look="pop"][data-dark] {
-  --bg: color-mix(in srgb, var(--hue) 12%, #121118);
-  --bg-2: color-mix(in srgb, var(--hue) 18%, #121118);
-  --paper: color-mix(in srgb, var(--hue) 22%, #1a1822);
-  --raised: color-mix(in srgb, var(--hue) 22%, #1a1822);
-  --line: color-mix(in srgb, var(--hue) 34%, #1a1822);
-  --text: #f4f1fb;
-  --muted: #bdb7cc;
-  --faint: #a59fb6;
-  --ok: #5fd39a;
-  --warn: #f2b65a;
-  --bad: #ff7a93;
-  --shadow: 0 2px 0 rgb(0 0 0 / 0.2), 0 8px 24px rgb(0 0 0 / 0.3);
-  --c0: #5a2a42; --c1: #3f3175; --c2: #1f4d3c; --c3: #5a3d1a; --c4: #1f3d5c; --c5: #4f4a1a;
-}
-:root[data-look="pop"][data-lk-corners="soft"] { --radius: 10px; --radius-card: 14px; }
-:root[data-look="pop"][data-lk-corners="blob"] { --radius: 20px; --radius-card: 30px; }
-
-:root[data-look="pop"] h1,
-:root[data-look="pop"] h2,
-:root[data-look="pop"] header.bar strong,
-:root[data-look="pop"] details.section > summary { font-family: var(--title-font); font-weight: 750; }
-:root[data-look="pop"] .library h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
-:root[data-look="pop"] .library h2 { font-size: 19px; }
-:root[data-look="pop"] button { font-weight: 600; }
-:root[data-look="pop"] button.primary { box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-ink) 55%, #000); }
-:root[data-look="pop"] .card { border-color: transparent; }
-:root[data-look="pop"] .card.work strong { font-family: var(--title-font); font-size: 17px; font-weight: 750; }
-:root[data-look="pop"][data-lk-candy="candy"] .library .card.work .wico { color: var(--text); }
-:root[data-look="pop"][data-lk-candy="candy"] .library .card.work[data-hue="0"] { background: var(--c0); }
-:root[data-look="pop"][data-lk-candy="candy"] .library .card.work[data-hue="1"] { background: var(--c1); }
-:root[data-look="pop"][data-lk-candy="candy"] .library .card.work[data-hue="2"] { background: var(--c2); }
-:root[data-look="pop"][data-lk-candy="candy"] .library .card.work[data-hue="3"] { background: var(--c3); }
-:root[data-look="pop"][data-lk-candy="candy"] .library .card.work[data-hue="4"] { background: var(--c4); }
-:root[data-look="pop"][data-lk-candy="candy"] .library .card.work[data-hue="5"] { background: var(--c5); }
-:root[data-look="pop"] .library .card.work .muted { color: color-mix(in srgb, var(--text) 72%, transparent); }
-:root[data-look="pop"] .status { background: var(--bg); border-top: 0; }
-:root[data-look="pop"] .tabs { align-items: center; }
-:root[data-look="pop"] .tab, :root[data-look="pop"] .libtab { border-radius: 12px; border: 0; height: 30px; }
-:root[data-look="pop"] .tabs-bar .newtab { height: 30px; }
-:root[data-look="pop"] .tab.on, :root[data-look="pop"] .libtab.on { background: var(--paper); height: 30px; margin: 0; box-shadow: var(--shadow); }
-
-/* The screen names: a big bottom bar of icons (with or without names), or blocks on top. */
-:root[data-look="pop"] .strip .names { background: var(--bg); border-bottom: 0; padding-top: 6px; padding-bottom: 6px; }
-:root[data-look="pop"] .strip .names .track { gap: 4px; }
-:root[data-look="pop"] .strip .names .name { font: 700 13px/1 var(--title-font); color: var(--muted); }
-:root[data-look="pop"][data-lk-nav="top"] .strip .names .name { height: 32px; border-radius: 12px; background: var(--paper); }
-:root[data-look="pop"][data-lk-nav="top"] .strip .names .name.on { background: var(--accent-ink); color: var(--paper); }
-:root[data-look="pop"][data-lk-nav="icons"] .strip .names,
-:root[data-look="pop"][data-lk-nav="iconsonly"] .strip .names {
-  background: var(--paper);
-  border-radius: 24px 24px 0 0;
-  box-shadow: 0 -6px 24px rgb(30 20 60 / 0.08);
-  padding-top: 6px;
-  padding-bottom: calc(6px + env(safe-area-inset-bottom));
-}
-:root[data-look="pop"][data-lk-nav="icons"] .strip .names .name,
-:root[data-look="pop"][data-lk-nav="iconsonly"] .strip .names .name {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 54px;
-  min-width: 64px;
-  padding: 0 8px;
-  border-radius: 16px;
-  font-size: 11px;
-}
-:root[data-look="pop"][data-lk-nav="iconsonly"] .strip .names .name { height: 46px; min-width: 54px; }
-:root[data-look="pop"][data-lk-nav="iconsonly"] .strip .nlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-:root[data-look="pop"][data-lk-nav="icons"] .strip .nico,
-:root[data-look="pop"][data-lk-nav="iconsonly"] .strip .nico { display: flex; }
-:root[data-look="pop"][data-lk-nav="icons"] .strip .names .name.on,
-:root[data-look="pop"][data-lk-nav="iconsonly"] .strip .names .name.on { background: var(--accent-soft); color: var(--accent-ink); }
-
-/* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   Deeper (0.21.0): each look draws the whole chrome its own way, not only its colours: its icons (stroke, and what
-   holds them), its type scale, the Files screen (the row of views, its title, the toolbar, the tree), the header
-   bars, pills, menus and dialogs. Nothing here changes what a control does.
-   ════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
-
 /* The row of views above Files never scrolls sideways (0.24.2): as many as fit, the rest under More. */
 :root[data-look] .files .vtabs { overflow: hidden; flex-wrap: nowrap; }
 :root[data-look] .files .vtab { flex: 1 1 0 !important; min-width: 0; }
 :root[data-look] .files .vtab .vn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: normal; word-break: normal; max-width: 100%; text-align: center; }
 
-/* ── Fiume: thin rounded icons, a tight modern scale, chips and a guided tree ──────────────────────────────── */
-
-:root[data-look="fiume"] body { font-size: 13.5px; letter-spacing: -0.005em; }
-:root[data-look="fiume"] body.is-mobile { font-size: 14.5px; }
-:root[data-look="fiume"] svg[stroke="currentColor"] { stroke-width: 1.6; }
-:root[data-look="fiume"] header.bar strong { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
-:root[data-look="fiume"] body.is-mobile header.bar strong { font-size: 17px; }
-:root[data-look="fiume"] .pill { font-weight: 650; height: 28px; }
-:root[data-look="fiume"] .pill[aria-pressed="true"],
-:root[data-look="fiume"] .pill[aria-checked="true"],
-:root[data-look="fiume"] .pill.on { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--paper); }
-/* Views as chips: icon and name in a rounded chip, the open one filled. */
-:root[data-look="fiume"] .files .vtabs { gap: 6px; padding: 8px 10px; }
-:root[data-look="fiume"] .files .vtab {
-  flex-direction: row;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--muted);
-}
-:root[data-look="fiume"] .files .vtab .vn { font-size: 12.5px; font-weight: 700; }
-:root[data-look="fiume"] .files .vtab .vi svg { width: 16px; height: 16px; }
-:root[data-look="fiume"] .files .vtab.on { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--paper); box-shadow: none; }
-/* The view's title: a small label, not a heading. */
-:root[data-look="fiume"] .files .vtitle {
-  min-height: 30px;
-  padding: 2px 16px;
-  border-bottom: 0;
-  font: 800 11px/1 var(--font);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-:root[data-look="fiume"] .files .head { border-bottom: 0; padding: 4px 10px 8px; }
-:root[data-look="fiume"] .files .sfind { height: 36px; border-radius: 12px; border-color: transparent; background: var(--bg-2); padding-left: 12px; }
-:root[data-look="fiume"] .files .sbtn { border-radius: 10px; }
-/* The tree: a guide line per level, small square icons, the open note marked by a violet edge. */
-:root[data-look="fiume"] .files .item { border-radius: 10px; min-height: 34px; margin: 1px 8px; }
-:root[data-look="fiume"] body.is-mobile .files .item { min-height: 42px; }
-:root[data-look="fiume"] .files .item.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-:root[data-look="fiume"] .files .ico { color: color-mix(in srgb, var(--muted) 85%, var(--accent)); }
-:root[data-look="fiume"] .files .ico svg { width: 15px; height: 15px; }
-:root[data-look="fiume"] .files .name.folder { font-weight: var(--weight, 750); }
-:root[data-look="fiume"] .files .bar { width: 6px; height: 6px; top: calc(50% - 3px); bottom: auto; left: 4px; border-radius: 50%; }
-:root[data-look="fiume"] .files .tagpill { font-weight: 700; font-size: 10.5px; letter-spacing: 0.02em; }
-:root[data-look="fiume"] .files .tagpill.plain { background: transparent; border: 1px solid var(--line); }
-:root[data-look="fiume"] .ptabs .pill { border-radius: 999px; }
-:root[data-look="fiume"] .menu,
-:root[data-look="fiume"] .dialog { border-radius: 16px; border-color: transparent; box-shadow: 0 10px 40px rgb(20 24 40 / 0.18); }
-
-/* ── Rivista: no icons where words will do, serif rows, small caps, rules ──────────────────────────────────── */
-
-:root[data-look="rivista"] body { font-size: 14.5px; }
-:root[data-look="rivista"] body.is-mobile { font-size: 16px; }
-:root[data-look="rivista"] svg[stroke="currentColor"] { stroke-width: 1.15; }
-:root[data-look="rivista"] body.is-mobile header.bar { justify-content: center; }
-:root[data-look="rivista"] body.is-mobile header.bar strong { font-size: 21px; font-weight: 800; font-style: italic; letter-spacing: -0.01em; }
-:root[data-look="rivista"] .pill { font-weight: 600; border-color: var(--rule); }
-/* Views as a line of words in small caps, the open one underlined: a magazine's sections. */
-:root[data-look="rivista"] .files .vtabs { gap: 18px; padding: 10px 16px 0; border-bottom: 1px solid var(--rule); }
-:root[data-look="rivista"] .files .vtab { height: 34px; padding: 0; border-radius: 0; background: transparent; color: var(--muted); }
-:root[data-look="rivista"] .files .vtab:hover { background: transparent; color: var(--text); }
-:root[data-look="rivista"] .files .vtab .vi { display: none; }
-:root[data-look="rivista"] .files .vtab .vn { font: 600 11px/1 var(--font); letter-spacing: 0.16em; text-transform: uppercase; }
-:root[data-look="rivista"] .files .vtab.on { color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
-/* The view's title as a headline. */
-:root[data-look="rivista"] .files .vtitle {
-  min-height: 0;
-  padding: 18px 16px 6px;
-  border-bottom: 0;
-  font: italic 800 30px/1.1 var(--title-font);
-  letter-spacing: -0.01em;
-}
-:root[data-look="rivista"] .files .head { border-bottom: 1px solid var(--rule); padding: 4px 16px 8px; }
-:root[data-look="rivista"] .files .sfind { border: 0; border-bottom: 1px solid var(--muted); border-radius: 0; background: transparent; padding-left: 0; }
-:root[data-look="rivista"] .files .sfind input { font: 400 15px var(--font); }
-:root[data-look="rivista"] .files .sbtn { border-radius: 0; }
-:root[data-look="rivista"] .files .sbtn.view { font: 600 13px/1 var(--font); color: var(--text); }
-/* The tree: notes in the text's serif, folders in small caps, no icons, a dotted rule between rows. */
-:root[data-look="rivista"] .files .item { border-radius: 0; margin: 0 12px; border-bottom: 1px dotted color-mix(in srgb, var(--muted) 55%, transparent); min-height: 38px; }
-:root[data-look="rivista"] body.is-mobile .files .item { min-height: 46px; }
-:root[data-look="rivista"] .files .item.active { background: transparent; box-shadow: inset 3px 0 0 var(--accent); }
-:root[data-look="rivista"] .files .bar { width: 1px; left: 0; top: 8px; bottom: 8px; border-radius: 0; }
-:root[data-look="rivista"] .files .tagpill,
-:root[data-look="rivista"] .files .tagpill.plain { background: transparent !important; padding: 0 0 0 6px; font: 400 13px var(--font); color: var(--muted) !important; }
-:root[data-look="rivista"] .files .tagpill::before { content: "— "; }
-:root[data-look="rivista"] .files .chev svg { width: 12px; height: 12px; }
-:root[data-look="rivista"] .ptabs .pill { border-radius: 0; }
-:root[data-look="rivista"] .menu,
-:root[data-look="rivista"] .dialog { border-radius: 0; border: 1px solid var(--rule); box-shadow: 6px 6px 0 color-mix(in srgb, var(--rule) 14%, transparent); }
-:root[data-look="rivista"] .menu { font-family: var(--serif); font-size: 15px; }
-
-/* ── Studio Pop: chunky icons in colour tiles, a big friendly scale, rows as cards ──────────────────────────── */
-
-:root[data-look="pop"] body { font-size: 14.5px; }
-:root[data-look="pop"] body.is-mobile { font-size: 16px; }
-:root[data-look="pop"] svg[stroke="currentColor"] { stroke-width: 2.4; }
-:root[data-look="pop"] header.bar strong { font-size: 17px; font-weight: 800; }
-:root[data-look="pop"] body.is-mobile header.bar strong { font-size: 22px; }
-:root[data-look="pop"] .pill { height: 32px; font-weight: 700; border: 0; background: var(--paper); box-shadow: 0 1px 0 rgb(30 20 60 / 0.06); }
-:root[data-look="pop"] .pill[aria-pressed="true"],
-:root[data-look="pop"] .pill[aria-checked="true"],
-:root[data-look="pop"] .pill.on { background: var(--accent-ink); color: var(--paper); }
-/* Views as colour tiles: each its own candy, the icon big, the name under it. */
-:root[data-look="pop"] .files .vtabs { gap: 8px; padding: 10px 12px 6px; }
-:root[data-look="pop"] .files .vtab {
-  flex-direction: column;
-  gap: 4px;
-  width: 64px;
-  height: 70px;
-  padding: 0;
-  border-radius: var(--radius-card);
-  background: var(--tile, var(--c1));
-  color: var(--text);
-}
-:root[data-look="pop"] .files .vtab:nth-child(6n + 1) { --tile: var(--c1); }
-:root[data-look="pop"] .files .vtab:nth-child(6n + 2) { --tile: var(--c4); }
-:root[data-look="pop"] .files .vtab:nth-child(6n + 3) { --tile: var(--c0); }
-:root[data-look="pop"] .files .vtab:nth-child(6n + 4) { --tile: var(--c2); }
-:root[data-look="pop"] .files .vtab:nth-child(6n + 5) { --tile: var(--c3); }
-:root[data-look="pop"] .files .vtab:nth-child(6n + 6) { --tile: var(--c5); }
-:root[data-look="pop"] .files .vtab .vi svg { width: 24px; height: 24px; }
-:root[data-look="pop"] .files .vtab .vn { font: 700 11px/1 var(--title-font); }
-:root[data-look="pop"] .files .vtab.on { box-shadow: 0 0 0 3px var(--accent-ink); }
-:root[data-look="pop"] .files .vtitle { min-height: 0; padding: 12px 16px 4px; border-bottom: 0; font: 800 28px/1.1 var(--title-font); letter-spacing: -0.02em; }
-:root[data-look="pop"] .files .head { border-bottom: 0; padding: 6px 12px 8px; }
-:root[data-look="pop"] .files .sfind { height: 44px; border: 0; border-radius: 999px; background: var(--paper); padding-left: 14px; box-shadow: 0 2px 0 rgb(30 20 60 / 0.05); }
-:root[data-look="pop"] .files .sbtn { width: 44px; height: 44px; border-radius: 16px; background: var(--paper); color: var(--text); }
-:root[data-look="pop"] .files .sbtn.view { width: auto; padding: 0 14px; font-weight: 700; }
-/* The tree: each row a card, folders with their icon in a colour blob. */
-:root[data-look="pop"] .files .list { padding: 2px 0 24px; }
-:root[data-look="pop"] .files .item {
-  min-height: 48px;
-  margin: 0 12px 6px;
-  padding-right: 10px;
-  border-radius: var(--radius);
-  background: var(--rowbg, var(--paper));
-  box-shadow: 0 1px 0 rgb(30 20 60 / 0.05);
-}
-:root[data-look="pop"] body.is-mobile .files .item { min-height: 54px; }
-:root[data-look="pop"] .files .item.active { background: var(--accent-soft); }
-:root[data-look="pop"] .files .ico {
-  width: 34px;
-  height: 34px;
-  margin-right: 6px;
-  border-radius: 12px;
-  background: color-mix(in srgb, currentColor 16%, transparent);
-  color: color-mix(in srgb, var(--accent-ink) 70%, var(--text));
-}
-:root[data-look="pop"] .files .ico[style*="color"] { color: inherit; }
-:root[data-look="pop"] .files .name { font-size: 15.5px; font-weight: 600; }
-:root[data-look="pop"] .files .name.folder { font: 750 16px/1.2 var(--font); }
-:root[data-look="pop"] .files .bar { display: none; }
-:root[data-look="pop"] .files .tagpill { font-weight: 700; font-size: 11.5px; line-height: 22px; padding: 0 10px; }
-:root[data-look="pop"] .files .tagpill.plain { background: var(--c3); color: var(--text); }
-:root[data-look="pop"] .files .sep { background: transparent; }
-:root[data-look="pop"] .ptabs .pill { height: 34px; }
-:root[data-look="pop"] .menu,
-:root[data-look="pop"] .dialog { border-radius: 24px; border: 0; box-shadow: 0 16px 48px rgb(30 20 60 / 0.22); }
-:root[data-look="pop"] .menu { font-weight: 600; }
-
-/* File Organizer's toolbar (his rows of buttons): in the looks, one flowing line of even buttons, left to right, in
-   his order, instead of rows stretched across the width. */
-:root[data-look] .files .head { flex-direction: row; flex-wrap: wrap; align-items: center; }
-:root[data-look] .files .head > * { flex-basis: 100%; }
-:root[data-look] .files .head > .tb { display: contents; }
-:root[data-look] .files .tbtn { flex: none !important; width: 34px; height: 34px; }
-:root[data-look] .files .tbtn .ti svg { width: 18px; height: 18px; }
-:root[data-look="fiume"] .files .head { gap: 2px; }
-:root[data-look="fiume"] .files .tbtn { border-radius: 10px; }
-:root[data-look="fiume"] .files .tbtn:hover,
-:root[data-look="fiume"] .files .tbtn.on { background: var(--accent-soft); color: var(--accent-ink); }
-:root[data-look="rivista"] .files .head { gap: 4px; }
-:root[data-look="rivista"] .files .tbtn { border-radius: 0; color: var(--text); }
-:root[data-look="rivista"] .files .tbtn.on { box-shadow: inset 0 -2px 0 var(--accent); }
-:root[data-look="pop"] .files .head { gap: 6px; }
-:root[data-look="pop"] .files .tbtn { width: 42px; height: 42px; border-radius: 14px; background: var(--paper); color: var(--text); box-shadow: 0 1px 0 rgb(30 20 60 / 0.06); }
-:root[data-look="pop"] .files .tbtn .ti svg { width: 20px; height: 20px; }
-:root[data-look="pop"] .files .tbtn.on { background: var(--accent-ink); color: var(--paper); }
+/* File Organizer's toolbar keeps his rows of buttons in every look (0.42.0; the old looks flowed it in one line). */
 
 /* The writing font, per look (its "Writing font" setting), and the note's title and headings in the look's type. */
 :root[data-look] { --lit: "Literata Variable", "Literata", Georgia, serif; }
 :root[data-look] .cm-h1,
 :root[data-look] .cm-h2,
 :root[data-look] .cm-h3 { font-family: var(--title-font); }
-
-:root[data-look="fiume"] .note .title { font-weight: 800; letter-spacing: -0.02em; }
-:root[data-look="fiume"] .cm-h1,
-:root[data-look="fiume"] .cm-h2,
-:root[data-look="fiume"] .cm-h3 { font-weight: 800; letter-spacing: -0.015em; }
-:root[data-look="fiume"] header.onehead .tct { font-weight: 800; font-size: 15px; }
-:root[data-look="fiume"] header.onehead .chip { border-color: transparent; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
-
-:root[data-look="rivista"] .note .title { font-weight: 800; font-style: italic; font-size: calc(var(--text-size) * 2); letter-spacing: -0.01em; }
-:root[data-look="rivista"] .note .meta { font: 600 10.5px/1.4 var(--font); letter-spacing: 0.12em; text-transform: uppercase; }
-:root[data-look="rivista"] .cm-h1,
-:root[data-look="rivista"] .cm-h2 { font-weight: 800; font-style: italic; }
-:root[data-look="rivista"] .cm-h3 { font: 600 0.72em/1.4 var(--font); letter-spacing: 0.14em; text-transform: uppercase; }
-:root[data-look="rivista"] header.onehead .tct { font-size: 17px; font-weight: 700; font-style: italic; }
-:root[data-look="rivista"] header.onehead .chip { border: 0; border-radius: 0; padding: 0; background: transparent; font: 600 10px/1.4 var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-ink); }
-
-:root[data-look="pop"] .note .title { font-weight: 800; letter-spacing: -0.02em; }
-:root[data-look="pop"] .cm-h1,
-:root[data-look="pop"] .cm-h2,
-:root[data-look="pop"] .cm-h3 { font-weight: 800; letter-spacing: -0.01em; }
-:root[data-look="pop"] header.onehead .tct { font-size: 18px; font-weight: 800; }
-:root[data-look="pop"] header.onehead .chip { height: 26px; border: 0; background: var(--c1); font-weight: 700; padding: 0 12px; }
-:root[data-look="pop"] header.bar .icon,
-:root[data-look="pop"] header.bar .ghost.icon { border-radius: 12px; }
-:root[data-look="pop"] .tabs-bar { padding-top: 6px; padding-bottom: 6px; }
-
-/* ── 0.22: folders and notes told apart at a glance, in every look ───────────────────────────────────────── */
-/* Classic: folders in the accent, notes plain. */
+/* Folders in the accent, notes plain. */
 .files .ico[data-kind="folder"] { color: var(--accent-ink, var(--accent)); }
-/* Fiume: folders bold with a solid accent icon on a soft tile; notes lighter, with a small grey icon. */
-:root[data-look="fiume"] .files .ico[data-kind="folder"] { width: 24px; height: 24px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-ink); }
-:root[data-look="fiume"] .files .ico[data-kind="note"] { color: var(--muted); }
-:root[data-look="fiume"] .files .ico[data-kind="note"] svg { width: 13px; height: 13px; }
-:root[data-look="fiume"] .files .name:not(.folder) { font-weight: 450; color: var(--name, color-mix(in srgb, var(--text) 82%, var(--muted))); }
-:root[data-look="fiume"] .files .name.folder { font-weight: 750; color: var(--name, var(--text)); }
-/* Rivista: folders as small-caps section heads with a thin folder mark and a full rule; notes in serif below them. */
-:root[data-look="rivista"] .files .item:has(.name.folder) { border-bottom: 1px solid var(--rule); }
-/* Pop: folders are coloured cards with a filled blob; notes are lighter rows with a plain icon. */
-:root[data-look="pop"] .files .item:has(.name.folder) { background: var(--rowbg, var(--paper)); box-shadow: 0 2px 0 rgb(30 20 60 / 0.07); }
-:root[data-look="pop"] .files .item:has(.name.folder) .ico { background: var(--accent); color: #fff; }
-:root[data-look="pop"] .files .item:has(.name.folder) .ico[style*="color"] { background: currentColor; }
-:root[data-look="pop"] .files .item:has(.name.folder) .ico[style*="color"] svg { color: #fff; }
-:root[data-look="pop"] .files .item:not(:has(.name.folder)) { min-height: 42px; background: color-mix(in srgb, var(--paper) 45%, transparent); box-shadow: none; }
-:root[data-look="pop"] .files .item:not(:has(.name.folder)) .ico { width: 26px; height: 26px; background: transparent; color: var(--muted); }
-:root[data-look="pop"] .files .item.active:not(:has(.name.folder)) { background: var(--accent-soft); }
-:root[data-look="pop"] .files .name:not(.folder) { font-size: 15px; font-weight: 500; }
 
 /* ── 0.22: one type scale per look ─────────────────────────────────────────────────────────────────────────
    Every look uses the same steps, so lists, menus, settings and dialogs agree:
    --fs-small (hints, counts), --fs-ui (rows, buttons, menus), --fs-head (section heads). */
 :root { --fs-small: 12.5px; --fs-ui: 14px; --fs-head: 15px; }
 body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
-:root[data-look="fiume"] { --fs-small: 12px; --fs-ui: 13.5px; --fs-head: 15px; }
-:root[data-look="fiume"] body.is-mobile { --fs-small: 12.5px; --fs-ui: 14.5px; --fs-head: 16px; }
-:root[data-look="rivista"] body.is-mobile,
-:root[data-look="pop"] body.is-mobile { --fs-small: 13px; --fs-ui: 16px; --fs-head: 18px; }
-:root[data-look="rivista"],
-:root[data-look="pop"] { --fs-small: 12.5px; --fs-ui: 14.5px; --fs-head: 16px; }
 :root[data-look] .menu button,
 :root[data-look] .menu .item { font-size: var(--fs-ui); }
 :root[data-look] .menu .title,
@@ -633,14 +62,6 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 
 /* ── 0.23: section colours (Settings' cards; one colour per section, the same logic as the looks' own palettes) ── */
 :root { --sc0: #b8743a; --sc1: #5f7f4f; --sc2: #4f6f9a; --sc3: #a0524f; --sc4: #7a5f9a; --sc5: #a08a2f; }
-:root[data-look="fiume"] { --sc0: #6d4aff; --sc1: #2f6bff; --sc2: #0f9d8a; --sc3: #e0475b; --sc4: #d9822b; --sc5: #5b6478; }
-:root[data-look="rivista"] { --sc0: #9e2a2b; --sc1: #1f5c45; --sc2: #24486e; --sc3: #8a5a14; --sc4: #5a3a6e; --sc5: #4a4a4a; }
-:root[data-look="rivista"][data-dark] { --sc0: #e07a6a; --sc1: #6fbf97; --sc2: #7fa6d6; --sc3: #d6a35a; --sc4: #b68fd0; --sc5: #b8b2a6; }
-:root[data-look="pop"] { --sc0: #e8457c; --sc1: #7b5cff; --sc2: #12a27a; --sc3: #f08a1c; --sc4: #2c8ee8; --sc5: #c9a400; }
-:root[data-look="pop"] .settings .sico { background: var(--paper); border-radius: 14px; }
-:root[data-look="rivista"] .settings .seccard { border-radius: 0; border-width: 0 0 1px; background: transparent; box-shadow: none; }
-:root[data-look="rivista"] .settings .sico { border-radius: 0; background: transparent; border: 1px solid var(--rule); }
-:root[data-look="rivista"] .settings .seccard strong { font-weight: 600; }
 
 /* ── 0.23: the file list, one font and a clear hierarchy in every look ───────────────────────────────────────
    Rows are in the "Menus and lists" font (Settings › Look › Text), never the writing or title font. Folders: bold,
@@ -666,16 +87,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 /* 0.30.0 (his note: a note inside "Capitolo 1" did not look inside it): a row inside a folder steps in as a whole
    (its colour, frame and bar too), and a faint line runs down from under its folder's icon. */
 .files .list:not(.grid) .item:not([data-depth="0"])::after { content: ""; position: absolute; left: calc(14px - var(--indent-px, 24px)); top: -2px; bottom: 0; width: 1px; background: color-mix(in srgb, var(--line) 80%, var(--muted)); pointer-events: none; }
-:root[data-look="fiume"] .files { --lm: 8px; }
-:root[data-look="rivista"] .files, :root[data-look="pop"] .files { --lm: 12px; }
 .files .ico[data-kind="note"] svg { width: 14px; height: 14px; }
-/* Rivista: rules, not boxes; a full rule under folders, dotted under notes; the folder mark thin. */
-:root[data-look="rivista"] .files .item .ico[data-kind="folder"] { color: var(--accent-ink); }
-:root[data-look="rivista"] .files .item:has(.name.folder) { border-bottom: 1px solid var(--rule); }
-:root[data-look="rivista"] .files .name { font-size: 15px; color: var(--name, var(--text)); }
-:root[data-look="rivista"] body.is-mobile .files .name { font-size: 16px; }
-:root[data-look="rivista"] .files .item:not(:has(.name.folder)) .name { color: var(--name, color-mix(in srgb, var(--text) 85%, var(--muted))); }
-:root[data-look="pop"] .files .item:not([data-depth="0"])::after { display: none; }
 
 /* ── 0.24: on the phone the views of Files (Files, Racconti, Search…) are a bar at the bottom, easier to reach;
    the screen names (Library, Files, Note, Panels) are on top. Icon over name in every look. */
@@ -716,13 +128,6 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look] body.is-mobile .files .vtab .vn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 600 11px/1.15 var(--font); letter-spacing: 0; text-transform: none; max-width: 100%; overflow: hidden; white-space: normal; text-align: center; overflow-wrap: normal; word-break: normal; }
 :root body.is-mobile .files .vtab.on,
 :root[data-look] body.is-mobile .files .vtab.on { color: var(--accent-ink); background: var(--accent-soft); box-shadow: none; }
-/* Rivista: a rule on top of the open one, no fill. Pop: the open one on its colour tile. */
-:root[data-look="rivista"] body.is-mobile .files .vtabs { border-top: 1px solid var(--rule); }
-:root[data-look="rivista"] body.is-mobile .files .vtab { border-radius: 0; }
-:root[data-look="rivista"] body.is-mobile .files .vtab.on { background: transparent; color: var(--text); box-shadow: inset 0 3px 0 var(--accent); }
-:root[data-look="pop"] body.is-mobile .files .vtabs { border-top: 0; border-radius: 22px 22px 0 0; background: var(--paper); box-shadow: 0 -4px 18px rgb(30 20 60 / 0.08); }
-:root[data-look="pop"] body.is-mobile .files .vtab { border-radius: 14px; }
-:root[data-look="pop"] body.is-mobile .files .vtab.on { background: var(--tile, var(--accent-soft)); color: var(--text); }
 
 /* ── 0.24.1: the phone's screen names on top, one clear bar in every look ─────────────────────────────────────
    A segmented bar the width of the screen, each name an equal part; the open screen filled (accent, or ink in
@@ -766,14 +171,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   font-weight: 750;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
 }
-:root[data-look="rivista"] body.is-mobile .strip .names .track { border-radius: 0; background: transparent; border: 1px solid var(--rule); padding: 2px; }
-:root[data-look="rivista"] body.is-mobile .strip .names .name { border-radius: 0; font-size: 12px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; }
-:root[data-look="rivista"] body.is-mobile .strip .names .name.on { background: var(--text); color: var(--bg); box-shadow: none; }
-:root[data-look="pop"] body.is-mobile .strip .names .track { border-radius: 18px; background: var(--paper); padding: 4px; }
-:root[data-look="pop"] body.is-mobile .strip .names .name { border-radius: 14px; font-family: var(--title-font); font-weight: 700; }
-:root[data-look="fiume"] body.is-mobile .strip .names .track { background: var(--paper); border: 1px solid var(--line); }
 /* The bar of views at the bottom: the open one filled the same way. */
-:root[data-look="rivista"] body.is-mobile .files .vtab.on { background: var(--text); color: var(--bg); box-shadow: none; border-radius: 0; }
 :root body.is-mobile .files .vtab.on .vn { font-weight: 750; }
 
 /* ── 0.24.2: the row of views on the desktop, the same shape in every look as on the phone (icon over name, equal
@@ -797,109 +195,6 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look] body:not(.is-mobile) .files .vtab:hover { background: var(--bg-2); color: var(--text); }
 :root[data-look] body:not(.is-mobile) .files .vtab.on { background: var(--accent-soft); color: var(--accent-ink); }
 :root[data-look] body:not(.is-mobile) .files .vtab.on .vn { font-weight: 750; }
-:root[data-look="fiume"] body:not(.is-mobile) .files .vtab { border-radius: 14px; }
-:root[data-look="fiume"] body:not(.is-mobile) .files .vtab.on { background: var(--accent-ink); color: var(--paper); }
-:root[data-look="rivista"] body:not(.is-mobile) .files .vtabs { border-bottom: 1px solid var(--rule); }
-:root[data-look="rivista"] body:not(.is-mobile) .files .vtab { border-radius: 0; }
-:root[data-look="rivista"] body:not(.is-mobile) .files .vtab .vn { font-size: 10px; letter-spacing: 0.03em; text-transform: uppercase; }
-:root[data-look="rivista"] body:not(.is-mobile) .files .vtab:hover { background: transparent; }
-:root[data-look="rivista"] body:not(.is-mobile) .files .vtab.on { background: transparent; color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
-:root[data-look="pop"] body:not(.is-mobile) .files .vtabs { border-bottom: 0; gap: 6px; padding: 10px 10px 4px; }
-:root[data-look="pop"] body:not(.is-mobile) .files .vtab { min-height: 60px; border-radius: var(--radius-card); background: var(--tile, var(--c1)); color: var(--text); }
-:root[data-look="pop"] body:not(.is-mobile) .files .vtab .vn { font-family: var(--title-font); font-weight: 700; }
-:root[data-look="pop"] body:not(.is-mobile) .files .vtab.vmore { background: var(--bg-2); }
-:root[data-look="pop"] body:not(.is-mobile) .files .vtab.on { box-shadow: 0 0 0 3px var(--accent-ink); color: var(--text); }
-:root[data-look="pop"] body:not(.is-mobile) .files .sbtn { width: 36px; min-width: 36px; height: 40px; border-radius: 14px; }
-:root[data-look="pop"] body:not(.is-mobile) .files .sbtn.view { width: auto; padding: 0 10px; }
-:root[data-look="pop"] body:not(.is-mobile) .files .sfind { height: 40px; }
-
-/* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   Classic (0.24.2): a bound notebook, its own look and no longer Obsidian's. The lists sit on the notebook's cover
-   (ink blue, stitched along its edge), the writing on cream paper; the open note's tab is an index tab with a copper
-   edge; names of screens in the title font. Only Classic (no data-look); every other look keeps its own chrome.
-   ════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
-:root:not([data-look]) {
-  --cover: #23314a;
-  --cover-2: #2b3a56;
-  --cover-3: #33446a;
-  --cover-text: #f3ecdf;
-  --cover-muted: #b9c0cf;
-  --cover-line: #3a4a68;
-  --cover-accent: #f0b57a;
-  --mark: var(--cover);
-  --mark-text: var(--cover-text);
-}
-:root:not([data-look])[data-theme="evening"],
-:root:not([data-look])[data-theme="night"] { --mark: var(--accent-soft); --mark-text: var(--accent-ink); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-look])[data-theme="system"] { --mark: var(--accent-soft); --mark-text: var(--accent-ink); }
-}
-:root:not([data-look])[data-theme="evening"] { --cover: #15130f; --cover-2: #1d1a15; --cover-3: #27231c; --cover-text: #efe6d9; --cover-muted: #bcae9c; --cover-line: #2f2a22; --cover-accent: #e2a86c; }
-:root:not([data-look])[data-theme="night"] { --cover: #0e131d; --cover-2: #151b28; --cover-3: #1c2434; --cover-text: #ebe5d8; --cover-muted: #a9b1c2; --cover-line: #222b3c; --cover-accent: #e8b06a; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-look])[data-theme="system"] { --cover: #15130f; --cover-2: #1d1a15; --cover-3: #27231c; --cover-text: #efe6d9; --cover-muted: #bcae9c; --cover-line: #2f2a22; --cover-accent: #e2a86c; }
-}
-/* The cover: the file list on the laptop, its own colours for everything inside it. */
-:root:not([data-look]) body:not(.is-mobile) aside[data-col="files"] {
-  --bg: var(--cover);
-  --bg-2: var(--cover-2);
-  --paper: var(--cover-3);
-  --raised: var(--cover-3);
-  --text: var(--cover-text);
-  --muted: var(--cover-muted);
-  --faint: var(--cover-muted);
-  --line: var(--cover-line);
-  --accent-ink: var(--cover-accent);
-  --accent-soft: color-mix(in srgb, var(--cover-accent) 20%, var(--cover));
-  --select: color-mix(in srgb, var(--cover-accent) 28%, var(--cover));
-  color-scheme: dark;
-  color: var(--text);
-  border-right: 0;
-  background:
-    repeating-linear-gradient(to bottom, color-mix(in srgb, var(--cover-text) 28%, transparent) 0 7px, transparent 7px 13px) right 7px top / 1px 100% no-repeat,
-    var(--cover);
-  box-shadow: inset -3px 0 0 rgb(0 0 0 / 0.18);
-}
-:root:not([data-look]) body:not(.is-mobile) aside[data-col="files"] .files .vtabs { border-bottom: 1px solid var(--cover-line); padding: 10px 14px 8px 8px; }
-:root:not([data-look]) body:not(.is-mobile) aside[data-col="files"] .files .head { border-bottom: 0; padding: 4px 14px 8px 8px; }
-:root:not([data-look]) body:not(.is-mobile) aside[data-col="files"] .files .vtitle { font: 600 italic 20px/1.2 var(--title-font); padding: 12px 14px 4px 12px; border-bottom: 0; }
-/* The views: the open one a filled tab of the cover, the rest quiet. */
-:root:not([data-look]) .files .vtab { border-radius: 10px; }
-:root:not([data-look]) .files .vtab.on { box-shadow: none; background: var(--accent-soft); color: var(--accent-ink); }
-:root:not([data-look]) .files .vtab.on .vn { font-weight: 750; }
-/* Folders in copper, notes plain. */
-:root:not([data-look]) .files .item .ico[data-kind="folder"] { color: var(--accent-ink); }
-/* The bar on top: paper, the open note's tab an index tab with a copper edge, its name in the title font. */
-:root:not([data-look]) body:not(.is-mobile) .tabs-bar { background: var(--bg); border-bottom: 1px solid var(--line); }
-:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab, :root:not([data-look]) body:not(.is-mobile) .tabs-bar .libtab { border-radius: 4px 4px 0 0; font-family: var(--title-font); }
-:root:not([data-look]) body:not(.is-mobile) .tabs-bar .tab.on, :root:not([data-look]) body:not(.is-mobile) .tabs-bar .libtab.on { background: var(--paper); box-shadow: inset 0 3px 0 var(--accent); border-color: var(--line); }
-:root:not([data-look]) body:not(.is-mobile) .tabs-bar .crumb { font-family: var(--title-font); font-weight: 600; }
-/* The status line: small capitals, quiet, on the paper. */
-:root:not([data-look]) .status { background: var(--paper); font-size: 11px; letter-spacing: 0.06em; }
-/* The phone: the cover's colour marks the open screen and the open view. */
-:root:not([data-look]) body.is-mobile .strip .names .name.on { background: var(--mark); color: var(--mark-text); }
-:root:not([data-look]) body.is-mobile .files .vtab.on { background: var(--mark); color: var(--mark-text); }
-:root:not([data-look]) body.is-mobile header.bar strong { font-family: var(--title-font); font-size: 17px; }
-:root:not([data-look]) body.is-mobile .files .vtitle { font: 600 italic 24px/1.2 var(--title-font); }
-
-/* ── 0.26: the laptop's view switcher in Fiume: a pill with the view's name, not the small caps label ─────── */
-:root[data-look="fiume"] body:not(.is-mobile) .files .vtitle.vsw { min-height: 0; padding: 10px 10px 2px; font: 700 15px/1.1 var(--font); letter-spacing: 0; text-transform: none; }
-:root[data-look="fiume"] .files .vswb { border-radius: 999px; }
-:root[data-look="rivista"] .files .vswb { border-radius: 0; }
-
-/* ── 0.26.1: fewer lines (Tom: "too many lines make this visually confusing"). Rows are told apart by space and
-   weight, not rules; one hairline at most between the app's bar and the list; no frame around the screen names. ── */
-:root[data-look="rivista"] .files .item,
-:root[data-look="rivista"] .files .item:has(.name.folder) { border-bottom: 0; }
-:root[data-look="rivista"] .files .item:has(.name.folder) { min-height: 44px; }
-:root[data-look="rivista"] .files .head { border-bottom: 0; }
-:root[data-look="rivista"] .files .sfind { border-bottom-color: var(--line); }
-:root[data-look="rivista"] header.bar,
-:root[data-look="rivista"][data-lk-rules="double"] header.bar { border-bottom: 1px solid var(--line); }
-:root[data-look="rivista"][data-lk-nav="top"] .strip .names { border-bottom: 0; }
-:root[data-look="rivista"] body.is-mobile .strip .names .track { border: 0; padding: 0; }
-:root[data-look="rivista"] body.is-mobile .strip .names .name.on,
-:root[data-look="rivista"] body.is-mobile .strip .names .name[aria-selected="true"] { box-shadow: none; }
 
 /* ── 0.29.2 (his rule: the same language for the bars at the top as at the bottom): the screen names share the
    bottom bars' bar, type and open item (kit/look.css, .bbar/.bitem), in every look; Quiet or Bold applies to both. ── */
@@ -935,270 +230,13 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   border-radius: 0 !important;
 }
 
-/* ── 0.31.0: Rivista becomes "Edizione" (his pick of the Rivista mockups): space instead of rules, one hairline over
-   each section and none between rows, a quiet uppercase bar whose open item is underlined, a Continue writing card on
-   the accent's soft colour, works as big italic Playfair titles with a thin progress line, a hairline under the
-   note's title. Bold bars (Settings › Look › Design › Open item) still fill the open item. ── */
-:root[data-look="rivista"] .library > section,
-:root[data-look="rivista"] .library .inbox { margin-top: 26px; }
-:root[data-look="rivista"] .library > section > h2,
-:root[data-look="rivista"] .library .ihead { padding-top: 10px; }
-:root[data-look="rivista"] .library .ihead { border-top-color: var(--rule); }
-:root[data-look="rivista"] .library .card { border: 0; background: transparent; padding-left: 0; padding-right: 0; }
-:root[data-look="rivista"] .library .card:hover strong { color: var(--accent-ink); }
-:root[data-look="rivista"] .library section.recent .card.pick:first-child {
-  padding: 14px 16px;
-  background: var(--accent-soft);
-}
-:root[data-look="rivista"] .library section.recent .card.pick:first-child::before {
-  content: "Continue writing";
-  font: 600 10.5px/1.3 var(--font);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent-ink);
-}
-:root[data-look="rivista"] .library section.recent .card.pick:first-child strong { font-size: 19px; font-style: italic; }
-:root[data-look="rivista"] .library .card.work strong { font-size: 22px; font-weight: 700; font-style: italic; }
-:root[data-look="rivista"][data-lk-library="covers"] .library .card.work { padding: 14px; background: var(--paper); }
-:root[data-look="rivista"] .library .card.work .wprog { height: 2px; }
-/* The bars: quiet small capitals, the open one underlined in the accent. */
-:root[data-look="rivista"]:not([data-bars="bold"]) .strip .names .name,
-:root[data-look="rivista"]:not([data-bars="bold"]) .bbar .bitem:not(.sq):not(.lead),
-:root[data-look="rivista"]:not([data-bars="bold"]) .pdtabs .pdtab {
-  border-radius: 0 !important;
-  font: 600 11.5px/1 var(--font) !important;
-  letter-spacing: 0.12em !important;
-  text-transform: uppercase !important;
-}
-:root[data-look="rivista"]:not([data-bars="bold"]) .strip .names .name.on,
-:root[data-look="rivista"]:not([data-bars="bold"]) .bbar .bitem.on:not(.sq):not(.lead),
-:root[data-look="rivista"]:not([data-bars="bold"]) .pdtabs .pdtab.on {
-  background: transparent !important;
-  color: var(--accent-ink) !important;
-  box-shadow: inset 0 -2px 0 var(--accent) !important;
-}
-/* 0.36.2 (his note: the panel tabs ran together): in Edizione each idle tab sits on its own faint short rule,
-   with space between, so the row reads as separate places; the open one keeps the accent underline. */
-:root[data-look="rivista"] .pdtabs { gap: 10px; }
-/* the phone's panel bar: spaced capitals a little tighter, so Versions and Comments fit their slots whole */
-:root[data-look="rivista"]:not([data-bars="bold"]) .pbar.bbar .ptab.bitem:not(.sq):not(.lead) { letter-spacing: 0.04em !important; }
-:root[data-look="rivista"]:not([data-bars="bold"]) .pdtabs .pdtab:not(.on) {
-  background: transparent !important;
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--text) 28%, transparent) !important;
-}
-:root[data-look="rivista"]:not([data-bars="bold"]) .pdtabs .pdtab:not(.on):hover {
-  color: var(--text) !important;
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--text) 40%, transparent) !important;
-}
-:root[data-look="rivista"]:not([data-bars="bold"]) .pdtabs .pdmore:not(.on) { box-shadow: none !important; }
-:root[data-look="rivista"] .strip .names { border-bottom-color: transparent !important; }
-:root[data-look="rivista"] .tab.on,
-:root[data-look="rivista"] .libtab.on { border-color: transparent; box-shadow: inset 0 -2px 0 var(--accent); }
-/* A hairline under the note's title (under its line of words on the phone). */
-:root[data-look="rivista"] body:not(.is-mobile) .note .title { padding-bottom: 10px; margin-bottom: 18px; box-shadow: 0 1px 0 var(--rule); }
-:root[data-look="rivista"] body.is-mobile .note .meta { padding-bottom: 10px; margin-bottom: 16px; border-bottom: 1px solid var(--rule); }
-
-/* ── 0.31.0: Lettera, the typewriter (his pick of the typewriter mockups): a typed letter on cream paper. Courier
-   Prime for writing and lists, Special Elite for titles, ribbon red and ribbon blue, [brackets] round the open item,
-   underlined typed headings, folders in capitals, a red margin line on the note, the Library as numbered contents. ── */
-:root[data-look="lettera"] {
-  --bg: #f4eedf;
-  --bg-2: #ebe3cf;
-  --paper: #fbf7ec;
-  --raised: #fbf7ec;
-  --text: #1f1c17;
-  --muted: #5c554a;
-  --faint: #6f675a;
-  --line: #ddd3bc;
-  --rule: #b4a888;
-  --ok: #2e6b45;
-  --warn: #8a6400;
-  --bad: #b3261e;
-  --radius: 2px;
-  --radius-card: 2px;
-  --pill: 2px;
-  --shadow: none;
-  --margin-red: #e3a7a0;
-  --font: "Courier Prime", "Courier New", ui-monospace, monospace;
-  --title-font: "Special Elite", "Courier Prime", "Courier New", monospace;
-  --serif: "Courier Prime", "Courier New", monospace;
-  --label: 700 12px/1.3 var(--font);
-  --sc0: #b3261e; --sc1: #2a5d8f; --sc2: #2e6b45; --sc3: #b08a1e; --sc4: #7a4f94; --sc5: #5b6878;
-}
-:root[data-look="lettera"][data-dark] {
-  --bg: #1a1815;
-  --bg-2: #221f1b;
-  --paper: #1f1c18;
-  --raised: #1f1c18;
-  --text: #eee6d2;
-  --muted: #a99f8a;
-  --faint: #8f8674;
-  --line: #36312a;
-  --rule: #5a5144;
-  --ok: #7cc79f;
-  --warn: #e3b45a;
-  --bad: #f08a80;
-  --margin-red: #6e3a34;
-  --sc0: #e8867c; --sc1: #7fa7d4; --sc2: #7cc79f; --sc3: #d9b45a; --sc4: #b892d0; --sc5: #a9b4c2;
-}
-:root[data-look="lettera"] { --fs-small: 12.5px; --fs-ui: 14px; --fs-head: 15px; }
-:root[data-look="lettera"] body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
-:root[data-look="lettera"] body { font-size: 14px; }
-:root[data-look="lettera"] body.is-mobile { font-size: 15.5px; }
-:root[data-look="lettera"] svg[stroke="currentColor"] { stroke-width: 2; }
-/* Typed headings: capitals, bold, underlined. */
-:root[data-look="lettera"] .library h2,
-:root[data-look="lettera"] h4,
-:root[data-look="lettera"] details.section > summary,
-:root[data-look="lettera"] .library .ihead h2 {
-  font: var(--label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
-}
-:root[data-look="lettera"] .library h2 .small { text-decoration: none; display: inline-block; }
-:root[data-look="lettera"] .library > section,
-:root[data-look="lettera"] .library .inbox { margin-top: 24px; }
-:root[data-look="lettera"] .library h1,
-:root[data-look="lettera"] header.bar strong,
-:root[data-look="lettera"] .files .vtitle,
-:root[data-look="lettera"] header.onehead .tct { font-family: var(--title-font); font-weight: 400; letter-spacing: 0; }
-:root[data-look="lettera"] .library h1 { font-size: 30px; }
-:root[data-look="lettera"] header.bar strong { font-size: 18px; }
-:root[data-look="lettera"] body.is-mobile header.bar strong { font-size: 22px; }
-/* Cards: plain typed paper, a dashed edge on the page to go back to. */
-:root[data-look="lettera"] .card { box-shadow: none; border-color: var(--line); }
-:root[data-look="lettera"] .library section.recent .card.pick:first-child { border: 1.5px dashed var(--rule); background: var(--paper); }
-:root[data-look="lettera"] .library section.recent .card.pick:first-child::before {
-  content: "Continue writing";
-  font: 700 11px/1.3 var(--font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-ink);
-}
-/* The Library's works: a numbered table of contents with dotted leaders. */
-:root[data-look="lettera"] .library .cards { display: flex; flex-direction: column; gap: 0; counter-reset: work; }
-:root[data-look="lettera"] .library .card.work {
-  counter-increment: work;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  min-height: 44px;
-  padding: 8px 0;
-  border: 0;
-  background: transparent;
-}
-:root[data-look="lettera"] .library .card.work::before { content: counter(work, decimal-leading-zero) "."; color: var(--accent-ink); font-weight: 700; }
-:root[data-look="lettera"] .library .card.work .wico,
-:root[data-look="lettera"] .library .card.work .wcover { display: none; }
-:root[data-look="lettera"] .library .card.work strong {
-  display: flex;
-  flex: 1;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  font: 700 15px/1.35 var(--font);
-}
-:root[data-look="lettera"] .library .card.work strong::after { content: ""; flex: 1; min-width: 16px; border-bottom: 1.5px dotted var(--rule); }
-:root[data-look="lettera"] .library .card.work .small { text-align: right; }
-:root[data-look="lettera"] .library .card.work .wprog { flex-basis: 100%; height: 2px; margin: 0 0 0 34px; }
-:root[data-look="lettera"] .library .card.work:hover strong { color: var(--accent-ink); }
-/* The bars: typed capitals, the open one between [brackets] in ribbon red. */
-:root[data-look="lettera"] .strip .names .name,
-:root[data-look="lettera"] .bbar .bitem:not(.sq),
-:root[data-look="lettera"] .pdtabs .pdtab {
-  font: 700 13px/1 var(--font) !important;
-  letter-spacing: 0.04em !important;
-  text-transform: uppercase !important;
-}
-:root[data-look="lettera"]:not([data-bars="bold"]) .strip .names .name.on,
-:root[data-look="lettera"]:not([data-bars="bold"]) .bbar .bitem.on:not(.sq):not(.lead),
-:root[data-look="lettera"]:not([data-bars="bold"]) .pdtabs .pdtab.on {
-  background: transparent !important;
-  color: var(--accent-ink) !important;
-}
-:root[data-look="lettera"]:not([data-bars="bold"]) .strip .names .name.on::before,
-:root[data-look="lettera"]:not([data-bars="bold"]) .pdtabs .pdtab.on::before { content: "["; }
-:root[data-look="lettera"]:not([data-bars="bold"]) .strip .names .name.on::after,
-:root[data-look="lettera"]:not([data-bars="bold"]) .pdtabs .pdtab.on::after { content: "]"; }
-/* 0.36.2: the panel tabs as typed slots: each idle one on a faint underline, space between. */
-:root[data-look="lettera"] .pdtabs { gap: 10px; }
-:root[data-look="lettera"]:not([data-bars="bold"]) .pdtabs .pdtab:not(.on):not(.pdmore) {
-  background: transparent !important;
-  border-radius: 0 !important;
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--text) 30%, transparent) !important;
-}
-:root[data-look="lettera"]:not([data-bars="bold"]) .pdtabs .pdmore:not(.on) { background: transparent !important; }
-:root[data-look="lettera"] .tab, :root[data-look="lettera"] .libtab { border-radius: 0; }
-:root[data-look="lettera"] .tab.on, :root[data-look="lettera"] .libtab.on { border-color: transparent; box-shadow: inset 0 -2px 0 var(--accent); }
-/* Files: folders in typed capitals, notes plain. */
-:root[data-look="lettera"] .files { --lm: 10px; }
-:root[data-look="lettera"] .files .item { border-radius: 0; }
-:root[data-look="lettera"] .files .item.active { background: transparent; box-shadow: inset 3px 0 0 var(--accent); }
-:root[data-look="lettera"] .files .item:has(.name.folder) .name { text-transform: uppercase; font-size: 14.5px; letter-spacing: 0.03em; }
-:root[data-look="lettera"] .files .item:not(:has(.name.folder)) .name { font-size: 14.5px; color: var(--name, color-mix(in srgb, var(--text) 88%, var(--muted))); }
-:root[data-look="lettera"] .files .item .ico[data-kind="folder"] { color: var(--accent-ink); }
-:root[data-look="lettera"] .menu,
-:root[data-look="lettera"] .dialog { border-radius: 2px; border: 1px solid var(--rule); box-shadow: 4px 4px 0 color-mix(in srgb, var(--rule) 22%, transparent); }
-:root[data-look="lettera"] .settings .seccard { border-radius: 2px; box-shadow: none; }
-:root[data-look="lettera"] .pill { border-radius: 2px; }
-/* The note: a typed page, the title in Special Elite, a red margin line on the laptop. */
-:root[data-look="lettera"] .note .title { font-family: var(--title-font); font-weight: 400; font-size: calc(var(--text-size) * 1.75); letter-spacing: 0; }
-:root[data-look="lettera"] .note .meta { font: 700 11px/1.4 var(--font); letter-spacing: 0.06em; text-transform: uppercase; }
-:root[data-look="lettera"] .note .cm-scroller { line-height: 1.75; }
-:root[data-look="lettera"] .cm-h1 { font-family: var(--title-font); font-weight: 400; }
-:root[data-look="lettera"] .cm-h2,
-:root[data-look="lettera"] .cm-h3 { font-family: var(--font); font-weight: 700; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; }
-:root[data-look="lettera"] body:not(.is-mobile) .note .scroll {
-  background-image: linear-gradient(var(--margin-red), var(--margin-red));
-  background-size: 1px 100%;
-  background-repeat: no-repeat;
-  background-position: max(10px, calc(50% - var(--line-width) / 2 - 18px)) 0;
-}
-/* Edizione's works as a list of titles: the big italic title, its kind under it, the progress line under both. */
-:root[data-look="rivista"][data-lk-library="contents"] .library .card.work { flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 0; }
-:root[data-look="rivista"][data-lk-library="contents"] .library .card.work .small { margin-left: 0; text-align: left; }
-:root[data-look="rivista"][data-lk-library="contents"] .library .card.work .wprog { max-width: 320px; }
-/* Lettera on the phone: the kind goes under the title, so a long title keeps the line. */
-:root[data-look="lettera"] body.is-mobile .library .card.work .small { flex-basis: 100%; padding-left: 34px; text-align: left; }
-:root[data-look="lettera"] details.section > summary { text-decoration: none; }
-
-/* ── 0.32.0: round 2 of Edizione and Lettera (his approval, 10 Dec) ─────────────────────────────────────────────
-   Edizione: today's goal under the masthead, chapters numbered in Folders (italic Playfair in the accent), the goal
-   line at the end of a note. Lettera: a place and date line over the note's title, the margin line on the phone too,
-   italic meta lines, the dotted goal line. Both: the panels' tabs in the bars' own style. */
-:root:is([data-look="rivista"], [data-look="lettera"]) .note .nfoot { display: flex; }
-:root[data-look="rivista"] .library .ltoday { display: flex; }
-:root[data-look="rivista"] .library .ltoday b { font-family: var(--font); }
-:root:is([data-look="rivista"], [data-look="lettera"]) .files .ico[data-num] svg { display: none; }
-:root:is([data-look="rivista"], [data-look="lettera"]) .files .ico[data-num]::before { content: attr(data-num); color: var(--accent-ink); line-height: 1; }
-:root[data-look="rivista"] .files .ico[data-num]::before { font: italic 600 17px/1 var(--title-font); }
-:root[data-look="lettera"] .files .ico[data-num]::before { font: 700 14px/1 var(--font); }
-:root[data-look="rivista"] .files .ico[data-kind="note"]:not([data-num]) { opacity: 0.55; }
-:root[data-look="rivista"] .note .cm-h2 { font-style: italic; }
-:root[data-look="rivista"][data-dark] .note .nfoot .g { background: #2e2d2a; }
-/* Lettera */
-:root[data-look="lettera"] .note .ndate { display: block; }
-:root[data-look="lettera"] .note .nfoot { font-family: var(--font); }
-:root[data-look="lettera"] .note .nfoot .g { height: 0; background: none; border-top: 1.5px dotted var(--rule); }
-:root[data-look="lettera"] .note .nfoot .g i { display: none; }
-:root[data-look="lettera"] body.is-mobile .note .scroll {
-  background-image: linear-gradient(color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--accent) 45%, transparent));
-  background-size: 1px 100%;
-  background-repeat: no-repeat;
-  background-position: 8px 0;
-}
-:root[data-look="lettera"] .files .sub,
-:root[data-look="lettera"] .library .card .small { font-style: italic; }
-:root[data-look="lettera"] .files .ico[data-kind="note"]:not([data-num]) { opacity: 0.6; }
-/* 0.36.2: the phone's panel names a size smaller, so "[Comments]" fits its slot whole */
-:root[data-look="lettera"] .pbar.bbar .ptab.bitem:not(.sq) { font-size: 11px !important; letter-spacing: 0 !important; }
-/* 0.36.2: the brackets go round the open panel's name (round the whole tab they stacked over the icon and hid it) */
-:root[data-look="lettera"]:not([data-bars="bold"]) .bbar .ptab.on .ptl::before { content: "["; }
-:root[data-look="lettera"]:not([data-bars="bold"]) .bbar .ptab.on .ptl::after { content: "]"; }
+/* ── 0.32.0 (his approval, 10 Dec), in every look since 0.42.0: today's goal under the Library's title, chapters
+   numbered in Folders, the goal line at the end of a note. */
+:root[data-look] .note .nfoot { display: flex; }
+:root[data-look] .library .ltoday { display: flex; }
+:root[data-look] .library .ltoday b { font-family: var(--font); }
+:root[data-look] .files .ico[data-num] svg { display: none; }
+:root[data-look] .files .ico[data-num]::before { content: attr(data-num); color: var(--accent-ink); line-height: 1; font: 600 14px/1 var(--font); font-variant-numeric: tabular-nums; }
 
 /* ── 0.32.1 (his note: the open note's green edge read like a tag's colour bar): the open note is marked the same way
    in every look, by a soft accent fill and its name in the accent; edges on the left belong to tags and colours only. ── */
@@ -1206,9 +244,342 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 .files .item.active .name { color: var(--text) !important; font-weight: var(--ui-wt-b, calc(var(--ui-w, 400) + 200)); }
 
 /* ── 0.34.0 (his note: the notes to pick up were not told apart): Continue writing takes the whole row, the others
-   are cards of their own on a quiet fill, in Edizione and Lettera. ── */
-:root:is([data-look="rivista"], [data-look="lettera"]) .library section.recent .card.pick:first-child { grid-column: 1 / -1; }
-:root[data-look="rivista"] .library section.recent .card.pick:not(:first-child),
-:root[data-look="rivista"] .library .inbox .card.pick { padding: 12px 14px; background: var(--bg-2); }
-:root[data-look="rivista"] .library .card.pick strong { font-size: 17px; }
+   are cards of their own, in every look. ── */
+:root[data-look] .library section.recent .card.pick:first-child { grid-column: 1 / -1; }
 
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   0.42.0: the five writing-tool looks (his pick of round 2 of the mockups, 20 Dec). One grammar for all five, as in
+   the mockups: the same layout, spacing and control sizes; a look changes its colours, three fonts, three corner
+   sizes (--radius-s for icon boxes, --radius for buttons, tabs and rows, --radius-card for cards and sheets), its
+   icons and a few details borrowed from its object, kept in the bars, edges and icon boxes, never over the words.
+
+   Every look has a "cover": the bars (the phone's screen names, every bottom bar, the laptop's tab bar and status
+   line) take --cv (and --cb at the bottom, when it differs), with their own text colours; the open item takes
+   --tab-bg and --tab-ink. Colours of everything else come from the shared tokens.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+:root[data-look] { --radius-s: 6px; --pill: var(--radius); }
+:root[data-look] .strip .names,
+:root[data-look] body:not(.is-mobile) header.tabs-bar {
+  --bg-2: var(--cv);
+  --text: var(--cv-ink);
+  --muted: var(--cv-ink2);
+  --faint: var(--cv-ink2);
+  --line: var(--cv-line);
+  background-color: var(--cv) !important;
+  color: var(--cv-ink);
+}
+:root[data-look] .bbar,
+:root[data-look] .status {
+  --bg-2: var(--cb, var(--cv));
+  --text: var(--cb-ink, var(--cv-ink));
+  --muted: var(--cb-ink2, var(--cv-ink2));
+  --faint: var(--cb-ink2, var(--cv-ink2));
+  --line: var(--cb-line, var(--cv-line));
+  background-color: var(--cb, var(--cv)) !important;
+  color: var(--cb-ink, var(--cv-ink));
+  border-top-color: var(--cb-line, var(--cv-line));
+}
+:root[data-look] .strip .names { border-bottom-color: var(--cv-line) !important; }
+:root[data-look] .strip .names .name { color: var(--cv-ink2) !important; font-size: 14px !important; }
+:root[data-look] .strip .names .name.on,
+:root[data-look] body:not(.is-mobile) header.tabs-bar .tab.on,
+:root[data-look] body:not(.is-mobile) header.tabs-bar .libtab.on {
+  background: var(--tab-bg) !important;
+  color: var(--tab-ink) !important;
+  font-weight: 600 !important;
+}
+:root[data-look] .bbar .bitem.on,
+:root[data-look] .bbar .bitem.lead { background: var(--cb-tab-bg, var(--tab-bg)); color: var(--cb-tab-ink, var(--tab-ink)); }
+:root[data-look] .files .ico[data-kind="folder"] { border-radius: var(--radius-s); }
+:root[data-look] .library h1 { font-size: 32px; line-height: 38px; }
+/* The laptop's file list on the cover in the looks that have one (Taccuino, Stilografica): its own colours inside. */
+:root:is([data-look="taccuino"], [data-look="stilo"]) body:not(.is-mobile) aside[data-col="files"] {
+  --bg: var(--cv);
+  --bg-2: color-mix(in srgb, var(--cv-ink) 6%, var(--cv));
+  --paper: color-mix(in srgb, var(--cv-ink) 10%, var(--cv));
+  --raised: var(--paper);
+  --text: var(--cv-ink);
+  --muted: var(--cv-ink2);
+  --faint: var(--cv-ink2);
+  --line: var(--cv-line);
+  --accent-ink: var(--tab-ink);
+  --accent-soft: color-mix(in srgb, var(--cv-ink) 14%, var(--cv));
+  --select: color-mix(in srgb, var(--cv-ink) 22%, var(--cv));
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--cv);
+  border-right: 0;
+}
+
+/* ── Taccuino: a black hardcover pocket notebook. Ivory pages, the black cover round them, a ribbon bookmark hanging
+   from the open tab, the elastic band down the right edge, italic serif titles, black and ivory only. ─────────── */
+:root[data-look="taccuino"] {
+  --bg: #f2ead7; --bg-2: #e8dec6; --paper: #f8f2e4; --raised: #f8f2e4;
+  --text: #1e1c19; --muted: #6a6253; --faint: #6f6757; --line: #ddd2b9; --rule: #c9bc9f;
+  --ok: #3f6b3a; --warn: #8a6400; --bad: #9a2f22;
+  --radius-s: 6px; --radius: 10px; --radius-card: 12px;
+  --shadow: none;
+  --cv: #161514; --cv-ink: #f1e9d6; --cv-ink2: #b4ab98; --cv-line: #161514;
+  --tab-bg: transparent; --tab-ink: #f1e9d6; --ribbon: #2b2724; --band: #0b0b0a;
+  --sc0: #7a2e24; --sc1: #2f4b6e; --sc2: #5d6b3e; --sc3: #a37a2a; --sc4: #74506f; --sc5: #5f6773;
+}
+:root[data-look="taccuino"][data-dark] {
+  --bg: #1d1b18; --bg-2: #282520; --paper: #24221e; --raised: #24221e;
+  --text: #ede5d3; --muted: #a59c8b; --faint: #968d7c; --line: #35312a; --rule: #4a443a;
+  --ok: #8fc78a; --warn: #e0b45a; --bad: #e88878;
+  --cv: #0a0a09; --cv-ink: #ede5d3; --cv-ink2: #9c9482; --cv-line: #0a0a09;
+  --tab-ink: #ede5d3; --ribbon: #bdb39c; --band: #000;
+  --sc0: #e39684; --sc1: #8fa9cc; --sc2: #a9b884; --sc3: #d9b46a; --sc4: #c09abb; --sc5: #a9b0bc;
+}
+:root[data-look="taccuino"] .library h1,
+:root[data-look="taccuino"] header.bar strong,
+:root[data-look="taccuino"] .files .vtitle,
+:root[data-look="taccuino"] .note .title,
+:root[data-look="taccuino"] .library h2,
+:root[data-look="taccuino"] .cm-h1,
+:root[data-look="taccuino"] .cm-h2 { font-style: italic; font-weight: 500; }
+/* the ribbon: hangs from the open screen's name, over the top of the page */
+:root[data-look="taccuino"] .strip .names,
+:root[data-look="taccuino"] .strip .names .track { overflow: visible !important; position: relative; z-index: 5; }
+:root[data-look="taccuino"] .strip .names .name.on { position: relative; overflow: visible !important; }
+:root[data-look="taccuino"] .strip .names .name.on::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 10px;
+  height: 18px;
+  margin-left: -5px;
+  background: var(--ribbon);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  pointer-events: none;
+}
+:root[data-look="taccuino"] body:not(.is-mobile) header.tabs-bar .tab.on { box-shadow: inset 0 -3px 0 var(--ribbon); background: transparent !important; }
+:root[data-look="taccuino"] .bbar .bitem.on,
+:root[data-look="taccuino"] .bbar .bitem.lead { background: color-mix(in srgb, var(--cv-ink) 14%, var(--cv)); color: var(--cv-ink); }
+/* the elastic band: down the right edge on the phone, beside the cover on the laptop */
+:root[data-look="taccuino"] body.is-mobile::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: 5px;
+  width: 4px;
+  background: var(--band);
+  opacity: 0.85;
+  z-index: 40;
+  pointer-events: none;
+}
+:root[data-look="taccuino"] body:not(.is-mobile) aside[data-col="files"] { box-shadow: inset -4px 0 0 var(--band); }
+/* cards are a page of their own; the one to continue carries the band */
+:root[data-look="taccuino"] .library .card { background: var(--bg-2); border-color: transparent; box-shadow: none; }
+:root[data-look="taccuino"] .library section.recent .card.pick:first-child { box-shadow: inset -6px 0 0 var(--cv); }
+:root[data-look="taccuino"] .files .ico[data-kind="folder"] { color: var(--text); }
+
+/* ── Rossa: a red plastic portable typewriter. The red case wraps the bars, the open tab and the main bar button are
+   black keys that look pressable, orange spool caps hold the folder icons, heavy grotesk titles, round plastic. ── */
+:root[data-look="rossa"] {
+  --bg: #faf8f4; --bg-2: #f0ede7; --paper: #ffffff; --raised: #ffffff;
+  --text: #171717; --muted: #5e5a54; --faint: #66625c; --line: #e2ddd4; --rule: #cfc8bc;
+  --ok: #2e7d57; --warn: #8a6400; --bad: #b51f16;
+  --radius-s: 999px; --radius: 12px; --radius-card: 20px;
+  --shadow: 0 1px 2px rgb(40 20 10 / 0.06), 0 6px 16px rgb(40 20 10 / 0.06);
+  --cv: #d8261c; --cv-ink: #ffffff; --cv-ink2: #ffffff; --cv-line: #d8261c;
+  --tab-bg: #151515; --tab-ink: #ffffff; --spool: #f39a2b;
+  --sc0: #d8261c; --sc1: #e08a1e; --sc2: #2a5d8f; --sc3: #2e7d57; --sc4: #7a4f94; --sc5: #4a4a4a;
+}
+:root[data-look="rossa"][data-dark] {
+  --bg: #141313; --bg-2: #1f1d1c; --paper: #1c1a19; --raised: #1c1a19;
+  --text: #f3efea; --muted: #aba49d; --faint: #9a938c; --line: #2f2b29; --rule: #45403c;
+  --ok: #7cc79f; --warn: #e3b45a; --bad: #ff7266;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px rgb(0 0 0 / 0.3);
+  --cv: #a51d15; --cv-ink: #ffffff; --cv-ink2: #ffd9d5; --cv-line: #a51d15;
+  --sc0: #ff7266; --sc1: #f3a64a; --sc2: #7fa7d4; --sc3: #7cc79f; --sc4: #b892d0; --sc5: #b0aaa4;
+}
+:root[data-look="rossa"] .library h1,
+:root[data-look="rossa"] header.bar strong,
+:root[data-look="rossa"] .files .vtitle,
+:root[data-look="rossa"] .note .title { font-weight: 800; letter-spacing: -0.02em; }
+:root[data-look="rossa"] .library h2 { font-weight: 800; letter-spacing: -0.01em; }
+:root[data-look="rossa"] .strip .names .name { font-weight: 500 !important; }
+/* black keys */
+:root[data-look="rossa"] .strip .names .name.on,
+:root[data-look="rossa"] .bbar .bitem.on,
+:root[data-look="rossa"] .bbar .bitem.lead,
+:root[data-look="rossa"] body:not(.is-mobile) header.tabs-bar .tab.on,
+:root[data-look="rossa"] body:not(.is-mobile) header.tabs-bar .libtab.on {
+  background: var(--tab-bg) !important;
+  color: var(--tab-ink) !important;
+  box-shadow: inset 0 -3px 0 rgb(255 255 255 / 0.14), 0 2px 0 rgb(0 0 0 / 0.3) !important;
+}
+/* spool caps */
+:root[data-look="rossa"] .files .ico[data-kind="folder"],
+:root[data-look="rossa"] .library .card.work .wico {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--spool);
+  color: #171717 !important;
+  justify-content: center;
+}
+:root[data-look="rossa"] svg[stroke="currentColor"] { stroke-width: 2.2; }
+
+/* ── Stilografica: a black and gold fountain pen. Black resin bars with three gold rings, small capitals in the
+   bars with the open one in gold and a fine underline, cards drawn with a gold hairline, square corners, cream. ── */
+:root[data-look="stilo"] {
+  --bg: #f6f2e9; --bg-2: #efe9dc; --paper: #fbf8f1; --raised: #fbf8f1;
+  --text: #121212; --muted: #605b52; --faint: #67625a; --line: #e0d8c6; --rule: #c2a15a;
+  --ok: #3a6b52; --warn: #8a6400; --bad: #8e3a3a;
+  --radius-s: 0px; --radius: 0px; --radius-card: 2px;
+  --shadow: none;
+  --gold: #c2a15a;
+  --cv: #0d0d0d; --cv-ink: #f1ebdd; --cv-ink2: #a8a193; --cv-line: #0d0d0d;
+  --tab-bg: transparent; --tab-ink: #d9b86c;
+  --sc0: #9a7a34; --sc1: #8e3a3a; --sc2: #2f4f7f; --sc3: #3a6b52; --sc4: #76507a; --sc5: #5a6878;
+}
+:root[data-look="stilo"][data-dark] {
+  --bg: #0e0e0e; --bg-2: #171716; --paper: #141413; --raised: #141413;
+  --text: #ece6da; --muted: #a0998c; --faint: #918a7e; --line: #2a2824; --rule: #8a7038;
+  --ok: #8fc7a6; --warn: #e3b45a; --bad: #e08a8a;
+  --gold: #a88a47;
+  --cv: #050505; --cv-ink: #ece6da; --cv-ink2: #9c968a; --cv-line: #050505;
+  --sc0: #d9b86c; --sc1: #e08a8a; --sc2: #8fa9d4; --sc3: #8fc7a6; --sc4: #c09ac4; --sc5: #a9b4c2;
+}
+/* three gold rings under the top bar and over the bottom bars */
+:root[data-look="stilo"] .strip .names,
+:root[data-look="stilo"] body:not(.is-mobile) header.tabs-bar {
+  position: relative;
+  z-index: 5;
+  border-bottom: 0 !important;
+  box-shadow: 0 1px 0 var(--gold), 0 2px 0 var(--cv), 0 3px 0 var(--gold), 0 4px 0 var(--cv), 0 5px 0 var(--gold) !important;
+}
+:root[data-look="stilo"] .bbar { box-shadow: 0 -1px 0 var(--gold), 0 -2px 0 var(--cv), 0 -3px 0 var(--gold), 0 -4px 0 var(--cv), 0 -5px 0 var(--gold); border-top: 0; }
+/* small capitals; the open one gold with a fine underline */
+:root[data-look="stilo"] .strip .names .name,
+:root[data-look="stilo"] .bbar .bitem:not(.sq),
+:root[data-look="stilo"] .pdtabs .pdtab,
+:root[data-look="stilo"] header.tabs-bar .tab,
+:root[data-look="stilo"] header.tabs-bar .libtab {
+  text-transform: lowercase !important;
+  font-variant: small-caps !important;
+  letter-spacing: 0.08em !important;
+}
+:root[data-look="stilo"] .strip .names .name.on,
+:root[data-look="stilo"] .bbar .bitem.on:not(.sq),
+:root[data-look="stilo"] .bbar .bitem.lead:not(.sq),
+:root[data-look="stilo"] body:not(.is-mobile) header.tabs-bar .tab.on,
+:root[data-look="stilo"] body:not(.is-mobile) header.tabs-bar .libtab.on {
+  background: transparent !important;
+  color: var(--tab-ink) !important;
+  box-shadow: inset 0 -1px 0 var(--tab-ink) !important;
+}
+:root[data-look="stilo"] .library .card,
+:root[data-look="stilo"] .settings .seccard { background: transparent; border: 1px solid var(--gold); box-shadow: none; }
+:root[data-look="stilo"] .files .ico[data-kind="folder"] { color: var(--accent-ink); }
+:root[data-look="stilo"] .note .title { font-weight: 600; }
+:root[data-look="stilo"] .menu,
+:root[data-look="stilo"] .dialog { border: 1px solid var(--gold); }
+
+/* ── Quadretti: an orange top-stapled grid pad. The orange cover is the top bar with a perforated edge under it, the
+   violet grid lies under the lists and the note, cards are stapled sheets, the open tab is solid black. ───────── */
+:root[data-look="quadretti"] {
+  --bg: #ffffff; --bg-2: #f4f3f9; --paper: #ffffff; --raised: #ffffff;
+  --text: #141414; --muted: #5a5870; --faint: #625f78; --line: #e2e0ee; --rule: #c9c5e8;
+  --ok: #2e8a5a; --warn: #8a6400; --bad: #c8352b;
+  --radius-s: 2px; --radius: 3px; --radius-card: 4px;
+  --shadow: 0 1px 2px rgb(20 20 40 / 0.06);
+  --grid: rgb(122 114 206 / 0.22); --hole: rgb(20 20 20 / 0.28);
+  --cv: #f2691c; --cv-ink: #141414; --cv-ink2: #3a1f0c; --cv-line: #f2691c;
+  --cb: #ffffff; --cb-ink: #141414; --cb-ink2: #5a5870; --cb-line: #e2e0ee;
+  --tab-bg: #141414; --tab-ink: #ffffff;
+  --sc0: #e8631a; --sc1: #6a5fc8; --sc2: #2a6fb0; --sc3: #2e8a5a; --sc4: #c8352b; --sc5: #6a6a7a;
+}
+:root[data-look="quadretti"][data-dark] {
+  --bg: #151517; --bg-2: #1d1d21; --paper: #1b1b1f; --raised: #1b1b1f;
+  --text: #eceaf2; --muted: #a3a1b3; --faint: #9492a6; --line: #2c2c33; --rule: #3e3c55;
+  --ok: #7cc79f; --warn: #e3b45a; --bad: #f08a80;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --grid: rgb(150 146 230 / 0.12); --hole: rgb(255 255 255 / 0.22);
+  --cv: #19191c; --cv-ink: #f0eef6; --cv-ink2: #a3a1b3; --cv-line: #19191c;
+  --cb: #19191c; --cb-ink: #f0eef6; --cb-ink2: #a3a1b3; --cb-line: rgb(255 255 255 / 0.06);
+  --tab-bg: #f27a35; --tab-ink: #161618;
+  --sc0: #f58b4e; --sc1: #a39ce8; --sc2: #7fb0e0; --sc3: #7cc79f; --sc4: #f08a80; --sc5: #a9a9b8;
+}
+:root[data-look="quadretti"][data-dark] .strip .names,
+:root[data-look="quadretti"][data-dark] body:not(.is-mobile) header.tabs-bar { box-shadow: inset 0 3px 0 #f27a35; }
+:root[data-look="quadretti"] .bbar .bitem.on,
+:root[data-look="quadretti"] .bbar .bitem.lead { background: var(--accent-soft); color: var(--accent-ink); }
+/* the perforated edge under the cover */
+:root[data-look="quadretti"] .strip .names,
+:root[data-look="quadretti"] body:not(.is-mobile) header.tabs-bar { border-bottom: 2px dotted var(--hole) !important; }
+:root[data-look="quadretti"] .library h1,
+:root[data-look="quadretti"] header.bar strong,
+:root[data-look="quadretti"] .note .title { font-weight: 700; letter-spacing: -0.02em; }
+/* the grid under the lists and the note */
+:root[data-look="quadretti"] .library,
+:root[data-look="quadretti"] .note .scroll,
+:root[data-look="quadretti"] .files .list {
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-attachment: local;
+}
+/* stapled sheets */
+:root[data-look="quadretti"] .library .card { position: relative; background: var(--paper); border: 1px solid var(--grid); }
+:root[data-look="quadretti"] .library section.recent .card.pick:first-child::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 60px;
+  height: 3px;
+  margin-left: -30px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #9a9aa6 0 16px, transparent 16px 44px, #9a9aa6 44px 60px);
+}
+
+/* ── Cristallo: a clear faceted ballpoint. Frosted bars with the barrel's facet lines, hexagon icon boxes, round
+   tabs and buttons like the cap with the open tab in cap blue, and your writing in blue ink. ───────────────────── */
+:root[data-look="cristallo"] {
+  --bg: #fbfcfe; --bg-2: #eef3fc; --paper: #ffffff; --raised: #ffffff;
+  --text: #14213f; --muted: #56627c; --faint: #5d6984; --line: #dde5f3; --rule: #c4d1ea;
+  --ok: #1f8a5a; --warn: #8a6400; --bad: #c8352b;
+  --radius-s: 0px; --radius: 22px; --radius-card: 16px;
+  --shadow: 0 1px 2px rgb(20 40 90 / 0.06), 0 6px 18px rgb(20 40 90 / 0.06);
+  --write-ink: #1c3a9c; --facet: rgb(255 255 255 / 0.85);
+  --cv: #e8effb; --cv-ink: #12204a; --cv-ink2: #4a5878; --cv-line: rgb(31 79 214 / 0.16);
+  --tab-bg: #1f4fd6; --tab-ink: #ffffff;
+  --sc0: #1f4fd6; --sc1: #c8352b; --sc2: #1f8a5a; --sc3: #6a4fc8; --sc4: #d4741c; --sc5: #5a6478;
+}
+:root[data-look="cristallo"][data-dark] {
+  --bg: #0d1220; --bg-2: #161e33; --paper: #131a2c; --raised: #131a2c;
+  --text: #e3eaf8; --muted: #9aa7c2; --faint: #8b98b4; --line: #222c45; --rule: #33405f;
+  --ok: #7cc79f; --warn: #e3b45a; --bad: #f08a80;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px rgb(0 0 0 / 0.3);
+  --write-ink: #b4c6ff; --facet: rgb(255 255 255 / 0.07);
+  --cv: #182036; --cv-ink: #e3eaf8; --cv-ink2: #9aa7c2; --cv-line: rgb(109 143 242 / 0.18);
+  --tab-bg: #6d8ff2; --tab-ink: #0d1220;
+  --sc0: #93abff; --sc1: #f08a80; --sc2: #7cc79f; --sc3: #b39cf0; --sc4: #f0b06a; --sc5: #a9b4c8;
+}
+/* the barrel's facets on the clear bars */
+:root[data-look="cristallo"] .strip .names,
+:root[data-look="cristallo"] .bbar,
+:root[data-look="cristallo"] body:not(.is-mobile) header.tabs-bar,
+:root[data-look="cristallo"] .status {
+  background-image: linear-gradient(90deg, transparent 0 33%, var(--facet) 33% calc(33% + 1px), transparent 0 66%, var(--facet) 66% calc(66% + 1px), transparent 0) !important;
+}
+:root[data-look="cristallo"] .strip .names .name { border-radius: 999px !important; }
+/* hexagon icon boxes */
+:root[data-look="cristallo"] .files .ico[data-kind="folder"],
+:root[data-look="cristallo"] .library .card.work .wico {
+  width: 28px;
+  height: 28px;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  justify-content: center;
+}
+/* blue ink */
+:root[data-look="cristallo"] .note .cm-content,
+:root[data-look="cristallo"] .library .card .excerpt { color: var(--write-ink); }
+:root[data-look="cristallo"] .library .card { border: 1px solid var(--line); }

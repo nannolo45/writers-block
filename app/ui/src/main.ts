@@ -25,6 +25,17 @@ import "@fontsource/courier-prime/700.css";
 import "@fontsource/courier-prime/400-italic.css";
 import "@fontsource/courier-prime/700-italic.css";
 import "@fontsource/special-elite/400.css";
+// 0.42.0: the fonts of the five writing-tool looks
+import "@fontsource-variable/newsreader/index.css";
+import "@fontsource-variable/newsreader/wght-italic.css";
+import "@fontsource-variable/figtree/index.css";
+import "@fontsource-variable/archivo/index.css";
+import "@fontsource-variable/cormorant-garamond/index.css";
+import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+import "@fontsource-variable/eb-garamond/index.css";
+import "@fontsource-variable/eb-garamond/wght-italic.css";
+import "@fontsource-variable/ibm-plex-sans/index.css";
+import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
 import "./kit/look.css";
 import "./kit/looks.css";
 

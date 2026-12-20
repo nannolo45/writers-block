@@ -2,7 +2,7 @@
   // Settings: collapsible sections, each control explained in one plain sentence. These settings belong to this
   // device (the laptop and the phone can each have their own).
   import { host, type AppInfo } from "../host";
-  import { settings, saveSettings, todayOrder, TODAY_BLOCKS, libraryOrder, LIBRARY_SECTIONS, type Theme, type LineWidth, type Mode } from "../state/settings.svelte";
+  import { settings, saveSettings, todayOrder, TODAY_BLOCKS, libraryOrder, LIBRARY_SECTIONS, type LineWidth, type Mode } from "../state/settings.svelte";
   import SortList from "../kit/SortList.svelte";
   import { ws } from "../state/workspace.svelte";
   import FolderPicker from "../kit/FolderPicker.svelte";
@@ -58,7 +58,7 @@
   const tab = $derived(pageDef && pageDef.tabs.some(([t]) => t === ui.settingsTab) ? ui.settingsTab : pageDef?.tabs[0][0]);
   // ── 0.29.3 (his ask): a search bar over the sections. Each entry: what it is called on its page, its tab, other words.
   const FIND: [string, string, string][] = [
-    ["Look", "look", "classic fiume rivista edizione pop lettera typewriter theme design style"],
+    ["Look", "look", "taccuino notebook rossa typewriter stilografica fountain pen quadretti grid pad cristallo ballpoint theme design style"],
     ["Light or dark", "look", "dark mode night evening theme"],
     ["Accent", "look", "colour color main"],
     ["Second accent", "look", "colour color numbers progress"],
@@ -170,9 +170,7 @@
   // Layout and colour settings first; the fonts all together under Text.
   const layoutOptions = $derived(lookOptions.filter((o) => !TEXT_OPTIONS.includes(o.id)));
   const textOptions = $derived(look.options.filter((o) => TEXT_OPTIONS.includes(o.id)));
-  // Classic's typeface from before 0.22, until one is chosen here (as App.svelte reads it).
-  const OLD_FONT: Record<string, string> = { serif: "literata", sans: "nunito", mono: "mono" };
-  const writeFont = $derived(settings.lookPrefs?.[look.id]?.write ?? (look.id === "classic" ? OLD_FONT[settings.font] : undefined) ?? lookPrefs.write);
+  const writeFont = $derived(settings.lookPrefs?.[look.id]?.write ?? lookPrefs.write);
   let fontOpen: string | null = $state(null);
   let libRow: string | null = $state(null);
   // 0.33.0: the Look screen's sections, one open at a time; coming from Text (a search, Text tools) opens Text and size
@@ -242,7 +240,6 @@
     settings.lookPrefs = rest;
     saveSettings();
   }
-  const themes: [Theme, string][] = [["system", "Same as the device"], ["paper", "Paper"], ["evening", "Evening"], ["night", "Night"]];
   const widths: [LineWidth, string][] = [["narrow", "Narrow"], ["medium", "Medium"], ["wide", "Wide"], ["full", "Full"]];
   const modes: [Mode, string][] = [["live", "Live preview"], ["source", "Source"]];
   // Sync: edited here, saved with Save (the token is never shown again once saved).
@@ -462,32 +459,23 @@
           <span class="cpic" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--accent)"></i><i style="background:var(--accent-2)"></i></span>
         </summary>
         <div class="cbody">
-          {#if look.id === "classic"}
-            <p class="lab">Light or dark</p>
+          {#each layoutOptions.filter((o) => o.id === "mode") as o (o.id)}
+            <p class="lab">{o.label}</p>
             <div class="row">
-              {#each themes as [v, label]}
-                <button class="pill pic" aria-pressed={settings.theme === v} onclick={() => set("theme", v)}><span class="mode m-{v}" aria-hidden="true"></span>{label}</button>
+              {#each o.choices as [v, label] (v)}
+                <button class="pill pic" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}><span class="mode m-{v}" style="--l:{look.swatch[0]}" aria-hidden="true"></span>{label}</button>
               {/each}
             </div>
-          {:else}
-            {#each layoutOptions.filter((o) => o.id === "mode") as o (o.id)}
-              <p class="lab">{o.label}</p>
-              <div class="row">
-                {#each o.choices as [v, label] (v)}
-                  <button class="pill pic" aria-pressed={lookPrefs[o.id] === v} onclick={() => setLookPref(o.id, v)}><span class="mode m-{v}" style="--l:{look.swatch[0]}" aria-hidden="true"></span>{label}</button>
-                {/each}
-              </div>
+          {/each}
+          <p class="lab">Accent <span class="muted">· buttons, the open item, links</span></p>
+          <div class="row">
+            {#each look.accents as c (c)}
+              <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent.toLowerCase() === c} aria-label="Accent {c}" onclick={() => setLookPref("accent", c)}></button>
             {/each}
-            <p class="lab">Accent <span class="muted">· buttons, the open item, links</span></p>
-            <div class="row">
-              {#each look.accents as c (c)}
-                <button class="acc" style="background:{c}" aria-pressed={lookPrefs.accent.toLowerCase() === c} aria-label="Accent {c}" onclick={() => setLookPref("accent", c)}></button>
-              {/each}
-              <label class="anycol" class:on={!look.accents.includes(lookPrefs.accent.toLowerCase())}>
-                More colours<input type="color" value={lookPrefs.accent} oninput={(e) => setLookPref("accent", e.currentTarget.value)} aria-label="Any accent colour" />
-              </label>
-            </div>
-          {/if}
+            <label class="anycol" class:on={!look.accents.includes(lookPrefs.accent.toLowerCase())}>
+              More colours<input type="color" value={lookPrefs.accent} oninput={(e) => setLookPref("accent", e.currentTarget.value)} aria-label="Any accent colour" />
+            </label>
+          </div>
           <p class="lab">Second accent <span class="muted">· numbers, progress, counts</span></p>
           <div class="row">
             <button class="acc none" aria-pressed={lookPrefs.accent2 === "none"} aria-label="No second accent" title="None: plain text colours" onclick={() => setLookPref("accent2", "none")}><span use:icon={["ban", 16]}></span></button>
@@ -642,9 +630,7 @@
         </details>
       {/if}
       </div>
-      {#if look.id !== "classic" || settings.lookPrefs.classic}
-        <div class="row gap"><button class="ghost" onclick={resetLook}>Back to {look.name}'s own settings</button></div>
-      {/if}
+      <div class="row gap"><button class="ghost" onclick={resetLook}>Back to {look.name}'s own settings</button></div>
     </section>
   {:else if tab === "writing" && page === "writing"}
     <section class="spanel" id="set-writing">

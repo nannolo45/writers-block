@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "app", "ui", "src", "assets", "parts");
 const URL = process.env.URL ?? "http://localhost:4173/";
-const LOOK = process.env.LOOK ?? "rivista";
+const LOOK = process.env.LOOK ?? "stilo";
 const UA = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36";
 mkdirSync(OUT, { recursive: true });
 

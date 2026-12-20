@@ -12,10 +12,9 @@
 
   let { x = 0, y = 0, phone = false, onclose, onsettings }: { x?: number; y?: number; phone?: boolean; onclose: () => void; onsettings: () => void } = $props();
 
-  const OLD_FONT: Record<string, string> = { serif: "literata", sans: "nunito", mono: "mono" };
   const look = $derived(lookOf(settings.look));
   const lookFont = $derived(prefsOf(look.id, settings.lookPrefs).write);
-  const writeFont = $derived(settings.lookPrefs?.[look.id]?.write ?? (look.id === "classic" ? OLD_FONT[settings.font] : undefined) ?? lookFont);
+  const writeFont = $derived(settings.lookPrefs?.[look.id]?.write ?? lookFont);
   const allFonts = $derived([...FONTS.map(([v, l]) => [v, l] as [string, string]), ...myFonts()]);
   let moreFonts = $state(false);
   // The look's own font and the one in use first, then a few others; "More fonts" for all of them

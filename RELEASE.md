@@ -1,3 +1,27 @@
+Test build 0.42.0: **five new looks, each from a real writing object.** They replace all the old looks. Let the app install it (Update on the message, or Settings › General › App › Updates).
+
+**New in 0.42.0:**
+
+- **Five looks, each with Light and Dark** (Settings › Look, and the first setup), from the round 2 mockups you picked:
+  - **Taccuino** (the black hardcover notebook): ivory pages, black bars, a ribbon hanging under the open screen's name, the elastic band down the right edge, italic titles, black and ivory only. On the laptop the file list sits on the black cover.
+  - **Rossa** (the red portable typewriter): red bars top and bottom, the open item a black key, orange spool caps on folders and works, heavy titles, round corners.
+  - **Stilografica** (the black and gold fountain pen): black bars with three gold rings, small capitals in the bars, the open one gold and underlined, gold-edged cards, square corners, cream paper. The laptop's file list is on the black.
+  - **Quadretti** (the orange grid pad): an orange top bar with a perforated edge, the violet grid under the Library, Files and the note, stapled cards, the open item black.
+  - **Cristallo** (the clear ballpoint): frosted bars with facet lines, hexagon icons, round tabs, the open one cap blue, your writing in blue ink.
+- **Classic, Fiume, Rivista (Edizione), Studio Pop and Lettera are gone.** Your look moves by itself: Classic → Taccuino, Edizione → Stilografica, Lettera → Rossa, Fiume → Cristallo, Pop → Quadretti, keeping Light or Dark.
+- Each look has its own fonts (Newsreader, Archivo, Cormorant Garamond and EB Garamond, DM Sans and Literata, IBM Plex Sans), all bundled and also offered in every font list. Each look has its own icon drawing.
+- Kept from Edizione in every look: today's goal under the Library's title, numbered chapters in Folders, the goal line at the end of a note.
+- File Organizer's toolbar keeps your rows of buttons in every look.
+
+**Try (0.42.0), on the phone:**
+
+1. Let it update: the app opens in the new look nearest to the one you had, still light or dark as before.
+2. Settings › Look: tap each of the five; Library, Files and a note in each, then Dark in each.
+3. Taccuino: the ribbon under the open screen's name; the band down the right edge never covers words.
+4. Stilografica: the three gold rings under the top bar and over the bottom bars; Quadretti: the grid under the note while you type.
+5. Cristallo: your text in blue in a note; Rossa: the black key moves when you change screen.
+6. Settings › Look › Text: the new fonts are in the lists; pick one and go back to the look's own settings.
+
 Test build 0.41.0: **a guided first setup, and a tour of the app.** Let the app install it (Update on the message, or Settings › General › App › Updates).
 
 **New in 0.41.0:**

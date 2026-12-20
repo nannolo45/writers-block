@@ -1,13 +1,19 @@
-// Looks (8 Dec 2026): whole design languages he can switch between inside the app, to try each before committing to
-// one. Classic is the look of 0.19 (Paper, Evening, Night). Fiume, Rivista and Pop are three of the ten directions
-// he picked from the design exploration. Each look has its own settings (accent, light or dark, layout choices),
-// kept per look on this device, so switching back and forth keeps what he tried in each.
+// Looks: whole design languages he can switch between inside the app. 0.42.0 (20 Dec 2026, his pick of the round 2
+// mockups "Writing-tool themes"): five looks, each taken from one real writing object, replace Classic, Fiume, Rivista,
+// Studio Pop and Lettera. Taccuino (a black hardcover pocket notebook), Rossa (a red plastic portable typewriter),
+// Stilografica (a black and gold fountain pen), Quadretti (an orange top-stapled grid pad) and Cristallo (a clear
+// faceted ballpoint). No maker's name or mark appears in the app. They share one grammar (five type roles, a 20 px
+// phone margin, 44 px controls, three corner sizes each) and differ in colours, fonts, corners, icons and a few
+// details borrowed from the object. Each look has light and dark and its own settings, kept per look on this device.
 //
 // A look is CSS only (kit/looks.css): App.svelte puts `data-look` and one `data-<option>` per setting on the page's
 // root, and the accent as `--accent`. Nothing about how the app works changes with the look.
 import { parseColor, readable } from "./contrast";
 
-export type LookId = "classic" | "fiume" | "rivista" | "pop" | "lettera";
+export type LookId = "taccuino" | "rossa" | "stilo" | "quadretti" | "cristallo";
+
+/** 0.42.0: the looks before it, and the new look each one moves to (settings.svelte.ts, on loading). */
+export const OLD_LOOKS: Record<string, LookId> = { classic: "taccuino", rivista: "stilo", lettera: "rossa", fiume: "cristallo", pop: "quadretti" };
 
 export interface LookOption {
   id: string;
@@ -51,6 +57,12 @@ export const FONTS: [string, string, string][] = [
   ["bricolage", "Bricolage", '"Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif'],
   ["courier", "Courier Prime", '"Courier Prime", "Courier New", ui-monospace, monospace'],
   ["elite", "Special Elite", '"Special Elite", "Courier Prime", "Courier New", monospace'],
+  ["newsreader", "Newsreader", '"Newsreader Variable", "Newsreader", Georgia, serif'],
+  ["figtree", "Figtree", '"Figtree Variable", "Figtree", system-ui, sans-serif'],
+  ["archivo", "Archivo", '"Archivo Variable", "Archivo", system-ui, sans-serif'],
+  ["cormorant", "Cormorant Garamond", '"Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif'],
+  ["garamond", "EB Garamond", '"EB Garamond Variable", "EB Garamond", Georgia, serif'],
+  ["plex", "IBM Plex Sans", '"IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif'],
   ["mono", "Mono", 'ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", monospace'],
 ];
 /** 0.30.0: the fonts he added (state/interface: a file in the vault, or one installed on the device), in every list. */
@@ -85,75 +97,59 @@ const MODE: LookOption = { id: "mode", label: "Light or dark", choices: [["syste
 
 export const LOOKS: LookDef[] = [
   {
-    id: "classic",
-    name: "Classic",
-    pitch: "A bound notebook: lists on an ink-blue cover, your writing on cream paper, copper marks.",
-    swatch: ["#f6f0e6", "#fffaf2", "#b8743a"],
-    accents: [],
-    palette: [["Copper", "#b8743a"], ["Ink blue", "#3b5b92"], ["Moss", "#6b8a3e"], ["Oxblood", "#9c3b47"], ["Ochre", "#c08e22"], ["Sea", "#3f8a8f"], ["Plum", "#7d4f86"], ["Rust", "#c0582f"], ["Slate", "#5f6f7f"], ["Rose", "#b76a7d"]],
-    secondaries: ["#3b5b92", "#3f8a8f", "#6b8a3e", "#9c3b47"],
-    options: [...TEXT("literata", "fraunces", "nunito")],
+    // a black hardcover pocket notebook: the page inside the cover, a ribbon, the elastic band, black and ivory
+    id: "taccuino",
+    name: "Taccuino",
+    pitch: "A black hardcover notebook: ivory pages inside a black cover, a ribbon on the open tab, an elastic down the edge.",
+    swatch: ["#f2ead7", "#161514", "#2b2724"],
+    accents: ["#2b2724", "#7a2e24", "#2f4b6e", "#4d5b3a", "#8a6a2f"],
+    palette: [["Ribbon", "#7a2e24"], ["Ink blue", "#2f4b6e"], ["Moss", "#5d6b3e"], ["Ochre", "#a37a2a"], ["Slate", "#5f6773"], ["Plum", "#74506f"], ["Sea", "#3d7471"], ["Rust", "#a4532f"], ["Sand", "#8f7f62"], ["Rose", "#a0626e"]],
+    secondaries: ["#7a2e24", "#2f4b6e", "#5d6b3e", "#8a6a2f"],
+    options: [MODE, ...TEXT("newsreader", "newsreader", "figtree")],
   },
   {
-    id: "fiume",
-    name: "Fiume",
-    pitch: "Graphite on cool grey and one violet. The Library flows like a river; notes open as sheets.",
-    swatch: ["#eef0f4", "#ffffff", "#6d4aff"],
-    accents: ["#6d4aff", "#2f6bff", "#0f9d8a", "#e0475b", "#d9822b"],
-    palette: [["Violet", "#6d4aff"], ["Blue", "#2f6bff"], ["Sky", "#1aa0d8"], ["Teal", "#0f9d8a"], ["Green", "#3aa55d"], ["Amber", "#d9822b"], ["Coral", "#e0475b"], ["Magenta", "#c2459e"], ["Indigo", "#4f46e5"], ["Graphite", "#6b7280"]],
-    secondaries: ["#0f9d8a", "#d9822b", "#2f6bff", "#e0475b"],
-    options: [
-      MODE,
-      ...TEXT("manrope", "manrope", "manrope"),
-      { hint: "the colour of the bars and lists", id: "tone", label: "Grey", choices: [["cool", "Cool"], ["warm", "Warm"], ["ink", "Ink (darker bars)"]] },
-      { hint: "how works show in the Library", id: "library", label: "Library", choices: [["river", "A river"], ["cards", "Cards"]] },
-      { hint: "the page you write on", id: "sheet", label: "The note", only: "laptop", choices: [["sheet", "A sheet beside the lists"], ["flat", "Flat, edge to edge"]] },
-      { hint: "room between rows", id: "density", label: "Spacing", choices: [["comfy", "Comfortable"], ["compact", "Compact"], ["airy", "Airy"]] },
-    ],
+    // a red plastic portable typewriter: the red case, black keys, orange spool caps
+    id: "rossa",
+    name: "Rossa",
+    pitch: "A red plastic portable typewriter: the red case round the bars, black keys for the open tab, orange spool caps.",
+    swatch: ["#faf8f4", "#d8261c", "#f39a2b"],
+    accents: ["#d8261c", "#151515", "#f39a2b", "#2a5d8f", "#2e6b45"],
+    palette: [["Red", "#d8261c"], ["Spool", "#e08a1e"], ["Key black", "#4a4a4a"], ["Blue", "#2a5d8f"], ["Green", "#2e7d57"], ["Mustard", "#b8901c"], ["Violet", "#7a4f94"], ["Teal", "#2f7f7a"], ["Pink", "#c0507a"], ["Slate", "#5b6878"]],
+    secondaries: ["#e08a1e", "#2a5d8f", "#2e7d57", "#7a4f94"],
+    options: [MODE, ...TEXT("sourceserif", "archivo", "archivo")],
   },
   {
-    id: "rivista",
-    name: "Rivista",
-    pitch: "Edizione, a literary magazine: italic Playfair headlines, Source Serif text, space instead of rules.",
-    swatch: ["#fbf9f3", "#ffffff", "#1f5c3f"],
-    accents: ["#1f5c3f", "#9b2226", "#1d3557", "#7a4b94", "#a86b12"],
-    palette: [["Forest", "#2e7d57"], ["Crimson", "#b3303a"], ["Navy", "#2c4f86"], ["Plum", "#8a5aa6"], ["Ochre", "#b8811c"], ["Teal", "#2f7f7a"], ["Terracotta", "#b85c38"], ["Olive", "#7a7f2e"], ["Slate", "#5a6b7d"], ["Rose", "#b0607a"]],
-    secondaries: ["#b3303a", "#b8811c", "#2c4f86", "#8a5aa6"],
-    options: [
-      MODE,
-      ...TEXT("sourceserif", "playfair", "jost"),
-      { hint: "the page behind everything", id: "paper", label: "Paper", choices: [["ivory", "Ivory"], ["white", "White"], ["newsprint", "Newsprint"]] },
-      { hint: "how works show in the Library", id: "library", label: "Library", choices: [["contents", "A list of titles"], ["covers", "Covers"]] },
-      { hint: "the line over each section", id: "rules", label: "Rules", choices: [["hairline", "Hairline"], ["double", "Double"], ["none", "None"]] },
-    ],
+    // a black and gold fountain pen: black resin, three gold cap rings, cream paper
+    id: "stilo",
+    name: "Stilografica",
+    pitch: "A black and gold fountain pen: black resin bars with three gold rings, small capitals, square corners, cream paper.",
+    swatch: ["#f6f2e9", "#0d0d0d", "#c2a15a"],
+    accents: ["#b8954a", "#121212", "#1f3a5f", "#6b2a2a", "#2f5a46"],
+    palette: [["Gold", "#b8954a"], ["Bordeaux", "#8e3a3a"], ["Navy", "#2f4f7f"], ["Forest", "#3a6b52"], ["Plum", "#76507a"], ["Bronze", "#9a6a3a"], ["Teal", "#2f7470"], ["Olive", "#767a3a"], ["Slate", "#5a6878"], ["Rose", "#a8607a"]],
+    secondaries: ["#8e3a3a", "#2f4f7f", "#3a6b52", "#76507a"],
+    options: [MODE, ...TEXT("garamond", "cormorant", "jost")],
   },
   {
-    // 0.31.0: his pick from the typewriter mockups (T1 "Lettera"): a typed letter on cream paper, ribbon red and blue.
-    id: "lettera",
-    name: "Lettera",
-    pitch: "An old typewriter: Courier Prime on cream paper, Special Elite titles, ribbon red and a red margin.",
-    swatch: ["#f4eedf", "#fbf7ec", "#b3261e"],
-    accents: ["#b3261e", "#2a5d8f", "#1f1c17", "#2e6b45", "#8a4f9e"],
-    palette: [["Ribbon red", "#b3261e"], ["Ribbon blue", "#2a5d8f"], ["Pine", "#2e6b45"], ["Mustard", "#b08a1e"], ["Violet ink", "#7a4f94"], ["Rust", "#b85a2a"], ["Teal", "#2f7a78"], ["Olive", "#6f7a2c"], ["Slate", "#5b6878"], ["Rose", "#b05a72"]],
-    secondaries: ["#2a5d8f", "#2e6b45", "#b08a1e", "#7a4f94"],
-    options: [MODE, ...TEXT("courier", "elite", "courier")],
+    // an orange top-stapled grid pad: the orange cover, the violet grid, perforations, stapled sheets
+    id: "quadretti",
+    name: "Quadretti",
+    pitch: "An orange grid pad: the orange cover on top with a perforated edge, a violet grid under everything, stapled sheets.",
+    swatch: ["#ffffff", "#f2691c", "#7a72ce"],
+    accents: ["#f2691c", "#141414", "#6a5fc8", "#2a6fb0", "#2e7d57"],
+    palette: [["Orange", "#e8631a"], ["Violet", "#6a5fc8"], ["Blue", "#2a6fb0"], ["Green", "#2e8a5a"], ["Red", "#c8352b"], ["Yellow", "#c09a10"], ["Teal", "#1f8a8a"], ["Pink", "#c4509a"], ["Brown", "#8a5a3a"], ["Grey", "#6a6a7a"]],
+    secondaries: ["#6a5fc8", "#2a6fb0", "#2e8a5a", "#c8352b"],
+    options: [MODE, ...TEXT("literata", "dmsans", "dmsans")],
   },
   {
-    id: "pop",
-    name: "Studio Pop",
-    pitch: "Rounded candy blocks on a soft colour, Bricolage Grotesque, a big bottom bar with icons.",
-    swatch: ["#efe9ff", "#ffffff", "#ff4f8b"],
-    accents: ["#ff4f8b", "#7b5cff", "#00a88f", "#ff7a1a", "#1d8cff"],
-    palette: [["Bubblegum", "#ff4f8b"], ["Sky", "#3ec6ff"], ["Lime", "#7fcf3a"], ["Sun", "#f5b82e"], ["Grape", "#8b5cf6"], ["Tangerine", "#ff8a3d"], ["Mint", "#2ec4a0"], ["Coral", "#ff6b6b"], ["Blueberry", "#4f6cff"], ["Orchid", "#d35bd8"]],
-    secondaries: ["#3ec6ff", "#f5b82e", "#2ec4a0", "#8b5cf6"],
-    options: [
-      MODE,
-      ...TEXT("dmsans", "bricolage", "dmsans"),
-      { hint: "the colour behind the cards", id: "bg", label: "Background", choices: [["lilac", "Lilac"], ["mint", "Mint"], ["peach", "Peach"], ["sky", "Sky"], ["cream", "Cream"]] },
-      { hint: "how round buttons and cards are", id: "corners", label: "Corners", choices: [["round", "Round"], ["soft", "Soft"], ["blob", "Very round"]] },
-      { hint: "the Library's work cards", id: "candy", label: "Works", choices: [["candy", "A colour each"], ["plain", "All white"]] },
-      { hint: "Panels, beside the note", id: "panels", label: "Panels", only: "laptop", choices: [["float", "Floating cards"], ["flat", "Flat"]] },
-    ],
+    // a clear faceted ballpoint: frosted plastic, the barrel's facets, the blue cap, blue ink
+    id: "cristallo",
+    name: "Cristallo",
+    pitch: "A clear ballpoint pen: frosted bars with the barrel's facets, hexagon icons, a round blue cap, your words in blue ink.",
+    swatch: ["#fbfcfe", "#e8effb", "#1f4fd6"],
+    accents: ["#1f4fd6", "#14213f", "#c8352b", "#1f8a5a", "#6a4fc8"],
+    palette: [["Cap blue", "#1f4fd6"], ["Red ink", "#c8352b"], ["Green ink", "#1f8a5a"], ["Violet ink", "#6a4fc8"], ["Sky", "#2a8ac8"], ["Orange", "#d4741c"], ["Teal", "#1f8a8a"], ["Pink", "#c4509a"], ["Olive", "#7a7f2e"], ["Graphite", "#5a6478"]],
+    secondaries: ["#c8352b", "#1f8a5a", "#6a4fc8", "#d4741c"],
+    options: [MODE, ...TEXT("plex", "plex", "plex")],
   },
 ];
 
@@ -194,14 +190,14 @@ export function accent2Set(accent: string, page: string, dark: boolean) {
   };
 }
 
-/** A steady number from a path, for Pop's colour per work. */
+/** A steady number from a path, a colour per work. */
 export function hueOf(path: string, n = 6): number {
   let h = 0;
   for (const ch of path) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h % n;
 }
 
-/** The open look's own colours (Classic's when unknown). */
+/** The open look's own colours (Taccuino's when unknown). */
 export function lookPalette(id: string | undefined): [string, string][] {
   return (LOOKS.find((l) => l.id === id) ?? LOOKS[0]).palette;
 }

@@ -144,7 +144,7 @@ test("0.8.0's bugs: his toolbar in three rows, tabs with whole names and an outl
   // folder and note icons; the folder with a tag gets the tag's colour on its icon, and a pill with the tag's name
   await openFolder(page, "Racconti");
   await expect(row(page, "Racconti").locator(".ico svg")).toHaveCount(1);
-  await expect(row(page, "Il faro").locator(".ico")).toHaveCSS("color", "rgb(179, 128, 38)"); // the tag's colour, readable for an icon
+  await expect(row(page, "Il faro").locator(".ico")).toHaveCSS("color", "rgb(168, 120, 36)"); // the tag's colour, readable for an icon
   await expect(row(page, "Il faro").locator(".tagpill")).toHaveText("In progress");
   // a long name wraps onto a second line instead of being cut with …
   const long = row(page, "Una storia dal titolo molto lungo che non entra in una sola riga").locator(".name");
@@ -201,12 +201,12 @@ test("Appearance: a tag, a colour, bold; starred items pinned on top", async ({ 
   await dlg.getByLabel("Draft").check();
   await dlg.getByLabel("★ Starred").check();
   await dlg.getByLabel("Bold").check();
-  await dlg.getByRole("button", { name: "Plum" }).first().click(); // 0.26.3: the look's colours (Classic's Plum)
+  await dlg.getByRole("button", { name: "Plum" }).first().click(); // 0.26.3: the look's colours (Taccuino's Plum)
   await dlg.getByRole("button", { name: "Done" }).click();
   await expect(row(page, "Idee").locator(".name")).not.toHaveCSS("color", "rgb(0, 0, 0)");
   await expect(row(page, "Idee").locator(".name")).toHaveCSS("font-weight", "700");
   await expect(page.locator(".files .item.pinned .name")).toHaveText(["Idee"]);
-  await expect.poll(async () => (await data(page, "_organizer/dirs/~root.md"))?.items?.["Idee.md"]).toEqual({ color: "#7d4f86", tags: ["draft"], cat: "draft", star: true, bold: true });
+  await expect.poll(async () => (await data(page, "_organizer/dirs/~root.md"))?.items?.["Idee.md"]).toEqual({ color: "#74506f", tags: ["draft"], cat: "draft", star: true, bold: true });
   expect(errors).toEqual([]);
 });
 
@@ -344,9 +344,9 @@ test("0.26.2: Look › Tags: the look's colours first, the row shows a new colou
   await openSection(page, "tags");
   const tag = page.locator(".tagrow").first();
   await tag.click();
-  await page.locator(".lookpal .sw").nth(1).click(); // Ink blue
-  await expect(tag.locator(".tdot")).toHaveCSS("background-color", "rgb(59, 91, 146)");
-  await expect(tag.locator(".tname")).toHaveCSS("color", "rgb(59, 91, 146)");
+  await page.locator(".lookpal .sw").nth(1).click(); // Ink blue (Taccuino's)
+  await expect(tag.locator(".tdot")).toHaveCSS("background-color", "rgb(47, 75, 110)");
+  await expect(tag.locator(".tname")).toHaveCSS("color", "rgb(47, 75, 110)");
   await page.locator(".tagedit .tmore > summary").click();
   await expect(page.locator(".tagedit .opts")).toBeVisible(); // Bar, Coloured name: there without leaving the page
   // a folder's tag passes to everything inside by default; the setting says so (Look › File Organizer › More, 0.27)

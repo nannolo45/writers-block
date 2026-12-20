@@ -8,8 +8,8 @@ test("First setup: a look, the vault, then the tour walks every stop and ends", 
   await page.goto("/?setup");
   await expect(page.locator(".setup h1")).toHaveText("Writer’s Block");
   // 1. the look changes at once
-  await page.locator(".lookrow", { hasText: "Lettera" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-look", "lettera");
+  await page.locator(".lookrow", { hasText: "Rossa" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "rossa");
   await page.locator(".shades button", { hasText: "Dark" }).click();
   await page.getByRole("button", { name: "Next" }).click();
   // 2. the vault

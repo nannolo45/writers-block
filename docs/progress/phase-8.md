@@ -411,3 +411,16 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 ### Not done or not tested
 
 - Only in the browser build and CI; the phone's real screens (safe areas, the keyboard) and `make_folder` on Android's shared storage have not run on his phone. The tour's texts and stops await his notes.
+
+## 0.42.0 (20 Dec): five looks from real writing objects
+
+- His ask (20 Dec): new polished themes inspired by real writing staples, precise and consistent rules (margins, corners, buttons, type hierarchy), light and dark for each. Round 1 mockups (https://claude.ai/artifact/DVbBHrKkxcXN8DC77XbLt3) were too alike and too generic; round 2 (https://claude.ai/artifact/23NvXXG6Mkra9AAYsjQx3Z) took each look from one named object. He approved round 2 and asked to build it and remove the old looks.
+- `kit/looks.ts`: LOOKS = taccuino, rossa, stilo, quadretti, cristallo (names in the app carry no maker's name), each MODE + three fonts; `OLD_LOOKS` maps the old ids (classic→taccuino, rivista→stilo, lettera→rossa, fiume→cristallo, pop→quadretti); `settings.svelte.ts` moves the saved look on loading, Classic's Paper/Evening/Night becoming the new look's light/dark. Six bundled fonts added (FONTS now 18).
+- Classic's special cases removed (App.svelte, Settings Colours, Setup, TextTools): every look sets `data-look`, light or dark is always the look's own setting; look.css's :root values remain the fallback.
+- `kit/looks.css`: the old looks' rules removed (PostCSS pass); Edizione/Lettera's goal row, numbered chapters and goal line now apply to every look; the old looks' one-line File Organizer toolbar removed, so his rows show everywhere. New section at the end: shared "cover" tokens (`--cv*` top bars, `--cb*` bottom bars and status line, `--tab-bg/--tab-ink` open item, `--radius-s`), then each look's tokens (light and dark) and details from its object.
+- Icons: Taccuino Lucide, Rossa Phosphor bold, Stilografica light, Quadretti regular, Cristallo duotone (`kit/icon.ts`).
+- Tests: `looks.spec.ts` (the five, per-look settings, the move from an old look, fonts 18), `setup.spec.ts`, `app.spec.ts` (light/dark), `files.spec.ts` (colours from Taccuino's palette and page). Full chromium screen suite run: all pass but `strip.spec.ts:180` (Ctrl+Alt+arrows focus), which fails the same way on 0.41.0.
+
+### Not done or not tested
+
+- Not on his phone yet. The mockups' page-inside-the-cover frame for Taccuino and the grammar's exact type sizes were not carried into every screen (titles follow the look's fonts; sizes stay the app's). Plan, Map, Canvas and Publish only take the tokens.
