@@ -28,4 +28,8 @@ export const ui = $state({
   storyWhere: "",
   /** 0.36.0: Comments and Versions show only what was made in this stage or pass ("": everything). */
   tagOnly: "",
+  /** 0.41.0: the tour of the app is running (kit/Tour.svelte; started from the first setup, ⋮ › App, Settings). */
+  tour: false,
+  /** …asked for from Settings (bumped): the frame closes Settings, then starts it. */
+  wantTour: 0,
 });

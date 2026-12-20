@@ -86,6 +86,8 @@ export interface Host {
   defaultVault(): Promise<string>;
   folderRoots(): Promise<FolderItem[]>;
   listFolders(path: string): Promise<FolderListing>;
+  /** First setup: makes a new folder for the vault; returns its path. */
+  makeFolder(path: string): Promise<string>;
   openVault(root: string): Promise<{ opened: Opened; platform: Platform }>;
   /** The whole vault, walked now (slow on a phone: run it in the background). */
   listAll(): Promise<Entry[]>;
@@ -235,6 +237,7 @@ const tauriHost: Host = {
   defaultVault: () => commands.defaultVault(),
   folderRoots: () => commands.folderRoots(),
   listFolders: (path) => commands.listFolders(path),
+  makeFolder: (path) => commands.makeFolder(path),
   async openVault(root) {
     const opened = await commands.vaultOpen(root);
     const info = await commands.appInfo();
@@ -372,6 +375,7 @@ function browserHost(): Host {
       { name: "SD card 1A2B-3C4D", path: "/storage/1A2B-3C4D", is_vault: false },
     ],
     listFolders: async (path) => pretendListing(path),
+    makeFolder: async (path) => path,
     async openVault(root) {
       // `?big=2900`: the demo vault and that many more notes, the size of his own (the speed pass, tests/ui/speed.spec.ts)
       const big = Number(new URLSearchParams(location.search).get("big") ?? 0);

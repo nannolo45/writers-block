@@ -398,3 +398,16 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 ## 0.40.1 (20 Dec): a build for the laptop to update to
 
 - Only the version, so 0.40.0 on Windows and Linux has a release to install by itself. 0.40.0's Android, Windows and Linux builds passed CI.
+
+## 0.41.0 (20 Dec): a guided first setup and a tour of the app
+
+- His ask: update and refine the first setup and the tutorial, and guide people around the app after the setup. Before this the first run was one screen ("Choose the vault folder") and there was no tour.
+- `views/Setup.svelte` replaces the welcome screen (shown while there is no vault, or the saved one fails to open; `?setup` shows it in the browser): 1. look + light or dark, applied at once (Classic maps to settings.theme, the others to lookPrefs.mode); 2. the vault: the folder at Documents/Vault opened if it is there (with its note count), else **made** (new Tauri command `make_folder`, create_dir_all), or any folder through FolderPicker; 3. ready: Show me around / Start writing. Controls at the bottom (his rule for the phone).
+- `kit/Tour.svelte`: a generic tour over the real app: a veil with a lit hole round one element (box-shadow), a card with "n of N", dots, Back / Next (44px on the phone), End tour; the card goes under the part, else over it, else inside it; on the phone it keeps to the bottom. Each step's `before` moves the app (phone: `show(screen)`; laptop: the Library, Files shown, Panels opened); `when` drops stops that do not apply (Text tools with no note). Taps during a move are queued, not lost. Keys: → / Enter, ←, Esc; nothing else reaches the app.
+- The steps live in App.svelte (`tourSteps`), titled with the names of `kit/parts.ts`. The Note and Panels stops open the newest note when none is open. On the phone a work's row is left first, so the tour walks Library · Files · Note · Panels.
+- Started from the setup, the command `app.tour` (⋮ › App › Tour of the app, the palette), Settings › General › Parts (button; Settings search "tour"; via `ui.wantTour`). `settings.tourSeen`: an install from before 0.41.0 gets one message offering the tour.
+- Test: `tests/ui/setup.spec.ts` (setup → tour to the end, both sizes; the tour from the command, Esc).
+
+### Not done or not tested
+
+- Only in the browser build and CI; the phone's real screens (safe areas, the keyboard) and `make_folder` on Android's shared storage have not run on his phone. The tour's texts and stops await his notes.

@@ -247,6 +247,18 @@ async fn list_folders(path: String) -> Result<FolderListing, String> {
     })
 }
 
+/// First setup: makes a new, empty folder for the vault (and the folders above it). Errors are sentences to show.
+#[tauri::command]
+#[specta::specta]
+async fn make_folder(path: String) -> Result<String, String> {
+    blocking(move || {
+        let p = std::path::PathBuf::from(&path);
+        std::fs::create_dir_all(&p).map_err(|e| format!("Could not make {}: {e}", p.display()))?;
+        Ok(p.to_string_lossy().into_owned())
+    })
+    .await
+}
+
 // ── the vault ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /// Opens a vault: puts back text typed but not saved last time, starts watching, returns the saved file list.
@@ -1010,6 +1022,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             default_vault,
             folder_roots,
             list_folders,
+            make_folder,
             vault_open,
             vault_list,
             vault_read,

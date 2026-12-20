@@ -1,3 +1,21 @@
+Test build 0.41.0: **a guided first setup, and a tour of the app.** Let the app install it (Update on the message, or Settings › General › App › Updates).
+
+**New in 0.41.0:**
+
+- **First setup** (a new install, or a vault that no longer opens): three short steps with Back / Next at the bottom. 1. Choose a look (it changes at once) and light or dark. 2. Your vault: open the folder found at Documents/Vault, **make a new one** there if it is missing, or choose another (an Obsidian vault works). 3. Ready: **Show me around** or Start writing.
+- **Tour of the app:** one stop per part (named as in Settings › General › Parts): on the phone the Screen row, Library, Files, Folders toolbar, Views bar, Note, Panels, Settings and the More menu; on the laptop the Top bar, Library, Files, View switcher, Folders toolbar, Note, Text tools, Panels, Status line, Settings, More menu. Everything else is dimmed; the app moves to each part by itself (it opens your newest note if none is open). Laptop: → / Enter next, ← back, Esc ends.
+- Take it again from **⋮ › App › Tour of the app**, or **Settings › General › Parts › Take the tour of the app** (Settings search: "tour").
+- This install already has a vault, so the first time 0.41.0 opens a message offers the tour once (**Take the tour**).
+
+**Try (0.41.0), on the phone:**
+
+1. Open 0.41.0: the message "New: a short tour of the app" appears; tap Take the tour.
+2. Tap Next through every stop: each part is lit, the screens move by themselves, the card never covers the lit part, Back goes back. Done closes it.
+3. ⋮ › App › Tour of the app: it starts again; End tour stops it.
+4. Settings › General › Parts › Take the tour of the app: Settings closes and the tour starts.
+5. Laptop: the same from ⋮ › App; try → ← Enter and Esc.
+6. (Optional, to see the first setup) a fresh install on another device or in a new Windows/Linux user: the three steps, then Make a new vault creates Documents/Vault.
+
 Test build 0.40.1: **a build for the laptop to update to.** Nothing else changed from 0.40.0.
 
 - Don't download it: with 0.40.0 installed (phone or laptop), tap **Update** on the message or in Settings › General › App › Updates. Follow 0.40.0's Try list below.

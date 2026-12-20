@@ -146,6 +146,8 @@ export interface Settings {
   author: string;
   /** 0.39.0: look for a newer release on GitHub when the app opens (Settings › General › App, Updates). */
   updateCheck: boolean;
+  /** 0.41.0: the tour of the app was offered on this device (after the first setup, or once to an older install). */
+  tourSeen: boolean;
   commentsAdopted: boolean;
   /** Comments: show only open ones, or all (resolved ones faded). */
   commentFilter: "open" | "all";
@@ -287,6 +289,7 @@ export const DEFAULTS: Settings = {
   markNames: false,
   author: "",
   updateCheck: true,
+  tourSeen: false,
   commentsAdopted: false,
   commentFilter: "all",
   autoVersions: true,

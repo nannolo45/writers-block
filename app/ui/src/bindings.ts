@@ -15,6 +15,8 @@ export const commands = {
 	folderRoots: () => __TAURI_INVOKE<FolderItem[]>("folder_roots"),
 	/**  The folders inside one folder, for the folder chooser. Errors are sentences to show as they are. */
 	listFolders: (path: string) => __TAURI_INVOKE<FolderListing_Serialize>("list_folders", { path }),
+	/**  First setup: makes a new, empty folder for the vault (and the folders above it). Errors are sentences to show. */
+	makeFolder: (path: string) => __TAURI_INVOKE<string>("make_folder", { path }),
 	/**  Opens a vault: puts back text typed but not saved last time, starts watching, returns the saved file list. */
 	vaultOpen: (root: string) => __TAURI_INVOKE<Opened>("vault_open", { root }),
 	/**  Lists the vault (or one folder). A full list is also saved, so the next start shows it at once. */

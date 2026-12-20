@@ -92,6 +92,7 @@
     ["Today and next", "works", "library today panel"],
     ["Update links when a note moves", "links", "rename move links"],
     ["Folder for pasted pictures", "links", "images attachments paste"],
+    ["Tour of the app", "parts", "tour tutorial guide help show me around first start setup welcome introduction how to use"],
     ["Parts of the app", "parts", "names glossary help guide screenshots pictures top bar status line panels files views bar screen row header keyboard toolbar more menu what is called"],
     ["Your name", "general", "author comments"],
     ["Vault folder", "general", "folder vault location"],
@@ -840,6 +841,7 @@
     </section>
   {:else if tab === "parts" && page === "general"}
     <section class="spanel" id="set-parts">
+      <button class="tourbtn" onclick={() => ui.wantTour++}><span use:icon={["signpost", 16]}></span> Take the tour of the app</button>
       <Parts />
     </section>
   {:else if tab === "general" && page === "general"}
@@ -1231,6 +1233,12 @@
   }
   p {
     margin: 10px 0 6px;
+  }
+  .tourbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
   }
   .folder {
     width: 100%;

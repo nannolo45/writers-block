@@ -11,8 +11,10 @@
   import { host, type AppInfo } from "./host";
   import { launcherFor } from "./kit/launcher";
   import { settings, loadSettings, saveSettings, saveSettingsNow } from "./state/settings.svelte";
-  import { ws, titleOf } from "./state/workspace.svelte";
-  import FolderPicker from "./kit/FolderPicker.svelte";
+  import { ws, titleOf, isNote } from "./state/workspace.svelte";
+  import Setup from "./views/Setup.svelte";
+  import Tour, { type TourStep } from "./kit/Tour.svelte";
+  import { PARTS } from "./kit/parts";
   import Menu, { type MenuItem } from "./kit/Menu.svelte";
   import Dialog from "./kit/Dialog.svelte";
   import Palette from "./kit/Palette.svelte";
@@ -162,7 +164,8 @@
   let started = $state(false);
   let welcome = $state(false);
   let welcomeError = $state("");
-  let choosing = $state(false);
+  /** 0.41.0: the first setup (views/Setup.svelte) is showing; it stays over the app until its last step is done. */
+  let setup = $state(false);
   let start = $state("");
   /** 0.27.2: how wide a column must be for nothing in it to be cut (names, dates, tags): the widest shortfall of any
    *  element cut with "…" or clipped, added to the column's width. */
@@ -395,10 +398,19 @@
     if (!host.inApp) Object.assign(window, { wbPlanner: planner, wbHooks: () => ws.hooks, wbSettings: settings, wbCommands: commands, wbSync: sync, wbWorks: works, wbWs: ws }); // for screen tests
     registerCommands();
     boards.start();
+    const ask = new URLSearchParams(location.search);
     if (settings.vault) await openVault(settings.vault);
-    else if (!host.inApp) await openVault(start); // the browser's pretend vault
+    else if (!host.inApp && !ask.has("setup")) await openVault(start); // the browser's pretend vault
     else welcome = true;
+    // a new install (or a vault that no longer opens) gets the first setup; `?setup` shows it in the browser
+    if (welcome) setup = true;
     started = true;
+    if (!setup && host.inApp && !settings.tourSeen) {
+      // 0.41.0: an install from before the tour is offered it once
+      ws.say("New: a short tour of the app, one part at a time.", { label: "Take the tour", run: () => startTour() }, 20000);
+      settings.tourSeen = true;
+      saveSettings();
+    } else if (!setup && ask.has("tour")) startTour();
     if (info) updates.start(info.version, info.os);
 
     ws.changed = () => sync.soon();
@@ -443,6 +455,75 @@
     });
     document.addEventListener("fullscreenchange", () => (ui.full = !!document.fullscreenElement || ui.full));
   });
+
+  // ── the tour of the app (0.41.0) ─────────────────────────────────────────────────────────────────────────────
+  // After the first setup (or from ⋮ › App › Tour of the app, Settings › General › Parts): one stop per part of the
+  // app, named as in kit/parts.ts, the app moving to where each part is. kit/Tour.svelte draws it.
+  function startTour() {
+    if (ui.tour) return;
+    menu = null;
+    palette = false;
+    // Settings closes first: the tour shows the app itself
+    if (phone ? here === "settings" : screen === "settings") {
+      if (ui.settingsPage) {
+        ui.settingsPage = null;
+        history.go(-2);
+      } else back();
+    }
+    // the phone's tour walks the usual row (Library, Files, Note, Panels), not a work's stages
+    if (phone && workPath) works.leave();
+    setTimeout(() => (ui.tour = true), 350);
+  }
+  $effect(() => {
+    if (ui.wantTour) untrack(() => startTour());
+  });
+  const keyOf = (part: string) => {
+    const k = PARTS[part]?.key;
+    return k && commands.keysOf(k) ? pretty(commands.keysOf(k)) : undefined;
+  };
+  const inRow = (id: string) => ROW.some((r) => r.id === id);
+  /** The Note and Panels stops need a note: with none open, the newest one opens (outside the app's folders). */
+  function tourNote(): boolean {
+    if (ws.active) return true;
+    const n = ws.entries.filter((e) => e.kind === "file" && isNote(e.path) && !e.path.split("/").some((x) => x.startsWith(".") || x.startsWith("_"))).sort((a, b) => b.mtime - a.mtime)[0];
+    if (n) ws.openNote(n.path);
+    return !!n;
+  }
+  /** Phone: move to a screen of the row, or skip the stop when this row has no such screen (a work's row). */
+  const onScreen = (id: string) => () => {
+    if (!inRow(id)) return false;
+    show(id);
+  };
+  const tourSteps = (): TourStep[] =>
+    phone
+      ? [
+          { title: "A tour of Writer’s Block", text: "A minute, one part at a time. Tap Next, or End tour whenever you like." },
+          { title: PARTS.screenrow.name, sel: ".strip .names", before: onScreen("library"), text: "The app is a row of screens: Library, Files, Note and Panels. Swipe sideways, or tap a name, to move between them." },
+          { title: "The Library", sel: "[data-screen=library] header.bar ~ *", before: onScreen("library"), text: "Home: Continue writing, your works, goals and what is next. Hold a section and drag it to arrange the Library your way." },
+          { title: PARTS.files.name, sel: "[data-screen=files] .files", before: onScreen("files"), text: "Your notes and folders. Tap a folder to open it; hold a row for its menu: move, rename, tags and colour." },
+          { title: PARTS.folderstb.name, sel: "[data-screen=files] .files .head", before: onScreen("files"), text: "New note, new folder, filter and more, above the list." },
+          { title: PARTS.viewsbar.name, sel: "[data-screen=files] .vbar", before: onScreen("files"), text: "Folders, Search, Submissions and the views you make. Views shows them all; hold one and drag to choose which stay here." },
+          { title: PARTS.note.name, sel: "[data-screen=note] .cm-editor", before: () => { tourNote(); return onScreen("note")(); }, text: "Where you write. While you type, the Keyboard toolbar sits above the keyboard with formatting and your own buttons; Aa (Text tools) changes size and font." },
+          { title: PARTS.panels.name, sel: "[data-screen=panels] .pbar", before: () => { tourNote(); return onScreen("panels")(); }, text: "What belongs to the open note: Story, Versions, Comments, Links, Outline, Check. The Panel bar changes the panel; hold one and drag to arrange." },
+          { title: PARTS.settings.name, sel: "[data-screen=library] header.bar .cog", before: onScreen("library"), text: "Everything you can change, in five sections, with a search at the top. Every header has it." },
+          { title: PARTS.more.name, sel: "[data-screen=library] header.bar [title='More menu']", before: onScreen("library"), text: "Quick items first, then submenus: This note, Go to, Files, View, The work, Tools, App." },
+          { title: "That is the tour", text: "Settings › General › Parts shows every part with its name. Take the tour again from the More menu (⋮) › App › Tour of the app." },
+        ]
+      : [
+          { title: "A tour of Writer’s Block", text: "A minute, one part at a time. → or Enter for the next stop, ← to go back, Esc ends the tour." },
+          { title: PARTS.topbar.name, sel: "header.tabs-bar", text: "Back and forward, the Library tab, a tab for each open note, Text tools, Settings and the More menu. Your own buttons can go here too (Settings › Buttons and keys)." },
+          { title: "The Library", keys: keyOf("librarytab"), sel: "section[data-col=note]", before: () => { works.showLibrary(); screen = "library"; }, text: "Home, and the first tab: Continue writing, your works, goals and what is next. Hold a section and drag it to arrange the Library your way." },
+          { title: PARTS.files.name, keys: keyOf("files"), sel: "aside[data-col=files]", before: () => { if (!settings.sidebar) { settings.sidebar = true; saveSettings(); } }, text: "Your notes and folders. Click a folder to open it; right-click or hold a row for its menu: move, rename, tags and colour." },
+          { title: PARTS.views.name, keys: keyOf("views"), sel: "aside[data-col=files] .vswb", text: "Changes what Files shows: Folders (everything), Search, Submissions, or views you make yourself." },
+          { title: PARTS.folderstb.name, sel: "aside[data-col=files] .files .head", text: "New note, new folder, filter and more, above the list." },
+          { title: PARTS.note.name, sel: "section[data-col=note]", before: () => { if (tourNote()) screen = "note"; }, text: "Where you write. Each open note has a tab in the Top bar; Ctrl+T opens another. Markdown marks stay out of sight away from the cursor." },
+          { title: PARTS.texttools.name, keys: keyOf("texttools"), sel: ".ttbtn", when: () => ws.active || ws.entries.some((e) => isNote(e.path)), before: () => { if (!tourNote()) return false; screen = "note"; }, text: "Size, font, marks, highlight and zoom of the note's text." },
+          { title: PARTS.panels.name, keys: keyOf("panels"), sel: "aside[data-col=panels]", before: () => { if (tourNote()) { screen = "note"; panelOpen = true; } }, text: "What belongs to the open note: Story, Versions, Comments, Links, Outline, Check. Beside the Library it shows Today and next." },
+          { title: PARTS.status.name, sel: "footer.status", text: "Saved or not, words and characters, goals and sync, at a glance." },
+          { title: PARTS.settings.name, keys: keyOf("settings"), sel: "header.tabs-bar .cog", text: "Everything you can change, in five sections, with a search at the top." },
+          { title: PARTS.more.name, sel: "header.tabs-bar [title='More menu']", text: `Quick items, then submenus. Every action is also in Commands (${pretty(commands.keysOf("app.palette"))}), and most have a key: More menu › App › Shortcuts.` },
+          { title: "That is the tour", text: "Settings › General › Parts shows every part with its name. Take the tour again from the More menu (⋮) › App › Tour of the app." },
+        ];
 
   // ── moving between screens ──────────────────────────────────────────────────────────────────────────────────
   /** Phone: show a screen. Going to one already visited goes back to it, so Back never repeats a screen. */
@@ -1089,6 +1170,7 @@
       { id: "app.syncPanel", icon: "refresh-cw", name: "Sync…", group: "App", run: () => (ui.syncSheet = true) },
       { id: "app.shortcuts", icon: "keyboard", name: "Shortcuts…", group: "App", keys: "Mod+/", alsoKeys: ["F1"], anywhere: true, run: () => openSettings("shortcuts") },
       { id: "app.parts", icon: "map", name: "Parts of the app…", group: "App", run: () => openSettings("parts") },
+      { id: "app.tour", icon: "signpost", name: "Tour of the app", group: "App", when: () => ws.ready, run: () => startTour() },
       { id: "app.settings", icon: "settings", name: "Settings", group: "App", keys: "Mod+,", run: () => openSettings() },
       { id: "app.look", icon: "palette", name: "Change the look…", group: "App", run: lookMenu },
       // 0.30.0: the interface's size and the writing's, from the keyboard
@@ -1243,17 +1325,8 @@
 
 {#if !started}
   <div class="splash muted">Writer’s Block</div>
-{:else if welcome}
-  <div class="welcome">
-    <h1>Writer’s Block</h1>
-    <p>Choose the folder of your notes (your vault). The app works on the files as they are, so Obsidian can keep using them.</p>
-    {#if welcomeError}<p class="bad">{welcomeError}</p>{/if}
-    <button class="primary" onclick={() => (choosing = true)}>Choose the vault folder</button>
-    <p class="muted mono">{start}</p>
-  </div>
-  {#if choosing}
-    <FolderPicker title="Choose the vault folder" {start} onchoose={(p) => { choosing = false; void openVault(p); }} oncancel={() => (choosing = false)} />
-  {/if}
+{:else if setup || welcome}
+  <Setup {start} error={welcomeError} opened={!welcome} onvault={async (p) => { await openVault(p); return !welcome; }} onfinish={(tour) => { setup = false; settings.tourSeen = true; saveSettings(); if (tour) startTour(); }} />
 {:else if phone}
   <div class="frame">
     <ScreenStrip screens={ui.focus ? FOCUS_ROW : ROW} current={ui.focus ? noteScreen : stripAt} onchange={(id) => show(id as Place)} screen={phoneScreen} />
@@ -1582,6 +1655,10 @@
     </div>
   {/if}
 {/snippet}
+
+{#if ui.tour}
+  <Tour steps={tourSteps().filter((t) => t.when?.() ?? true)} onclose={() => (ui.tour = false)} />
+{/if}
 
 {#if textTools}
   <TextTools x={textTools.x} y={textTools.y} {phone} onclose={() => (textTools = null)} onsettings={() => openSettings("text")} />
@@ -2291,14 +2368,6 @@
     display: grid;
     place-items: center;
     height: 100vh;
-  }
-  .welcome {
-    max-width: 520px;
-    margin: 0 auto;
-    padding: calc(12vh + env(safe-area-inset-top)) 20px 20px;
-  }
-  .welcome h1 {
-    font: 560 30px var(--title-font);
   }
   .toasts {
     position: fixed;
