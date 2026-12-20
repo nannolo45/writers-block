@@ -1,3 +1,21 @@
+Test build 0.44.0: **note tabs on the phone, and more of a browser's tabs everywhere.** Let the app install it (Update).
+
+**New in 0.44.0:**
+
+- **Phone:** the note's Header always shows how many notes are open, in a small square (like Firefox). Tap it for **Note tabs**: every open note with its folder. Tap one to show it, × or a swipe to the left closes it, hold and drag to move it. At the bottom: **New tab**, **Close the others**, **Reopen** (the tab closed last).
+- A second note opens in a tab of its own from Files (long press › Open in a new tab), from New tab, or always: Settings › General › App › **Notes open in a new tab** (off: a note takes the place of the one shown, as before).
+- **Laptop:** drag a tab to move it; right click a tab (or Shift+F10) for Close, Close the other tabs, Close the tabs to the right, Reopen the closed tab, Open beside, All note tabs. **Ctrl+Alt+Shift+T** reopens the tab closed last (Ctrl+Shift+T stays Text tools). Alt+← / → moves the focused tab. The ⌄ at the end of a full tab row opens the Note tabs list.
+
+**Try (0.44.0), on the phone:**
+
+1. Open a note: the small square in its Header shows 1.
+2. Tap it: Note tabs. Tap New tab, type a note's name, Enter: the square shows 2.
+3. Files: long press a note › Open in a new tab: 3.
+4. Tap the square, tap another note: it shows, the list closes.
+5. In the list, swipe a note to the left: it closes. Reopen brings it back.
+6. Hold a note in the list and drag it up: the order stays after you close and reopen the app.
+7. Settings › General › App: switch on Notes open in a new tab, then open notes from Files: each gets its own tab.
+
 Test build 0.43.3: **the Keyboard toolbar swipes.** Let the app install it (Update on the message, or Settings › General › App › Updates).
 
 **New in 0.43.3:**

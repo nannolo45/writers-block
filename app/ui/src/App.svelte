@@ -13,6 +13,7 @@
   import { settings, loadSettings, saveSettings, saveSettingsNow } from "./state/settings.svelte";
   import { ws, titleOf, isNote } from "./state/workspace.svelte";
   import Setup from "./views/Setup.svelte";
+  import Tabs from "./views/Tabs.svelte";
   import Tour, { type TourStep } from "./kit/Tour.svelte";
   import { PARTS } from "./kit/parts";
   import Menu, { type MenuItem } from "./kit/Menu.svelte";
@@ -1137,7 +1138,11 @@
       { id: "go.back", icon: "arrow-left", name: "Back", group: "Go", keys: "Mod+[", alsoKeys: ["Alt+ArrowLeft"], noMenu: true, when: () => backList.length > 0, run: goBack },
       { id: "go.forward", icon: "arrow-right", name: "Forward", group: "Go", keys: "Mod+]", alsoKeys: ["Alt+ArrowRight"], noMenu: true, when: () => fwdList.length > 0, run: goForward },
       { id: "go.files", icon: "folder", name: "Folders", group: "Go", keys: "Mod+Alt+F", noMenu: true, when: () => ws.ready, run: () => showLeft("main") },
-      { id: "go.newTab", icon: "plus", name: "New tab…", group: "Tools", keys: "Mod+T", anywhere: true, when: () => ws.ready && !phone, run: () => (switcher = "tab") },
+      { id: "go.newTab", icon: "plus", name: "New tab…", group: "Tools", keys: "Mod+T", anywhere: true, when: () => ws.ready, run: () => (switcher = "tab") },
+      // 0.44.0 (his ask: note tabs like a browser's)
+      { id: "tabs.all", icon: "files", name: "All note tabs…", group: "Go", when: () => ws.tabs.length > 0, on: () => tabsSheet, run: () => (tabsSheet = !tabsSheet) },
+      { id: "tabs.reopen", icon: "rotate-ccw", name: "Reopen the closed tab", group: "Go", keys: "Mod+Alt+Shift+T", anywhere: true, when: () => ws.closedTabs.length > 0, run: () => { if (ws.reopenClosed()) tabShown(); } },
+      { id: "tabs.closeOthers", icon: "x", name: "Close the other tabs", group: "Note", when: () => !!ws.active && ws.tabs.length > 1, run: () => void ws.closeOthers(ws.active!).then(tabShown) },
       { id: "go.switcher", icon: "file-search", name: "Open a note…", group: "Tools", keys: "Mod+O", anywhere: true, when: () => ws.ready, run: () => (switcher = true) },
       { id: "go.library", icon: "library", name: "Library", group: "Go", keys: "Mod+0", when: () => ws.ready, run: () => { if (!phone) ui.left = "main"; works.showLibrary(); } },
       { id: "go.views", icon: "layout-list", name: "Go to a view…", group: "Go", keys: "Mod+G", when: () => ws.ready && !phone, run: () => { showLeft(); ui.wantViews++; } },
@@ -1271,9 +1276,70 @@
       tabsEl?.querySelector(".tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
   });
-  function tabsList(e: MouseEvent) {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { items: ws.tabs.map((t) => ({ label: titleOf(t.path), on: t.path === ws.active, run: () => ws.openNote(t.path) })), x: r.right - 240, y: r.bottom + 4 };
+  function tabsList() {
+    tabsSheet = !tabsSheet;
+  }
+  /** A note tab was picked (the Note tabs list): its note comes forward. */
+  function tabShown() {
+    if (phone) show(noteScreen);
+    else screen = "note";
+  }
+  /** 0.44.0: a note tab's menu (right click, a hold, Shift+F10), as a browser's. */
+  function tabItems(path: string): MenuItem[] {
+    const i = ws.tabs.findIndex((t) => t.path === path);
+    return [
+      { label: "Close", icon: "x", keys: path === ws.active ? commands.keysOf("note.close") : undefined, run: () => void closeNote(path) },
+      { label: "Close the other tabs", disabled: ws.tabs.length < 2, run: () => void ws.closeOthers(path).then(tabShown) },
+      { label: "Close the tabs to the right", disabled: i >= ws.tabs.length - 1, run: () => void ws.closeAfter(path) },
+      { label: "Reopen the closed tab", icon: "rotate-ccw", keys: commands.keysOf("tabs.reopen"), disabled: !ws.closedTabs.length, run: () => ws.reopenClosed() && tabShown(), sep: true },
+      ...(path !== ws.active && !phone ? [{ label: "Open beside", icon: "columns-2", run: () => tiles.add([path]) }] : []),
+      { label: "All note tabs…", icon: "files", run: () => (tabsSheet = true) },
+    ];
+  }
+  function tabMenu(e: MouseEvent | KeyboardEvent, path: string) {
+    e.preventDefault();
+    const el = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = e instanceof MouseEvent && e.clientX ? e.clientX : el.left;
+    menu = { title: titleOf(path), items: tabItems(path), x, y: el.bottom + 4 };
+  }
+  // a tab dragged sideways takes another place (mouse or finger; a short move is still a click)
+  let tdrag: { path: string; x0: number; dx: number; on: boolean; el: HTMLElement; pid: number } | null = $state(null);
+  let tdragged = false;
+  function tdown(e: PointerEvent, path: string) {
+    if (e.button !== 0 || (e.target as HTMLElement).closest(".x")) return;
+    tdrag = { path, x0: e.clientX, dx: 0, on: false, el: e.currentTarget as HTMLElement, pid: e.pointerId };
+  }
+  function tmove(e: PointerEvent) {
+    if (!tdrag) return;
+    const dx = e.clientX - tdrag.x0;
+    if (!tdrag.on && Math.abs(dx) > 6) {
+      tdrag.on = true;
+      try { tdrag.el.setPointerCapture(tdrag.pid); } catch { /* gone */ }
+    }
+    if (tdrag.on) tdrag.dx = dx;
+  }
+  function tup(e: PointerEvent) {
+    const d = tdrag;
+    tdrag = null;
+    if (!d?.on || !tabsEl) return;
+    tdragged = true;
+    const rest = [...tabsEl.querySelectorAll<HTMLElement>("[data-tab]")].filter((x) => x.dataset.tab !== d.path);
+    const before = rest.find((x) => { const r = x.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
+    ws.moveTab(d.path, before?.dataset.tab ?? null);
+  }
+  function tabKey(e: KeyboardEvent, path: string) {
+    if (e.key === "Enter") { ws.openNote(path); screen = "note"; }
+    else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) tabMenu(e, path);
+    else if (e.key === "Delete") void closeNote(path);
+    else if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      // Alt+← / →: the focused tab moves
+      e.preventDefault();
+      const i = ws.tabs.findIndex((t) => t.path === path);
+      const to = i + (e.key === "ArrowRight" ? 1 : -1);
+      if (to < 0 || to >= ws.tabs.length) return;
+      ws.moveTab(path, e.key === "ArrowRight" ? (ws.tabs[to + 1]?.path ?? null) : ws.tabs[to].path);
+      requestAnimationFrame(() => tabsEl?.querySelector<HTMLElement>(`[data-tab="${CSS.escape(path)}"]`)?.focus());
+    }
   }
 
   function keys(e: KeyboardEvent) {
@@ -1382,9 +1448,12 @@
       {/if}
       <div class="tabs" role="tablist" data-tauri-drag-region={winButtons ? "" : undefined} bind:this={tabsEl} onwheel={tabsWheel} onscroll={measureTabs}>
         {#each ws.tabs as t (t.path)}
-          <div class="tab" class:on={t.path === ws.active && (screen === "note" || storyEditor)} role="tab" tabindex="0" aria-selected={t.path === ws.active}
-            onclick={() => { ws.openNote(t.path); screen = "note"; }}
-            onkeydown={(e) => e.key === "Enter" && ws.openNote(t.path)}
+          <div class="tab" class:on={t.path === ws.active && (screen === "note" || storyEditor)} class:lifted={tdrag?.on && tdrag.path === t.path} role="tab" tabindex="0" aria-selected={t.path === ws.active} data-tab={t.path}
+            style={tdrag?.on && tdrag.path === t.path ? `transform:translateX(${tdrag.dx}px)` : ""}
+            onclick={() => { if (tdragged) { tdragged = false; return; } ws.openNote(t.path); screen = "note"; }}
+            onkeydown={(e) => tabKey(e, t.path)}
+            oncontextmenu={(e) => tabMenu(e, t.path)}
+            onpointerdown={(e) => tdown(e, t.path)} onpointermove={tmove} onpointerup={tup} onpointercancel={() => (tdrag = null)}
             onauxclick={(e) => e.button === 1 && ws.closeTab(t.path)}
             onmousedown={(e) => e.button === 1 && e.preventDefault()}
             title={t.path}>
@@ -1395,7 +1464,7 @@
         {/each}
         <button class="ghost icon newtab" onclick={() => (switcher = "tab")} aria-label="New tab" title="New tab: open a note beside the others ({pretty(commands.keysOf('go.newTab'))})"><span use:icon={["plus", 16]}></span></button>
       </div>
-      {#if tabsOverflow}<button class="ghost" onclick={tabsList} aria-label="All open notes" title="All open notes">⌄</button>{/if}
+      {#if tabsOverflow}<button class="ghost" class:on={tabsSheet} onclick={tabsList} aria-label="All note tabs" aria-expanded={tabsSheet} title="All note tabs">⌄</button>{/if}
       {@render headerButtons(iface.data.header.laptop)}
       {#if ws.active && (screen === "note" || storyEditor) && !iface.data.header.laptop.includes("view.text")}<button class="ghost icon ttbtn" class:on={!!textTools} onclick={toggleTextTools} aria-label="Text tools" aria-expanded={!!textTools} title="Text tools: size, font, highlight ({pretty(commands.keysOf('view.text'))})"><span use:icon={"a-large-small"}></span></button>{/if}
       <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
@@ -1605,7 +1674,8 @@
         <!-- 0.34.0 (his note: the title showed twice, once cut off): the header says where the note is; its title is on the page -->
         {@render titleChip(ws.active ? whereOfNote(ws.active) : (work?.title ?? ""))}
         {#if ws.stats.choices}<button class="ghost choose" onclick={() => ws.hooks.nextChoice()} aria-label="Places to choose">{ws.stats.choices} to choose</button>{/if}
-        {#if ws.tabs.length > 1}<button class="ghost count" onclick={() => (tabsSheet = true)} aria-label="Open notes">{ws.tabs.length}</button>{/if}
+        <!-- 0.44.0 (his ask: tabs like Firefox or Obsidian): the number of note tabs, always there; a tap shows them all -->
+        {#if ws.tabs.length}<button class="ghost icon tabcount" class:on={tabsSheet} onclick={() => (tabsSheet = !tabsSheet)} aria-label="Note tabs: {ws.tabs.length} open" aria-expanded={tabsSheet} title="Note tabs"><span class="tcbox">{ws.tabs.length > 99 ? "∞" : ws.tabs.length}</span></button>{/if}
         {@render headerButtons(iface.data.header.phone)}
         <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
         <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button>
@@ -1712,11 +1782,7 @@
 {/if}
 
 {#if tabsSheet}
-  <Menu
-    title="Open notes"
-    items={ws.tabs.map((t) => ({ label: titleOf(t.path), on: t.path === ws.active, run: () => ws.openNote(t.path) }))}
-    onclose={() => (tabsSheet = false)}
-  />
+  <Tabs onclose={() => (tabsSheet = false)} onopen={tabShown} onnew={() => (switcher = "tab")} />
 {/if}
 
 {#if zoomPill !== null}
@@ -1891,6 +1957,25 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+  /* 0.44.0: the phone's note tabs, as a browser's: the number in a small rounded square */
+  .tabcount .tcbox {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 3px;
+    border: 1.75px solid currentColor;
+    border-radius: 5px;
+    font-family: var(--font);
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .tabcount.on {
+    color: var(--accent-ink);
   }
   .count {
     border: 1px solid var(--muted);
@@ -2149,6 +2234,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* 0.44.0: a tab being dragged to another place */
+  .tab.lifted {
+    position: relative;
+    z-index: 3;
+    background: var(--paper);
+    border-color: var(--line);
+    box-shadow: var(--shadow);
+    cursor: grabbing;
   }
   .tab .dot {
     color: var(--warn);

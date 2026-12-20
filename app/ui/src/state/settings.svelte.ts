@@ -139,6 +139,8 @@ export interface Settings {
   centre: "library" | "note";
   /** Renaming or moving a note rewrites the links to it (Phase 5). */
   updateLinks: boolean;
+  /** 0.44.0: a note opened from Files, the Library or a link gets a tab of its own (off: it takes the open tab's place). */
+  newTabs: boolean;
   /** Where pasted and dropped pictures go: a folder from the vault's top ("" = beside the note). */
   attachments: string;
   /** The story bible: names of its people and places marked faintly in the text, with a card (off by default). */
@@ -286,6 +288,7 @@ export const DEFAULTS: Settings = {
   workMode: "write",
   centre: "note",
   updateLinks: true,
+  newTabs: false,
   attachments: "Attachments",
   markNames: false,
   author: "",

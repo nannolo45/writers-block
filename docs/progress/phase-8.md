@@ -501,3 +501,20 @@ His ask: the Keyboard toolbar should swipe left and right to reveal more options
 ### Not done or not tested
 
 - On his phone.
+
+## 0.44.0 (20 Dec): note tabs on the phone, a browser's tabs everywhere
+
+His ask: "multiple tabs in note view, to open multiple notes at once, like Obsidian or Firefox". The laptop already had note tabs (+, Ctrl+T, Ctrl+click, middle click, Ctrl+Tab); the phone only showed a count when two were open, with a plain menu and no way to close or add one.
+
+### Built
+- `views/Tabs.svelte`: the Note tabs list (a Dialog: bottom sheet on the phone, centred on the laptop). Rows = name + folder (and Unsaved/Not saved yet); the open note soft-filled and bolder; tap shows; × or a swipe left closes; hold and drag moves; keys ↑ ↓, Enter, Delete, Alt+↑ ↓. Bottom: New tab (Switcher in tab mode), Close the others, Reopen.
+- Phone: the note's Header shows the tab count (`.tabcount`, a rounded square with the number) whenever a note is open; a second tap closes the list. `go.newTab` now applies on the phone too.
+- Laptop: tabs drag to a new place (pointer, 6 px threshold); right click / Shift+F10 opens the tab's menu (Close, Close the other tabs, Close the tabs to the right, Reopen the closed tab, Open beside, All note tabs…); Alt+← / → moves the focused tab; Delete closes it; the ⌄ of a full row opens the list.
+- `state/workspace`: `moveTab`, `closeOthers`, `closeAfter`, `closedTabs` (last 20, cleared with another vault) and `reopenClosed`; `closeTab(path, keep)` (a note replaced in its tab is not "closed").
+- Commands: `tabs.all` (All note tabs…), `tabs.reopen` (Reopen the closed tab, Ctrl+Alt+Shift+T: Ctrl+Shift+T is Text tools), `tabs.closeOthers`.
+- Setting `newTabs` (Settings › General › App › Notes open in a new tab, off by default; in the settings search).
+- Tests: `tests/ui/tabs.spec.ts` (phone list, swipe, reopen, reload; laptop drag, menu, key, list; the switch on both).
+
+### Not done or not tested
+- Not tried on his phone. No swipe between tabs on the Note screen itself (sideways swipes already change screens). Parts pictures not retaken (the count shows only with a note open).
+

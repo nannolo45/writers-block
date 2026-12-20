@@ -96,6 +96,7 @@
     ["Parts of the app", "parts", "names glossary help guide screenshots pictures top bar status line panels files views bar screen row header keyboard toolbar more menu what is called"],
     ["Your name", "general", "author comments"],
     ["Vault folder", "general", "folder vault location"],
+    ["Notes open in a new tab", "general", "tabs tab browser firefox obsidian several notes at once multiple open keep"],
     ["Updates", "general", "update upgrade new version release apk install download github newest"],
     ["Finish updates by themselves", "general", "update reopen restart background display over other apps pop-up install prompt"],
     ["Tags", "tags", "tag colours colors palette genre"],
@@ -839,6 +840,7 @@
       <button class="folder" onclick={() => (choosing = true)} aria-label="Vault folder: tap to choose another">
         <span class="mono">{"‎" + ws.root + "‎"}</span><span class="muted">Change</span>
       </button>
+      <Toggle label="Notes open in a new tab" hint="Off: a note you open takes the place of the one shown" checked={settings.newTabs} onchange={(v) => set("newTabs", v)} />
       <details class="more">
         <summary>More</summary>
         <p class="muted small">The list opens from what this device saw last time, then checks the vault for changes.</p>

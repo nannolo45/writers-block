@@ -68,6 +68,8 @@ class Workspace {
   checking = $state(false);
   tabs: TabInfo[] = $state([]);
   active: string | null = $state(null);
+  /** 0.44.0: the tabs closed lately, the newest last (Reopen the closed tab, like a browser). */
+  closedTabs: string[] = $state([]);
   toasts: Toast[] = $state([]);
   /** The open note as a reader counts it (core/readers): words, characters, and words selected. */
   stats = $state({ words: 0, characters: 0, selected: 0, choices: 0, goal: null as number | null, poem: "" });
@@ -160,6 +162,7 @@ class Workspace {
       settings.active = null;
       settings.expanded = [];
       settings.foAdopted = false;
+      this.closedTabs = [];
     }
     void this.adoptOrganizer();
     void host.keepDays(settings.keepDays);
@@ -362,6 +365,8 @@ class Workspace {
    * note) or when nothing is open.
    */
   openNote(path: string, newTab = false) {
+    // 0.44.0: Settings › General › "Notes open in a new tab" (a browser's way: the note open before stays in its tab)
+    newTab ||= settings.newTabs;
     if (!this.tabs.some((t) => t.path === path)) {
       const i = this.tabs.findIndex((t) => t.path === this.active);
       const tab: TabInfo = { path, state: "saved", error: "" };
@@ -370,7 +375,7 @@ class Workspace {
         const old = this.active!;
         this.tabs = [...this.tabs.slice(0, i + 1), tab, ...this.tabs.slice(i + 1)];
         this.active = path;
-        void this.closeTab(old);
+        void this.closeTab(old, false);
       }
     }
     this.active = path;
@@ -382,7 +387,9 @@ class Workspace {
     this.remember();
   }
 
-  async closeTab(path: string) {
+  /** Closes a note's tab (its text saved first). `keep`: it can be reopened with Reopen the closed tab. */
+  async closeTab(path: string, keep = true) {
+    if (keep && this.tabs.some((t) => t.path === path)) this.closedTabs = [...this.closedTabs.filter((p) => p !== path), path].slice(-20);
     const s = this.held.has(path) ? undefined : this.sessions.get(path);
     if (s) {
       await s.close();
@@ -402,6 +409,43 @@ class Workspace {
     this.tabs = this.tabs.filter((t) => t.path !== path);
     if (this.active === path) this.active = this.tabs[Math.min(i, this.tabs.length - 1)]?.path ?? null;
     this.remember();
+  }
+
+  /** 0.44.0: a tab dragged to another place (before `before`; null: the last). */
+  moveTab(path: string, before: string | null) {
+    const t = this.tabs.find((x) => x.path === path);
+    if (!t || path === before) return;
+    const rest = this.tabs.filter((x) => x.path !== path);
+    const i = before === null ? -1 : rest.findIndex((x) => x.path === before);
+    rest.splice(i < 0 ? rest.length : i, 0, t);
+    this.tabs = rest;
+    this.remember();
+  }
+
+  /** Every tab but this one closes (Close the other tabs). */
+  async closeOthers(path: string) {
+    for (const t of this.tabs.filter((x) => x.path !== path)) await this.closeTab(t.path);
+    if (this.tabs.some((t) => t.path === path)) this.openNote(path);
+  }
+
+  /** The tabs after this one close (Close the tabs to the right). */
+  async closeAfter(path: string) {
+    const i = this.tabs.findIndex((t) => t.path === path);
+    for (const t of this.tabs.slice(i + 1)) await this.closeTab(t.path);
+  }
+
+  /** The tab closed last opens again (one still in the vault). */
+  reopenClosed(): boolean {
+    const exists = new Set(this.entries.map((e) => e.path));
+    while (this.closedTabs.length) {
+      const p = this.closedTabs[this.closedTabs.length - 1];
+      this.closedTabs = this.closedTabs.slice(0, -1);
+      if (exists.has(p)) {
+        this.openNote(p, true);
+        return true;
+      }
+    }
+    return false;
   }
 
   private remember() {

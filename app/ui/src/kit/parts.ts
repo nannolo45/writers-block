@@ -14,7 +14,7 @@ export type Part = { id: string; name: string; what: string; key?: string };
 export const PARTS: Record<string, Part> = {
   topbar: { id: "topbar", name: "Top bar", what: "Back and forward, the Library tab, the note tabs, your buttons, Settings and the More menu." },
   librarytab: { id: "librarytab", name: "Library tab", what: "The first tab: the Library, your works and what is next.", key: "go.library" },
-  notetabs: { id: "notetabs", name: "Note tabs", what: "One per open note. + opens another.", key: "go.newTab" },
+  notetabs: { id: "notetabs", name: "Note tabs", what: "One per open note. + opens another; drag to move one, right click for more. On the phone, the number in the note's Header.", key: "go.newTab" },
   screenrow: { id: "screenrow", name: "Screen row", what: "The screens you swipe between: Library, Files, Note, Panels (or a work's stages)." },
   header: { id: "header", name: "Header", what: "The top of a screen: where you are, your buttons, Settings and the More menu." },
   files: { id: "files", name: "Files", what: "Your notes and folders, shown through a view. Folders is the view of everything.", key: "view.files" },
