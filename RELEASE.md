@@ -1,3 +1,23 @@
+Test build 0.42.3: **your notes on the new looks.** Let the app install it (Update on the message, or Settings › General › App › Updates).
+
+**New in 0.42.3:**
+
+- **Files has no title row any more.** The open note's name is gone from the top; sync, Settings and ⋮ now end the Files toolbar, so the list starts higher. The Note tab takes you back to the note.
+- **Stilografica:** one fine gold line under the top bar and over the bottom bars, instead of three.
+- **Taccuino:** the ribbon is short and no longer hangs over a title.
+- **Fewer colours:** a tagged folder's name keeps only a hint of its tag's colour (the bar and the icon keep it in full), in every look. Rossa: a softer red, no orange circles behind folder icons. Cristallo: no lines across the bars, no hexagons.
+- **Quadretti:** the grid is half as strong and lines up: in Files one row is two squares, starting at the first row and the icons' edge; in a note one square is one line of text. The Library has no grid.
+- **The line at the end of a note** is today's goal (or the work's word goal) filling up. With no goal set, only the word count shows.
+
+**Try (0.42.3), on the phone:**
+
+1. Files: no title row; sync, the cog and ⋮ at the right of the toolbar; ⋮ and the cog open as before.
+2. Stilografica: one thin gold line at the top and over the bottom bar.
+3. Taccuino: the ribbon under the open screen's name stays clear of text on Library, Files and Note.
+4. Quadretti: rows sit on the grid in Files; in a note each line of text sits in one row of squares.
+5. A tagged folder (Racconti, Poesie): its name almost the normal colour, its bar and icon in the tag's colour.
+6. The end of a note: a word count, and the line only if you have a goal.
+
 Test build 0.42.2: **a build to try 0.42.1's update flow.** Nothing else changed. From 0.42.1, tap Update and follow 0.42.1's Try list below, steps 2 to 4.
 
 Test build 0.42.1: **phone updates finish by themselves.** Let the app install it: Update on the message (or Settings › General › App › Updates).

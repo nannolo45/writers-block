@@ -96,7 +96,7 @@ test("a column added and renamed; a card edited; a link opens its note; Show as 
   await v.getByRole("button", { name: "Show as text" }).click();
   await expect(page.locator(".cm-content:visible")).toContainText("Revisione");
   await expect(page.locator(".cm-content:visible")).toContainText("Il guardiano che parla");
-  if (isPhone(page)) await page.locator(".screen:not([inert]) header button[aria-label=More]").first().click();
+  if (isPhone(page)) await page.locator(".screen:not([inert]) :is(header, .ftail) button[aria-label=More]").first().click();
   else await page.locator(".tabs-bar button[aria-label=More]").click();
   await moreItem(page, "Show as a board");
   await expect(page.locator(".columns-view:visible")).toBeVisible();

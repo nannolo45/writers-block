@@ -89,7 +89,7 @@ test("Settings › Buttons: the keyboard toolbar is his to arrange, and follows 
   if (isPhone(page)) {
     await page.getByRole("tablist", { name: "Screens" }).getByRole("tab", { name: "Files" }).click();
     await still(page);
-    await page.locator(".screen:not([inert]) header button[aria-label=More]").first().click();
+    await page.locator(".screen:not([inert]) .ftail button[aria-label=More]").first().click();
   } else await page.locator(".tabs-bar button[aria-label=More]").click();
   await moreItem(page, "Settings");
   const s = page.locator("#set-buttons");

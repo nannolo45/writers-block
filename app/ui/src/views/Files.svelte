@@ -10,7 +10,7 @@
   // Arranging the toolbar, the tags and the views themselves (the plugin's settings) comes in the next step.
   import { canvases } from "../state/canvas.svelte";
   import { boards } from "../state/kanban.svelte";
-  import { tick } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import { org, parentOf, type Entry } from "@wb/core";
   import { ws, titleOf, isNote } from "../state/workspace.svelte";
   import { organizer } from "../state/organizer.svelte";
@@ -35,7 +35,7 @@
   import { kindName } from "@wb/core/src/works/kinds";
   import { views, CATS, type Tab as VTab } from "../state/views.svelte";
 
-  let { onopen = () => {}, onsettings = () => {}, onwork = () => {}, onlibrary }: { onopen?: (path: string) => void; onsettings?: (at?: string) => void; onwork?: () => void; onlibrary?: () => void } = $props();
+  let { onopen = () => {}, onsettings = () => {}, onwork = () => {}, onlibrary, tail }: { onopen?: (path: string) => void; onsettings?: (at?: string) => void; onwork?: () => void; onlibrary?: () => void; tail?: Snippet } = $props();
 
   type Kind = "item" | "trash" | "archive";
   interface Row {
@@ -1232,6 +1232,9 @@
     </div>
   {/if}
 
+  {#if tail && (special || builtin || isRecent)}
+    <div class="slim tailrow"><span class="grow"></span>{@render tail()}</div>
+  {/if}
   {#if special === "~search"}
     <div class="special"><Find onopen={() => onopen(ws.active ?? "")} /></div>
   {:else if special === "~subs"}
@@ -1255,6 +1258,7 @@
         <span class="grow"></span>
         <button class="sbtn" onclick={() => setLayout(grid ? "list" : "grid")} aria-label={grid ? "Show as a list" : "Show as a grid"} title={grid ? "Show as a list" : "Show as a grid"}><span use:icon={grid ? "layout-list" : "layout-grid"}></span></button>
         <button class="sbtn view" class:on={hisFilter || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort and filter, open or close all, select, new, more"><span class="vic" use:icon={["sliders-horizontal", 16]}></span><span class="vlabel">View</span></button>
+        {@render tail?.()}
       </div>
       <!-- 0.28.0 (his ask): the filter on its own row, the whole width -->
       <label class="sfind wbfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="wbclear" onclick={() => setFilter({ text: "" })} aria-label="Clear"><span use:icon={["x", 16]}></span></button>{/if}</label>
@@ -1278,6 +1282,7 @@
               {#if b.id === "sort" && addedSorts}<span class="count">{filter.sorts?.length}</span>{/if}
             </button>
           {/each}
+          {#if li === 0 && tail}{@render tail()}{/if}
         </div>
       {/each}
     {/if}

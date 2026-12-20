@@ -348,9 +348,9 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   position: absolute;
   left: 50%;
   top: 100%;
-  width: 10px;
-  height: 18px;
-  margin-left: -5px;
+  width: 8px;
+  height: 9px;
+  margin-left: -4px;
   background: var(--ribbon);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
   pointer-events: none;
@@ -378,14 +378,14 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="taccuino"] .files .ico[data-kind="folder"] { color: var(--text); }
 
 /* ── Rossa: a red plastic portable typewriter. The red case wraps the bars, the open tab and the main bar button are
-   black keys that look pressable, orange spool caps hold the folder icons, heavy grotesk titles, round plastic. ── */
+   black keys that look pressable, heavy grotesk titles, round plastic. ── */
 :root[data-look="rossa"] {
   --bg: #faf8f4; --bg-2: #f0ede7; --paper: #ffffff; --raised: #ffffff;
   --text: #171717; --muted: #5e5a54; --faint: #66625c; --line: #e2ddd4; --rule: #cfc8bc;
   --ok: #2e7d57; --warn: #8a6400; --bad: #b51f16;
   --radius-s: 999px; --radius: 12px; --radius-card: 20px;
   --shadow: 0 1px 2px rgb(40 20 10 / 0.06), 0 6px 16px rgb(40 20 10 / 0.06);
-  --cv: #d8261c; --cv-ink: #ffffff; --cv-ink2: #ffffff; --cv-line: #d8261c;
+  --cv: #b8352c; --cv-ink: #ffffff; --cv-ink2: #ffe3df; --cv-line: #b8352c;
   --tab-bg: #151515; --tab-ink: #ffffff; --spool: #f39a2b;
   --sc0: #d8261c; --sc1: #e08a1e; --sc2: #2a5d8f; --sc3: #2e7d57; --sc4: #7a4f94; --sc5: #4a4a4a;
 }
@@ -394,7 +394,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   --text: #f3efea; --muted: #aba49d; --faint: #9a938c; --line: #2f2b29; --rule: #45403c;
   --ok: #7cc79f; --warn: #e3b45a; --bad: #ff7266;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px rgb(0 0 0 / 0.3);
-  --cv: #a51d15; --cv-ink: #ffffff; --cv-ink2: #ffd9d5; --cv-line: #a51d15;
+  --cv: #6e2420; --cv-ink: #f6e9e6; --cv-ink2: #d9b8b3; --cv-line: #6e2420;
   --sc0: #ff7266; --sc1: #f3a64a; --sc2: #7fa7d4; --sc3: #7cc79f; --sc4: #b892d0; --sc5: #b0aaa4;
 }
 :root[data-look="rossa"] .library h1,
@@ -413,16 +413,9 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   color: var(--tab-ink) !important;
   box-shadow: inset 0 -3px 0 rgb(255 255 255 / 0.14), 0 2px 0 rgb(0 0 0 / 0.3) !important;
 }
-/* spool caps */
+/* 0.42.1 (his note: too many colours): folder icons plain, like the rest */
 :root[data-look="rossa"] .files .ico[data-kind="folder"],
-:root[data-look="rossa"] .library .card.work .wico {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--spool);
-  color: #171717 !important;
-  justify-content: center;
-}
+:root[data-look="rossa"] .library .card.work .wico { color: var(--text); }
 :root[data-look="rossa"] svg[stroke="currentColor"] { stroke-width: 2.2; }
 
 /* ── Stilografica: a black and gold fountain pen. Black resin bars with three gold rings, small capitals in the
@@ -446,15 +439,15 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   --cv: #050505; --cv-ink: #ece6da; --cv-ink2: #9c968a; --cv-line: #050505;
   --sc0: #d9b86c; --sc1: #e08a8a; --sc2: #8fa9d4; --sc3: #8fc7a6; --sc4: #c09ac4; --sc5: #a9b4c2;
 }
-/* three gold rings under the top bar and over the bottom bars */
+/* 0.42.1 (his note: the three lines distracted): one fine gold line under the top bar and over the bottom bars */
 :root[data-look="stilo"] .strip .names,
 :root[data-look="stilo"] body:not(.is-mobile) header.tabs-bar {
   position: relative;
   z-index: 5;
   border-bottom: 0 !important;
-  box-shadow: 0 1px 0 var(--gold), 0 2px 0 var(--cv), 0 3px 0 var(--gold), 0 4px 0 var(--cv), 0 5px 0 var(--gold) !important;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--gold) 70%, transparent) !important;
 }
-:root[data-look="stilo"] .bbar { box-shadow: 0 -1px 0 var(--gold), 0 -2px 0 var(--cv), 0 -3px 0 var(--gold), 0 -4px 0 var(--cv), 0 -5px 0 var(--gold); border-top: 0; }
+:root[data-look="stilo"] .bbar { box-shadow: 0 -1px 0 color-mix(in srgb, var(--gold) 70%, transparent); border-top: 0; }
 /* small capitals; the open one gold with a fine underline */
 :root[data-look="stilo"] .strip .names .name,
 :root[data-look="stilo"] .bbar .bitem:not(.sq),
@@ -489,7 +482,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   --ok: #2e8a5a; --warn: #8a6400; --bad: #c8352b;
   --radius-s: 2px; --radius: 3px; --radius-card: 4px;
   --shadow: 0 1px 2px rgb(20 20 40 / 0.06);
-  --grid: rgb(122 114 206 / 0.22); --hole: rgb(20 20 20 / 0.28);
+  --grid: rgb(122 114 206 / 0.11); --hole: rgb(20 20 20 / 0.28);
   --cv: #f2691c; --cv-ink: #141414; --cv-ink2: #3a1f0c; --cv-line: #f2691c;
   --cb: #ffffff; --cb-ink: #141414; --cb-ink2: #5a5870; --cb-line: #e2e0ee;
   --tab-bg: #141414; --tab-ink: #ffffff;
@@ -500,7 +493,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   --text: #eceaf2; --muted: #a3a1b3; --faint: #9492a6; --line: #2c2c33; --rule: #3e3c55;
   --ok: #7cc79f; --warn: #e3b45a; --bad: #f08a80;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-  --grid: rgb(150 146 230 / 0.12); --hole: rgb(255 255 255 / 0.22);
+  --grid: rgb(150 146 230 / 0.06); --hole: rgb(255 255 255 / 0.22);
   --cv: #19191c; --cv-ink: #f0eef6; --cv-ink2: #a3a1b3; --cv-line: #19191c;
   --cb: #19191c; --cb-ink: #f0eef6; --cb-ink2: #a3a1b3; --cb-line: rgb(255 255 255 / 0.06);
   --tab-bg: #f27a35; --tab-ink: #161618;
@@ -516,14 +509,24 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="quadretti"] .library h1,
 :root[data-look="quadretti"] header.bar strong,
 :root[data-look="quadretti"] .note .title { font-weight: 700; letter-spacing: -0.02em; }
-/* the grid under the lists and the note */
-:root[data-look="quadretti"] .library,
-:root[data-look="quadretti"] .note .scroll,
+/* 0.42.1 (his note: distracting, nothing lined up): fainter, and only where it lines up. In the note one square is
+   one line of text, starting where the text starts; in Files one row is two squares, from the list's left edge. */
+:root[data-look="quadretti"] .note .cm-content {
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 1lh 1lh;
+  min-height: 60vh;
+  background-origin: content-box;
+  background-clip: content-box;
+}
 :root[data-look="quadretti"] .files .list {
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 20px 20px;
+  /* a row is 32 px + 2 px apart on the laptop (40 + 2 on the phone): two squares; lines start at the first row's top
+     and the icons' left edge */
+  background-size: 17px 17px;
+  background-position: 10px 4px;
   background-attachment: local;
 }
+:root[data-look="quadretti"] body.is-mobile .files .list { background-size: 21px 21px; }
 /* stapled sheets */
 :root[data-look="quadretti"] .library .card { position: relative; background: var(--paper); border: 1px solid var(--grid); }
 :root[data-look="quadretti"] .library section.recent .card.pick:first-child::before {
@@ -538,7 +541,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   background: linear-gradient(90deg, #9a9aa6 0 16px, transparent 16px 44px, #9a9aa6 44px 60px);
 }
 
-/* ── Cristallo: a clear faceted ballpoint. Frosted bars with the barrel's facet lines, hexagon icon boxes, round
+/* ── Cristallo: a clear faceted ballpoint. Frosted bars, round
    tabs and buttons like the cap with the open tab in cap blue, and your writing in blue ink. ───────────────────── */
 :root[data-look="cristallo"] {
   --bg: #fbfcfe; --bg-2: #eef3fc; --paper: #ffffff; --raised: #ffffff;
@@ -561,25 +564,15 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   --tab-bg: #6d8ff2; --tab-ink: #0d1220;
   --sc0: #93abff; --sc1: #f08a80; --sc2: #7cc79f; --sc3: #b39cf0; --sc4: #f0b06a; --sc5: #a9b4c8;
 }
-/* the barrel's facets on the clear bars */
-:root[data-look="cristallo"] .strip .names,
-:root[data-look="cristallo"] .bbar,
-:root[data-look="cristallo"] body:not(.is-mobile) header.tabs-bar,
-:root[data-look="cristallo"] .status {
-  background-image: linear-gradient(90deg, transparent 0 33%, var(--facet) 33% calc(33% + 1px), transparent 0 66%, var(--facet) 66% calc(66% + 1px), transparent 0) !important;
-}
 :root[data-look="cristallo"] .strip .names .name { border-radius: 999px !important; }
-/* hexagon icon boxes */
+/* 0.42.1: folder icons plain, in the cap blue */
 :root[data-look="cristallo"] .files .ico[data-kind="folder"],
-:root[data-look="cristallo"] .library .card.work .wico {
-  width: 28px;
-  height: 28px;
-  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  justify-content: center;
-}
+:root[data-look="cristallo"] .library .card.work .wico { color: var(--accent-ink); }
 /* blue ink */
 :root[data-look="cristallo"] .note .cm-content,
 :root[data-look="cristallo"] .library .card .excerpt { color: var(--write-ink); }
 :root[data-look="cristallo"] .library .card { border: 1px solid var(--line); }
+
+/* 0.42.1 (his note: too many colours, the folders don't match): a coloured name keeps a hint of its tag's colour;
+   the bar and icon still carry it in full. */
+:root[data-look] .files .name { color: color-mix(in srgb, var(--name, var(--text)) 35%, var(--text)); }

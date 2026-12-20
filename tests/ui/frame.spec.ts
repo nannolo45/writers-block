@@ -38,7 +38,7 @@ async function openNote(page: Page, folder: string | null, name: string) {
 }
 /** ⋯ on the laptop, ⋮ on the phone (on the screen shown). */
 async function more(page: Page) {
-  if (isPhone(page)) await page.locator(".screen:not([inert]) header button[aria-label=More]").first().click();
+  if (isPhone(page)) await page.locator(".screen:not([inert]) :is(header, .ftail) button[aria-label=More]").first().click();
   else await page.locator(".tabs-bar button[aria-label=More]").click();
   await expect(page.getByRole("menu")).toBeVisible();
 }

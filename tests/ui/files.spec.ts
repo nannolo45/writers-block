@@ -100,9 +100,11 @@ test("his order and looks from the plugin's files: Racconti in his order, the ta
   await openFolder(page, "Racconti");
   const n = await names(page);
   expect(n.indexOf("La barca")).toBeLessThan(n.indexOf("Il faro"));
-  // the folder "Il faro" has the tag "In progress": its name in the tag's colour, with the bar
+  // the folder "Il faro" has the tag "In progress": its name tinted by the tag's colour, with the bar
   // (#e0a030, darkened just enough to read on the Paper page: his colour stays, the contrast check only adjusts it)
-  await expect(row(page, "Il faro").locator(".name")).toHaveCSS("color", "rgb(134, 96, 29)");
+  // 0.42.1 (his note: too many colours): the name keeps a hint of the tag's colour; the bar and icon carry it in full
+  const colourOf = (name: string) => row(page, name).locator(".name").evaluate((e) => getComputedStyle(e).color);
+  expect(await colourOf("Il faro")).not.toBe(await colourOf("La barca"));
   await expect(row(page, "Il faro").locator(".bar")).toHaveCount(1);
   await expect(row(page, "La barca").locator(".emo")).toHaveText("⛵");
   // the tabs: Files, then Recent, Trash and Archive

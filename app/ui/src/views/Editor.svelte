@@ -549,7 +549,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="cm" bind:this={host} class:hidden={!shown} oncontextmenu={selectionMenu}></div>
     {#if shown}
-      <!-- 0.32.0 (Edizione, Lettera): the goal line at the end of the note; other looks keep it in the status line -->
+      <!-- 0.32.0: the goal line at the end of the note. 0.42.1 (his question "what's the line?"): the line only shows with a goal to fill -->
       <div class="nfoot">
         <span>{ws.stats.words.toLocaleString()} words</span>
         {#if settings.dailyGoal}
@@ -558,7 +558,7 @@
         {:else if ws.stats.goal}
           <span class="g"><i style="width:{Math.min(100, (ws.stats.words / ws.stats.goal) * 100)}%"></i></span>
           <span>of {ws.stats.goal.toLocaleString()}</span>
-        {:else}<span class="g"></span>{/if}
+        {/if}
       </div>
     {/if}
     {#if !shown}

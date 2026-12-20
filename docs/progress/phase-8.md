@@ -437,3 +437,12 @@ His note: "The option to save a view is not there" (0.27.2 had put it under `fil
 ## 0.42.2 (20 Dec): a build for 0.42.1 to update to
 
 - Only the version, so 0.42.1's new install flow (prompt on return, notifications, reopen) can be tried. 0.42.1's APK was checked to carry POST_NOTIFICATIONS and UpdatedReceiver for MY_PACKAGE_REPLACED.
+
+## 0.42.3 (20 Dec): his notes on the new looks
+
+His notes from the phone (photos): Stilografica's three lines distracted and spacing was uneven; Taccuino's ribbon hung over a title; too many colours (folders did not match, Rossa's red too much); Quadretti's grid distracting and not lined up with anything; "what's the line at the end of a note?"; the open note's title on top of Files bloats the screen. He also said none of the five yet hits "clean but cozy and analog": a new round of mockups follows in its own canvas.
+
+### Built
+- Files (phone): the header row with the open note's name is gone; App.svelte passes `tail` (sync dot, cog, ⋮ in `.ftail`) to Files, which ends its toolbar with it (slim row, or the first of his own rows; a row of its own for special views). Tests reach ⋮ there via `:is(header, .ftail)`. `scripts/parts-shots.mjs` rerun.
+- `kit/looks.css`: Stilografica one 1 px gold line; Taccuino ribbon 9 px; Rossa softer red, plain folder icons; Cristallo no facet lines or hexagons; Quadretti grid half strength, only on Files (17 px laptop / 21 px phone squares = half a row pitch, from 10 px 4 px) and the note's `.cm-content` (1lh squares); a tagged name mixes 35 % of its colour into the text colour in every look.
+- Editor: the goal line at the end of a note shows only with a goal.
