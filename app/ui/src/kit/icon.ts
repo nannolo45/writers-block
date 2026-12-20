@@ -1,16 +1,16 @@
 // Lucide icons by name ("folder-plus"), the set Obsidian uses, so the icons he chose for his views show as in the
 // plugin. A Svelte action: <span use:icon={"clock"}></span>.
-// 0.27.1: each look draws them its own way. 0.42.0: Taccuino keeps Lucide; Rossa, Stilografica, Quadretti and Cristallo
-// use Phosphor's bold, light, regular and duotone drawings of the same names (kit/icons/, made by scripts/look-icons.mjs), loaded when the look is.
+// 0.27.1: each look draws them its own way. 0.43.0: Taccuino keeps Lucide; Lampada and Schedario use Phosphor's regular
+// drawings of the same names, Pagina and Grafite its light ones (kit/icons/, made by scripts/look-icons.mjs), loaded when the look is.
 import { createElement, icons } from "lucide";
 
 const pascal = (name: string) => name.replace(/(^|-)([a-z0-9])/g, (_, __, c: string) => c.toUpperCase());
 
 const SETS: Record<string, () => Promise<{ default: Record<string, string> }>> = {
-  rossa: () => import("./icons/bold"),
-  stilo: () => import("./icons/light"),
-  quadretti: () => import("./icons/regular"),
-  cristallo: () => import("./icons/duotone"),
+  lampada: () => import("./icons/regular"),
+  pagina: () => import("./icons/light"),
+  schedario: () => import("./icons/regular"),
+  grafite: () => import("./icons/light"),
 };
 let set: Record<string, string> | null = null;
 let setLook = "";

@@ -1,5 +1,6 @@
-/* Looks (kit/looks.ts). 0.42.0: five looks, each taken from one real writing object: Taccuino, Rossa, Stilografica,
-   Quadretti and Cristallo (they replace Classic, Fiume, Rivista, Studio Pop and Lettera). App.svelte sets data-look,
+/* Looks (kit/looks.ts). 0.43.0: five looks from round 3 of the mockups, clean but cozy and analog, with soft accents:
+   Lampada, Pagina, Schedario, Grafite and a reworked Taccuino (they replace 0.42.0's Rossa, Stilografica, Quadretti
+   and Cristallo, and the Taccuino before). App.svelte sets data-look,
    data-dark (when the look is dark) and data-lk-<setting> on the root, and the accent with its companions (--accent,
    --accent-ink, --accent-soft, --select) as inline variables. Every look sets data-look; look.css's :root values are
    only what a look leaves unset.
@@ -249,7 +250,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 
 
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   0.42.0: the five writing-tool looks (his pick of round 2 of the mockups, 20 Dec). One grammar for all five, as in
+   0.42.0, then 0.43.0 (round 3, his pick of 20 Dec): the five looks. One grammar for all five, as in
    the mockups: the same layout, spacing and control sizes; a look changes its colours, three fonts, three corner
    sizes (--radius-s for icon boxes, --radius for buttons, tabs and rows, --radius-card for cards and sheets), its
    icons and a few details borrowed from its object, kept in the bars, edges and icon boxes, never over the words.
@@ -293,8 +294,8 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look] .bbar .bitem.lead { background: var(--cb-tab-bg, var(--tab-bg)); color: var(--cb-tab-ink, var(--tab-ink)); }
 :root[data-look] .files .ico[data-kind="folder"] { border-radius: var(--radius-s); }
 :root[data-look] .library h1 { font-size: 32px; line-height: 38px; }
-/* The laptop's file list on the cover in the looks that have one (Taccuino, Stilografica): its own colours inside. */
-:root:is([data-look="taccuino"], [data-look="stilo"]) body:not(.is-mobile) aside[data-col="files"] {
+/* The laptop's file list on the cover in the look that has one (Taccuino): its own colours inside. */
+:root[data-look="taccuino"] body:not(.is-mobile) aside[data-col="files"] {
   --bg: var(--cv);
   --bg-2: color-mix(in srgb, var(--cv-ink) 6%, var(--cv));
   --paper: color-mix(in srgb, var(--cv-ink) 10%, var(--cv));
@@ -311,26 +312,175 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
   background: var(--cv);
   border-right: 0;
 }
+/* In every look the bars have no rule of their own: space and a change of shade set them apart (his notes). */
+:root[data-look] .strip .names,
+:root[data-look] body:not(.is-mobile) header.tabs-bar { box-shadow: none !important; }
 
-/* ── Taccuino: a black hardcover pocket notebook. Ivory pages, the black cover round them, a ribbon bookmark hanging
-   from the open tab, the elastic band down the right edge, italic serif titles, black and ivory only. ─────────── */
-:root[data-look="taccuino"] {
-  --bg: #f2ead7; --bg-2: #e8dec6; --paper: #f8f2e4; --raised: #f8f2e4;
-  --text: #1e1c19; --muted: #6a6253; --faint: #6f6757; --line: #ddd2b9; --rule: #c9bc9f;
-  --ok: #3f6b3a; --warn: #8a6400; --bad: #9a2f22;
-  --radius-s: 6px; --radius: 10px; --radius-card: 12px;
+/* ── Lampada: a warm study at night. Two papers and one ink, a faint lamp glow at the top of the Library, soft
+   rounded tiles for the open item, a pastel clay accent; the bars are the paper itself. ─────────────────────── */
+:root[data-look="lampada"] {
+  --bg: #f5efe4; --bg-2: #ede5d6; --paper: #f8f3ea; --raised: #fbf7f0;
+  --text: #2b251e; --muted: #6c6152; --faint: #6f6455; --line: #e4dac8; --rule: #d6cab5;
+  --ok: #5f7a52; --warn: #8a6400; --bad: #a2493a;
+  --radius-s: 8px; --radius: 10px; --radius-card: 16px;
+  --shadow: 0 1px 2px rgb(60 40 20 / 0.06), 0 8px 24px rgb(60 40 20 / 0.08);
+  --glow: rgb(255 196 120 / 0.22);
+  --cv: #f5efe4; --cv-ink: #2b251e; --cv-ink2: #6c6152; --cv-line: transparent;
+  --cb: #ede5d6; --cb-ink: #2b251e; --cb-ink2: #6c6152; --cb-line: transparent;
+  --tab-bg: #e6dccb; --tab-ink: #2b251e; --cb-tab-bg: #f8f3ea;
+  --sc0: #b0866f; --sc1: #8c9a7d; --sc2: #8a8ea8; --sc3: #ab9468; --sc4: #957a92; --sc5: #8e877c;
+}
+:root[data-look="lampada"][data-dark] {
+  --bg: #1f1a15; --bg-2: #2a231c; --paper: #241e18; --raised: #2a231c;
+  --text: #efe5d4; --muted: #a89a86; --faint: #9c8e7a; --line: #352c23; --rule: #4a3e31;
+  --ok: #9db88a; --warn: #e0b46a; --bad: #e39a88;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.3);
+  --glow: rgb(255 180 100 / 0.08);
+  --cv: #1f1a15; --cv-ink: #efe5d4; --cv-ink2: #a89a86;
+  --cb: #2a231c; --cb-ink: #efe5d4; --cb-ink2: #a89a86;
+  --tab-bg: #30281f; --tab-ink: #efe5d4; --cb-tab-bg: #3a3026;
+  --sc0: #c9a08a; --sc1: #a9b598; --sc2: #a8abc2; --sc3: #c4ad82; --sc4: #b39ab0; --sc5: #aca497;
+}
+:root[data-look="lampada"] .library { background: radial-gradient(120% 40% at 50% -6%, var(--glow), transparent 70%) no-repeat, var(--bg); }
+:root[data-look="lampada"] .library h1,
+:root[data-look="lampada"] .note .title,
+:root[data-look="lampada"] .library h2 { font-weight: 500; letter-spacing: -0.015em; }
+:root[data-look="lampada"] .library .card { background: var(--bg-2); border-color: transparent; box-shadow: none; }
+:root[data-look="lampada"] .files .ico[data-kind="folder"] { color: var(--muted); }
+
+/* ── Pagina: the printed page. No bars and no boxes: small capitals to move around, the open one in a muted
+   rose-brown with nothing behind it, cards without frames, square corners, EB Garamond throughout. ───────────── */
+:root[data-look="pagina"] {
+  --bg: #fbf7ef; --bg-2: #f3eee4; --paper: #fdfaf4; --raised: #fdfaf4;
+  --text: #1e1a15; --muted: #675f54; --faint: #6e655a; --line: #e8e1d4; --rule: #d8cfbf;
+  --ok: #5b6e52; --warn: #8a6400; --bad: #9a4a3c;
+  --radius-s: 0px; --radius: 2px; --radius-card: 0px;
   --shadow: none;
-  --cv: #161514; --cv-ink: #f1e9d6; --cv-ink2: #b4ab98; --cv-line: #161514;
-  --tab-bg: transparent; --tab-ink: #f1e9d6; --ribbon: #2b2724; --band: #0b0b0a;
-  --sc0: #7a2e24; --sc1: #2f4b6e; --sc2: #5d6b3e; --sc3: #a37a2a; --sc4: #74506f; --sc5: #5f6773;
+  --rubric: #8e5f54;
+  --cv: #fbf7ef; --cv-ink: #1e1a15; --cv-ink2: #675f54; --cv-line: transparent;
+  --cb-line: transparent;
+  --tab-bg: transparent; --tab-ink: #8e5f54;
+  --sc0: #9a6c60; --sc1: #7a876b; --sc2: #6f7a90; --sc3: #a08a58; --sc4: #8a7790; --sc5: #857d72;
+}
+:root[data-look="pagina"][data-dark] {
+  --bg: #161412; --bg-2: #1f1c19; --paper: #1a1816; --raised: #1f1c19;
+  --text: #e9e1d3; --muted: #9e9486; --faint: #948a7c; --line: #2a2622; --rule: #3a342e;
+  --ok: #a3b898; --warn: #e0b46a; --bad: #e0998a;
+  --rubric: #c9a196;
+  --cv: #161412; --cv-ink: #e9e1d3; --cv-ink2: #9e9486;
+  --tab-ink: #c9a196;
+  --sc0: #c9a196; --sc1: #a9b69a; --sc2: #a3acc0; --sc3: #c8b484; --sc4: #b5a3ba; --sc5: #aea69a;
+}
+:root[data-look="pagina"] .strip .names .name,
+:root[data-look="pagina"] .bbar .bitem:not(.sq),
+:root[data-look="pagina"] header.tabs-bar .tab,
+:root[data-look="pagina"] header.tabs-bar .libtab {
+  text-transform: lowercase;
+  font-variant: small-caps;
+  letter-spacing: 0.1em;
+  font-size: 16px !important;
+}
+:root[data-look="pagina"] .bbar .bitem:not(.sq) { font-size: 14px !important; letter-spacing: 0.06em; }
+:root[data-look="pagina"] .strip .names .name.on,
+:root[data-look="pagina"] .bbar .bitem.on:not(.sq),
+:root[data-look="pagina"] .bbar .bitem.lead:not(.sq) { background: transparent !important; color: var(--rubric) !important; }
+:root[data-look="pagina"] .library h1,
+:root[data-look="pagina"] .note .title { font-weight: 500; letter-spacing: 0; }
+:root[data-look="pagina"] .library h2 { font-weight: 400; font-style: italic; letter-spacing: 0; }
+:root[data-look="pagina"] .library .card { background: transparent; border-color: transparent; box-shadow: none; padding-left: 0; padding-right: 0; }
+:root[data-look="pagina"] .files .ico[data-kind="folder"] { color: var(--muted); }
+
+/* ── Schedario: the card catalogue. A manila drawer round index cards: the screen names are folder tabs and the open
+   one is the card itself; a faded brick line under headings; typed meta. ──────────────────────────────────────── */
+:root[data-look="schedario"] {
+  --bg: #fbf8ef; --bg-2: #f2eddf; --paper: #fdfbf5; --raised: #fdfbf5;
+  --text: #2a2925; --muted: #625c4f; --faint: #67614f; --line: #e6dfcc; --rule: #d2a89a;
+  --ok: #5f7a52; --warn: #8a6400; --bad: #a2493a;
+  --radius-s: 4px; --radius: 6px; --radius-card: 4px;
+  --shadow: none;
+  --manila: #e3d6b6;
+  --cv: #e3d6b6; --cv-ink: #2a2925; --cv-ink2: #575041; --cv-line: transparent;
+  --tab-bg: #fbf8ef; --tab-ink: #2a2925;
+  --sc0: #a8786a; --sc1: #7f8f78; --sc2: #6f7d98; --sc3: #a8925f; --sc4: #8f7c95; --sc5: #7f7a72;
+}
+:root[data-look="schedario"][data-dark] {
+  --bg: #2a2722; --bg-2: #322e28; --paper: #2e2b25; --raised: #322e28;
+  --text: #ece5d6; --muted: #a69e8e; --faint: #9a9282; --line: #3a352e; --rule: #8f6a60;
+  --ok: #93b086; --warn: #e0b46a; --bad: #e39a88;
+  --manila: #1e1c18;
+  --cv: #1e1c18; --cv-ink: #ece5d6; --cv-ink2: #a69e8e;
+  --tab-bg: #2a2722; --tab-ink: #ece5d6;
+  --sc0: #cda699; --sc1: #a9b8a2; --sc2: #a3aec4; --sc3: #c8b484; --sc4: #b8a6bd; --sc5: #aca79f;
+}
+/* folder tabs: each name a tab rising from the drawer, the open one the colour of the card under it */
+:root[data-look="schedario"] .strip .names { padding-bottom: 0 !important; align-items: flex-end; }
+:root[data-look="schedario"] .strip .names .name {
+  background: color-mix(in srgb, var(--tab-bg) 40%, var(--cv)) !important;
+  border-radius: 10px 10px 0 0 !important;
+  margin: 0 2px;
+}
+:root[data-look="schedario"] .strip .names .name.on { background: var(--tab-bg) !important; }
+:root[data-look="schedario"] .bbar .bitem.on,
+:root[data-look="schedario"] .bbar .bitem.lead { background: var(--bg); color: var(--text); }
+:root[data-look="schedario"] .library h2 { padding-bottom: 6px; border-bottom: 1.5px solid var(--rule); }
+:root[data-look="schedario"] .library .card { background: var(--paper); border: 1px solid var(--line); box-shadow: 3px 3px 0 color-mix(in srgb, var(--muted) 12%, transparent); }
+:root[data-look="schedario"] .files .ico[data-kind="folder"] { color: var(--muted); }
+:root[data-look="schedario"] .library .ltoday,
+:root[data-look="schedario"] .note .nfoot { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
+
+/* ── Grafite: pencil on drawing paper. Shades of graphite only; a pale sage highlighter marks what is open; a tall
+   display serif for titles, drawn a size larger; cards drawn with a pencil line. ─────────────────────────────── */
+:root[data-look="grafite"] {
+  --bg: #f2f1ed; --bg-2: #e8e7e2; --paper: #f6f5f2; --raised: #f8f7f4;
+  --text: #343432; --muted: #66655f; --faint: #6c6b66; --line: #dedcd6; --rule: #cfcdc6;
+  --ok: #5f7a52; --warn: #8a6400; --bad: #a2493a;
+  --radius-s: 6px; --radius: 6px; --radius-card: 10px;
+  --shadow: none;
+  --cv: #f2f1ed; --cv-ink: #262624; --cv-ink2: #66655f; --cv-line: transparent;
+  --cb-line: transparent;
+  --tab-bg: #d3deca; --tab-ink: #262624;
+  --sc0: #88a07c; --sc1: #7f8aa0; --sc2: #a8897c; --sc3: #a39670; --sc4: #958aa3; --sc5: #77766f;
+}
+:root[data-look="grafite"][data-dark] {
+  --bg: #1b1b1a; --bg-2: #252523; --paper: #1f1f1e; --raised: #252523;
+  --text: #e6e5e0; --muted: #9c9b95; --faint: #908f89; --line: #2e2e2c; --rule: #3c3c39;
+  --ok: #a3b898; --warn: #e0b46a; --bad: #e39a88;
+  --cv: #1b1b1a; --cv-ink: #e6e5e0; --cv-ink2: #9c9b95;
+  --tab-bg: #4f5c49; --tab-ink: #eef2ea;
+  --sc0: #a9bd9e; --sc1: #a3acc0; --sc2: #c4a99c; --sc3: #c2b78f; --sc4: #b5aac2; --sc5: #a3a29b;
+}
+/* the highlighter: a slightly uneven stroke, never a full button */
+:root[data-look="grafite"] .strip .names .name.on,
+:root[data-look="grafite"] .bbar .bitem.on,
+:root[data-look="grafite"] .bbar .bitem.lead,
+:root[data-look="grafite"] body:not(.is-mobile) header.tabs-bar .tab.on,
+:root[data-look="grafite"] body:not(.is-mobile) header.tabs-bar .libtab.on { border-radius: 3px 10px 4px 11px !important; }
+:root[data-look="grafite"] .library h1 { font-size: 40px; line-height: 44px; font-weight: 400; letter-spacing: 0; }
+:root[data-look="grafite"] .note .title,
+:root[data-look="grafite"] .library h2 { font-weight: 400; letter-spacing: 0; }
+:root[data-look="grafite"] .library .card { background: transparent; border: 1px solid var(--rule); box-shadow: none; }
+:root[data-look="grafite"] .files .ico[data-kind="folder"] { color: var(--muted); }
+
+/* ── Taccuino, reworked: the black notebook, softened. A charcoal cover for the bars (top and bottom) round an ivory
+   page; the open name a faint lighter tile on the cover; italic serif titles; a pale taupe accent; no ribbon, no band,
+   nothing over the words. ─────────────────────────────────────────────────────────────────────────────────────── */
+:root[data-look="taccuino"] {
+  --bg: #f4eddf; --bg-2: #ebe2d0; --paper: #f7f1e6; --raised: #faf6ee;
+  --text: #262320; --muted: #685f53; --faint: #6e6458; --line: #e3d9c6; --rule: #d3c8b4;
+  --ok: #5f7a52; --warn: #8a6400; --bad: #a2493a;
+  --radius-s: 8px; --radius: 10px; --radius-card: 12px;
+  --shadow: none;
+  --cv: #3a3632; --cv-ink: #f1eadb; --cv-ink2: #b9af9f; --cv-line: #3a3632;
+  --tab-bg: rgb(241 234 219 / 0.13); --tab-ink: #f1eadb;
+  --sc0: #9c8c78; --sc1: #8a9781; --sc2: #858ca3; --sc3: #a6956c; --sc4: #927c90; --sc5: #7e858f;
 }
 :root[data-look="taccuino"][data-dark] {
-  --bg: #1d1b18; --bg-2: #282520; --paper: #24221e; --raised: #24221e;
-  --text: #ede5d3; --muted: #a59c8b; --faint: #968d7c; --line: #35312a; --rule: #4a443a;
-  --ok: #8fc78a; --warn: #e0b45a; --bad: #e88878;
-  --cv: #0a0a09; --cv-ink: #ede5d3; --cv-ink2: #9c9482; --cv-line: #0a0a09;
-  --tab-ink: #ede5d3; --ribbon: #bdb39c; --band: #000;
-  --sc0: #e39684; --sc1: #8fa9cc; --sc2: #a9b884; --sc3: #d9b46a; --sc4: #c09abb; --sc5: #a9b0bc;
+  --bg: #1f1d1b; --bg-2: #292623; --paper: #232120; --raised: #292623;
+  --text: #ece5d8; --muted: #a39a8c; --faint: #978e80; --line: #302c29; --rule: #423d38;
+  --ok: #a3b898; --warn: #e0b46a; --bad: #e39a88;
+  --cv: #131211; --cv-ink: #ece5d8; --cv-ink2: #948b7e; --cv-line: #131211;
+  --tab-bg: rgb(236 229 216 / 0.10); --tab-ink: #ece5d8;
+  --sc0: #bfb09c; --sc1: #aab6a1; --sc2: #a8adc0; --sc3: #c4b48c; --sc4: #b29eb0; --sc5: #a3a9b2;
 }
 :root[data-look="taccuino"] .library h1,
 :root[data-look="taccuino"] header.bar strong,
@@ -339,239 +489,8 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root[data-look="taccuino"] .library h2,
 :root[data-look="taccuino"] .cm-h1,
 :root[data-look="taccuino"] .cm-h2 { font-style: italic; font-weight: 500; }
-/* the ribbon: hangs from the open screen's name, over the top of the page */
-:root[data-look="taccuino"] .strip .names,
-:root[data-look="taccuino"] .strip .names .track { overflow: visible !important; position: relative; z-index: 5; }
-:root[data-look="taccuino"] .strip .names .name.on { position: relative; overflow: visible !important; }
-:root[data-look="taccuino"] .strip .names .name.on::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 8px;
-  height: 9px;
-  margin-left: -4px;
-  background: var(--ribbon);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
-  pointer-events: none;
-}
-:root[data-look="taccuino"] body:not(.is-mobile) header.tabs-bar .tab.on { box-shadow: inset 0 -3px 0 var(--ribbon); background: transparent !important; }
-:root[data-look="taccuino"] .bbar .bitem.on,
-:root[data-look="taccuino"] .bbar .bitem.lead { background: color-mix(in srgb, var(--cv-ink) 14%, var(--cv)); color: var(--cv-ink); }
-/* the elastic band: down the right edge on the phone, beside the cover on the laptop */
-:root[data-look="taccuino"] body.is-mobile::after {
-  content: "";
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  right: 5px;
-  width: 4px;
-  background: var(--band);
-  opacity: 0.85;
-  z-index: 40;
-  pointer-events: none;
-}
-:root[data-look="taccuino"] body:not(.is-mobile) aside[data-col="files"] { box-shadow: inset -4px 0 0 var(--band); }
-/* cards are a page of their own; the one to continue carries the band */
 :root[data-look="taccuino"] .library .card { background: var(--bg-2); border-color: transparent; box-shadow: none; }
-:root[data-look="taccuino"] .library section.recent .card.pick:first-child { box-shadow: inset -6px 0 0 var(--cv); }
-:root[data-look="taccuino"] .files .ico[data-kind="folder"] { color: var(--text); }
-
-/* ── Rossa: a red plastic portable typewriter. The red case wraps the bars, the open tab and the main bar button are
-   black keys that look pressable, heavy grotesk titles, round plastic. ── */
-:root[data-look="rossa"] {
-  --bg: #faf8f4; --bg-2: #f0ede7; --paper: #ffffff; --raised: #ffffff;
-  --text: #171717; --muted: #5e5a54; --faint: #66625c; --line: #e2ddd4; --rule: #cfc8bc;
-  --ok: #2e7d57; --warn: #8a6400; --bad: #b51f16;
-  --radius-s: 999px; --radius: 12px; --radius-card: 20px;
-  --shadow: 0 1px 2px rgb(40 20 10 / 0.06), 0 6px 16px rgb(40 20 10 / 0.06);
-  --cv: #b8352c; --cv-ink: #ffffff; --cv-ink2: #ffe3df; --cv-line: #b8352c;
-  --tab-bg: #151515; --tab-ink: #ffffff; --spool: #f39a2b;
-  --sc0: #d8261c; --sc1: #e08a1e; --sc2: #2a5d8f; --sc3: #2e7d57; --sc4: #7a4f94; --sc5: #4a4a4a;
-}
-:root[data-look="rossa"][data-dark] {
-  --bg: #141313; --bg-2: #1f1d1c; --paper: #1c1a19; --raised: #1c1a19;
-  --text: #f3efea; --muted: #aba49d; --faint: #9a938c; --line: #2f2b29; --rule: #45403c;
-  --ok: #7cc79f; --warn: #e3b45a; --bad: #ff7266;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px rgb(0 0 0 / 0.3);
-  --cv: #6e2420; --cv-ink: #f6e9e6; --cv-ink2: #d9b8b3; --cv-line: #6e2420;
-  --sc0: #ff7266; --sc1: #f3a64a; --sc2: #7fa7d4; --sc3: #7cc79f; --sc4: #b892d0; --sc5: #b0aaa4;
-}
-:root[data-look="rossa"] .library h1,
-:root[data-look="rossa"] header.bar strong,
-:root[data-look="rossa"] .files .vtitle,
-:root[data-look="rossa"] .note .title { font-weight: 800; letter-spacing: -0.02em; }
-:root[data-look="rossa"] .library h2 { font-weight: 800; letter-spacing: -0.01em; }
-:root[data-look="rossa"] .strip .names .name { font-weight: 500 !important; }
-/* black keys */
-:root[data-look="rossa"] .strip .names .name.on,
-:root[data-look="rossa"] .bbar .bitem.on,
-:root[data-look="rossa"] .bbar .bitem.lead,
-:root[data-look="rossa"] body:not(.is-mobile) header.tabs-bar .tab.on,
-:root[data-look="rossa"] body:not(.is-mobile) header.tabs-bar .libtab.on {
-  background: var(--tab-bg) !important;
-  color: var(--tab-ink) !important;
-  box-shadow: inset 0 -3px 0 rgb(255 255 255 / 0.14), 0 2px 0 rgb(0 0 0 / 0.3) !important;
-}
-/* 0.42.1 (his note: too many colours): folder icons plain, like the rest */
-:root[data-look="rossa"] .files .ico[data-kind="folder"],
-:root[data-look="rossa"] .library .card.work .wico { color: var(--text); }
-:root[data-look="rossa"] svg[stroke="currentColor"] { stroke-width: 2.2; }
-
-/* ── Stilografica: a black and gold fountain pen. Black resin bars with three gold rings, small capitals in the
-   bars with the open one in gold and a fine underline, cards drawn with a gold hairline, square corners, cream. ── */
-:root[data-look="stilo"] {
-  --bg: #f6f2e9; --bg-2: #efe9dc; --paper: #fbf8f1; --raised: #fbf8f1;
-  --text: #121212; --muted: #605b52; --faint: #67625a; --line: #e0d8c6; --rule: #c2a15a;
-  --ok: #3a6b52; --warn: #8a6400; --bad: #8e3a3a;
-  --radius-s: 0px; --radius: 0px; --radius-card: 2px;
-  --shadow: none;
-  --gold: #c2a15a;
-  --cv: #0d0d0d; --cv-ink: #f1ebdd; --cv-ink2: #a8a193; --cv-line: #0d0d0d;
-  --tab-bg: transparent; --tab-ink: #d9b86c;
-  --sc0: #9a7a34; --sc1: #8e3a3a; --sc2: #2f4f7f; --sc3: #3a6b52; --sc4: #76507a; --sc5: #5a6878;
-}
-:root[data-look="stilo"][data-dark] {
-  --bg: #0e0e0e; --bg-2: #171716; --paper: #141413; --raised: #141413;
-  --text: #ece6da; --muted: #a0998c; --faint: #918a7e; --line: #2a2824; --rule: #8a7038;
-  --ok: #8fc7a6; --warn: #e3b45a; --bad: #e08a8a;
-  --gold: #a88a47;
-  --cv: #050505; --cv-ink: #ece6da; --cv-ink2: #9c968a; --cv-line: #050505;
-  --sc0: #d9b86c; --sc1: #e08a8a; --sc2: #8fa9d4; --sc3: #8fc7a6; --sc4: #c09ac4; --sc5: #a9b4c2;
-}
-/* 0.42.1 (his note: the three lines distracted): one fine gold line under the top bar and over the bottom bars */
-:root[data-look="stilo"] .strip .names,
-:root[data-look="stilo"] body:not(.is-mobile) header.tabs-bar {
-  position: relative;
-  z-index: 5;
-  border-bottom: 0 !important;
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--gold) 70%, transparent) !important;
-}
-:root[data-look="stilo"] .bbar { box-shadow: 0 -1px 0 color-mix(in srgb, var(--gold) 70%, transparent); border-top: 0; }
-/* small capitals; the open one gold with a fine underline */
-:root[data-look="stilo"] .strip .names .name,
-:root[data-look="stilo"] .bbar .bitem:not(.sq),
-:root[data-look="stilo"] .pdtabs .pdtab,
-:root[data-look="stilo"] header.tabs-bar .tab,
-:root[data-look="stilo"] header.tabs-bar .libtab {
-  text-transform: lowercase !important;
-  font-variant: small-caps !important;
-  letter-spacing: 0.08em !important;
-}
-:root[data-look="stilo"] .strip .names .name.on,
-:root[data-look="stilo"] .bbar .bitem.on:not(.sq),
-:root[data-look="stilo"] .bbar .bitem.lead:not(.sq),
-:root[data-look="stilo"] body:not(.is-mobile) header.tabs-bar .tab.on,
-:root[data-look="stilo"] body:not(.is-mobile) header.tabs-bar .libtab.on {
-  background: transparent !important;
-  color: var(--tab-ink) !important;
-  box-shadow: inset 0 -1px 0 var(--tab-ink) !important;
-}
-:root[data-look="stilo"] .library .card,
-:root[data-look="stilo"] .settings .seccard { background: transparent; border: 1px solid var(--gold); box-shadow: none; }
-:root[data-look="stilo"] .files .ico[data-kind="folder"] { color: var(--accent-ink); }
-:root[data-look="stilo"] .note .title { font-weight: 600; }
-:root[data-look="stilo"] .menu,
-:root[data-look="stilo"] .dialog { border: 1px solid var(--gold); }
-
-/* ── Quadretti: an orange top-stapled grid pad. The orange cover is the top bar with a perforated edge under it, the
-   violet grid lies under the lists and the note, cards are stapled sheets, the open tab is solid black. ───────── */
-:root[data-look="quadretti"] {
-  --bg: #ffffff; --bg-2: #f4f3f9; --paper: #ffffff; --raised: #ffffff;
-  --text: #141414; --muted: #5a5870; --faint: #625f78; --line: #e2e0ee; --rule: #c9c5e8;
-  --ok: #2e8a5a; --warn: #8a6400; --bad: #c8352b;
-  --radius-s: 2px; --radius: 3px; --radius-card: 4px;
-  --shadow: 0 1px 2px rgb(20 20 40 / 0.06);
-  --grid: rgb(122 114 206 / 0.11); --hole: rgb(20 20 20 / 0.28);
-  --cv: #f2691c; --cv-ink: #141414; --cv-ink2: #3a1f0c; --cv-line: #f2691c;
-  --cb: #ffffff; --cb-ink: #141414; --cb-ink2: #5a5870; --cb-line: #e2e0ee;
-  --tab-bg: #141414; --tab-ink: #ffffff;
-  --sc0: #e8631a; --sc1: #6a5fc8; --sc2: #2a6fb0; --sc3: #2e8a5a; --sc4: #c8352b; --sc5: #6a6a7a;
-}
-:root[data-look="quadretti"][data-dark] {
-  --bg: #151517; --bg-2: #1d1d21; --paper: #1b1b1f; --raised: #1b1b1f;
-  --text: #eceaf2; --muted: #a3a1b3; --faint: #9492a6; --line: #2c2c33; --rule: #3e3c55;
-  --ok: #7cc79f; --warn: #e3b45a; --bad: #f08a80;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-  --grid: rgb(150 146 230 / 0.06); --hole: rgb(255 255 255 / 0.22);
-  --cv: #19191c; --cv-ink: #f0eef6; --cv-ink2: #a3a1b3; --cv-line: #19191c;
-  --cb: #19191c; --cb-ink: #f0eef6; --cb-ink2: #a3a1b3; --cb-line: rgb(255 255 255 / 0.06);
-  --tab-bg: #f27a35; --tab-ink: #161618;
-  --sc0: #f58b4e; --sc1: #a39ce8; --sc2: #7fb0e0; --sc3: #7cc79f; --sc4: #f08a80; --sc5: #a9a9b8;
-}
-:root[data-look="quadretti"][data-dark] .strip .names,
-:root[data-look="quadretti"][data-dark] body:not(.is-mobile) header.tabs-bar { box-shadow: inset 0 3px 0 #f27a35; }
-:root[data-look="quadretti"] .bbar .bitem.on,
-:root[data-look="quadretti"] .bbar .bitem.lead { background: var(--accent-soft); color: var(--accent-ink); }
-/* the perforated edge under the cover */
-:root[data-look="quadretti"] .strip .names,
-:root[data-look="quadretti"] body:not(.is-mobile) header.tabs-bar { border-bottom: 2px dotted var(--hole) !important; }
-:root[data-look="quadretti"] .library h1,
-:root[data-look="quadretti"] header.bar strong,
-:root[data-look="quadretti"] .note .title { font-weight: 700; letter-spacing: -0.02em; }
-/* 0.42.1 (his note: distracting, nothing lined up): fainter, and only where it lines up. In the note one square is
-   one line of text, starting where the text starts; in Files one row is two squares, from the list's left edge. */
-:root[data-look="quadretti"] .note .cm-content {
-  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 1lh 1lh;
-  min-height: 60vh;
-  background-origin: content-box;
-  background-clip: content-box;
-}
-:root[data-look="quadretti"] .files .list {
-  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  /* a row is 32 px + 2 px apart on the laptop (40 + 2 on the phone): two squares; lines start at the first row's top
-     and the icons' left edge */
-  background-size: 17px 17px;
-  background-position: 10px 4px;
-  background-attachment: local;
-}
-:root[data-look="quadretti"] body.is-mobile .files .list { background-size: 21px 21px; }
-/* stapled sheets */
-:root[data-look="quadretti"] .library .card { position: relative; background: var(--paper); border: 1px solid var(--grid); }
-:root[data-look="quadretti"] .library section.recent .card.pick:first-child::before {
-  content: "";
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  width: 60px;
-  height: 3px;
-  margin-left: -30px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #9a9aa6 0 16px, transparent 16px 44px, #9a9aa6 44px 60px);
-}
-
-/* ── Cristallo: a clear faceted ballpoint. Frosted bars, round
-   tabs and buttons like the cap with the open tab in cap blue, and your writing in blue ink. ───────────────────── */
-:root[data-look="cristallo"] {
-  --bg: #fbfcfe; --bg-2: #eef3fc; --paper: #ffffff; --raised: #ffffff;
-  --text: #14213f; --muted: #56627c; --faint: #5d6984; --line: #dde5f3; --rule: #c4d1ea;
-  --ok: #1f8a5a; --warn: #8a6400; --bad: #c8352b;
-  --radius-s: 0px; --radius: 22px; --radius-card: 16px;
-  --shadow: 0 1px 2px rgb(20 40 90 / 0.06), 0 6px 18px rgb(20 40 90 / 0.06);
-  --write-ink: #1c3a9c; --facet: rgb(255 255 255 / 0.85);
-  --cv: #e8effb; --cv-ink: #12204a; --cv-ink2: #4a5878; --cv-line: rgb(31 79 214 / 0.16);
-  --tab-bg: #1f4fd6; --tab-ink: #ffffff;
-  --sc0: #1f4fd6; --sc1: #c8352b; --sc2: #1f8a5a; --sc3: #6a4fc8; --sc4: #d4741c; --sc5: #5a6478;
-}
-:root[data-look="cristallo"][data-dark] {
-  --bg: #0d1220; --bg-2: #161e33; --paper: #131a2c; --raised: #131a2c;
-  --text: #e3eaf8; --muted: #9aa7c2; --faint: #8b98b4; --line: #222c45; --rule: #33405f;
-  --ok: #7cc79f; --warn: #e3b45a; --bad: #f08a80;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px rgb(0 0 0 / 0.3);
-  --write-ink: #b4c6ff; --facet: rgb(255 255 255 / 0.07);
-  --cv: #182036; --cv-ink: #e3eaf8; --cv-ink2: #9aa7c2; --cv-line: rgb(109 143 242 / 0.18);
-  --tab-bg: #6d8ff2; --tab-ink: #0d1220;
-  --sc0: #93abff; --sc1: #f08a80; --sc2: #7cc79f; --sc3: #b39cf0; --sc4: #f0b06a; --sc5: #a9b4c8;
-}
-:root[data-look="cristallo"] .strip .names .name { border-radius: 999px !important; }
-/* 0.42.1: folder icons plain, in the cap blue */
-:root[data-look="cristallo"] .files .ico[data-kind="folder"],
-:root[data-look="cristallo"] .library .card.work .wico { color: var(--accent-ink); }
-/* blue ink */
-:root[data-look="cristallo"] .note .cm-content,
-:root[data-look="cristallo"] .library .card .excerpt { color: var(--write-ink); }
-:root[data-look="cristallo"] .library .card { border: 1px solid var(--line); }
+:root[data-look="taccuino"] .files .ico[data-kind="folder"] { color: var(--muted); }
 
 /* 0.42.1 (his note: too many colours, the folders don't match): a coloured name keeps a hint of its tag's colour;
    the bar and icon still carry it in full. */

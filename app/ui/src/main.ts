@@ -36,6 +36,20 @@ import "@fontsource-variable/eb-garamond/index.css";
 import "@fontsource-variable/eb-garamond/wght-italic.css";
 import "@fontsource-variable/ibm-plex-sans/index.css";
 import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
+// 0.43.0: round 3's looks (Grafite: Instrument Serif, Spectral, Geist; Schedario: IBM Plex Serif and Mono)
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource/instrument-serif/400-italic.css";
+import "@fontsource/spectral/400.css";
+import "@fontsource/spectral/400-italic.css";
+import "@fontsource/spectral/600.css";
+import "@fontsource/spectral/600-italic.css";
+import "@fontsource-variable/geist/index.css";
+import "@fontsource/ibm-plex-serif/400.css";
+import "@fontsource/ibm-plex-serif/400-italic.css";
+import "@fontsource/ibm-plex-serif/600.css";
+import "@fontsource/ibm-plex-serif/600-italic.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./kit/look.css";
 import "./kit/looks.css";
 

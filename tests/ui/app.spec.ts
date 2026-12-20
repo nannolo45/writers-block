@@ -225,7 +225,7 @@ test("settings: theme, text size", async ({ page }) => {
   // 0.42.0: Taccuino first; light or dark is the look's own setting
   await page.getByRole("button", { name: "Dark", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "look-dark");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(29, 27, 24)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(31, 26, 21)");
   await openSection(page, "text"); // the Look page's Text tab (0.24)
   await page.getByRole("button", { name: "Larger text" }).click();
   await shot(page, "settings");
@@ -234,7 +234,7 @@ test("settings: theme, text size", async ({ page }) => {
   await openSection(page, "look");
   await page.getByRole("button", { name: "Light", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "look-light");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(242, 234, 215)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(245, 239, 228)");
   // the fonts are the app's own (bundled), not the device's
   expect(await page.evaluate(() => document.fonts.check("16px 'Figtree Variable'"))).toBe(true);
 });

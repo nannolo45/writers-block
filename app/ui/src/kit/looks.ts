@@ -1,19 +1,24 @@
-// Looks: whole design languages he can switch between inside the app. 0.42.0 (20 Dec 2026, his pick of the round 2
-// mockups "Writing-tool themes"): five looks, each taken from one real writing object, replace Classic, Fiume, Rivista,
-// Studio Pop and Lettera. Taccuino (a black hardcover pocket notebook), Rossa (a red plastic portable typewriter),
-// Stilografica (a black and gold fountain pen), Quadretti (an orange top-stapled grid pad) and Cristallo (a clear
-// faceted ballpoint). No maker's name or mark appears in the app. They share one grammar (five type roles, a 20 px
-// phone margin, 44 px controls, three corner sizes each) and differ in colours, fonts, corners, icons and a few
-// details borrowed from the object. Each look has light and dark and its own settings, kept per look on this device.
+// Looks: whole design languages he can switch between inside the app. 0.43.0 (20 Dec 2026, his pick of round 3 of the
+// mockups, "Writing looks, round 3: clean, cozy, analog", with the softer accents he asked for): Lampada (a warm study
+// at night), Pagina (the printed page), Schedario (the card catalogue), Grafite (pencil on drawing paper) and Taccuino
+// (the black notebook, reworked) replace 0.42.0's Taccuino, Rossa, Stilografica, Quadretti and Cristallo. His rules
+// for them: clean but cozy and analog; two or three soft colours per look (pastel or faded accents, folders in the same
+// ink as everything); no decoration over or behind the words; the type and the bars carry the look. They share one
+// grammar (five type roles, a 20 px phone margin, 44 px controls, three corner sizes each). Each look has light and
+// dark and its own settings, kept per look on this device.
 //
 // A look is CSS only (kit/looks.css): App.svelte puts `data-look` and one `data-<option>` per setting on the page's
 // root, and the accent as `--accent`. Nothing about how the app works changes with the look.
 import { parseColor, readable } from "./contrast";
 
-export type LookId = "taccuino" | "rossa" | "stilo" | "quadretti" | "cristallo";
+export type LookId = "lampada" | "pagina" | "schedario" | "grafite" | "taccuino";
 
-/** 0.42.0: the looks before it, and the new look each one moves to (settings.svelte.ts, on loading). */
-export const OLD_LOOKS: Record<string, LookId> = { classic: "taccuino", rivista: "stilo", lettera: "rossa", fiume: "cristallo", pop: "quadretti" };
+/** The looks before 0.43.0, and the look each one moves to (settings.svelte.ts, on loading): 0.42.0's five, and the
+ *  ones before them. Taccuino keeps its id. */
+export const OLD_LOOKS: Record<string, LookId> = {
+  rossa: "lampada", stilo: "pagina", quadretti: "schedario", cristallo: "grafite",
+  classic: "taccuino", rivista: "pagina", lettera: "schedario", fiume: "grafite", pop: "lampada",
+};
 
 export interface LookOption {
   id: string;
@@ -63,6 +68,11 @@ export const FONTS: [string, string, string][] = [
   ["cormorant", "Cormorant Garamond", '"Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif'],
   ["garamond", "EB Garamond", '"EB Garamond Variable", "EB Garamond", Georgia, serif'],
   ["plex", "IBM Plex Sans", '"IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif'],
+  ["plexserif", "IBM Plex Serif", '"IBM Plex Serif", Georgia, serif'],
+  ["plexmono", "IBM Plex Mono", '"IBM Plex Mono", ui-monospace, monospace'],
+  ["instrument", "Instrument Serif", '"Instrument Serif", Georgia, serif'],
+  ["spectral", "Spectral", '"Spectral", Georgia, serif'],
+  ["geist", "Geist", '"Geist Variable", "Geist", system-ui, sans-serif'],
   ["mono", "Mono", 'ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", monospace'],
 ];
 /** 0.30.0: the fonts he added (state/interface: a file in the vault, or one installed on the device), in every list. */
@@ -97,59 +107,59 @@ const MODE: LookOption = { id: "mode", label: "Light or dark", choices: [["syste
 
 export const LOOKS: LookDef[] = [
   {
-    // a black hardcover pocket notebook: the page inside the cover, a ribbon, the elastic band, black and ivory
+    // a warm study at night: lamp-lit paper, soft tiles, one pastel clay accent
+    id: "lampada",
+    name: "Lampada",
+    pitch: "A warm study at night: paper the colour of a lamp-lit page, soft rounded tiles, one pastel clay accent.",
+    swatch: ["#f5efe4", "#ede5d6", "#c49a84"],
+    accents: ["#c49a84", "#9fa88f", "#9b9db3", "#b99a8f", "#ad9f7c"],
+    palette: [["Clay", "#b0866f"], ["Sage", "#8c9a7d"], ["Dusk", "#8a8ea8"], ["Rose", "#b08a8a"], ["Wheat", "#ab9468"], ["Moss", "#7f8a62"], ["Plum", "#957a92"], ["Sea", "#78978f"], ["Rust", "#ad7d62"], ["Stone", "#8e877c"]],
+    secondaries: ["#8c9a7d", "#8a8ea8", "#ab9468", "#957a92"],
+    options: [MODE, ...TEXT("literata", "fraunces", "figtree")],
+  },
+  {
+    // the printed page: type does the work, small capitals, a muted rose-brown for what is open
+    id: "pagina",
+    name: "Pagina",
+    pitch: "The printed page: no boxes or bars, small capitals for moving around, a muted rose-brown for what is open.",
+    swatch: ["#fbf7ef", "#1e1a15", "#8e5f54"],
+    accents: ["#8e5f54", "#6b7560", "#64708a", "#7d6a85", "#8a7a52"],
+    palette: [["Rose-brown", "#9a6c60"], ["Sage", "#7a876b"], ["Slate", "#6f7a90"], ["Heather", "#8a7790"], ["Ochre", "#a08a58"], ["Olive", "#7c7d58"], ["Teal", "#5f8580"], ["Rust", "#a3735a"], ["Rose", "#a07a80"], ["Stone", "#857d72"]],
+    secondaries: ["#6b7560", "#64708a", "#8a7a52", "#7d6a85"],
+    options: [MODE, ...TEXT("garamond", "garamond", "garamond")],
+  },
+  {
+    // the card catalogue: a manila drawer, folder tabs, index cards with a faded heading line
+    id: "schedario",
+    name: "Schedario",
+    pitch: "The card catalogue: manila folder tabs, the open one joined to the card below, a faded brick line under headings.",
+    swatch: ["#fbf8ef", "#e3d6b6", "#b07d6e"],
+    accents: ["#b07d6e", "#8a9a84", "#8590a8", "#a08aa3", "#b39d6a"],
+    palette: [["Brick", "#a8786a"], ["Sage", "#7f8f78"], ["Ink", "#6f7d98"], ["Heather", "#8f7c95"], ["Manila", "#a8925f"], ["Moss", "#7d855c"], ["Teal", "#66908a"], ["Rust", "#ad7a5c"], ["Rose", "#a8808a"], ["Graphite", "#7f7a72"]],
+    secondaries: ["#7f8f78", "#7a86a0", "#a8925f", "#96809a"],
+    options: [MODE, ...TEXT("sourceserif", "plexserif", "plex")],
+  },
+  {
+    // pencil on drawing paper: greys only, a pale sage highlighter for what is open, a tall display serif
+    id: "grafite",
+    name: "Grafite",
+    pitch: "Pencil on drawing paper: shades of graphite, a pale sage highlighter for what is open, a tall display serif.",
+    swatch: ["#f2f1ed", "#343432", "#9fb293"],
+    accents: ["#8ea383", "#7f7e78", "#8e95a8", "#a8928a", "#a39a78"],
+    palette: [["Sage", "#88a07c"], ["Graphite", "#77766f"], ["Steel", "#7f8aa0"], ["Clay", "#a8897c"], ["Straw", "#a39670"], ["Moss", "#7d8a66"], ["Lilac", "#958aa3"], ["Sea", "#72958f"], ["Rust", "#a37f68"], ["Rose", "#a3858d"]],
+    secondaries: ["#7f8aa0", "#a8897c", "#a39670", "#958aa3"],
+    options: [MODE, ...TEXT("spectral", "instrument", "geist")],
+  },
+  {
+    // the black notebook, reworked by the new rules: a soft charcoal cover round an ivory page, a pale taupe
     id: "taccuino",
     name: "Taccuino",
-    pitch: "A black hardcover notebook: ivory pages inside a black cover, a ribbon on the open tab, an elastic down the edge.",
-    swatch: ["#f2ead7", "#161514", "#2b2724"],
-    accents: ["#2b2724", "#7a2e24", "#2f4b6e", "#4d5b3a", "#8a6a2f"],
-    palette: [["Ribbon", "#7a2e24"], ["Ink blue", "#2f4b6e"], ["Moss", "#5d6b3e"], ["Ochre", "#a37a2a"], ["Slate", "#5f6773"], ["Plum", "#74506f"], ["Sea", "#3d7471"], ["Rust", "#a4532f"], ["Sand", "#8f7f62"], ["Rose", "#a0626e"]],
-    secondaries: ["#7a2e24", "#2f4b6e", "#5d6b3e", "#8a6a2f"],
+    pitch: "The black notebook, softened: a charcoal cover round an ivory page, italic serif titles, a pale taupe accent.",
+    swatch: ["#f4eddf", "#3a3632", "#a89884"],
+    accents: ["#a89884", "#8f9a86", "#8c92a6", "#a88f8f", "#a89c76"],
+    palette: [["Taupe", "#9c8c78"], ["Sage", "#8a9781"], ["Dusk", "#858ca3"], ["Rose", "#a68a8a"], ["Wheat", "#a6956c"], ["Moss", "#7e8a66"], ["Plum", "#927c90"], ["Sea", "#77948e"], ["Rust", "#a67f68"], ["Slate", "#7e858f"]],
+    secondaries: ["#8f9a86", "#8c92a6", "#a89c76", "#927c90"],
     options: [MODE, ...TEXT("newsreader", "newsreader", "figtree")],
-  },
-  {
-    // a red plastic portable typewriter: the red case, black keys, orange spool caps
-    id: "rossa",
-    name: "Rossa",
-    pitch: "A red plastic portable typewriter: the red case round the bars, black keys for the open tab, orange spool caps.",
-    swatch: ["#faf8f4", "#d8261c", "#f39a2b"],
-    accents: ["#d8261c", "#151515", "#f39a2b", "#2a5d8f", "#2e6b45"],
-    palette: [["Red", "#d8261c"], ["Spool", "#e08a1e"], ["Key black", "#4a4a4a"], ["Blue", "#2a5d8f"], ["Green", "#2e7d57"], ["Mustard", "#b8901c"], ["Violet", "#7a4f94"], ["Teal", "#2f7f7a"], ["Pink", "#c0507a"], ["Slate", "#5b6878"]],
-    secondaries: ["#e08a1e", "#2a5d8f", "#2e7d57", "#7a4f94"],
-    options: [MODE, ...TEXT("sourceserif", "archivo", "archivo")],
-  },
-  {
-    // a black and gold fountain pen: black resin, three gold cap rings, cream paper
-    id: "stilo",
-    name: "Stilografica",
-    pitch: "A black and gold fountain pen: black resin bars with three gold rings, small capitals, square corners, cream paper.",
-    swatch: ["#f6f2e9", "#0d0d0d", "#c2a15a"],
-    accents: ["#b8954a", "#121212", "#1f3a5f", "#6b2a2a", "#2f5a46"],
-    palette: [["Gold", "#b8954a"], ["Bordeaux", "#8e3a3a"], ["Navy", "#2f4f7f"], ["Forest", "#3a6b52"], ["Plum", "#76507a"], ["Bronze", "#9a6a3a"], ["Teal", "#2f7470"], ["Olive", "#767a3a"], ["Slate", "#5a6878"], ["Rose", "#a8607a"]],
-    secondaries: ["#8e3a3a", "#2f4f7f", "#3a6b52", "#76507a"],
-    options: [MODE, ...TEXT("garamond", "cormorant", "jost")],
-  },
-  {
-    // an orange top-stapled grid pad: the orange cover, the violet grid, perforations, stapled sheets
-    id: "quadretti",
-    name: "Quadretti",
-    pitch: "An orange grid pad: the orange cover on top with a perforated edge, a violet grid under everything, stapled sheets.",
-    swatch: ["#ffffff", "#f2691c", "#7a72ce"],
-    accents: ["#f2691c", "#141414", "#6a5fc8", "#2a6fb0", "#2e7d57"],
-    palette: [["Orange", "#e8631a"], ["Violet", "#6a5fc8"], ["Blue", "#2a6fb0"], ["Green", "#2e8a5a"], ["Red", "#c8352b"], ["Yellow", "#c09a10"], ["Teal", "#1f8a8a"], ["Pink", "#c4509a"], ["Brown", "#8a5a3a"], ["Grey", "#6a6a7a"]],
-    secondaries: ["#6a5fc8", "#2a6fb0", "#2e8a5a", "#c8352b"],
-    options: [MODE, ...TEXT("literata", "dmsans", "dmsans")],
-  },
-  {
-    // a clear faceted ballpoint: frosted plastic, the barrel's facets, the blue cap, blue ink
-    id: "cristallo",
-    name: "Cristallo",
-    pitch: "A clear ballpoint pen: frosted bars with the barrel's facets, hexagon icons, a round blue cap, your words in blue ink.",
-    swatch: ["#fbfcfe", "#e8effb", "#1f4fd6"],
-    accents: ["#1f4fd6", "#14213f", "#c8352b", "#1f8a5a", "#6a4fc8"],
-    palette: [["Cap blue", "#1f4fd6"], ["Red ink", "#c8352b"], ["Green ink", "#1f8a5a"], ["Violet ink", "#6a4fc8"], ["Sky", "#2a8ac8"], ["Orange", "#d4741c"], ["Teal", "#1f8a8a"], ["Pink", "#c4509a"], ["Olive", "#7a7f2e"], ["Graphite", "#5a6478"]],
-    secondaries: ["#c8352b", "#1f8a5a", "#6a4fc8", "#d4741c"],
-    options: [MODE, ...TEXT("plex", "plex", "plex")],
   },
 ];
 
@@ -197,7 +207,7 @@ export function hueOf(path: string, n = 6): number {
   return h % n;
 }
 
-/** The open look's own colours (Taccuino's when unknown). */
+/** The open look's own colours (Lampada's when unknown). */
 export function lookPalette(id: string | undefined): [string, string][] {
   return (LOOKS.find((l) => l.id === id) ?? LOOKS[0]).palette;
 }

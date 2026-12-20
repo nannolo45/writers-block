@@ -222,7 +222,7 @@ export const MODE_ROWS: Record<string, string[]> = {
 
 export const DEFAULTS: Settings = {
   vault: null,
-  look: "taccuino",
+  look: "lampada",
   lookPrefs: {},
   windowButtons: "system",
   theme: "system",
@@ -334,6 +334,10 @@ export async function loadSettings() {
       settings.look = to;
       if (!settings.lookPrefs?.[to]) settings.lookPrefs = { ...settings.lookPrefs, [to]: { mode } };
     }
+    // 0.43.0: Taccuino was reworked with soft colours; 0.42.0's black, ribbon red and inks no longer suit it
+    const tp = settings.lookPrefs?.taccuino;
+    if (tp && ["#2b2724", "#7a2e24", "#2f4b6e", "#4d5b3a", "#8a6a2f"].includes((tp.accent ?? "").toLowerCase())) delete tp.accent;
+    if (tp && ["#7a2e24", "#2f4b6e", "#5d6b3e", "#8a6a2f"].includes((tp.accent2 ?? "").toLowerCase())) delete tp.accent2;
     settings.fo = { ...structuredClone(FO_DEFAULTS), ...settings.fo, rowInfo: { ...FO_DEFAULTS.rowInfo, ...settings.fo?.rowInfo } };
     // 0.30.0 (his note: a note inside a folder did not look inside it): the old default step of 18px becomes 24, so a
     // note's icon sits under its folder's name.

@@ -460,3 +460,16 @@ His notes from the phone (photos): Stilografica's three lines distracted and spa
 ## 0.42.5 (20 Dec): a dummy build to update to
 
 - Only the version (his ask: a dummy update to test). 0.42.4's APK was checked to carry SYSTEM_ALERT_WINDOW.
+
+## 0.43.0 (20 Dec): round 3's looks
+
+He found none of 0.42.0's five "clean but cozy and analog" and asked for new directions (round 3 canvas https://claude.ai/artifact/22HEmRieya9ozjAhyvXTJQ). He liked the directions, asked for pastel/subdued accents (no yellow, no blue), dropped Scrivania (a sheet on a desk) and asked for Taccuino reworked by the new rules instead, then to build them.
+
+### Built
+- `kit/looks.ts`: Lampada, Pagina, Schedario, Grafite, Taccuino (default Lampada); `OLD_LOOKS` moves rossa→lampada, stilo→pagina, quadretti→schedario, cristallo→grafite (and the looks before 0.42); `loadSettings` drops 0.42.0 Taccuino's dark accents. Fonts added: IBM Plex Serif, IBM Plex Mono, Instrument Serif, Spectral, Geist (23 in each list).
+- `kit/looks.css`: each look's tokens (light and dark) and details: Lampada's glow and tiles, Pagina's small capitals and rubric open item, Schedario's folder tabs and heading lines, Grafite's uneven highlighter stroke and 40 px Library title, Taccuino's charcoal cover. No rule under the bars in any look. Icons: Lampada and Schedario Phosphor regular, Pagina and Grafite light, Taccuino Lucide.
+- Tests: looks, setup, app, files specs updated for the new looks and colours; Parts pictures retaken (Lampada).
+
+### Not done or not tested
+- Mockup details not carried over: Lampada's floating bottom tray, Pagina's table-of-contents leaders and centred titles, Taccuino's page inside the cover with rounded corners on the phone.
+- `strip.spec.ts:180` (Ctrl+Alt+arrows focus, laptop) still fails as it did before 0.42.

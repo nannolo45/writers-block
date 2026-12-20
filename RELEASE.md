@@ -1,3 +1,25 @@
+Test build 0.43.0: **five new looks, from the round 3 mockups you picked.** They replace the five from 0.42. Let the app install it (Update on the message, or Settings › General › App › Updates).
+
+**New in 0.43.0:**
+
+- **Five looks, each with Light and Dark** (Settings › Look, and the first setup), clean but cozy, with soft accents:
+  - **Lampada** (a warm study at night): lamp-lit paper, a faint glow at the top of the Library, soft tiles for what is open, a pastel clay accent. Fraunces, Literata, Figtree.
+  - **Pagina** (the printed page): no bars or boxes; small capitals for the screen names and views, the open one in a muted rose-brown; EB Garamond throughout.
+  - **Schedario** (the card catalogue): manila folder tabs on top, the open one the colour of the page; a faded brick line under the Library's headings; framed cards; the goal lines typed in Plex Mono. IBM Plex Serif, Source Serif, IBM Plex Sans.
+  - **Grafite** (pencil on paper): greys only, a pale sage highlighter on what is open, a larger display serif for the Library's title. Instrument Serif, Spectral, Geist.
+  - **Taccuino**, reworked: a soft charcoal cover for the bars round an ivory page, italic titles, a pale taupe accent; no ribbon, no band.
+- Your look moves by itself, keeping Light or Dark: Rossa → Lampada, Stilografica → Pagina, Quadretti → Schedario, Cristallo → Grafite; Taccuino stays Taccuino in its new colours.
+- Folders are in the same ink as everything else in every look. The new fonts are offered in every font list too.
+
+**Try (0.43.0), on the phone:**
+
+1. Let it update: the app opens in the new look nearest to the one you had, still light or dark.
+2. Settings › Look: tap each of the five; Library, Files and a note in each, then Dark in each.
+3. Pagina: the screen names and the views bar in small capitals, the open one in rose-brown with nothing behind it.
+4. Schedario: the screen names as folder tabs, the open tab joined to the page under it.
+5. Grafite: the open screen and view marked with a pale sage stroke; Lampada: the soft glow at the top of the Library.
+6. Taccuino: charcoal bars top and bottom, italic titles, nothing hanging over the page.
+
 Test build 0.42.5: **a dummy build to try updates.** Nothing changed from 0.42.4. From 0.42.4 with Finish updates by themselves on, tap Update and follow 0.42.4's Try list, steps 3 and 4.
 
 Test build 0.42.4: **updates that finish by themselves on the phone.** Let the app install it (Update).

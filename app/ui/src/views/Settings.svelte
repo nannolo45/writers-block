@@ -58,7 +58,7 @@
   const tab = $derived(pageDef && pageDef.tabs.some(([t]) => t === ui.settingsTab) ? ui.settingsTab : pageDef?.tabs[0][0]);
   // ── 0.29.3 (his ask): a search bar over the sections. Each entry: what it is called on its page, its tab, other words.
   const FIND: [string, string, string][] = [
-    ["Look", "look", "taccuino notebook rossa typewriter stilografica fountain pen quadretti grid pad cristallo ballpoint theme design style"],
+    ["Look", "look", "lampada lamp study pagina printed page book schedario card catalogue index grafite pencil graphite taccuino notebook theme design style"],
     ["Light or dark", "look", "dark mode night evening theme"],
     ["Accent", "look", "colour color main"],
     ["Second accent", "look", "colour color numbers progress"],

@@ -6,7 +6,7 @@ The phases of work on the app: what each one builds and its exit test, where eac
 
 Each phase ends with something he can install and an exit test. The order keeps the editor and data safety first. Each phase is roughly one or two working conversations; Phases 1, 2 and 8 also need time on his devices.
 
-## Where things stand (20 Dec, after 0.42.5)
+## Where things stand (20 Dec, after 0.43.0)
 
 | Phase | What | State | Releases | Record |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Each phase ends with something he can install and an exit test. The order keeps 
 | 5 | Links, search and the bible | Built, with its leftovers; to try on his devices | 0.11.0, 0.11.1 | `progress/phase-5.md` |
 | 6 | Long works and Publish | Built: comments, versions, Export as…, Import, status and synopses, Compile, Publish mode, tiling and Tiles, the Note Board, the binder's table; to try on his devices | 0.12.0–0.16.0 | `progress/phase-6.md` |
 | 6B | Canvas and boards | Built: Canvas (JSON Canvas as Obsidian writes it), boards in the Kanban plugin's format, the story's Board in columns; to try on his devices | 0.17.0 | `progress/phase-6B.md` |
-| **8** | **The phone** | **Built: the keyboard toolbar, the Inbox (quick notes, Share, the New note shortcut), the sync dot, battery, the speed and accessibility passes; to try on his phone (the exit test: a day of writing)** | 0.18.0–0.42.5 | `progress/phase-8.md` |
+| **8** | **The phone** | **Built: the keyboard toolbar, the Inbox (quick notes, Share, the New note shortcut), the sync dot, battery, the speed and accessibility passes; to try on his phone (the exit test: a day of writing)** | 0.18.0–0.43.0 | `progress/phase-8.md` |
 | 9 | The long tail | Planned | | |
 | 10 | Device sync (no GitHub) | Steps 1–2 built: the engine on version stamps; sync through an encrypted folder on his NAS (WebDAV), switched to in Settings › Sync; to try on his devices | 0.29.0 | `progress/phase-10.md` |
 
@@ -149,7 +149,7 @@ Toolbar above the keyboard, share sheet and quick capture, backgrounding and bat
 
 *Exit:* a full day of real writing on the phone.
 
-*Status:* **Built, 8 Dec (0.18.0, first published in 0.19.0).** The keyboard toolbar (formatting, Make block, his choice in Settings › Buttons), the Inbox with quick notes, Share from other apps and the New note shortcut, the sync dot on the phone, sync only while the app is in sight; the speed pass (a 2,900-note vault at phone speed, within the targets) and the accessibility pass (contrast, names, landmarks). He tests on the phone from now on. **0.20.0:** looks (Classic, Fiume, Rivista, Studio Pop), each with its own settings, to choose a design direction; **0.21.0** carries them through Files, icons, type and menus; **0.22.0** puts the fonts in one place with previews, one type scale per look, folders and notes told apart, a settings cog and a short ⋮ menu; **0.23.0** fixes the phone's icon and the Library's swipe, makes three fonts changeable in every look, Settings pages, and a clearer file list; **0.24.0** simplifies the menus (five Settings sections with tabs, the phone's views at the bottom). **0.41.0:** a guided first setup and a tour of the app. **0.42.0:** five looks from real writing objects (Taccuino, Rossa, Stilografica, Quadretti, Cristallo) replace all the old looks; **0.42.3** follows his notes on them. Left: his phone's tests and the exit test. Record: `progress/phase-8.md`.
+*Status:* **Built, 8 Dec (0.18.0, first published in 0.19.0).** The keyboard toolbar (formatting, Make block, his choice in Settings › Buttons), the Inbox with quick notes, Share from other apps and the New note shortcut, the sync dot on the phone, sync only while the app is in sight; the speed pass (a 2,900-note vault at phone speed, within the targets) and the accessibility pass (contrast, names, landmarks). He tests on the phone from now on. **0.20.0:** looks (Classic, Fiume, Rivista, Studio Pop), each with its own settings, to choose a design direction; **0.21.0** carries them through Files, icons, type and menus; **0.22.0** puts the fonts in one place with previews, one type scale per look, folders and notes told apart, a settings cog and a short ⋮ menu; **0.23.0** fixes the phone's icon and the Library's swipe, makes three fonts changeable in every look, Settings pages, and a clearer file list; **0.24.0** simplifies the menus (five Settings sections with tabs, the phone's views at the bottom). **0.41.0:** a guided first setup and a tour of the app. **0.42.0:** five looks from real writing objects (Taccuino, Rossa, Stilografica, Quadretti, Cristallo) replace all the old looks; **0.42.3** follows his notes on them; **0.43.0** replaces them with round 3's softer looks (Lampada, Pagina, Schedario, Grafite, a reworked Taccuino). Left: his phone's tests and the exit test. Record: `progress/phase-8.md`.
 
 ### Phase 9. The long tail
 
