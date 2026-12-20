@@ -24,6 +24,10 @@
 // "Update this app?" opens as soon as the app is back. After the update, Android's MY_PACKAGE_REPLACED reaches
 // UpdatedReceiver (below MainActivity), which reopens the app where the phone allows it and else posts "Updated, tap to
 // open". Notifications need POST_NOTIFICATIONS (asked once, when Update is tapped, Android 13 and later).
+// 0.42.4 (his test of 0.42.2: the prompt still waited for the app and the app stayed closed): Android lets an app
+// open from the background only with "Display over other apps" (Xiaomi also asks for "Display pop-up windows while
+// running in the background"). With it, "Update this app?" opens over whatever app is in use and the app reopens
+// after the update. canReopen() / askReopen() back the switch in Settings › General › App › Updates.
 // Usage: node scripts/android-activity.mjs app/src-tauri/gen/android
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -137,6 +141,31 @@ const helper = `
     }
 
     @JavascriptInterface
+    fun canReopen(): Boolean = Settings.canDrawOverlays(this@MainActivity)
+
+    // Android's page for "Display over other apps"; on Xiaomi its own page with that and "pop-up windows in background"
+    @JavascriptInterface
+    fun askReopen() {
+      runOnUiThread {
+        val miui = Build.MANUFACTURER.equals("Xiaomi", true) || Build.MANUFACTURER.equals("Redmi", true) || Build.MANUFACTURER.equals("POCO", true)
+        val tries = mutableListOf<Intent>()
+        if (miui) {
+          tries.add(Intent("miui.intent.action.APP_PERM_EDITOR").setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity").putExtra("extra_pkgname", packageName))
+          tries.add(Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", packageName))
+        }
+        tries.add(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        tries.add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        for (t in tries) {
+          try {
+            startActivity(t)
+            break
+          } catch (e: Exception) {
+          }
+        }
+      }
+    }
+
+    @JavascriptInterface
     fun state(): String =
       JSONObject().put("phase", updPhase).put("got", updGot).put("total", updTotal).put("error", updError).toString()
   }
@@ -172,6 +201,14 @@ const helper = `
     updReceiver = null
     super.onDestroy()
   }
+
+  private fun tryStart(i: Intent): Boolean =
+    try {
+      startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      true
+    } catch (e: Exception) {
+      false
+    }
 
   private fun askToNotify() {
     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -259,7 +296,9 @@ const helper = `
         val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
         if (confirm != null) {
           if (wbFront) startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-          else {
+          else if (Settings.canDrawOverlays(this) && tryStart(confirm)) {
+            // allowed to open from the background (0.42.4): asked over the app in use
+          } else {
             // away: asked when the app is back; meanwhile a notification brings it back
             updConfirm = confirm
             wbNotify(this, WB_NOTE_READY, "Update ready", "Tap to install the new Writer’s Block")
@@ -404,6 +443,7 @@ fun wbNotify(context: Context, id: Int, title: String, text: String) {
 class UpdatedReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+    // with "Display over other apps" (0.42.4) the start below works; the notification stays as the fallback
     wbNotify(context, WB_NOTE_UPDATED, "Writer’s Block updated", "Tap to open the new version")
     try {
       context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

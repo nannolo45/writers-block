@@ -17,6 +17,8 @@ const perms = [
   '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
   // 0.42.1: "Update ready" / "Updated, tap to open"
   '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+  // 0.42.4: open from the background (the update's question over other apps, reopening after it)
+  '<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />',
 ];
 for (const p of perms) {
   const name = /android:name="([^"]+)"/.exec(p)[1];

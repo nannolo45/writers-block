@@ -97,6 +97,7 @@
     ["Your name", "general", "author comments"],
     ["Vault folder", "general", "folder vault location"],
     ["Updates", "general", "update upgrade new version release apk install download github newest"],
+    ["Finish updates by themselves", "general", "update reopen restart background display over other apps pop-up install prompt"],
     ["Tags", "tags", "tag colours colors palette genre"],
     ["File Organizer", "files", "folders notes rows indent grid list icons"],
     ["Views", "views", "views order served folders"],
@@ -855,6 +856,9 @@
         {#if updates.stoppable}<button class="ghost" onclick={() => void updates.cancel()}><span use:icon={["x", 16]}></span> Stop the update</button>{/if}
       </div>
       <Toggle label="Look for updates" hint="When the app opens, on GitHub" checked={settings.updateCheck} onchange={(v) => set("updateCheck", v)} />
+      {#if updates.reopen !== null}
+        {#key updates.reopen}<Toggle label="Finish updates by themselves" hint="Android asks to install even in another app, and the app opens again after. Uses Android's “Display over other apps”." checked={!!updates.reopen} onchange={() => updates.askReopen()} />{/key}
+      {/if}
     </section>
   {/if}
 </div>

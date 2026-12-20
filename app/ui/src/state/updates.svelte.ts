@@ -38,6 +38,9 @@ interface Android {
   state(): string;
   /** From 0.40.0 (older builds have none). */
   cancel?(): void;
+  /** From 0.42.4: may the app open from the background ("Display over other apps")? */
+  canReopen?(): boolean;
+  askReopen?(): void;
 }
 const android = (): Android | null => (typeof window !== "undefined" ? ((window as unknown as { WBUpdater?: Android }).WBUpdater ?? null) : null);
 /** The laptop's, from Rust; only where the app was installed from a release (`update_kind` is not "none"). */
@@ -79,6 +82,9 @@ class Updates {
   os = "";
   /** Which release file fits this installation: android, windows, appimage, deb, rpm, none. */
   kind = $state("");
+  /** Phone: may the app open from the background (the update's question over other apps, reopening after)?
+   *  null: this build cannot tell (not the phone). Read again each time the app comes back. */
+  reopen: boolean | null = $state(null);
   private poll: ReturnType<typeof setInterval> | null = null;
 
   private bridge(): Bridge | null {
@@ -97,9 +103,21 @@ class Updates {
     return !!android() || ["windows", "appimage", "deb", "rpm"].includes(this.kind);
   }
 
+  /** Reads Android's "Display over other apps" for Writer’s Block again (after its settings page). */
+  readReopen() {
+    const a = android();
+    this.reopen = a?.canReopen ? !!a.canReopen() : null;
+  }
+
+  /** Opens Android's page to allow (or take back) opening from the background. */
+  askReopen() {
+    android()?.askReopen?.();
+  }
+
   start(current: string, os: string) {
     this.current = current;
     this.os = os;
+    this.readReopen();
     if (!host.inApp) return;
     void commands
       .updateKind()
@@ -110,6 +128,7 @@ class Updates {
 
   /** On opening and on coming back: quietly, at most every few hours; a found update shows a message. */
   async auto() {
+    this.readReopen();
     if (!host.inApp || !settings.updateCheck || !this.current) return;
     if (Date.now() - this.checkedAt < EVERY) return;
     const r = await this.check();
