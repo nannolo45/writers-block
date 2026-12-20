@@ -271,6 +271,10 @@ test("Recent: the notes worked on, from every device's log, newest first", async
   await openView(page, "Recent");
   await expect(page.locator(".files .item .name")).toHaveText(["Lezione 2", "Capitolo 1"]);
   await expect(page.locator(".files .item .sub").first()).toContainText("just now · Corso");
+  // 0.43.1 (his note): Recent keeps the toolbar: View (sort, filter by tags) and the filter by name
+  await expect(page.locator(".files:visible .slim .sbtn.view")).toBeVisible();
+  await page.locator(".files:visible .sfind input").fill("Capitolo");
+  await expect(page.locator(".files .item .name")).toHaveText(["Capitolo 1"]);
 });
 
 test("nothing sticks out of the list at phone width (the bar of views scrolls sideways)", async ({ page }) => {

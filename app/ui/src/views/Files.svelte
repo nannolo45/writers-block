@@ -253,10 +253,16 @@
       const inRoots = (p: string) => !roots.length || roots.some((r) => (r === "/" ? !p.includes("/") : p.startsWith(r + "/")));
       const log = organizer.recent!;
       const keep = (p: string) => inRoots(p) && !store.hiddenFromRecent(p, log.atOf(p, rules)) && (!m || m(p));
+      const got: { n: org.Node; at: number }[] = [];
       for (const { path, at } of log.list(def.recent.count, rules, keep)) {
         const n = tree.get(path);
-        if (n) out.push(row(n, 0, "item", { sub: `${org.ago(at)}${parentOf(path) ? " · " + parentOf(path) : ""}` }));
+        if (n) got.push({ n, at });
       }
+      // 0.43.1 (his note: sorting and filters gone from the other views): newest first, unless he picks a sort
+      const own = filter.sorts?.filter((o) => o.key !== "manual");
+      const at = new Map(got.map((g) => [g.n.path, g.at]));
+      const list = own?.length ? store.sortList(got.map((g) => g.n), own) : got.map((g) => g.n);
+      for (const n of list) out.push(row(n, 0, "item", { sub: `${org.ago(at.get(n.path) ?? 0)}${parentOf(n.path) ? " · " + parentOf(n.path) : ""}` }));
       return out;
     }
     if (builtin === "trash" || builtin === "archive") {
@@ -1232,7 +1238,7 @@
     </div>
   {/if}
 
-  {#if tail && (special || builtin || isRecent)}
+  {#if tail && special}
     <div class="slim tailrow"><span class="grow"></span>{@render tail()}</div>
   {/if}
   {#if special === "~search"}
@@ -1251,10 +1257,13 @@
         <button class="small" disabled={!trashCount} onclick={() => (confirmEmpty = true)}>Empty the trash…</button>
       </div>
     {/if}
-    {#if !builtin && !isRecent && !ownToolbar}
+    <!-- 0.43.1 (his note): Recent, the trash and the archive keep the toolbar too: View (sort, filter by tags) and the filter by name -->
+    {#if !ownToolbar || builtin || isRecent}
       <div class="slim">
-        <button class="sbtn" onclick={() => void newNote(here())} aria-label="New note" title="New note"><span use:icon={"file-plus"}></span></button>
-        <button class="sbtn" onclick={() => void newFolder(here())} aria-label="New folder" title="New folder"><span use:icon={"folder-plus"}></span></button>
+        {#if !builtin}
+          <button class="sbtn" onclick={() => void newNote(here())} aria-label="New note" title="New note"><span use:icon={"file-plus"}></span></button>
+          {#if !isRecent}<button class="sbtn" onclick={() => void newFolder(here())} aria-label="New folder" title="New folder"><span use:icon={"folder-plus"}></span></button>{/if}
+        {/if}
         <span class="grow"></span>
         <button class="sbtn" onclick={() => setLayout(grid ? "list" : "grid")} aria-label={grid ? "Show as a list" : "Show as a grid"} title={grid ? "Show as a list" : "Show as a grid"}><span use:icon={grid ? "layout-list" : "layout-grid"}></span></button>
         <button class="sbtn view" class:on={hisFilter || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort and filter, open or close all, select, new, more"><span class="vic" use:icon={["sliders-horizontal", 16]}></span><span class="vlabel">View</span></button>
@@ -1262,7 +1271,7 @@
       </div>
       <!-- 0.28.0 (his ask): the filter on its own row, the whole width -->
       <label class="sfind wbfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="wbclear" onclick={() => setFilter({ text: "" })} aria-label="Clear"><span use:icon={["x", 16]}></span></button>{/if}</label>
-    {:else if !builtin && !isRecent}
+    {:else}
       {#each bar as line, li (li)}
         <div class="tb">
           {#each line as b (b.id)}

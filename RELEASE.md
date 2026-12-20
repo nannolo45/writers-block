@@ -1,3 +1,14 @@
+Test build 0.43.2: **Recent, the trash and the archive keep their toolbar.** Let the app install it (Update on the message, or Settings › General › App › Updates).
+
+- Since 0.42.3 those views showed an empty row with only sync, Settings and ⋮. Now they have the toolbar like the others: View (sort, filter by tags, save as a view), the list/grid switch, the filter by name, then sync, Settings and ⋮. Recent also has New note.
+- Recent stays newest first unless you pick a sort in View.
+
+**Try (0.43.2), on the phone:**
+
+1. Files › Recent: the toolbar and the filter by name are there; type part of a title and the list narrows.
+2. View › Sort… in Recent: pick By name, then clear it: back to newest first.
+3. The trash: the toolbar is there, without New note or New folder.
+
 Test build 0.43.1: **a tidier Versions panel.** Let the app install it (Update).
 
 **New in 0.43.1:**

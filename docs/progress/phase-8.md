@@ -484,3 +484,7 @@ His ask (with a phone screenshot of a long list): separate the versions more cle
 
 ### Not done or not tested
 - The story's own Versions (Story panel) is unchanged.
+
+## 0.43.2 (20 Dec): the toolbar back in Recent, the trash and the archive
+
+His note: "the sorting and filters shouldn't disappear from the other Views" (Recent showed only an empty row after 0.42.3 took away the Files title row). Files' slim toolbar (View, list/grid, filter by name, then sync/Settings/⋮) now shows in Recent, the trash and the archive too (New note in Recent, no New buttons in the trash/archive); his own toolbar rows still show in the other views. Recent applies a sort picked in View (else newest first). Test: `files.spec.ts` Recent.
