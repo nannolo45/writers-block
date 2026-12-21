@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MARK_W, MARK_B } from "../kit/wbMark";
   // Settings: collapsible sections, each control explained in one plain sentence. These settings belong to this
   // device (the laptop and the phone can each have their own).
   import { host, type AppInfo } from "../host";
@@ -861,7 +862,7 @@
   {:else if tab === "about" && page === "about"}
     <section class="spanel" id="set-about">
       <div class="about">
-        <span class="aw" aria-hidden="true">W</span>
+        <span class="aw" aria-hidden="true"><svg viewBox="255 370 530 325"><path d={MARK_W} fill="var(--accent-ink, var(--accent))" /><path d={MARK_B} fill="var(--text)" /></svg></span>
         <div><strong>Writer’s Block</strong><p class="muted">Version {info?.version ?? ""} · {info?.os ?? ""} {info?.arch ?? ""}</p></div>
       </div>
       <p class="lab">Updates</p>
@@ -997,7 +998,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font: 600 30px/1 var(--title-font);
+  }
+  .aw svg {
+    width: 38px;
+    height: 24px;
   }
   .upd {
     display: flex;

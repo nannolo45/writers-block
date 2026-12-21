@@ -99,13 +99,16 @@ const helper = `
     val zoom = webView.settings.textZoom
     webView.settings.textZoom = 100
     webView.addJavascriptInterface(FontScale(zoom), "WBFont")
-    // Writer’s Block 0.46.2 (his note: Back closed the app): Android's Back goes back in the app's own history (the
-    // screen, the sheet, the setting before), and only puts the app away once there is nothing left to go back to.
-    onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-      override fun handleOnBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else moveTaskToBack(true)
-      }
-    })
+    // Writer’s Block 0.47.1 (his note: Back still closed the app): Tauri's app plugin owns Android's Back and hands it
+    // to the page (onBackButtonPress in App.svelte), which steps back itself; with nothing left it calls leave().
+    webView.addJavascriptInterface(AppBack(), "WBApp")
+  }
+
+  inner class AppBack {
+    @android.webkit.JavascriptInterface
+    fun leave() {
+      runOnUiThread { moveTaskToBack(true) }
+    }
   }
 
   class FontScale(private val zoom: Int) {

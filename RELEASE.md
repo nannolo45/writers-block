@@ -1,3 +1,14 @@
+Test build 0.47.1: **Back, for real, and the logo on the W.** Let the app install it (Update).
+
+- Android's Back: the app's framework took Back before 0.46.2's fix could see it. Now the app listens to Back itself: it closes an open menu or sheet first, then steps back (the screen, the Settings page before), and only puts the app away when there is nothing left.
+- The W button (and Settings › About) shows the app icon's mark: the big W and the small B.
+
+**Try (0.47.1), on the phone:**
+
+1. Library → Files → a note. Back: Files. Back: the Library. Back: the app goes to the background (it isn't closed: reopening shows the same place).
+2. Open the W menu, then Back: the menu closes, the app stays.
+3. Settings › About, then Back: the list of sections; Back again: where you were.
+
 Test build 0.47.0: **one app button, the note's own menu, and About.** Let the app install it (Update).
 
 - Phone: the sync dot, ⚙ and ⋮ are now one **W** button at the end of the top row, so the screen names have room. The dot on its corner is the sync (green synced, pulsing while it runs, red on a problem). Tapping it shows only: the sync line, Settings, Import a Word or Scrivener file, Tour of the app, and Every command… (a search over all the rest, so nothing is lost).

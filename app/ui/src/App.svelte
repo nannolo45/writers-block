@@ -9,6 +9,7 @@
   import { onMount, untrack } from "svelte";
   import { updates } from "./state/updates.svelte";
   import { host, type AppInfo } from "./host";
+  import { MARK_W, MARK_B } from "./kit/wbMark";
   import { launcherFor } from "./kit/launcher";
   import { settings, loadSettings, saveSettings, saveSettingsNow } from "./state/settings.svelte";
   import { ws, titleOf, isNote } from "./state/workspace.svelte";
@@ -368,6 +369,36 @@
   $effect(() => {
     void winW;
     applyScale(scaleOf(settings.uiScale, phone), phone);
+  });
+  // 0.47.1 (his note: Android's Back closed the app): Tauri hands Back to the page. It closes what is open on top
+  // (a menu, a sheet), else steps back like the browser's Back (the screen, the setting before); with nothing left
+  // to go back to, the app goes to the background (WBApp.leave, scripts/android-activity.mjs).
+  function appBack() {
+    if (menu) menu = null;
+    else if (palette) palette = false;
+    else if (tabsSheet) tabsSheet = false;
+    else if (ui.syncSheet) ui.syncSheet = false;
+    else if (ui.settingsPage || ui.focus || visited.length > 1) {
+      const before = visited.length;
+      let popped = false;
+      const onPop = () => (popped = true);
+      window.addEventListener("popstate", onPop, { once: true });
+      history.back();
+      // the history may hold nothing to go back to (entries made without a tap): step back by hand
+      setTimeout(() => {
+        window.removeEventListener("popstate", onPop);
+        if (!popped && visited.length === before && visited.length > 1) visited = visited.slice(0, -1);
+      }, 250);
+    } else (window as unknown as { WBApp?: { leave(): void } }).WBApp?.leave();
+  }
+  onMount(() => {
+    if (!phone || !("__TAURI_INTERNALS__" in window)) return;
+    let off: (() => void) | undefined;
+    import("@tauri-apps/api/app")
+      .then(({ onBackButtonPress }) => onBackButtonPress(() => appBack()))
+      .then((l) => (off = () => void l.unregister()))
+      .catch(() => {});
+    return () => off?.();
   });
   // "Same as the device": the page colour follows the device switching between light and dark.
   onMount(() => {
@@ -1702,7 +1733,7 @@
 {#snippet appButtons()}
   <!-- 0.45.3 (his note: Settings and sync don't belong in the Files toolbar): sync, Settings and More end the Screen row -->
   <!-- 0.47.0 (his pick B, so the screen names get room): one app button, its ring in the sync's colour, opening sync, Settings, Search commands and the groups -->
-  <button class="appbtn" onclick={appMenu} aria-label="App menu (Sync: {sync.word || 'off'})" title="Sync and Settings"><span class="w">W</span>{#if sync.dot}<span class="adot s-{sync.dot}"></span>{/if}</button>
+  <button class="appbtn" onclick={appMenu} aria-label="App menu (Sync: {sync.word || 'off'})" title="Sync and Settings"><svg class="wmark" viewBox="255 370 530 325" aria-hidden="true"><path class="mw" d={MARK_W} /><path class="mb" d={MARK_B} /></svg>{#if sync.dot}<span class="adot s-{sync.dot}"></span>{/if}</button>
 {/snippet}
 
 {#snippet headerButtons(ids: string[])}
@@ -1922,8 +1953,15 @@
     justify-content: center;
     color: var(--accent-ink, var(--accent));
   }
-  .appbtn .w {
-    font: 600 19px/1 var(--title-font);
+  .wmark {
+    width: 28px;
+    height: 18px;
+  }
+  .wmark .mw {
+    fill: var(--accent-ink, var(--accent));
+  }
+  .wmark .mb {
+    fill: var(--text);
   }
   /* his note: the sync dot on the button itself */
   .adot {

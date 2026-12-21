@@ -551,6 +551,11 @@ His note, with a screenshot of the app beside Obsidian: "See how Obsidian is muc
 - Files rows (list): `--row-pad` 12 px (16 on the phone), gap 8/10 px, phone margins 8 px (`--lm`), `.ico` width follows `--icon-k`. Grid: `.l1`/`.main` are blocks that never clip; the name clamps at 3 lines (0.88em).
 - `settings.filesBar` "top" | "left" | "right" (Settings › Buttons and keys › Buttons › Folders toolbar › Where it sits, shown when his own toolbar is off; in the settings search). Files.svelte `.side-l` / `.side-r`: the slim row becomes an absolute column (48 px × icon-k) beside the list, the rest shifted by `--sidew`; the head's container query is turned off there so the column can escape it.
 
+## 0.47.1 (21 Dec): Back that works on the phone, the logo on the W
+
+- 0.46.2's OnBackPressedCallback never ran: Tauri's app plugin registers its own Back callback later (it wins) and, with no page listener, goes back only if the WebView canGoBack (false: pushState entries without a tap are skippable) and otherwise finishes the activity. Now App.svelte listens with `onBackButtonPress` (@tauri-apps/api/app; capabilities add core:app:allow-register-listener/remove-listener) and runs `appBack()`: close menu/palette/tabs sheet/sync sheet, else `history.back()` with a by-hand step if no popstate comes, else `window.WBApp.leave()` (moveTaskToBack, scripts/android-activity.mjs).
+- kit/wbMark.ts: the icon's W and B paths (from scripts/android-icons.mjs) drawn in `.appbtn` and Settings › About.
+
 ## 0.47.0 (21 Dec): one app button (his pick B), the note's ⋯, Settings › About
 
 - Mockups https://claude.ai/artifact/B66nBXfjSa6JEfNuqP2cmw; he picked B (one app button), with the sync dot on it, then asked what the ⋮ groups even do: he approved keeping only what has no other home on the phone.
