@@ -1,3 +1,13 @@
+Test build 0.46.2: **the grid in big folders, and Back.** Let the app install it (Update).
+
+- Grid: in a big folder the rows were squeezed to fit the screen, so tiles piled on each other (and long names ran into the row below). Each row is now as tall as its tallest tile.
+- Android's Back button or gesture goes back one step in the app (the screen, the sheet or the setting before) and only puts the app away when there is nothing left to go back to.
+
+**Try (0.46.2), on the phone:**
+
+1. Files › grid › Poesie: tiles in neat rows, long names whole, nothing overlapping.
+2. Library → Files → a note → Back, Back: Files, then the Library. Back again puts the app away.
+
 Test build 0.46.1: **your notes on 0.46.0.** Let the app install it (Update).
 
 - Grid: names were cut on the phone because Android's own font size enlarged the text after the app had laid it out. The app now applies the phone's font size itself, so tiles grow with their names. Folders and notes have the same size of name in the grid.

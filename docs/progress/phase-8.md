@@ -551,6 +551,11 @@ His note, with a screenshot of the app beside Obsidian: "See how Obsidian is muc
 - Files rows (list): `--row-pad` 12 px (16 on the phone), gap 8/10 px, phone margins 8 px (`--lm`), `.ico` width follows `--icon-k`. Grid: `.l1`/`.main` are blocks that never clip; the name clamps at 3 lines (0.88em).
 - `settings.filesBar` "top" | "left" | "right" (Settings › Buttons and keys › Buttons › Folders toolbar › Where it sits, shown when his own toolbar is off; in the settings search). Files.svelte `.side-l` / `.side-r`: the slim row becomes an absolute column (48 px × icon-k) beside the list, the rest shifted by `--sidew`; the head's container query is turned off there so the column can escape it.
 
+## 0.46.2 (21 Dec): grid rows, Android Back
+
+- His phone, Poesie in grid: rows squeezed to fit the list's height (the tiles had `min-height: 0 !important`), tiles piled up; also why three-line names ran into the next row in 0.46.1 and were sliced in 0.46.0. `.list.grid` now has `grid-auto-rows: max-content` and tiles `min-height: max-content`. (The demo folders were too few to fill the list, so the tests never saw it: test with a full folder.)
+- Back closed the app: scripts/android-activity.mjs adds an OnBackPressedCallback: `webView.goBack()` while it can (the app's pushState history), else `moveTaskToBack(true)`.
+
 ## 0.46.1 (21 Dec): his notes on 0.46.0
 
 - Grid names sliced on his phone (third report) while whole in Chromium: Android's font size reached the WebView as text zoom, applied after layout. scripts/android-activity.mjs now sets textZoom 100 and passes the old value as `window.WBFont.scale()`; App.svelte `sysFont` multiplies --ui-k/--title-k/--write-k/--text-size by it (not --icon-k). Grid tiles no longer clip (overflow visible); grid names one size (looks.css).

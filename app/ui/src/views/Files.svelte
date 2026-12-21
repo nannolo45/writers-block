@@ -1872,6 +1872,8 @@
   .list.grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    /* 0.46.2 (his phone, a big folder): rows never shrink to fit the list's height; each is as tall as its tallest tile */
+    grid-auto-rows: max-content;
     align-content: start;
     gap: 6px;
     padding: 8px 8px 24px;
@@ -1911,7 +1913,7 @@
   /* 0.29.2 (his note: names ran over the next tiles on his phone): a tile sizes to its content and never spills;
      the name is the only text, two lines at most, and nothing in it may shrink or overflow. */
   .list.grid .item {
-    min-height: 0 !important;
+    min-height: max-content !important;
     height: auto !important;
     overflow: visible; /* 0.46.1: never clip the name (it wraps, so it cannot spill sideways) */
     border-bottom: 0 !important;
