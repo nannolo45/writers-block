@@ -135,7 +135,7 @@ test("0.8.0's bugs: his toolbar in three rows, tabs with whole names and an outl
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0).locator(".tbtn")).toHaveCount(7);
   await expect(rows.nth(1).locator(".tbtn")).toHaveCount(1);
-  await expect(rows.nth(2).locator(".tbtn")).toHaveCount(6); // 0.45.3: List or grid and View join his last row
+  await expect(rows.nth(2).locator(".tbtn")).toHaveCount(5); // 0.45.3: View joins his last row (0.47.2: List or grid is in the View menu)
   const head = await page.locator(".files .head").boundingBox();
   const search = await rows.nth(1).locator(".tbtn").boundingBox();
   expect(search!.width).toBeGreaterThan(head!.width - 24);

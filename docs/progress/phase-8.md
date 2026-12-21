@@ -588,3 +588,10 @@ His note, with a screenshot of the app beside Obsidian: "See how Obsidian is muc
 - Phone: `ScreenStrip` takes an `end` snippet: App.svelte's `appButtons` (SyncDot, Settings, More) end the Screen row; removed from the Files tail, the Library header, a work's header and the note's header. Names 15 px with tight padding when the row has them. Tour steps and kit/parts.ts / docs/NAMES.md updated; Parts pictures retaken (scripts/parts-shots.mjs).
 - Grid names: block layout, full wrap (no clamp). `.sbtn > span` inline-flex centred (icons sat 3–4 px high). Parts: `.spot` font-size !important (the phone's button text size swelled the numbers).
 - Tests: the More menu is `.strip .send button[aria-label=More]` on the phone; frame/files/phone specs follow the one toolbar.
+
+## 0.47.2 (21 Dec): List or grid in the View menu only
+
+His note: "Grid/list can just live in the view menu". The Folders toolbar's List or grid button is off by default
+(`FIRST_ON` = note, folder, view in `packages/core/src/organizer/toolbar.ts`; a saved arrangement no longer gets it
+switched on when it is added), and the slim row of Recent, the trash and the archive drops it. View › Show as a grid /
+Show as a list does it. Next: his ask for an easier way to arrange the toolbar and the View menu (mockups first).

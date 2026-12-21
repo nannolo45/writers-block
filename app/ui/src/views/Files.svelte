@@ -1278,7 +1278,7 @@
           {#if !isRecent}<button class="sbtn" onclick={() => void newFolder(here())} aria-label="New folder" title="New folder"><span use:icon={"folder-plus"}></span></button>{/if}
         {/if}
         <span class="grow"></span>
-        <button class="sbtn" onclick={() => setLayout(grid ? "list" : "grid")} aria-label={grid ? "Show as a list" : "Show as a grid"} title={grid ? "Show as a list" : "Show as a grid"}><span use:icon={grid ? "layout-list" : "layout-grid"}></span></button>
+        <!-- 0.47.2 (his note): List or grid lives in the View menu -->
         <button class="sbtn view" class:on={hisFilter || selecting} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) }; }} aria-label="View" title="Sort and filter, open or close all, select, new, more"><span class="vic" use:icon={["sliders-horizontal", 16]}></span><span class="vlabel">View</span></button>
         {@render tail?.()}
       </div>

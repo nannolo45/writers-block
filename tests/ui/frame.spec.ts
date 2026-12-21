@@ -212,7 +212,7 @@ test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar
   }
   await expect.poll(async () => (await data(page, "_app/interface.md"))?.header?.laptop).toEqual(["view.typewriter"]);
   await shot(page, "buttons");
-  // the usual toolbar (0.45.3: one toolbar, no switch): New note, New folder, List or grid, View, and the filter box
+  // the usual toolbar (0.45.3: one toolbar, no switch): New note, New folder, View, and the filter box (0.47.2)
   await s.locator('[data-place="toolbar"]').click();
   await s.getByRole("button", { name: "Back to the usual toolbar" }).click();
   if (isPhone(page)) {

@@ -1,3 +1,12 @@
+Test build 0.47.2: **List or grid lives in the View menu.** Let the app install it (Update).
+
+- The Folders toolbar no longer has its own List or grid button: by default it shows New note, New folder and View. View › Show as a grid / Show as a list switches it (also on Recent, the trash and the archive). The button can still be switched on in Settings › Buttons and keys › Buttons.
+
+**Try (0.47.2), on the phone:**
+
+1. Files: the toolbar shows New note, New folder, View (no grid button).
+2. View › Show as a grid: the folder shows as tiles; View › Show as a list: back to rows.
+
 Test build 0.47.1: **Back, for real, and the logo on the W.** Let the app install it (Update).
 
 - Android's Back: the app's framework took Back before 0.46.2's fix could see it. Now the app listens to Back itself: it closes an open menu or sheet first, then steps back (the screen, the Settings page before), and only puts the app away when there is nothing left.
