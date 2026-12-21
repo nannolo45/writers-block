@@ -551,6 +551,12 @@ His note, with a screenshot of the app beside Obsidian: "See how Obsidian is muc
 - Files rows (list): `--row-pad` 12 px (16 on the phone), gap 8/10 px, phone margins 8 px (`--lm`), `.ico` width follows `--icon-k`. Grid: `.l1`/`.main` are blocks that never clip; the name clamps at 3 lines (0.88em).
 - `settings.filesBar` "top" | "left" | "right" (Settings › Buttons and keys › Buttons › Folders toolbar › Where it sits, shown when his own toolbar is off; in the settings search). Files.svelte `.side-l` / `.side-r`: the slim row becomes an absolute column (48 px × icon-k) beside the list, the rest shifted by `--sidew`; the head's container query is turned off there so the column can escape it.
 
+## 0.46.0 (21 Dec): pictures in Buttons and keys
+
+- His note: "the whole section for keys and buttons and toolbars is very confusing as to what changes what and where… add visual cues, like stylized mockups showing the button or buttons you are about to change and the layout you just selected updating".
+- New `kit/PlaceMock.svelte`: a stylised phone or laptop drawn from the live settings, the place being arranged lit in the accent (`spot`: files, header, topbar, keyboard, screens), the button being edited ringed (`hl`), the Folders toolbar on top or a side (`side`). ButtonsSettings shows it at the top of every place (the Folders toolbar on the device in use) and every Screens row; the old toolbar `.preview` is gone. Titles "Laptop top bar", "Phone note header"; hints say where the buttons sit.
+- Tests: frame.spec Settings › Buttons checks `.mock .tbar.lit`, `.mock .mi.hl` and `.mock .lbar.lit`.
+
 ## 0.45.3 (21 Dec): one Folders toolbar; Settings and sync in the Screen row
 
 - His notes on 0.45.2: grid names still cut; the top controls misaligned; Settings and sync don't belong in a toolbar meant for views and new files; "why does the toolbar change?" (the slim row vs his File Organizer toolbar behind a switch, and Where it sits vanishing when the switch was on); Parts' numbers too big.

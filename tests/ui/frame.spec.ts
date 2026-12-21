@@ -183,13 +183,16 @@ test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar
   const s = await openSettings(page, "buttons");
   // 0.27: a place opens on a tap; a button's settings open on a tap of its row
   await s.locator('[data-place="toolbar"]').click();
-  await expect(s.locator(".preview .tb")).toHaveCount(3);
+  // 0.46.0: a picture of the screen with the toolbar lit, the button being changed ringed
+  await expect(s.locator(".mock .tbar.lit")).toBeVisible();
   // Filter by name: from Big to Small
   await s.locator(".spick", { hasText: "Filter by name" }).click();
+  await expect(s.locator(".mock .mi.hl")).toHaveCount(1);
   await s.getByRole("radiogroup", { name: "Size of Filter by name" }).getByRole("radio", { name: "Small" }).click();
   await expect.poll(async () => (await data(page, "_organizer/_categories.md"))?.toolbars?.main?.find((x: any) => x.id === "search")?.size).toBe("s");
   // a header button
   await s.locator('[data-place="laptop"]').click();
+  await expect(s.locator(".mock .lbar.lit")).toBeVisible();
   // 0.30.0: the app's own picker (groups open one at a time) in place of the system's list
   const addTypewriter = async (w: string) => {
     await s.getByRole("button", { name: w === "laptop" ? "Add a button to the laptop’s top bar" : "Add a button to the phone’s header" }).click(); // 0.37.0: the parts' names

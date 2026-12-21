@@ -1,3 +1,16 @@
+Test build 0.46.0: **Buttons and keys shows what you change, and where.** Let the app install it (Update).
+
+- Settings › Buttons and keys › Buttons: each place (Folders toolbar, Laptop top bar, Phone note header, Keyboard toolbar) opens on a small picture of the screen with that place lit. The picture follows every change at once: Where it sits moves the toolbar to the top or a side, buttons you show, hide or move appear there, and the button you are editing is ringed.
+- Screens: each row shows the phone's Screen row as it will look, with the name you are moving lit.
+- Plainer titles and texts ("Laptop top bar", "Phone note header").
+
+**Try (0.46.0), on the phone:**
+
+1. Settings › Buttons and keys › Buttons › Folders toolbar: a picture of the phone with the toolbar lit. Tap Left side, then Right side: the picture's toolbar moves.
+2. Tap New folder in the list: it is ringed in the picture. Switch Shown off: it leaves the picture.
+3. Keyboard toolbar: the picture lights the row above the keyboard; move Bold later and watch it move.
+4. Screens › any row: hold and move a name; the picture's top row follows.
+
 Test build 0.45.3: **one Folders toolbar; Settings and sync move to the top row.** Let the app install it (Update).
 
 - **One toolbar.** The switch "Use this toolbar in Folders" is gone: Folders always shows the toolbar from Settings › Buttons and keys › Buttons › Folders toolbar. Until you arrange it, it holds New note, New folder, List or grid, and View (the other buttons are there to switch on). **Where it sits** (On top, Left side, Right side) works whatever buttons it has. Recent, the trash and the archive use the same toolbar (without New folder, or New note in the trash).

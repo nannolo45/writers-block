@@ -14,6 +14,9 @@
   import Toggle from "../kit/Toggle.svelte";
   import Pick from "../kit/Pick.svelte";
   import { icon } from "../kit/icon";
+  import PlaceMock from "../kit/PlaceMock.svelte";
+
+  const isPhone = document.body.classList.contains("is-mobile");
 
   const SCREEN_NAMES: Record<string, string> = { files: "Files", note: "Note", panels: "Panels", plan: "Plan", map: "Map", manuscript: "Manuscript", board: "Board", pane: "Board", revision: "Revision", versions: "Versions", binder: "Binder", order: "Order", submissions: "Submissions", book: "Book", booksettings: "Book settings", bible: "Bible" };
   const MODES: [string, string][] = [["plan", "Plan"], ["write", "Write"], ["edit", "Edit"], ["order", "Order"], ["submit", "Submit"]];
@@ -31,7 +34,6 @@
     place = place === id ? null : id;
     row = null;
   }
-  const width = 330;
 
   const items = $derived.by(() => {
     void organizer.rev;
@@ -112,13 +114,15 @@
 {/snippet}
 
 {#if part === "buttons"}
-  <p class="muted intro">Tap a place to arrange it. Drag ⋮⋮ to move a button, tap a button to change it.</p>
+  <!-- 0.46.0 (his note: confusing what changes what, and where): each place opens on a picture of the screen with it lit; the picture follows every change -->
+  <p class="muted intro">Pick a place: a picture shows where it is on the screen and changes as you do. Tap a button to change it, hold ⋮⋮ to move it.</p>
 
   <div class="place" class:open={place === "toolbar"}>
     {@render head("toolbar", "Folders toolbar", `${items.filter((x) => x.on).length} buttons ${(settings.filesBar ?? "top") === "top" ? "above" : "beside"} the list in Folders`, items.filter((x) => x.on).map((x) => x.id), (id) => info(id).icon)}
     {#if place === "toolbar"}
       <!-- 0.45.2 / 0.45.3 (his notes): one toolbar, always the one arranged here; on top, or a column on either side -->
       <div class="pbody">
+        <PlaceMock device={isPhone ? "phone" : "laptop"} spot="files" side={settings.filesBar ?? "top"} rows={rows.map((r) => r.map((b) => info(b.id).icon))} hl={row ? info(row).icon : null} />
         <p class="lab">Where it sits</p>
         <div class="row" role="radiogroup" aria-label="Where the Folders toolbar sits">
           {#each [["top", "On top"], ["left", "Left side"], ["right", "Right side"]] as [v, label] (v)}
@@ -127,15 +131,6 @@
         </div>
       </div>
       <div class="pbody">
-        <div class="preview" style="width:min({width}px, 100%)" aria-label="Preview of the toolbar">
-          {#each rows as line, li (li)}
-            <div class="tb">
-              {#each line as b (b.id)}<span class="tbtn size-{b.size}" title={info(b.id).label}><span use:icon={[info(b.id).icon, iconSize(b.size, false)]}></span></span>{/each}
-            </div>
-          {:else}
-            <p class="muted small">No buttons shown.</p>
-          {/each}
-        </div>
         <SortList label="Folders toolbar" ids={items.map((x) => x.id)} name={(id) => info(id).label} ico={(id) => info(id).icon}
           dim={(id) => !items.find((x) => x.id === id)?.on}
           note={(id) => { const x = items.find((y) => y.id === id); return !x?.on ? "Hidden" : x.nl ? "New row" : ""; }}
@@ -156,13 +151,14 @@
     {/if}
   </div>
 
-  {#each [["laptop", "Top bar, laptop"], ["phone", "Header, phone"]] as [where, title] (where)}
+  {#each [["laptop", "Laptop top bar"], ["phone", "Phone note header"]] as [where, title] (where)}
     {@const w = where as "laptop" | "phone"}
     {@const ids = iface.data.header[w]}
     <div class="place" class:open={place === w}>
-      {@render head(w, title, ids.length ? `${ids.length} of ${HEADER_MAX[w]} beside ⋮` : "None yet, only ⋮", ids, cmdIcon)}
+      {@render head(w, title, ids.length ? `${ids.length} of ${HEADER_MAX[w]} ${w === "laptop" ? "beside ⚙ and ⋮" : "beside the tab count"}` : "None yet", ids, cmdIcon)}
       {#if place === w}
         <div class="pbody">
+          <PlaceMock device={w} spot={w === "laptop" ? "topbar" : "header"} rows={[ids.map(cmdIcon)]} hl={row ? cmdIcon(row) : null} />
           <SortList label={title} {ids} name={cmdName} ico={cmdIcon} bind:open={row} onmove={(id, to) => iface.setHeader(w, moveTo(ids, ids.indexOf(id), to))}>
             {#snippet edit(id, i)}
               <div class="row">
@@ -183,6 +179,7 @@
     {@render head("keyboard", "Keyboard toolbar", "On the phone, above the keyboard while you type", iface.data.keyboard, cmdIcon)}
     {#if place === "keyboard"}
       <div class="pbody">
+        <PlaceMock device="phone" spot="keyboard" rows={[iface.data.keyboard.map(cmdIcon)]} hl={row ? cmdIcon(row) : null} />
         <SortList label="Keyboard toolbar" ids={iface.data.keyboard} name={cmdName} ico={cmdIcon} bind:open={row} onmove={(id, to) => iface.setKeyboard(moveTo(iface.data.keyboard, iface.data.keyboard.indexOf(id), to))}>
           {#snippet edit(id, i)}
             <div class="row">
@@ -197,7 +194,7 @@
     {/if}
   </div>
 {:else}
-  <p class="muted intro">The screens you swipe between on the phone, in order. The laptop shows them side by side.</p>
+  <p class="muted intro">The names in the Screen row at the top of the phone, for a note and for each stage of a work. The picture shows the row as it will look.</p>
   {#each ROWS as [m, title] (m)}
     {@const ids = rowOf(m)}
     <div class="place" class:open={place === m}>
@@ -207,6 +204,7 @@
       </button>
       {#if place === m}
         <div class="pbody">
+          <PlaceMock device="phone" spot="screens" names={ids.map((x) => SCREEN_NAMES[x] ?? x)} hlName={row ? (SCREEN_NAMES[row] ?? row) : null} />
           <SortList label="Screens of {title.toLowerCase()}" {ids} name={(x) => SCREEN_NAMES[x] ?? x} bind:open={row} onmove={(id, to) => setRow(m, moveTo(ids, ids.indexOf(id), to))}>
             {#snippet edit(id, i)}
               <div class="row">{@render moveBtns(SCREEN_NAMES[id] ?? id, i, ids.length, (i, d) => setRow(m, moveTo(ids, i, i + d)))}</div>
