@@ -239,7 +239,7 @@ test("words written today are kept per device in _stats, and the Library's week 
 test("Settings › Tags: only genre tags change the screens; Racconti starts as one; Just a tag makes it plain again", async ({ page }) => {
   const errors = await start(page);
   if (isPhone(page)) {
-    await page.locator(".strip .send button[aria-label=More]").click();
+    await page.locator(".strip .send .appbtn").click();
     await moreItem(page, "Settings");
   } else {
     await page.locator(".tabs-bar button[aria-label=More]").click();

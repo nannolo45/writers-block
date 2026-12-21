@@ -1,3 +1,4 @@
+import { openSettingsAnywhere } from "./more";
 // 0.37.0 (his ask): Settings › General › Parts names each part of the app on pictures of it, and the app uses those
 // names everywhere (kit/parts.ts, docs/NAMES.md).
 import { expect, test, type Page } from "@playwright/test";
@@ -9,7 +10,7 @@ test("Parts of the app: pictures with numbered parts, a tap marks one, both devi
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
   await page.waitForFunction(() => (window as any).wbSettings);
-  await page.getByRole("button", { name: "Settings" }).first().click();
+  await openSettingsAnywhere(page);
   await page.locator('.seccard[data-id="general"]').click();
   await page.locator(".stab", { hasText: /^Parts$/ }).click();
   const sec = page.locator("#set-parts");
@@ -47,5 +48,5 @@ test("the app uses the parts' names: no old names in labels and hints", async ({
     [...document.querySelectorAll("[aria-label], [title]")].map((e) => `${e.getAttribute("aria-label") ?? ""} ${e.getAttribute("title") ?? ""}`).join("\n") + document.body.innerText,
   );
   for (const old of [/file list/i, /right column/i, /the panel\b/i, /Note header/, /Above the keyboard/]) expect(words).not.toMatch(old);
-  await expect(page.locator("button[title='More menu']:visible").first()).toBeVisible();
+  await expect(page.locator("button[title='More menu']:visible, .appbtn:visible").first()).toBeVisible();
 });

@@ -38,7 +38,7 @@ async function openNote(page: Page, folder: string | null, name: string) {
 }
 /** ⋯ on the laptop, ⋮ on the phone (on the screen shown). */
 async function more(page: Page) {
-  if (isPhone(page)) await page.locator(".strip .send button[aria-label=More]").first().click();
+  if (isPhone(page)) await page.locator(".strip .send .appbtn").first().click();
   else await page.locator(".tabs-bar button[aria-label=More]").click();
   await expect(page.getByRole("menu")).toBeVisible();
 }
@@ -59,6 +59,14 @@ test("commands: the ⋯ menu in groups with shortcuts; the palette finds and run
   await openNote(page, null, "Idee");
   await more(page);
   const menu = page.getByRole("menu");
+  if (isPhone(page)) {
+    // 0.47.0 (his pick): the phone's W menu is short; every other command is one search away
+    await expect(menu.getByRole("menuitem", { name: "Settings" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "This note ›" })).toHaveCount(0);
+    await shot(page, "menu-groups");
+    await menu.getByRole("menuitem", { name: "Every command…" }).click();
+  }
+  else {
   // since 0.22: a few items, then the rest in groups, each a submenu with Back
   await expect(menu.getByRole("menuitem", { name: "This note ›" })).toBeVisible();
   await expect(menu.locator("[role=separator]").first()).toBeAttached();
@@ -68,9 +76,7 @@ test("commands: the ⋯ menu in groups with shortcuts; the palette finds and run
   if (!isPhone(page)) await expect(menu.getByRole("menuitem", { name: /Search all notes/ })).toContainText("Ctrl+Shift+F");
   await menu.getByRole("menuitem", { name: "‹ Back" }).click();
   await expect(menu.getByRole("menuitem", { name: /Search commands/ })).toBeVisible();
-  // the palette: from ⋯ (the phone) or Ctrl+K
-  if (isPhone(page)) await menu.getByRole("menuitem", { name: /Search commands/ }).click();
-  else {
+  // the palette: Ctrl+K
     await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+k");
   }

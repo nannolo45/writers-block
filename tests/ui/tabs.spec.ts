@@ -3,7 +3,7 @@
 // others, Reopen). Laptop: a tab's menu (right click), drag to move, Reopen the closed tab (Ctrl+Alt+Shift+T).
 // Both: Settings › General › "Notes open in a new tab".
 import { expect, test, type Page } from "@playwright/test";
-import { openSection } from "./more";
+import { openSection, openSettingsAnywhere } from "./more";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 500;
 const still = (page: Page) => expect(page.locator(".screen.animate")).toHaveCount(0);
@@ -144,7 +144,7 @@ test("laptop: a tab's menu, drag to move, reopen the closed tab", async ({ page 
 test("Notes open in a new tab (Settings › General)", async ({ page }) => {
   const errors = await start(page);
   await open(page, "Idee");
-  await page.getByRole("button", { name: "Settings" }).first().click();
+  await openSettingsAnywhere(page);
   await openSection(page, "general");
   await page.locator("#set-general").getByText("Notes open in a new tab").click();
   await page.waitForTimeout(300);

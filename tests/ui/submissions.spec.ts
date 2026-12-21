@@ -31,7 +31,7 @@ async function openNote(page: Page, ...names: string[]) {
   await still(page);
 }
 async function menu(page: Page, item: string) {
-  await page.getByRole("button", { name: "More" }).first().click();
+  await page.locator(".strip .send .appbtn, .tabs-bar button[aria-label=More]").first().click();
   await moreItem(page, item);
   await still(page);
 }

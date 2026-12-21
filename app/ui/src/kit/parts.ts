@@ -15,7 +15,7 @@ export const PARTS: Record<string, Part> = {
   topbar: { id: "topbar", name: "Top bar", what: "Back and forward, the Library tab, the note tabs, your buttons, Settings and the More menu." },
   librarytab: { id: "librarytab", name: "Library tab", what: "The first tab: the Library, your works and what is next.", key: "go.library" },
   notetabs: { id: "notetabs", name: "Note tabs", what: "One per open note. + opens another; drag to move one, right click for more. On the phone, the number in the note's Header.", key: "go.newTab" },
-  screenrow: { id: "screenrow", name: "Screen row", what: "The screens you swipe between: Library, Files, Note, Panels (or a work's stages), then sync, Settings and the More menu." },
+  screenrow: { id: "screenrow", name: "Screen row", what: "The screens you swipe between: Library, Files, Note, Panels (or a work's stages), then the app button (W)." },
   header: { id: "header", name: "Header", what: "The top of a screen: where you are and its own buttons (on the phone, sync, Settings and the More menu end the Screen row)." },
   files: { id: "files", name: "Files", what: "Your notes and folders, shown through a view. Folders is the view of everything.", key: "view.files" },
   views: { id: "views", name: "View switcher", what: "Changes the view shown in Files: Folders, Search, Submissions, your own views.", key: "go.views" },
@@ -28,8 +28,8 @@ export const PARTS: Record<string, Part> = {
   paneltabs: { id: "paneltabs", name: "Panel tabs", what: "Change the panel shown. The columns button opens another beside.", key: "view.panelSwitch" },
   panelbar: { id: "panelbar", name: "Panel bar", what: "The panels at the bottom of Panels; long-press and drag to arrange." },
   status: { id: "status", name: "Status line", what: "Saved or not, words and characters, goals, sync." },
-  settings: { id: "settings", name: "Settings (⚙)", what: "Everything you can change, in five sections.", key: "app.settings" },
-  more: { id: "more", name: "More menu (⋮)", what: "Quick items, then submenus: This note, Go to, Files, View, The work, Tools, App." },
+  settings: { id: "settings", name: "Settings (⚙)", what: "Everything you can change, in six sections (About last).", key: "app.settings" },
+  more: { id: "more", name: "More menu (⋮, W on the phone)", what: "Laptop: quick items, then submenus. Phone: the W button, its dot the sync: Sync, Settings, Import, Tour, Every command. The note's own things are in the ⋯ on its header." },
 };
 
 export type Picture = { id: string; name: string; src: string; w: number; h: number; parts: { n: number; part: Part; x: number; y: number }[] };

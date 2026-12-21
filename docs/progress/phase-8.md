@@ -551,6 +551,13 @@ His note, with a screenshot of the app beside Obsidian: "See how Obsidian is muc
 - Files rows (list): `--row-pad` 12 px (16 on the phone), gap 8/10 px, phone margins 8 px (`--lm`), `.ico` width follows `--icon-k`. Grid: `.l1`/`.main` are blocks that never clip; the name clamps at 3 lines (0.88em).
 - `settings.filesBar` "top" | "left" | "right" (Settings › Buttons and keys › Buttons › Folders toolbar › Where it sits, shown when his own toolbar is off; in the settings search). Files.svelte `.side-l` / `.side-r`: the slim row becomes an absolute column (48 px × icon-k) beside the list, the rest shifted by `--sidew`; the head's container query is turned off there so the column can escape it.
 
+## 0.47.0 (21 Dec): one app button (his pick B), the note's ⋯, Settings › About
+
+- Mockups https://claude.ai/artifact/B66nBXfjSa6JEfNuqP2cmw; he picked B (one app button), with the sync dot on it, then asked what the ⋮ groups even do: he approved keeping only what has no other home on the phone.
+- App.svelte `appButtons` = `.appbtn` (W in the title font, `.adot` in the sync's colour); `appMenu()`: Sync line (opens the Sync sheet), Settings, tools.import, app.tour, Every command… (the palette). `phoneNoteMenu()` from `.nmenu` (⋯) in the phone note header: NOTE_MENU + NOTE_MENU_2 + note.trash. The laptop keeps ⋮ (`noteMenu`) as it was.
+- Settings: section `about` (last): version/os/arch + the Updates block (moved from General › App); FIND "Updates" points there; tests/ui/more.ts SECTION has about.
+- Tests: `.strip .send .appbtn` replaces the phone's More; `moreItem` falls back to Every command… (palette) on the phone. Tour step and parts (more), NAMES.md updated; Parts pictures retaken.
+
 ## 0.46.2 (21 Dec): grid rows, Android Back
 
 - His phone, Poesie in grid: rows squeezed to fit the list's height (the tiles had `min-height: 0 !important`), tiles piled up; also why three-line names ran into the next row in 0.46.1 and were sliced in 0.46.0. `.list.grid` now has `grid-auto-rows: max-content` and tiles `min-height: max-content`. (The demo folders were too few to fill the list, so the tests never saw it: test with a full folder.)

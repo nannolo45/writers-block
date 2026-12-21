@@ -10,7 +10,7 @@ script's head). New UI text must use these names; add a part here and in `kit/pa
 | **Top bar** | laptop | The row at the top: Back, Forward, the Library tab, the note tabs, his buttons, Text tools, Settings, More menu. Settings › Buttons and keys › Buttons › "Top bar, laptop" arranges its buttons. |
 | **Library tab** | laptop | The first tab of the top bar (Ctrl+0); the Library itself is the hub screen. |
 | **Note tabs** | both | Laptop: one tab per open note in the Top bar; + opens another (Ctrl+T), drag to move, right click for its menu. Phone: the number in the note's Header opens the Note tabs list (since 0.44.0). |
-| **Screen row** | phone | The screen names at the top (Library, Files, Note, Panels, or a work's stages); swipe between screens; since 0.45.3 the sync dot, Settings (⚙) and the More menu (⋮) end it. Settings › Buttons and keys › Screens. |
+| **Screen row** | phone | The screen names at the top (Library, Files, Note, Panels, or a work's stages); swipe between screens; since 0.47.0 the app button (W, its dot the sync) ends it. Settings › Buttons and keys › Screens. |
 | **Header** | phone | The top of a phone screen: where you are and his buttons (Settings and the More menu moved to the Screen row in 0.45.3). "Header, phone" in Settings › Buttons. |
 | **Files** | both | The list of notes and folders, shown through a view. The laptop's left column, the phone's Files screen (never "file list" or "sidebar"). Ctrl+\ shows or hides it. |
 | **Folders** | both | The view of everything (all folders and notes). Same name on the laptop and the phone (before 0.38.0 the laptop called it "Library"). |
@@ -24,7 +24,7 @@ script's head). New UI text must use these names; add a part here and in `kit/pa
 | **Panel tabs** | laptop | The tabs at the top of Panels (Ctrl+Shift+P); the columns button opens another panel beside. |
 | **Panel bar** | phone | The panels at the bottom of the Panels screen. |
 | **Status line** | both | Laptop: the line at the bottom (saved, words, goals, Live preview, Shortcuts, sync). Phone: the line under the note's title. |
-| **Settings (⚙)** | both | Five sections with tabs. |
-| **More menu (⋮)** | both | Quick items, then submenus (This note, Go to, Files, View, The work, Tools, App). ⋮ on the laptop too since 0.38.0 (was ⋯). |
+| **Settings (⚙)** | both | Six sections with tabs, About (version, updates) last. On the phone inside the W menu. |
+| **More menu (⋮, W on the phone)** | both | Laptop: quick items, then submenus (This note, Go to, Files, View, The work, Tools, App). Phone (0.47.0): the W button with the sync dot: Sync, Settings, Import, Tour of the app, Every command…; the note's own actions in the ⋯ on the note's Header. |
 
 Older words still in code (ids, classes, comments) are fine: `settings.sidebar`, `ui.left`, `.side`, `data-col="panels"`.

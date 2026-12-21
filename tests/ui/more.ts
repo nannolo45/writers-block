@@ -16,6 +16,13 @@ export async function moreItem(page: Page, name: string | RegExp) {
     await back.click();
     await page.locator(".menu").last().getByRole("menuitem", { name: g, exact: true }).waitFor();
   }
+  // 0.47.0: the phone's W menu is short; every other command is in "Every command…" (the command search)
+  const every = page.locator(".menu").last().getByRole("menuitem", { name: "Every command…" });
+  if (await every.count()) {
+    await every.click();
+    await page.getByRole("textbox", { name: "Type a command" }).fill(typeof name === "string" ? name.replace(/…$/, "") : name.source.replace(/[\^$\\]/g, ""));
+    return page.getByRole("option", { name }).first().click();
+  }
   throw new Error(`Not in the menu: ${name}`);
 }
 
@@ -28,7 +35,7 @@ const SECTION: Record<string, [string, string]> = {
   writing: ["writing", "Editor"], goals: ["writing", "Goals"], versions: ["writing", "Versions"], history: ["writing", "Versions"],
   views: ["works", "Views"], works: ["works", "Works"], links: ["works", "Links"],
   buttons: ["keys", "Buttons"], screens: ["keys", "Screens"], shortcuts: ["keys", "Shortcuts"],
-  sync: ["vault", "Sync"],
+  sync: ["vault", "Sync"], about: ["about", "About"],
 };
 export async function openSection(page: Page, id: string) {
   const panel = page.locator(`#set-${id === "history" ? "versions" : id}`);
@@ -75,4 +82,13 @@ export async function openView(page: Page, name: string) {
 /** Every view of Files in order (0.26: his order; on the phone the first few are a tap away). */
 export async function viewNames(page: Page): Promise<string[]> {
   return ((await page.locator(".files:visible [data-all]").first().getAttribute("data-all")) ?? "").split("|");
+}
+
+/** Opens Settings: the laptop's ⚙, or the phone's W menu › Settings (0.47.0). */
+export async function openSettingsAnywhere(page: Page) {
+  const w = page.locator(".strip .send .appbtn");
+  if (await w.isVisible()) {
+    await w.click();
+    await page.locator(".menu").last().getByRole("menuitem", { name: "Settings" }).click();
+  } else await page.getByRole("button", { name: "Settings" }).first().click();
 }

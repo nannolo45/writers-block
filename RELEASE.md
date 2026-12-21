@@ -1,3 +1,16 @@
+Test build 0.47.0: **one app button, the note's own menu, and About.** Let the app install it (Update).
+
+- Phone: the sync dot, ⚙ and ⋮ are now one **W** button at the end of the top row, so the screen names have room. The dot on its corner is the sync (green synced, pulsing while it runs, red on a problem). Tapping it shows only: the sync line, Settings, Import a Word or Scrivener file, Tour of the app, and Every command… (a search over all the rest, so nothing is lost).
+- Phone: a **⋯ on the note's header** holds the note's own actions: Rename, Word goal, Comments, Versions, Export, Submit, Find in this note, Check my note, Focus, Typewriter and Poem modes, Move to the trash.
+- Settings has a new last section, **About**: the version, the device, and the updates (moved from General › App).
+
+**Try (0.47.0), on the phone:**
+
+1. The top row: Library · Files · Note · Panels · W, with a dot on the W. Tap W: Sync, Settings, Import, Tour, Every command. Tap W again: it closes.
+2. Open a note: the ⋯ at the right of its header opens Rename, Word goal, Comments…
+3. Settings: About is the last section, with the version and Check for updates.
+4. W › Every command…: type "board" and pick Show as a board.
+
 Test build 0.46.2: **the grid in big folders, and Back.** Let the app install it (Update).
 
 - Grid: in a big folder the rows were squeezed to fit the screen, so tiles piled on each other (and long names ran into the row below). Each row is now as tall as its tallest tile.

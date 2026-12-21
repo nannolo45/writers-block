@@ -520,8 +520,7 @@
           { title: PARTS.viewsbar.name, sel: "[data-screen=files] .vbar", before: onScreen("files"), text: "Folders, Search, Submissions and the views you make. Views shows them all; hold one and drag to choose which stay here." },
           { title: PARTS.note.name, sel: "[data-screen=note] .cm-editor", before: () => { tourNote(); return onScreen("note")(); }, text: "Where you write. While you type, the Keyboard toolbar sits above the keyboard with formatting and your own buttons; Aa (Text tools) changes size and font." },
           { title: PARTS.panels.name, sel: "[data-screen=panels] .pbar", before: () => { tourNote(); return onScreen("panels")(); }, text: "What belongs to the open note: Story, Versions, Comments, Links, Outline, Check. The Panel bar changes the panel; hold one and drag to arrange." },
-          { title: PARTS.settings.name, sel: ".strip .send .cog", text: "Everything you can change, in five sections, with a search at the top. Always at the end of the Screen row." },
-          { title: PARTS.more.name, sel: ".strip .send [title='More menu']", text: "Quick items first, then submenus: This note, Go to, Files, View, The work, Tools, App." },
+          { title: PARTS.more.name, sel: ".strip .send .appbtn", text: "The W at the end of the Screen row: its dot shows the sync (green when synced). Tap it for Sync, Settings, Import and this tour. The note's own things are in the ⋯ on the note's header." },
           { title: "That is the tour", text: "Settings › General › Parts shows every part with its name. Take the tour again from the More menu (⋮) › App › Tour of the app." },
         ]
       : [
@@ -1255,6 +1254,8 @@
     const back: MenuItem = { label: "‹ Back", run: () => void setTimeout(() => (menu = { items: menuItems(true, x, y), x, y })) };
     setTimeout(() => (menu = { title: GROUP_NAMES[g] ?? g, items: [back, ...menuCmds(g).map((c, i) => asItem(c, i === 0))], x, y }));
   }
+  /** 0.47.0 (his pick B): the phone's one app button opens this menu with sync and Settings on top. */
+  let menuApp = false;
   function menuItems(withPalette = false, x = 0, y = 0): MenuItem[] {
     const items: MenuItem[] = [];
     if (withPalette) items.push({ label: "Search commands…", keys: pretty(commands.keysOf("app.palette")), run: () => (palette = true) });
@@ -1280,7 +1281,47 @@
     items.push({ label: "Keyboard shortcuts…", icon: "keyboard", keys: pretty(commands.keysOf("app.shortcuts")), run: () => void commands.run("app.shortcuts"), sep: !sp });
     return items;
   }
+  /** Commands by id as menu items, those that apply now. */
+  const cmdItems = (ids: string[]): MenuItem[] =>
+    ids.flatMap((id) => {
+      const c = commands.get(id);
+      return c && commands.applies(c) ? [{ ...asItem(c), icon: c.icon }] : [];
+    });
+  // 0.47.0 (his pick B, then "what do they even do?"): on the phone the W button holds only what has no other home
+  // there; the note's own things are in the note header's ⋯; going places, files, views and works stay on screen.
+  function appMenu(e: MouseEvent) {
+    if (menu && menuApp) {
+      menu = null; // a second press closes it (his app-wide rule)
+      return;
+    }
+    menuApp = true;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const items: MenuItem[] = [
+      { label: sync.dot ? (/^sync/i.test(sync.word) ? sync.word : `Sync: ${sync.word}`) : "Sync…", icon: "refresh-cw", run: () => (ui.syncSheet = true) },
+      { label: "Settings", icon: "settings", run: cog },
+      ...cmdItems(["tools.import", "app.tour"]).map((it, i) => ({ ...it, sep: i === 0 })),
+      // every other command stays one search away (nothing the phone could do before is lost)
+      { label: "Every command…", icon: "command", run: () => (palette = true), sep: true },
+    ];
+    menu = { title: "Writer’s Block", items, x: r.right - 260, y: r.bottom + 4 };
+  }
+  const NOTE_MENU = ["note.rename", "note.goal", "note.comments", "note.versions", "note.export", "note.submit"];
+  const NOTE_MENU_2 = ["tools.find", "tools.check", "view.focus", "view.typewriter", "view.poem"];
+  let menuNote = false;
+  function phoneNoteMenu(e: MouseEvent) {
+    if (menu && menuNote) {
+      menu = null;
+      return;
+    }
+    menuNote = true;
+    menuApp = false;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const items = [...cmdItems(NOTE_MENU), ...cmdItems(NOTE_MENU_2).map((it, i) => ({ ...it, sep: i === 0 })), ...cmdItems(["note.trash"]).map((it) => ({ ...it, sep: true }))];
+    menu = { title: ws.active ? ws.active.split("/").pop()!.replace(/\.md$/, "") : "This note", items, x: r.right - 260, y: r.bottom + 4 };
+  }
   function noteMenu(e: MouseEvent) {
+    menuApp = false;
+    menuNote = false;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     menu = { items: menuItems(true, r.right - 260, r.bottom + 4), x: r.right - 260, y: r.bottom + 4 };
   }
@@ -1660,7 +1701,8 @@
 
 {#snippet appButtons()}
   <!-- 0.45.3 (his note: Settings and sync don't belong in the Files toolbar): sync, Settings and More end the Screen row -->
-  <span class="ftail"><SyncDot /><button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button><button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button></span>
+  <!-- 0.47.0 (his pick B, so the screen names get room): one app button, its ring in the sync's colour, opening sync, Settings, Search commands and the groups -->
+  <button class="appbtn" onclick={appMenu} aria-label="App menu (Sync: {sync.word || 'off'})" title="Sync and Settings"><span class="w">W</span>{#if sync.dot}<span class="adot s-{sync.dot}"></span>{/if}</button>
 {/snippet}
 
 {#snippet headerButtons(ids: string[])}
@@ -1710,6 +1752,7 @@
         <!-- 0.44.0 (his ask: tabs like Firefox or Obsidian): the number of note tabs, always there; a tap shows them all -->
         {#if ws.tabs.length}<button class="ghost icon tabcount" class:on={tabsSheet} onclick={() => (tabsSheet = !tabsSheet)} aria-label="Note tabs: {ws.tabs.length} open" aria-expanded={tabsSheet} title="Note tabs"><span class="tcbox">{ws.tabs.length > 99 ? "∞" : ws.tabs.length}</span></button>{/if}
         {@render headerButtons(iface.data.header.phone)}
+        {#if ws.active && !ws.blankTab}<button class="ghost icon nmenu" onclick={phoneNoteMenu} aria-label="This note’s menu" title="This note"><span use:icon={"more-horizontal"}></span></button>{/if}
       </header>
     {/if}
     <Tiled hide={id === "manuscript" || ui.focus}>
@@ -1862,6 +1905,56 @@
     padding: 0 6px;
     background: var(--bg-2);
     border-bottom: 1px solid var(--line);
+  }
+  /* 0.47.0 (his pick B): one app button ends the phone's Screen row; its ring is the sync's colour */
+  .appbtn {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: 0 6px 0 4px;
+    padding: 0;
+    position: relative;
+    border-radius: 50%;
+    border: 0;
+    background: var(--bg-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-ink, var(--accent));
+  }
+  .appbtn .w {
+    font: 600 19px/1 var(--title-font);
+  }
+  /* his note: the sync dot on the button itself */
+  .adot {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--muted);
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+  .adot.s-ok {
+    background: var(--ok);
+  }
+  .adot.s-busy {
+    background: var(--accent);
+    animation: appbusy 1s ease-in-out infinite alternate;
+  }
+  .adot.s-needs {
+    background: var(--bad);
+  }
+  @keyframes appbusy {
+    to {
+      opacity: 0.35;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .adot.s-busy {
+      animation: none;
+    }
   }
   /* 0.42.1: the Files screen's sync, settings and ⋮ at the end of its toolbar */
   .ftail {

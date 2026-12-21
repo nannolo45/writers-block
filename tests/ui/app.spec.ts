@@ -86,7 +86,7 @@ test("live preview: Markdown marks and hidden text fold away; Source shows them"
   await shot(page, "live");
 
   if (isPhone(page)) {
-    await page.getByRole("button", { name: "More" }).first().click();
+    await page.locator(".strip .send .appbtn, .tabs-bar button[aria-label=More]").first().click();
     await moreItem(page, /Source/);
   } else await page.locator(".status").getByRole("button", { name: "Live preview" }).click();
   await expect(content).toContainText("%% sp:b1k · La luce %%");
@@ -171,7 +171,7 @@ test("history keeps the text before each save, and puts one back", async ({ page
   await expect.poll(() => disk(page, "Idee.md"), { timeout: 4000 }).toBe("Un'idea al giorno. Due.");
   await page.keyboard.type(" Tre.");
   await expect.poll(() => disk(page, "Idee.md"), { timeout: 4000 }).toBe("Un'idea al giorno. Due. Tre.");
-  await page.getByRole("button", { name: "More" }).first().click();
+  await page.locator(".strip .send .appbtn, .tabs-bar button[aria-label=More]").first().click();
   await moreItem(page, "History of this note");
   const items = page.locator(".history .item");
   await expect(items).toHaveCount(2);
@@ -216,9 +216,9 @@ test("tabs keep their own text; the open notes come back after a restart", async
 
 test("settings: theme, text size", async ({ page }) => {
   await start(page);
-  if (isPhone(page)) { await page.locator(".strip .send button[aria-label=More]").click(); await moreItem(page, "Settings"); }
+  if (isPhone(page)) { await page.locator(".strip .send .appbtn").click(); await moreItem(page, "Settings"); }
   else {
-    await page.getByRole("button", { name: "More" }).first().click();
+    await page.locator(".strip .send .appbtn, .tabs-bar button[aria-label=More]").first().click();
     await moreItem(page, "Settings");
   }
   await openSection(page, "look");

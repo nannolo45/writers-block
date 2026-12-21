@@ -49,6 +49,8 @@
     { id: "works", name: "Views and works", icon: "folder-tree", hint: "Views, works, your flow, links", tabs: [["views", "Views"], ["works", "Works"], ["flow", "Flow"], ["links", "Links"]] },
     { id: "keys", name: "Buttons and keys", icon: "square-mouse-pointer", hint: "Toolbars, phone screens, shortcuts", tabs: [["buttons", "Buttons"], ["screens", "Screens"], ["shortcuts", "Shortcuts"]] },
     { id: "vault", name: "Sync", icon: "refresh-cw", hint: "Keep your devices the same", tabs: [["sync", "Sync"]] },
+    // 0.47.0 (his ask): the app's details and its updates in a section of their own, last
+    { id: "about", name: "About", icon: "info", hint: "This version, and updates", tabs: [["about", "About"]] },
   ];
   // Older names of sections, still asked for by openSettings (and the tests).
   const ALIAS: Record<string, string> = { history: "versions" };
@@ -99,7 +101,7 @@
     ["Your name", "general", "author comments"],
     ["Vault folder", "general", "folder vault location"],
     ["Notes open in a new tab", "general", "tabs tab browser firefox obsidian several notes at once multiple open keep"],
-    ["Updates", "general", "update upgrade new version release apk install download github newest"],
+    ["Updates", "about", "update upgrade new version release apk install download github newest"],
     ["Finish updates by themselves", "general", "update reopen restart background display over other apps pop-up install prompt"],
     ["Tags", "tags", "tag colours colors palette genre"],
     ["File Organizer", "files", "folders notes rows indent grid list icons"],
@@ -426,7 +428,6 @@
       {/each}
     </nav>
     {/if}
-    <p class="muted small ver">Writer’s Block {info?.version ?? ""} · {info?.os ?? ""} {info?.arch ?? ""}</p>
   {:else}
     <div class="pagehead">
       <button class="ghost back" onclick={() => history.back()} aria-label="All settings" title="All settings"><span use:icon={["chevron-left", 22]}></span></button>
@@ -856,7 +857,14 @@
         <p class="muted small">The list opens from what this device saw last time, then checks the vault for changes.</p>
         <button onclick={() => ws.refresh()} disabled={ws.checking}>{ws.checking ? "Checking…" : "Check for changes now"}</button>
       </details>
-      <p class="lab">Updates <span class="muted">this is {info?.version ?? ""}</span></p>
+    </section>
+  {:else if tab === "about" && page === "about"}
+    <section class="spanel" id="set-about">
+      <div class="about">
+        <span class="aw" aria-hidden="true">W</span>
+        <div><strong>Writer’s Block</strong><p class="muted">Version {info?.version ?? ""} · {info?.os ?? ""} {info?.arch ?? ""}</p></div>
+      </div>
+      <p class="lab">Updates</p>
       <div class="upd">
         {#if updates.phase === "found" || updates.phase === "error" && updates.release}
           <button class="primary" onclick={() => void updates.install()}><span use:icon={["download", 16]}></span> {updates.inApp ? `Update to ${updates.release?.version}` : `Download ${updates.release?.version}`}</button>
@@ -971,8 +979,25 @@
     background: var(--bg-2);
     color: var(--text);
   }
-  .ver {
-    text-align: center;
+  .about {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 12px 0 8px;
+  }
+  .about p {
+    margin: 2px 0 0;
+  }
+  .aw {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: var(--bg-2);
+    color: var(--accent-ink, var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 600 30px/1 var(--title-font);
   }
   .upd {
     display: flex;

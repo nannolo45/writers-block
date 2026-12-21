@@ -33,7 +33,7 @@ async function openNote(page: Page, folders: string[], name: string) {
 }
 
 async function more(page: Page) {
-  if (isPhone(page)) await page.locator(".strip .send button[aria-label=More]").first().click();
+  if (isPhone(page)) await page.locator(".strip .send .appbtn").first().click();
   else await page.locator(".tabs-bar button[aria-label=More]").click();
   await expect(page.getByRole("menu")).toBeVisible();
 }
@@ -125,7 +125,7 @@ test("renaming a note updates the links to it in other notes", async ({ page }) 
 test("the quick switcher opens a note by part of its name, accents aside; or makes it", async ({ page }) => {
   const errors = await start(page);
   if (isPhone(page)) {
-    await page.getByRole("button", { name: "More" }).first().click();
+    await page.locator(".strip .send .appbtn, .tabs-bar button[aria-label=More]").first().click();
     await moreItem(page, "Open a note…");
   } else await page.keyboard.press("ControlOrMeta+o");
   const box = page.getByRole("dialog", { name: "Open a note" });
