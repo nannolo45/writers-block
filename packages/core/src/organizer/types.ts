@@ -52,6 +52,7 @@ export interface ToolbarItem {
   on: boolean;
   size: "s" | "m" | "l";
   nl?: boolean; // starts a new row (before this button)
+  hide?: boolean; // Writer's Block 0.48.0: off the toolbar AND out of the View menu (the View menu's own items)
 }
 
 /** What counts as working on a note, for the "last notes" views. `join` ties this rule to the one before it. */

@@ -1,3 +1,16 @@
+Test build 0.48.0: **Toolbar and View, one list.** Let the app install it (Update).
+
+- Hold the Folders toolbar (right click on the laptop), or View › Arrange the toolbar…: one list in three shelves, **On the toolbar**, **In the View menu** and **Hidden**, with the toolbar drawn on top. Drag a row by its grip (⋮⋮) across a heading to move it; a tap moves it one shelf along (toolbar → View menu → Hidden → toolbar). Alt+↑/↓ with the keyboard. View always stays on the toolbar.
+- A button on the toolbar, or hidden, is no longer repeated in the View menu.
+- Settings › Buttons and keys › Folders toolbar opens the same list ("Arrange the toolbar and View…"); sizes and rows stay there.
+
+**Try (0.48.0), on the phone:**
+
+1. Files: hold the toolbar for half a second: Toolbar and View opens (no new note is made).
+2. Drag Sort by its ⋮⋮ above "In the View menu": it joins the picture on top. Done: Sort is on the toolbar, and View no longer lists Sort….
+3. Tap Filter by tags until it is under Hidden: it is in neither the toolbar nor View.
+4. View › Arrange the toolbar… opens the same list.
+
 Test build 0.47.2: **List or grid lives in the View menu.** Let the app install it (Update).
 
 - The Folders toolbar no longer has its own List or grid button: by default it shows New note, New folder and View. View › Show as a grid / Show as a list switches it (also on Recent, the trash and the archive). The button can still be switched on in Settings › Buttons and keys › Buttons.

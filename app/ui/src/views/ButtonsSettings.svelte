@@ -15,6 +15,7 @@
   import Pick from "../kit/Pick.svelte";
   import { icon } from "../kit/icon";
   import PlaceMock from "../kit/PlaceMock.svelte";
+  import ArrangeToolbar from "../kit/ArrangeToolbar.svelte";
 
   const isPhone = document.body.classList.contains("is-mobile");
 
@@ -30,6 +31,7 @@
   // 0.27: one place open at a time, one row open inside it (his ask: tap a row to change it, drag to move it).
   let place: string | null = $state(null);
   let row: string | null = $state(null);
+  let arranging = $state(false); // 0.48.0: Toolbar and View, the one list in three shelves
   function openPlace(id: string) {
     place = place === id ? null : id;
     row = null;
@@ -131,13 +133,15 @@
         </div>
       </div>
       <div class="pbody">
+        <button class="arrange" onclick={() => (arranging = true)}><span use:icon={["square-mouse-pointer", 20]}></span>Arrange the toolbar and View…</button>
+        <p class="muted">Each button, its size and rows:</p>
         <SortList label="Folders toolbar" ids={items.map((x) => x.id)} name={(id) => info(id).label} ico={(id) => info(id).icon}
           dim={(id) => !items.find((x) => x.id === id)?.on}
-          note={(id) => { const x = items.find((y) => y.id === id); return !x?.on ? "Hidden" : x.nl ? "New row" : ""; }}
+          note={(id) => { const x = items.find((y) => y.id === id); return !x?.on ? (org.IN_VIEW.includes(id) && !x?.hide ? "In View" : "Hidden") : x.nl ? "New row" : ""; }}
           bind:open={row} onmove={(id, to) => save(moveTo(items, items.findIndex((x) => x.id === id), to))}>
           {#snippet edit(id, i)}
             {@const it = items[i]}
-            <Toggle label="Shown" checked={it.on} onchange={(v) => patch(i, { on: v })} />
+            <Toggle label="On the toolbar" checked={it.on} onchange={(v) => patch(i, { on: v, hide: undefined })} />
             <div class="sizes" role="radiogroup" aria-label="Size of {info(id).label}">
               {#each [["s", "Small"], ["m", "Medium"], ["l", "Big"]] as [v, l] (v)}
                 <button class="pill" role="radio" aria-checked={it.size === v} onclick={() => patch(i, { size: v as "s" })}>{l}</button>
@@ -219,7 +223,24 @@
   {/if}
 {/if}
 
+{#if arranging}<ArrangeToolbar {items} onchange={(n) => (save(n), organizer.rev++)} onclose={() => (arranging = false)} />{/if}
+
 <style>
+  .arrange {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    margin-bottom: 8px;
+    border: 0;
+    border-radius: var(--radius, 10px);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font: inherit;
+    font-weight: 600;
+  }
   .intro {
     margin: 4px 0 12px;
     font-size: 13px;

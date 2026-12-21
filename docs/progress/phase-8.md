@@ -595,3 +595,14 @@ His note: "Grid/list can just live in the view menu". The Folders toolbar's List
 (`FIRST_ON` = note, folder, view in `packages/core/src/organizer/toolbar.ts`; a saved arrangement no longer gets it
 switched on when it is added), and the slim row of Recent, the trash and the archive drops it. View › Show as a grid /
 Show as a list does it. Next: his ask for an easier way to arrange the toolbar and the View menu (mockups first).
+
+## 0.48.0 (21 Dec): Toolbar and View, one list in three shelves
+
+His ask: an easier, more intuitive way to arrange what is on the Folders toolbar and what lives in View. Four mockups
+(https://claude.ai/artifact/F25DKBwaU2UmZtNQqcmBt8); he picked B. `kit/ArrangeToolbar.svelte` (a Dialog): the toolbar
+drawn on top (its rows), then every button under On the toolbar / In the View menu / Hidden. Drag by the grip across a
+heading, a tap moves one shelf along, Alt+↑/↓ on the keyboard; View never leaves the toolbar. Opened by a 550 ms hold
+(or right click) on the Folders toolbar, View › Arrange the toolbar…, and Settings › Buttons and keys › Folders toolbar.
+Model: `ToolbarItem.hide` (core types + parseToolbars) marks a View menu item that is hidden; core `IN_VIEW` lists the
+buttons that are also View menu items. Files' View menu leaves out every item whose button is on the toolbar or hidden.
+Tests: `tests/ui/arrange.spec.ts`.

@@ -135,7 +135,7 @@ export function parseToolbars(text: string): Record<string, ToolbarItem[]> | nul
     if (!Array.isArray(v)) continue;
     out[k] = (v as any[])
       .filter((x) => x && isStr(x.id))
-      .map((x): ToolbarItem => ({ id: x.id, on: x.on !== false, size: x.size === "m" || x.size === "l" ? x.size : "s", ...(x.nl === true ? { nl: true } : {}) }));
+      .map((x): ToolbarItem => ({ id: x.id, on: x.on !== false, size: x.size === "m" || x.size === "l" ? x.size : "s", ...(x.nl === true ? { nl: true } : {}), ...(x.hide === true ? { hide: true } : {}) }));
   }
   return out;
 }

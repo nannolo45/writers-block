@@ -27,6 +27,9 @@ export const SIZES: Record<ToolbarItem["size"], string> = { s: "Small", m: "Medi
 export const defaultToolbar = (): ToolbarItem[] => BUTTONS.map((b) => ({ id: b.id, on: true, size: "s", ...(b.id === "undo" ? { nl: true } : {}) }));
 
 /** The buttons shown before he arranges any: New note, New folder, View (0.47.2: List or grid lives in the View menu). */
+/** Writer's Block 0.48.0: the buttons that are also View menu items; off the toolbar they live in the View menu (unless hidden). */
+export const IN_VIEW: string[] = ["sort", "tags", "search", "save", "grid", "collapse", "select"];
+
 export const FIRST_ON: ButtonId[] = ["note", "folder", "view"];
 
 /** A saved arrangement, completed: unknown buttons dropped, new ones added at the end (off). Nothing saved: the

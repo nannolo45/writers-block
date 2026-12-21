@@ -20,6 +20,7 @@
   import { settings, saveSettings } from "../state/settings.svelte";
   import Menu, { type MenuItem } from "../kit/Menu.svelte";
   import Dialog from "../kit/Dialog.svelte";
+  import ArrangeToolbar from "../kit/ArrangeToolbar.svelte";
   import { icon } from "../kit/icon";
   import { readable } from "../kit/contrast";
   import Appearance from "./Appearance.svelte";
@@ -707,6 +708,43 @@
     return organizer.store ? org.rowsOf(organizer.store.toolbar()).map((l) => l.filter((b) => !skip(b.id))).filter((l) => l.length) : [];
   });
   const btnInfo = (id: string) => org.BUTTONS.find((b) => b.id === id)!;
+
+  // ── 0.48.0 (his pick B): Toolbar and View, one list in three shelves (kit/ArrangeToolbar.svelte), opened by a
+  // hold (right click on the laptop) on the toolbar or View › Arrange the toolbar…. A button on the toolbar, or hidden,
+  // leaves the View menu.
+  let arranging = $state(false);
+  const notInView = $derived.by(() => {
+    void organizer.rev;
+    return new Set((organizer.store?.toolbar() ?? []).filter((b) => b.on || b.hide).map((b) => b.id));
+  });
+  const arrItems = $derived.by(() => {
+    void organizer.rev;
+    return organizer.store?.toolbar() ?? [];
+  });
+  function arrSave(items: org.ToolbarItem[]) {
+    organizer.store?.setToolbar("main", items);
+    organizer.rev++;
+  }
+  /** A hold on the toolbar (or a right click) starts arranging it. */
+  let tbHold: ReturnType<typeof setTimeout> | null = null;
+  let tbHeld = false;
+  function tbDown(e: PointerEvent) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const x = e.clientX, y = e.clientY;
+    tbHeld = false;
+    tbHold = setTimeout(() => ((tbHeld = true), (arranging = true), (menu = null)), 550);
+    const stop = (ev: PointerEvent) => {
+      if (ev.type === "pointermove" && Math.hypot(ev.clientX - x, ev.clientY - y) < 10) return;
+      if (tbHold) clearTimeout(tbHold);
+      tbHold = null;
+      removeEventListener("pointermove", stop);
+      removeEventListener("pointerup", stop);
+      removeEventListener("pointercancel", stop);
+    };
+    addEventListener("pointermove", stop);
+    addEventListener("pointerup", stop);
+    addEventListener("pointercancel", stop);
+  }
   /** File Organizer's sizes: small 16 px, medium 24 (27 on the phone), big 30 (34 on the phone). */
   const iconSize = (size: "s" | "m" | "l") => (size === "l" ? (phone ? 34 : 30) : size === "m" ? (phone ? 27 : 24) : phone ? 18 : 16);
   const anyOpen = $derived(rows.some((r) => r.folder && open.has(r.path)));
@@ -833,19 +871,20 @@
     const sorts = filter.sorts ?? [];
     const tagNames = filter.tags.map((id) => (id === org.NO_TAG ? "No tag" : (organizer.store?.category(id)?.name ?? "?")));
     return [
-      { label: "Sort…", icon: "arrow-up-down", on: sorts.length > 0, keys: sorts.length ? org.sortsLabel(sorts) : "", run: () => (panel = "sort") },
-      { label: "Filter by tags…", icon: "tag", on: filter.tags.length > 0, keys: tagNames.length > 1 ? `${tagNames.length} tags` : (tagNames[0] ?? ""), run: () => (panel = "tags") },
-      ...(ownToolbar ? [{ label: "Filter by name", icon: "search", on: !!filter.text.trim(), run: () => (panel = "search") } as MenuItem] : []),
+      ...(notInView.has("sort") ? [] : [{ label: "Sort…", icon: "arrow-up-down", on: sorts.length > 0, keys: sorts.length ? org.sortsLabel(sorts) : "", run: () => (panel = "sort") } as MenuItem]),
+      ...(notInView.has("tags") ? [] : [{ label: "Filter by tags…", icon: "tag", on: filter.tags.length > 0, keys: tagNames.length > 1 ? `${tagNames.length} tags` : (tagNames[0] ?? ""), run: () => (panel = "tags") } as MenuItem]),
+      ...(ownToolbar && !notInView.has("search") ? [{ label: "Filter by name", icon: "search", on: !!filter.text.trim(), run: () => (panel = "search") } as MenuItem] : []),
       ...(filtering || sorts.length ? [{ label: "Clear the filter and sorting", icon: "x", run: () => setFilter({ tags: [], text: "", sorts: undefined }) } as MenuItem] : []),
       // 0.27.4 (his ask: "the option to save a view is not there"): always here, not only while a filter is on.
-      { label: "Save as a view…", icon: "bookmark-plus", run: () => setTimeout(() => saveView(x, y, true)) },
-      grid
+      ...(notInView.has("save") ? [] : [{ label: "Save as a view…", icon: "bookmark-plus", run: () => setTimeout(() => saveView(x, y, true)) } as MenuItem]),
+      ...(notInView.has("grid") ? [] : [(grid
         ? { label: "Show as a list", icon: "layout-list", run: () => setLayout("list"), sep: true }
-        : { label: "Show as a grid", icon: "layout-grid", run: () => setLayout("grid"), sep: true },
-      { label: anyOpen ? "Close all folders" : "Open all folders", icon: anyOpen ? "chevrons-down-up" : "chevrons-up-down", run: () => press("collapse", null) },
-      { label: "Select several", icon: "check-square", on: selecting, run: () => ((selecting = !selecting), selecting || (chosen = new Set())) },
+        : { label: "Show as a grid", icon: "layout-grid", run: () => setLayout("grid"), sep: true }) as MenuItem]),
+      ...(notInView.has("collapse") ? [] : [{ label: anyOpen ? "Close all folders" : "Open all folders", icon: anyOpen ? "chevrons-down-up" : "chevrons-up-down", run: () => press("collapse", null) } as MenuItem]),
+      ...(notInView.has("select") ? [] : [{ label: "Select several", icon: "check-square", on: selecting, run: () => ((selecting = !selecting), selecting || (chosen = new Set())) } as MenuItem]),
       { label: "New ›", icon: "plus", run: () => setTimeout(() => (menu = { title: "New", x, y, items: [back(x, y), ...newItems()] })), sep: true },
       { label: "More ›", icon: "more-horizontal", run: () => setTimeout(() => (menu = { title: "More", x, y, items: [back(x, y), ...moreItems(x, y)] })) },
+      ...(ownToolbar ? [{ label: "Arrange the toolbar…", icon: "square-mouse-pointer", run: () => (arranging = true), sep: true } as MenuItem] : []),
     ];
   }
   const back = (x: number, y: number): MenuItem => ({ label: "‹ Back", run: () => setTimeout(() => (menu = { title: "View", x, y, items: viewItems(x, y) })) });
@@ -1285,7 +1324,7 @@
       <!-- 0.28.0 (his ask): the filter on its own row, the whole width -->
       <label class="sfind wbfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="wbclear" onclick={() => setFilter({ text: "" })} aria-label="Clear"><span use:icon={["x", 16]}></span></button>{/if}</label>
     {:else}
-      <div class="tbs">
+      <div class="tbs" role="toolbar" aria-label="Folders toolbar (hold to arrange)" tabindex="-1" onpointerdown={tbDown} oncontextmenu={(e) => { e.preventDefault(); e.stopPropagation(); if (tbHold) clearTimeout(tbHold); arranging = true; menu = null; }}>
       {#each bar as line, li (li)}
         <div class="tb">
           {#each line as b (b.id)}
@@ -1298,7 +1337,7 @@
               disabled={(b.id === "undo" && !organizer.canUndo) || (b.id === "redo" && !organizer.canRedo)}
               title={label}
               aria-label={label}
-              onclick={(e) => (press(b.id, e), e.currentTarget.blur())}
+              onclick={(e) => { if (tbHeld) { tbHeld = false; return; } press(b.id, e); e.currentTarget.blur(); }}
             >
               <span class="ti" use:icon={[b.id === "collapse" ? (anyOpen ? "chevrons-down-up" : "chevrons-up-down") : b.id === "grid" ? (grid ? "layout-list" : "layout-grid") : info.icon, iconSize(b.size)]}></span>
               {#if b.id === "view"}<span class="vlabel">View</span>{/if}
@@ -1478,6 +1517,7 @@
 {:else if dialog?.kind === "move"}
   <MoveTo paths={dialog.paths} onclose={() => ((dialog = null), endSelect())} />
 {/if}
+{#if arranging}<ArrangeToolbar items={arrItems} onchange={arrSave} onclose={() => (arranging = false)} />{/if}
 {#if confirmEmpty}
   <Dialog title="Empty the trash?" onclose={() => (confirmEmpty = false)}>
     <p class="confirm">The {trashCount} item{trashCount === 1 ? "" : "s"} in the trash will be deleted for good, here and, at the next sync, on GitHub and your other devices. Older texts of notes stay in each device's History.</p>
