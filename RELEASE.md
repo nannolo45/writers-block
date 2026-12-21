@@ -1,3 +1,15 @@
+Test build 0.45.2: **roomier Folders, whole names in the grid, the toolbar on a side.** Let the app install it (Update).
+
+- Folders: more room between the screen's edge and the rows, and between a folder's colour bar, its icon and its name (on the laptop a little more too).
+- Grid: names are no longer cut through the middle of a line; up to three whole lines, a very long name ends with "…".
+- New setting: Settings › Buttons and keys › Buttons › Folders toolbar › **Where it sits**: On top, Left side or Right side. On a side, New note, New folder, grid, View, sync, Settings and ⋮ stand in a column beside the list. (For the slim toolbar; a toolbar you arranged yourself stays on top.)
+
+**Try (0.45.2), on the phone:**
+
+1. Files: the colour bars, icons and names have room between them.
+2. Grid view: long names show whole lines.
+3. Settings › Buttons and keys › Buttons › Folders toolbar › Right side: the buttons stand in a column on the right; tap New note there.
+
 Test build 0.45.1: **bigger controls at the top and bottom.** Let the app install it (Update).
 
 - Every icon follows Menu text size now (it stayed at its old size in 0.45.0), and is a further 15% bigger on the phone.

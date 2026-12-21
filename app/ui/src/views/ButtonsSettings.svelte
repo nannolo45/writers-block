@@ -138,6 +138,18 @@
         <!-- 0.30.0 (his note: "it says Files toolbar, and this does nothing"): whether Folders uses it, said plainly -->
         <Toggle label="Use this toolbar in Folders" hint={ownBar ? "Your buttons, as arranged below" : "Folders keeps its slim row with a View menu"} checked={ownBar} onchange={setOwnBar} />
       </div>
+      {#if !ownBar}
+        <!-- 0.45.2 (his ask): the slim row on top, or as a column down either side of the list -->
+        <div class="pbody">
+          <p class="lab">Where it sits</p>
+          <div class="row" role="radiogroup" aria-label="Where the Folders toolbar sits">
+            {#each [["top", "On top"], ["left", "Left side"], ["right", "Right side"]] as [v, label] (v)}
+              <button class="pill" role="radio" aria-checked={(settings.filesBar ?? "top") === v} onclick={() => { settings.filesBar = v as "top" | "left" | "right"; saveSettings(); }}>{label}</button>
+            {/each}
+          </div>
+          <p class="muted small">On a side, the buttons stand in a column beside the list, under your thumb.</p>
+        </div>
+      {/if}
       {#if ownBar}
       <div class="pbody">
         <div class="preview" style="width:min({width}px, 100%)" aria-label="Preview of the toolbar">

@@ -90,6 +90,8 @@ export interface Settings {
   uiScale: number;
   /** 0.45.0: the size of the text in menus, lists and labels, in percent (Settings › Look › Text and size). */
   menuText: number;
+  /** 0.45.2: where the slim Folders toolbar sits: a row on top, or a column on the left or right of the list. */
+  filesBar: "top" | "left" | "right";
   /** 0.37.0: the note's zoom in percent (100: the text size as chosen), from Ctrl+scroll, a pinch or Ctrl+Alt+=/-/0. */
   noteZoom: number;
   /** 0.30.0: weight (300–700, 0: the look's own) and italic of each font: "write", "headline", "ui". */
@@ -265,6 +267,7 @@ export const DEFAULTS: Settings = {
   todayHidden: [],
   uiScale: 0,
   menuText: 110,
+  filesBar: "top",
   noteZoom: 100,
   fontStyle: {},
   highlight: "",

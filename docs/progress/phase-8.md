@@ -544,3 +544,9 @@ His note, with a screenshot of the app beside Obsidian: "See how Obsidian is muc
 ## 0.45.1 (21 Dec): bigger controls at the top and bottom
 
 - His note on 0.45.0 (phone screenshot): "the elements at the top and bottom are still too small, especially the controls for new folders/files and the view tab; folders are now fine". Icons had fixed width/height attributes, so 0.45.0's scaling missed them: `kit/icon.ts` now sizes every icon `calc(Npx * var(--icon-k, 1))`; App.svelte sets `--icon-k` = Menu text size × 1.15 on the phone. Files' slim toolbar buttons are 44 px on the phone and View's label uses `--fs-ui`; phone Screen row names 16 px / 42 px high, the views bar's big button 17 px, `.bitem` 14 px on the phone (end of kit/looks.css). His own File Organizer toolbar (`.tb`) resets `--icon-k` to 1 (his picked sizes).
+
+## 0.45.2 (21 Dec): roomier Folders, whole grid names, the toolbar on a side
+
+- His notes on 0.45.1: more space between the screen's left edge and the folders and between a folder and its colour bar; names cut in the grid; and an option to put the New note / New folder row on either side, vertically.
+- Files rows (list): `--row-pad` 12 px (16 on the phone), gap 8/10 px, phone margins 8 px (`--lm`), `.ico` width follows `--icon-k`. Grid: `.l1`/`.main` are blocks that never clip; the name clamps at 3 lines (0.88em).
+- `settings.filesBar` "top" | "left" | "right" (Settings › Buttons and keys › Buttons › Folders toolbar › Where it sits, shown when his own toolbar is off; in the settings search). Files.svelte `.side-l` / `.side-r`: the slim row becomes an absolute column (48 px × icon-k) beside the list, the rest shifted by `--sidew`; the head's container query is turned off there so the column can escape it.

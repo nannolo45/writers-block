@@ -862,10 +862,12 @@
     ];
   }
   /** His own toolbar, if he arranged one in File Organizer; otherwise the slim row and the View menu. */
+  /** 0.45.2: the slim row as a column on one side (Settings › Buttons and keys › Folders toolbar › Where it sits). */
   const ownToolbar = $derived.by(() => {
     void organizer.rev;
     return !!organizer.store?.toolbars.main;
   });
+  const sideBar = $derived((!ownToolbar || builtin || isRecent) && settings.filesBar && settings.filesBar !== "top" ? settings.filesBar : "top");
 
   // ── the tag and sort panels ────────────────────────────────────────────────────────────────────────────────
   const tagTree = $derived.by(() => {
@@ -1103,7 +1105,7 @@
 <svelte:window onkeydown={key} onclickcapture={swallow} onpointerdowncapture={() => (swallowNext = false)} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="files" oncontextmenu={(e) => contextmenu(e, null)}>
+<div class="files" class:side-l={sideBar === "left"} class:side-r={sideBar === "right"} oncontextmenu={(e) => contextmenu(e, null)}>
   {#if phone}
     <!-- 0.26: the open view's name is a big button at the bottom; its sheet has the views a tap away and All views -->
     <div class="vbar bbar" data-no-swipe>
@@ -1388,7 +1390,7 @@
         aria-selected={ws.active === r.path}
         aria-expanded={r.folder && !r.pinned ? open.has(r.path) : undefined}
         data-depth={r.depth}
-        style="padding-left: 6px;{!grid && r.depth ? ` margin-left: calc(var(--lm, 4px) + ${r.depth * settings.fo.indent}px);` : ""} --indent-px: {settings.fo.indent}px; --d: {r.depth}; {lk.style}"
+        style="padding-left: var(--row-pad, 6px);{!grid && r.depth ? ` margin-left: calc(var(--lm, 4px) + ${r.depth * settings.fo.indent}px);` : ""} --indent-px: {settings.fo.indent}px; --d: {r.depth}; {lk.style}"
         onclick={(e) => activate(r, e.ctrlKey || e.metaKey)}
         onauxclick={(e) => e.button === 1 && (e.preventDefault(), activate(r, true))}
         onmousedown={(e) => e.button === 1 && e.preventDefault()}
@@ -1488,6 +1490,57 @@
     flex-direction: column;
     min-height: 0;
     flex: 1;
+  }
+  /* 0.45.2 (his ask): the slim toolbar as a column down the left or right of the list */
+  .files.side-l,
+  .files.side-r {
+    position: relative;
+    --sidew: calc(48px * var(--icon-k, 1));
+  }
+  .files.side-l .head,
+  .files.side-r .head {
+    container-type: normal;
+    border-bottom: 0;
+  }
+  .files.side-l .slim,
+  .files.side-r .slim {
+    position: absolute;
+    top: 6px;
+    width: var(--sidew);
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: 2;
+  }
+  .files.side-l .slim {
+    left: 0;
+  }
+  .files.side-r .slim {
+    right: 0;
+  }
+  .files.side-l .slim > :global(*),
+  .files.side-r .slim > :global(*) {
+    flex-direction: column;
+  }
+  .files.side-l .slim .grow,
+  .files.side-r .slim .grow,
+  .files.side-l .slim .vlabel,
+  .files.side-r .slim .vlabel {
+    display: none;
+  }
+  .files.side-l > :not(.vbar):not(.vtabs):not(.head) {
+    margin-left: var(--sidew);
+  }
+  .files.side-r > :not(.vbar):not(.vtabs):not(.head) {
+    margin-right: var(--sidew);
+  }
+  .files.side-l .head,
+  .files.side-r .head {
+    padding-left: calc(var(--sidew) + 4px);
+  }
+  .files.side-r .head {
+    padding-left: 8px;
+    padding-right: calc(var(--sidew) + 4px);
   }
   .vtabs {
     display: flex;
@@ -1854,9 +1907,22 @@
     overflow: hidden !important;
     white-space: normal;
     word-break: break-word;
-    font-size: 0.92em;
+    font-size: 0.88em;
     line-height: 1.25;
-    max-height: 2.5em;
+  }
+  /* 0.45.2 (his note: names were cut in the grid): the name's line holds up to three whole lines, nothing clips it */
+  .list.grid .item .l1,
+  .list.grid .item .main {
+    display: block;
+    height: auto;
+    white-space: normal;
+    overflow: visible;
+    text-align: center;
+  }
+  .list.grid .item .name {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    padding-bottom: 1px;
   }
   .list.grid .item .pills {
     justify-content: center;
@@ -1922,6 +1988,18 @@
   }
   :global(body.is-mobile) .item {
     min-height: 40px;
+  }
+  /* 0.45.1 (his note: more room between the screen's edge and the folders, and between a folder and its colour bar) */
+  .list:not(.grid) .item {
+    --row-pad: 12px;
+    gap: 8px;
+  }
+  :global(body.is-mobile) .list:not(.grid) .item {
+    --row-pad: 16px;
+    gap: 10px;
+    --lm: 8px;
+    margin-left: 8px;
+    margin-right: 8px;
   }
   .item:hover {
     background: color-mix(in srgb, var(--rowbg, transparent), var(--bg-2) 60%);
@@ -1989,7 +2067,7 @@
     transform: rotate(90deg);
   }
   .ico {
-    width: 18px;
+    width: calc(18px * var(--icon-k, 1));
     flex: none;
     display: inline-flex;
     align-items: center;

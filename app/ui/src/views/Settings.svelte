@@ -70,6 +70,7 @@
     ["Your own flows", "flow", "flow new custom stages order mine make define save"],
     ["Library sections", "works", "library order arrange rearrange sections hide show add remove note board inbox works shelves home"],
     ["Interface size", "text", "zoom ui bigger smaller scale buttons menus enlarge tiny small large"],
+    ["Folders toolbar on the side", "buttons", "folders toolbar left right side vertical column new note new folder view thumb"],
     ["Menu text size", "text", "font size bigger smaller menus lists labels legible readable tiny small text ui"],
     ["Text size", "text", "font size bigger smaller writing"],
     ["Add a font", "text", "custom font file ttf otf woff installed my own fonts download google"],
