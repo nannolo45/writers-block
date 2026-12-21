@@ -540,3 +540,7 @@ His note, with a screenshot of the app beside Obsidian: "See how Obsidian is muc
 
 ### Not done or not tested
 - Not tried on his phone or Windows. Inline `style=` sizes in components are not scaled. writing.spec.ts:88 ("All open notes", renamed All note tabs in 0.44.0) and strip.spec.ts:180 already failed before.
+
+## 0.45.1 (21 Dec): bigger controls at the top and bottom
+
+- His note on 0.45.0 (phone screenshot): "the elements at the top and bottom are still too small, especially the controls for new folders/files and the view tab; folders are now fine". Icons had fixed width/height attributes, so 0.45.0's scaling missed them: `kit/icon.ts` now sizes every icon `calc(Npx * var(--icon-k, 1))`; App.svelte sets `--icon-k` = Menu text size × 1.15 on the phone. Files' slim toolbar buttons are 44 px on the phone and View's label uses `--fs-ui`; phone Screen row names 16 px / 42 px high, the views bar's big button 17 px, `.bitem` 14 px on the phone (end of kit/looks.css). His own File Organizer toolbar (`.tb`) resets `--icon-k` to 1 (his picked sizes).

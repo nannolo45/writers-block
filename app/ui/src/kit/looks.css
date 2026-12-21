@@ -495,3 +495,11 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 /* 0.42.1 (his note: too many colours, the folders don't match): a coloured name keeps a hint of its tag's colour;
    the bar and icon still carry it in full. */
 :root[data-look] .files .name { color: color-mix(in srgb, var(--name, var(--text)) 35%, var(--text)); }
+
+/* 0.45.1 (his note on 0.45.0: "the elements at the top and bottom are still too small"): the phone's Screen row and
+   the bars at the bottom read as big as the rows between them. */
+:root body.is-mobile .strip .names .name,
+:root[data-look] body.is-mobile .strip .names .name { font-size: 16px !important; height: 42px !important; }
+:root body.is-mobile .bbar .vbig,
+:root[data-look] body.is-mobile .bbar .vbig { font-size: 17px !important; }
+body.is-mobile .bitem { font-size: 14px; }

@@ -33,14 +33,21 @@ export function setIconLook(look: string) {
   });
 }
 
+/** 0.45.1 (his note: the toolbar's icons were still too small): every icon follows Menu text size, and a bit more
+ *  on the phone (App.svelte sets --icon-k). */
+function sized(svg: SVGElement, size: number) {
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.style.width = svg.style.height = `calc(${size}px * var(--icon-k, 1))`;
+  svg.style.flex = "none";
+}
 export function iconNode(name: string, size = 16): SVGElement | null {
   const drawn = set?.[name];
   if (drawn) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 256 256");
     svg.setAttribute("fill", "currentColor");
-    svg.setAttribute("width", String(size));
-    svg.setAttribute("height", String(size));
+    sized(svg, size);
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("class", "ph");
     svg.innerHTML = drawn;
@@ -49,8 +56,7 @@ export function iconNode(name: string, size = 16): SVGElement | null {
   const node = (icons as Record<string, Parameters<typeof createElement>[0]>)[pascal(name)];
   if (!node) return null;
   const svg = createElement(node);
-  svg.setAttribute("width", String(size));
-  svg.setAttribute("height", String(size));
+  sized(svg, size);
   svg.setAttribute("aria-hidden", "true");
   return svg;
 }

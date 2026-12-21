@@ -1589,6 +1589,7 @@
     display: flex;
     flex-wrap: nowrap; /* a row he made stays one row: the buttons share its width */
     gap: 2px;
+    --icon-k: 1; /* 0.45.1: his own toolbar keeps the icon sizes he picked in File Organizer */
   }
   .tbtn {
     position: relative;
@@ -1673,7 +1674,12 @@
     border-radius: 8px;
   }
   .sbtn.view {
-    font-size: 13px;
+    font-size: var(--fs-ui);
+  }
+  /* 0.45.1 (his note): the toolbar above the list as easy to hit and read as the rows under it */
+  :global(body.is-mobile) .sbtn {
+    height: 44px;
+    min-width: 44px;
   }
   .sbtn:hover,
   .sbtn.on {

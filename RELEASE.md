@@ -1,3 +1,15 @@
+Test build 0.45.1: **bigger controls at the top and bottom.** Let the app install it (Update).
+
+- Every icon follows Menu text size now (it stayed at its old size in 0.45.0), and is a further 15% bigger on the phone.
+- Phone: the buttons above the list (New note, New folder, grid, View, sync, Settings, ⋮) are 44 px targets, and View's label is as big as the rows; the Screen row (Library · Files · Note · Panels) and the views bar at the bottom have bigger text.
+- A toolbar you arranged yourself in File Organizer keeps the icon sizes you picked there.
+
+**Try (0.45.1), on the phone:**
+
+1. Files: the New note / New folder icons and View are clearly bigger and easy to hit.
+2. The Screen row on top and Folders at the bottom read as big as the rows.
+3. Settings › Look › Text and size › Menu text size A+: the icons grow with the text.
+
 Test build 0.45.0: **bigger, clearer text and a quicker new note.** Let the app install it (Update).
 
 **New in 0.45.0:**

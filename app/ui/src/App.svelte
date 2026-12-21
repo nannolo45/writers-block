@@ -312,6 +312,7 @@
     r.style.setProperty("--ui-k", String(Math.round(menu * fontLift(prefsK.ui) * 1000) / 1000));
     r.style.setProperty("--title-k", String(Math.round(menu * fontLift(prefsK.headline) * 1000) / 1000));
     r.style.setProperty("--write-k", String(fontLift(writeId)));
+    r.style.setProperty("--icon-k", String(Math.round(menu * (phone ? 1.15 : 1) * 1000) / 1000));
     r.style.setProperty("--text-size", `${size}px`);
     const w = WIDTH[settings.lineWidth];
     r.style.setProperty("--line-width", w ? `${w * size}px` : "100%");
