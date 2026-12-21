@@ -111,7 +111,7 @@ test("This is a novel… from the file list writes _works; the Library puts it o
   await toLibrary(page);
   await expect(page.locator(".shelf[data-shelf='novel'] .work")).toHaveText(/Romanzo/);
   // New work…: a novel is a folder with a first chapter and a Bible
-  await page.getByRole("button", { name: "New work…" }).click();
+  await page.getByRole("button", { name: "New work", exact: true }).click();
   await page.getByRole("radio", { name: "Novel" }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Il mare");
   await page.getByRole("button", { name: "Make it" }).click();

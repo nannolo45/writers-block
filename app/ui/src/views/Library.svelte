@@ -249,8 +249,11 @@
   <div class="lhead">
     <h1>{scope ? scopeName : "Library"}</h1>
     <!-- 0.45.0 (his "removing friction is the name of the game"): a new empty note one tap from the front page -->
-    <button class="primary" onclick={() => void ws.newNote().then(onopen)}><span use:icon={"file-plus"}></span> New note</button>
-    <button onclick={() => (making = true)}><span use:icon={"plus"}></span> New work…</button>
+    <!-- 0.46.1 (his note: the labels wrapped and "New work…" was cut): one line each; on the phone a row of two under the title -->
+    <div class="lacts">
+      <button class="primary" onclick={() => void ws.newNote().then(onopen)}><span use:icon={"file-plus"}></span><span>New note</span></button>
+      <button onclick={() => (making = true)}><span use:icon={"book-plus"}></span><span>New work</span></button>
+    </div>
   </div>
   {#if part === "main"}
     <!-- 0.32.0 (Edizione): today's goal under the masthead; shown by the looks that ask for it (kit/looks.css) -->
@@ -412,10 +415,33 @@
     font-size: 17px;
     font-weight: 600;
   }
+  .lhead {
+    flex-wrap: wrap;
+  }
+  .lacts {
+    display: flex;
+    gap: 8px;
+  }
   .lhead button {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+    min-height: 40px;
+    padding: 0 14px;
+  }
+  /* icons sat high (an svg on the text's baseline) */
+  .library button > span {
+    display: inline-flex;
+    align-items: center;
+  }
+  :global(body.is-mobile) .lacts {
+    flex: 1 0 100%;
+  }
+  :global(body.is-mobile) .lacts button {
+    flex: 1;
+    min-height: 44px;
   }
   .picks,
   .cards {

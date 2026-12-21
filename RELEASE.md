@@ -1,3 +1,18 @@
+Test build 0.46.1: **your notes on 0.46.0.** Let the app install it (Update).
+
+- Grid: names were cut on the phone because Android's own font size enlarged the text after the app had laid it out. The app now applies the phone's font size itself, so tiles grow with their names. Folders and notes have the same size of name in the grid.
+- Library: New note and New work sit on one line each, side by side under the title, icons centred.
+- Folders toolbar: the same space between every button.
+- ⋮ menu: Rename, Word goal, Comments, Versions, Export and Submit show only while a note is on screen; elsewhere the note's group is called "Notes".
+
+**Try (0.46.1), on the phone:**
+
+1. Files › grid: long names show whole, on two or three lines, nothing sliced.
+2. Library: New note and New work fit on one line each.
+3. Files: the toolbar's buttons are evenly spaced.
+4. Open ⋮ on Files: no Rename, Word goal… at the top. Open it on a note: they are there.
+5. Text should be the same size as in 0.46.0 (if it looks smaller or bigger, tell me).
+
 Test build 0.46.0: **Buttons and keys shows what you change, and where.** Let the app install it (Update).
 
 - Settings › Buttons and keys › Buttons: each place (Folders toolbar, Laptop top bar, Phone note header, Keyboard toolbar) opens on a small picture of the screen with that place lit. The picture follows every change at once: Where it sits moves the toolbar to the top or a side, buttons you show, hide or move appear there, and the button you are editing is ringed.

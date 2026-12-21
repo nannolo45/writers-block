@@ -1680,27 +1680,20 @@
   .tbtn[data-id="view"] {
     gap: 6px;
     font-size: var(--fs-ui);
-    flex: 1.8 1 84px;
   }
   .tbtn {
     position: relative;
-    flex: 1 1 36px;
+    flex: 1 1 auto; /* the same extra room for each: the space between the icons comes out even */
     min-width: 0;
     border: 0;
     background: transparent;
     color: var(--muted);
     height: 40px;
-    padding: 0;
+    padding: 0 8px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: 6px;
-  }
-  .tbtn.size-m {
-    flex: 1.6 1 64px;
-  }
-  .tbtn.size-l {
-    flex: 2.2 1 96px;
   }
   .tbtn :global(svg) {
     max-width: 100%;
@@ -1920,7 +1913,7 @@
   .list.grid .item {
     min-height: 0 !important;
     height: auto !important;
-    overflow: hidden;
+    overflow: visible; /* 0.46.1: never clip the name (it wraps, so it cannot spill sideways) */
     border-bottom: 0 !important;
   }
   .list.grid .item .main,
@@ -2181,7 +2174,7 @@
   /* 0.27.3: a pill shows whole or not at all (a squeezed one showed only Rivista's "—"): the pills wrap inside a
      box one line high, so one that does not fit drops out of sight */
   .pills {
-    flex: 0 1 auto;
+    flex: 1 1 auto; /* the same extra room for each: the space between the icons comes out even */
     min-width: 0;
     max-width: 55%;
     display: flex;

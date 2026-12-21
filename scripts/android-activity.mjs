@@ -94,6 +94,16 @@ const helper = `
     webView.settings.useWideViewPort = true
     webView.settings.loadWithOverviewMode = false
     webView.addJavascriptInterface(Updater(), "WBUpdater")
+    // Writer’s Block 0.46.1: Android's font size reached the page as text zoom, which enlarged text after layout and
+    // clipped names in the grid; the page applies it itself (App.svelte sysFont), so the layout follows it.
+    val zoom = webView.settings.textZoom
+    webView.settings.textZoom = 100
+    webView.addJavascriptInterface(FontScale(zoom), "WBFont")
+  }
+
+  class FontScale(private val zoom: Int) {
+    @android.webkit.JavascriptInterface
+    fun scale(): Int = zoom
   }
 
   // Writer’s Block 0.39.0: updates from the repository's Releases, installed from inside the app.

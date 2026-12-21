@@ -72,6 +72,7 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 .files .item:has(.name.folder) .name { font-weight: var(--weight, var(--ui-wt-b, calc(var(--ui-w, 400) + 250))); }
 .files .item:not(:has(.name.folder)) .name { font-weight: var(--weight, var(--ui-w, 400)); }
 .files .item[data-depth="0"]:has(.name.folder) .name { font-size: 1.06em; font-weight: var(--weight, var(--ui-wt-b, calc(var(--ui-w, 400) + 350))); }
+.files .list.grid .item .name { font-size: 0.9em !important; } /* 0.46.1: folders and notes the same size in the grid */
 /* 0.38.2 (his note: "this isn't in line with the icon"): the icon sits on the name's first line, also when a long
    name wraps, in every look. The row's parts align on the name's first baseline; the line of parts is centred in the
    row's height. The icon's first item is an invisible character with the name's line height, centred like the

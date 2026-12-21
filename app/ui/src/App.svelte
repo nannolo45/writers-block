@@ -301,18 +301,30 @@
   $effect(() => {
     document.documentElement.dataset.bars = settings.bars === "bold" ? "bold" : "quiet";
   });
+  /** Android's font size setting as a factor (1 elsewhere); see scripts/android-activity.mjs. */
+  const sysFont = (() => {
+    try {
+      const z = (window as unknown as { WBFont?: { scale(): number } }).WBFont?.scale();
+      return z && z >= 50 && z <= 300 ? z / 100 : 1;
+    } catch {
+      return 1;
+    }
+  })();
   $effect(() => {
     const r = document.documentElement;
     // 0.37.0: the note's zoom scales the text and the line width together (kit/noteZoom.ts)
     const prefsK = prefsOf(settings.look, settings.lookPrefs);
     const writeId = settings.lookPrefs?.[settings.look]?.write ?? prefsK.write;
     // 0.45.0: a font drawn small on its body (EB Garamond, Courier…) is drawn a little bigger (kit/looks.ts fontLift)
-    const size = Math.round(settings.textSize * zoomOf() * fontLift(writeId)) / 100;
-    const menu = (settings.menuText || 110) / 100;
+    // 0.46.1: the phone's own font size (Android's text zoom, switched off in the WebView because it enlarged text
+    // after layout and clipped names in the grid) applied here instead, where the layout follows it
+    const sys = sysFont;
+    const size = Math.round(settings.textSize * zoomOf() * fontLift(writeId) * sys) / 100;
+    const menu = ((settings.menuText || 110) / 100) * sys;
     r.style.setProperty("--ui-k", String(Math.round(menu * fontLift(prefsK.ui) * 1000) / 1000));
     r.style.setProperty("--title-k", String(Math.round(menu * fontLift(prefsK.headline) * 1000) / 1000));
-    r.style.setProperty("--write-k", String(fontLift(writeId)));
-    r.style.setProperty("--icon-k", String(Math.round(menu * (phone ? 1.15 : 1) * 1000) / 1000));
+    r.style.setProperty("--write-k", String(Math.round(fontLift(writeId) * sys * 1000) / 1000));
+    r.style.setProperty("--icon-k", String(Math.round((menu / sys) * (phone ? 1.15 : 1) * 1000) / 1000));
     r.style.setProperty("--text-size", `${size}px`);
     const w = WIDTH[settings.lineWidth];
     r.style.setProperty("--line-width", w ? `${w * size}px` : "100%");
@@ -1247,7 +1259,9 @@
     const items: MenuItem[] = [];
     if (withPalette) items.push({ label: "Search commands…", keys: pretty(commands.keysOf("app.palette")), run: () => (palette = true) });
     let first = true;
-    for (const id of QUICK) {
+    // 0.46.1 (his note: on Files these "refer to a single element"): the open note's quick items only while the note is on screen
+    const onNote = phone ? here === noteScreen : screen === "note";
+    for (const id of onNote ? QUICK : []) {
       const c = commands.get(id);
       if (c && commands.applies(c)) {
         items.push(asItem(c, first));
@@ -1257,7 +1271,7 @@
     first = true;
     for (const g of ["Note", "Go", "Files", "View", "Work", "Tools", "App"]) {
       if (!menuCmds(g).length) continue;
-      items.push({ label: `${GROUP_NAMES[g]} ›`, run: () => groupMenu(g, x, y), sep: first });
+      items.push({ label: `${g === "Note" && !onNote ? "Notes" : GROUP_NAMES[g]} ›`, run: () => groupMenu(g, x, y), sep: first });
       first = false;
     }
     const sp = commands.get("app.syncPanel");
