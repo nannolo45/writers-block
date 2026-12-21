@@ -45,7 +45,7 @@ const PICS: [string, string, string][] = [
 /** The order the parts are numbered in, per device: top to bottom, left to right, as the eye goes. */
 const ORDER: Record<"laptop" | "phone", string[]> = {
   laptop: ["topbar", "librarytab", "notetabs", "texttools", "settings", "more", "files", "views", "folderstb", "note", "panels", "paneltabs", "status"],
-  phone: ["screenrow", "header", "settings", "more", "files", "folderstb", "viewsbar", "note", "status", "keyboard", "panels", "panelbar"],
+  phone: ["screenrow", "header", "more", "files", "folderstb", "viewsbar", "note", "status", "keyboard", "panels", "panelbar"],
 };
 
 /** The pictures of one device, each part numbered as in ORDER (one number per part, the same on every picture). */
