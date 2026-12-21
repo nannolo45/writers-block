@@ -135,7 +135,7 @@ test("0.8.0's bugs: his toolbar in three rows, tabs with whole names and an outl
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0).locator(".tbtn")).toHaveCount(7);
   await expect(rows.nth(1).locator(".tbtn")).toHaveCount(1);
-  await expect(rows.nth(2).locator(".tbtn")).toHaveCount(4);
+  await expect(rows.nth(2).locator(".tbtn")).toHaveCount(6); // 0.45.3: List or grid and View join his last row
   const head = await page.locator(".files .head").boundingBox();
   const search = await rows.nth(1).locator(".tbtn").boundingBox();
   expect(search!.width).toBeGreaterThan(head!.width - 24);
@@ -272,8 +272,9 @@ test("Recent: the notes worked on, from every device's log, newest first", async
   await expect(page.locator(".files .item .name")).toHaveText(["Lezione 2", "Capitolo 1"]);
   await expect(page.locator(".files .item .sub").first()).toContainText("just now · Corso");
   // 0.43.1 (his note): Recent keeps the toolbar: View (sort, filter by tags) and the filter by name
-  await expect(page.locator(".files:visible .slim .sbtn.view")).toBeVisible();
-  await page.locator(".files:visible .sfind input").fill("Capitolo");
+  await expect(page.locator(".files:visible .tbtn[data-id=view]")).toBeVisible(); // 0.45.3: the one toolbar
+  await page.locator(".files:visible .tbtn[data-id=search]").click(); // his toolbar has Filter by name
+  await page.locator(".files:visible .panel input").fill("Capitolo");
   await expect(page.locator(".files .item .name")).toHaveText(["Capitolo 1"]);
 });
 

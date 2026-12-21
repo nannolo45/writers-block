@@ -170,7 +170,7 @@ test("phone: a drag that belongs to the screen wins over the strip", async ({ pa
 test("phone: Settings opens over the row and Back returns to the same screen", async ({ page }) => {
   test.skip(!isPhone(page), "phone only");
   await start(page);
-  { await page.locator("[data-screen=files] .ftail button[aria-label=More]").click(); await moreItem(page, "Settings"); }
+  { await page.locator(".strip .send button[aria-label=More]").click(); await moreItem(page, "Settings"); }
   await expect(page.locator(".over")).toBeVisible();
   await page.goBack();
   await expect(page.locator(".over")).toHaveCount(0);

@@ -35,7 +35,7 @@ async function openNote(page: Page, ...names: string[]) {
   await still(page);
 }
 async function menu(page: Page, item: string | RegExp) {
-  await page.locator(".screen:not([aria-hidden=true]) button[aria-label=More], .tabs-bar button[aria-label=More]").first().click();
+  await page.locator(".strip .send button[aria-label=More], .tabs-bar button[aria-label=More]").first().click();
   await moreItem(page, item);
   await still(page);
 }
@@ -303,7 +303,7 @@ test("The story's rows per mode on the phone (at most four names); Settings › 
   if (isPhone(page)) {
     await page.locator("[data-strip-names] .name", { hasText: /^Binder$/ }).dispatchEvent("click");
     await still(page);
-    await page.locator("[data-screen=binder] header button[aria-label=More]").click();
+    await page.locator(".strip .send button[aria-label=More]").click();
     await moreItem(page, "Settings");
   } else {
     await page.locator(".tabs-bar button[aria-label=More]").click();

@@ -38,7 +38,7 @@ async function openNote(page: Page, folder: string | null, name: string) {
 }
 /** ⋯ on the laptop, ⋮ on the phone (on the screen shown). */
 async function more(page: Page) {
-  if (isPhone(page)) await page.locator(".screen:not([inert]) :is(header, .ftail) button[aria-label=More]").first().click();
+  if (isPhone(page)) await page.locator(".strip .send button[aria-label=More]").first().click();
   else await page.locator(".tabs-bar button[aria-label=More]").click();
   await expect(page.getByRole("menu")).toBeVisible();
 }
@@ -203,18 +203,16 @@ test("Settings › Buttons: the toolbar editor and its preview; the slim toolbar
   }
   await expect.poll(async () => (await data(page, "_app/interface.md"))?.header?.laptop).toEqual(["view.typewriter"]);
   await shot(page, "buttons");
-  // the usual toolbar: one slim row with the filter box and View
+  // the usual toolbar (0.45.3: one toolbar, no switch): New note, New folder, List or grid, View, and the filter box
   await s.locator('[data-place="toolbar"]').click();
   await s.getByRole("button", { name: "Back to the usual toolbar" }).click();
-  // 0.30.0: whether Folders uses the toolbar is its own switch
-  await s.locator(".place.open").getByRole("switch", { name: /Use this toolbar in Folders/ }).click({ force: true });
   if (isPhone(page)) {
     await page.goBack(); // the section's page, then the list of sections (0.23)
     await page.goBack();
   }
   else await page.getByRole("button", { name: "Close", exact: true }).click();
   if (!isPhone(page)) await expect(page.locator(".tabs-bar button[aria-label='Typewriter mode']")).toBeVisible();
-  await expect(page.locator(".files .slim")).toBeVisible();
+  await expect(page.locator(".files .tbtn[data-id=view]")).toBeVisible();
   await page.locator(".files .sfind input").fill("Lezione");
   await expect(page.locator(".files .item .name", { hasText: "Lezione 2" })).toBeVisible();
   await page.locator(".files .sfind input").fill("");

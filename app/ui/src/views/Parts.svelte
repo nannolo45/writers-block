@@ -124,6 +124,8 @@
     background: var(--accent);
     color: var(--paper, #fff);
     font: 600 clamp(9px, 1.4cqw, 12px) / 1 var(--font);
+    font-size: clamp(9px, 1.4cqw, 12px) !important; /* 0.45.3: the phone's bigger button text must not swell the numbers */
+    line-height: 1 !important;
     display: grid;
     place-items: center;
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
@@ -132,7 +134,7 @@
   .pics.phone .spot {
     width: clamp(15px, 9cqw, 22px);
     height: clamp(15px, 9cqw, 22px);
-    font-size: clamp(9px, 5cqw, 11px);
+    font-size: clamp(9px, 5cqw, 11px) !important;
   }
   .spot.on {
     transform: translate(-50%, -50%) scale(1.5);
@@ -209,7 +211,7 @@
   .bigpic .spot {
     width: 24px;
     height: 24px;
-    font-size: 12px;
+    font-size: 12px !important;
   }
   .bigpic img {
     height: auto;

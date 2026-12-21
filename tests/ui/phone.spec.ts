@@ -113,7 +113,7 @@ test("Settings › Buttons: the keyboard toolbar is his to arrange, and follows 
   if (isPhone(page)) {
     await page.getByRole("tablist", { name: "Screens" }).getByRole("tab", { name: "Files" }).click();
     await still(page);
-    await page.locator(".screen:not([inert]) .ftail button[aria-label=More]").first().click();
+    await page.locator(".strip .send button[aria-label=More]").first().click();
   } else await page.locator(".tabs-bar button[aria-label=More]").click();
   await moreItem(page, "Settings");
   const s = page.locator("#set-buttons");
@@ -157,12 +157,11 @@ test("Ctrl/Cmd+B and I make bold and italic", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("the sync dot: in the phone's headers instead of the sync button, and with its word under the note's title", async ({ page }) => {
+test("the sync dot: at the end of the Screen row (0.45.3), and with its word under the note's title", async ({ page }) => {
   test.skip(!isPhone(page), "the phone's headers");
   const errors = await start(page, false);
-  const lib = page.locator(".screen:not([inert])");
-  await expect(lib.locator("header").getByRole("button", { name: /^Sync: / })).toBeVisible();
-  await expect(lib.locator("header")).not.toContainText("⟳");
+  await expect(page.locator(".strip .send").getByRole("button", { name: /^Sync: / })).toBeVisible();
+  await expect(page.locator(".strip .send")).not.toContainText("⟳");
   await page.locator(".strip .names .name", { hasText: /^Files$/ }).click();
   await still(page);
   await newNote(page, "Testo");

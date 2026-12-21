@@ -41,7 +41,7 @@ async function open(page: Page) {
   return errors;
 }
 async function menu(page: Page, item: string | RegExp) {
-  await page.locator(".screen:not([aria-hidden=true]) button[aria-label=More], .tabs-bar button[aria-label=More]").first().click();
+  await page.locator(".strip .send button[aria-label=More], .tabs-bar button[aria-label=More]").first().click();
   await moreItem(page, item);
   await still(page);
 }

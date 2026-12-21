@@ -503,3 +503,8 @@ body.is-mobile { --fs-small: 13px; --fs-ui: 15.5px; --fs-head: 17px; }
 :root body.is-mobile .bbar .vbig,
 :root[data-look] body.is-mobile .bbar .vbig { font-size: 17px !important; }
 body.is-mobile .bitem { font-size: 14px; }
+/* 0.45.3: sync, Settings and ⋮ end the Screen row, so the names give up a little room */
+:root body.is-mobile .strip .names:has(.send) .name,
+:root[data-look] body.is-mobile .strip .names:has(.send) .name { font-size: 15px !important; padding: 0 2px !important; }
+:root body.is-mobile .strip .names:has(.send) .track,
+:root[data-look] body.is-mobile .strip .names:has(.send) .track { min-width: 0; }

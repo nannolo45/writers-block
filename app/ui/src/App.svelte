@@ -508,8 +508,8 @@
           { title: PARTS.viewsbar.name, sel: "[data-screen=files] .vbar", before: onScreen("files"), text: "Folders, Search, Submissions and the views you make. Views shows them all; hold one and drag to choose which stay here." },
           { title: PARTS.note.name, sel: "[data-screen=note] .cm-editor", before: () => { tourNote(); return onScreen("note")(); }, text: "Where you write. While you type, the Keyboard toolbar sits above the keyboard with formatting and your own buttons; Aa (Text tools) changes size and font." },
           { title: PARTS.panels.name, sel: "[data-screen=panels] .pbar", before: () => { tourNote(); return onScreen("panels")(); }, text: "What belongs to the open note: Story, Versions, Comments, Links, Outline, Check. The Panel bar changes the panel; hold one and drag to arrange." },
-          { title: PARTS.settings.name, sel: "[data-screen=library] header.bar .cog", before: onScreen("library"), text: "Everything you can change, in five sections, with a search at the top. Every header has it." },
-          { title: PARTS.more.name, sel: "[data-screen=library] header.bar [title='More menu']", before: onScreen("library"), text: "Quick items first, then submenus: This note, Go to, Files, View, The work, Tools, App." },
+          { title: PARTS.settings.name, sel: ".strip .send .cog", text: "Everything you can change, in five sections, with a search at the top. Always at the end of the Screen row." },
+          { title: PARTS.more.name, sel: ".strip .send [title='More menu']", text: "Quick items first, then submenus: This note, Go to, Files, View, The work, Tools, App." },
           { title: "That is the tour", text: "Settings › General › Parts shows every part with its name. Take the tour again from the More menu (⋮) › App › Tour of the app." },
         ]
       : [
@@ -1403,7 +1403,7 @@
   <Setup {start} error={welcomeError} opened={!welcome} onvault={async (p) => { await openVault(p); return !welcome; }} onfinish={(tour) => { setup = false; settings.tourSeen = true; saveSettings(); if (tour) startTour(); }} />
 {:else if phone}
   <div class="frame">
-    <ScreenStrip screens={ui.focus ? FOCUS_ROW : ROW} current={ui.focus ? noteScreen : stripAt} onchange={(id) => show(id as Place)} screen={phoneScreen} />
+    <ScreenStrip screens={ui.focus ? FOCUS_ROW : ROW} current={ui.focus ? noteScreen : stripAt} onchange={(id) => show(id as Place)} screen={phoneScreen} end={appButtons} />
     {#if here === "settings"}
       <div class="over">
         <header class="bar"><button class="ghost" onclick={back}>‹ Back</button><strong class="grow">Settings</strong></header>
@@ -1641,12 +1641,11 @@
   <header class="bar onehead">
     <button class="ghost back" onclick={() => { works.leave(); show("files"); }} aria-label="Out of the work">‹</button>
     {@render titleChip(work?.title ?? "")}
-    <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
-    <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button>
   </header>
 {/snippet}
 
-{#snippet filesTail()}
+{#snippet appButtons()}
+  <!-- 0.45.3 (his note: Settings and sync don't belong in the Files toolbar): sync, Settings and More end the Screen row -->
   <span class="ftail"><SyncDot /><button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button><button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button></span>
 {/snippet}
 
@@ -1661,7 +1660,7 @@
 
 {#snippet phoneScreen(id: string)}
   {#if id === "library"}
-    <header class="bar"><strong class="grow">Writer’s Block</strong><SyncDot /><button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button><button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button></header>
+    <header class="bar"><strong class="grow">Writer’s Block</strong></header>
     <Library onopen={(p) => { ws.openNote(p); show(noteScreen); }} onfiles={() => show("files")} onreveal={(p) => { openFolder(p); show("files"); }} onsubs={() => { ui.left = "~subs"; show("files"); }} />
   {:else if id === "binder" && work}
     {@render workHeader()}
@@ -1682,7 +1681,7 @@
     <BookSettings {work} />
   {:else if id === "files"}
     <!-- 0.42.1 (his note: the open note's name bloated the top): no header row; sync, settings and ⋮ end the Files toolbar -->
-    <Files onopen={() => show(noteScreen)} onsettings={() => openSettings("files")} tail={filesTail} />
+    <Files onopen={() => show(noteScreen)} onsettings={() => openSettings("files")} />
   {:else if id === "plan" || id === "map" || id === "board" || id === "revision" || id === "pane" || id === "versions"}
     <StoryPane part={id} />
   {:else if id === "note" || id === "manuscript"}
@@ -1697,8 +1696,6 @@
         <!-- 0.44.0 (his ask: tabs like Firefox or Obsidian): the number of note tabs, always there; a tap shows them all -->
         {#if ws.tabs.length}<button class="ghost icon tabcount" class:on={tabsSheet} onclick={() => (tabsSheet = !tabsSheet)} aria-label="Note tabs: {ws.tabs.length} open" aria-expanded={tabsSheet} title="Note tabs"><span class="tcbox">{ws.tabs.length > 99 ? "∞" : ws.tabs.length}</span></button>{/if}
         {@render headerButtons(iface.data.header.phone)}
-        <button class="ghost icon cog" onclick={cog} aria-label="Settings" title="Settings"><span use:icon={"settings"}></span></button>
-        <button class="ghost icon" onclick={noteMenu} aria-label="More" title="More menu"><span use:icon={"more-vertical"}></span></button>
       </header>
     {/if}
     <Tiled hide={id === "manuscript" || ui.focus}>

@@ -702,7 +702,9 @@
   // ── the toolbar (as he arranged it in the plugin) ──────────────────────────────────────────────────────────
   const bar = $derived.by(() => {
     void organizer.rev;
-    return organizer.store ? org.rowsOf(organizer.store.toolbar()) : [];
+    // the trash and the archive take no new notes or folders, Recent no folders
+    const skip = (id: string) => (builtin && (id === "note" || id === "folder")) || (isRecent && id === "folder");
+    return organizer.store ? org.rowsOf(organizer.store.toolbar()).map((l) => l.filter((b) => !skip(b.id))).filter((l) => l.length) : [];
   });
   const btnInfo = (id: string) => org.BUTTONS.find((b) => b.id === id)!;
   /** File Organizer's sizes: small 16 px, medium 24 (27 on the phone), big 30 (34 on the phone). */
@@ -717,6 +719,11 @@
         return void newNote(here());
       case "folder":
         return void newFolder(here());
+      case "grid":
+        return setLayout(grid ? "list" : "grid");
+      case "view":
+        menu = { title: "View", x: b.left, y: b.bottom, items: viewItems(b.left, b.bottom) };
+        return;
       case "select":
         selecting = !selecting;
         if (!selecting) chosen = new Set();
@@ -863,11 +870,15 @@
   }
   /** His own toolbar, if he arranged one in File Organizer; otherwise the slim row and the View menu. */
   /** 0.45.2: the slim row as a column on one side (Settings › Buttons and keys › Folders toolbar › Where it sits). */
+  // 0.45.3 (his note: "why does the toolbar change?"): one toolbar, the one in Settings › Buttons and keys ›
+  // Buttons › Folders toolbar; with nothing arranged it shows New note, New folder, List or grid and View
   const ownToolbar = $derived.by(() => {
     void organizer.rev;
-    return !!organizer.store?.toolbars.main;
+    return !!organizer.store;
   });
-  const sideBar = $derived((!ownToolbar || builtin || isRecent) && settings.filesBar && settings.filesBar !== "top" ? settings.filesBar : "top");
+  const sideBar = $derived(ownToolbar && settings.filesBar && settings.filesBar !== "top" ? settings.filesBar : "top");
+  /** The filter by name stays on its own row unless the toolbar has its Filter by name button. */
+  const searchBtn = $derived(bar.some((line) => line.some((b) => b.id === "search")));
 
   // ── the tag and sort panels ────────────────────────────────────────────────────────────────────────────────
   const tagTree = $derived.by(() => {
@@ -1260,7 +1271,7 @@
       </div>
     {/if}
     <!-- 0.43.1 (his note): Recent, the trash and the archive keep the toolbar too: View (sort, filter by tags) and the filter by name -->
-    {#if !ownToolbar || builtin || isRecent}
+    {#if !ownToolbar}
       <div class="slim">
         {#if !builtin}
           <button class="sbtn" onclick={() => void newNote(here())} aria-label="New note" title="New note"><span use:icon={"file-plus"}></span></button>
@@ -1274,6 +1285,7 @@
       <!-- 0.28.0 (his ask): the filter on its own row, the whole width -->
       <label class="sfind wbfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="wbclear" onclick={() => setFilter({ text: "" })} aria-label="Clear"><span use:icon={["x", 16]}></span></button>{/if}</label>
     {:else}
+      <div class="tbs">
       {#each bar as line, li (li)}
         <div class="tb">
           {#each line as b (b.id)}
@@ -1288,7 +1300,8 @@
               aria-label={label}
               onclick={(e) => (press(b.id, e), e.currentTarget.blur())}
             >
-              <span class="ti" use:icon={[b.id === "collapse" ? (anyOpen ? "chevrons-down-up" : "chevrons-up-down") : info.icon, iconSize(b.size)]}></span>
+              <span class="ti" use:icon={[b.id === "collapse" ? (anyOpen ? "chevrons-down-up" : "chevrons-up-down") : b.id === "grid" ? (grid ? "layout-list" : "layout-grid") : info.icon, iconSize(b.size)]}></span>
+              {#if b.id === "view"}<span class="vlabel">View</span>{/if}
               {#if b.id === "tags" && addedTags.length}<span class="count">{addedTags.length}</span>{/if}
               {#if b.id === "sort" && addedSorts}<span class="count">{filter.sorts?.length}</span>{/if}
             </button>
@@ -1296,6 +1309,10 @@
           {#if li === 0 && tail}{@render tail()}{/if}
         </div>
       {/each}
+      </div>
+      {#if !searchBtn}
+        <label class="sfind wbfind"><span use:icon={"search"}></span><input type="text" placeholder="Filter by name" value={filter.text} oninput={(e) => setFilter({ text: e.currentTarget.value })} aria-label="Filter by name" />{#if filter.text}<button class="wbclear" onclick={() => setFilter({ text: "" })} aria-label="Clear"><span use:icon={["x", 16]}></span></button>{/if}</label>
+      {/if}
     {/if}
     {#if panel === "search" && ownToolbar}
       <div class="panel row">
@@ -1503,7 +1520,10 @@
     border-bottom: 0;
   }
   .files.side-l .slim,
-  .files.side-r .slim {
+  .files.side-r .slim,
+  .files.side-l .tbs,
+  .files.side-r .tbs {
+    display: flex;
     position: absolute;
     top: 6px;
     width: var(--sidew);
@@ -1512,11 +1532,25 @@
     gap: 6px;
     z-index: 2;
   }
-  .files.side-l .slim {
+  .files.side-l .slim,
+  .files.side-l .tbs {
     left: 0;
   }
-  .files.side-r .slim {
+  .files.side-r .slim,
+  .files.side-r .tbs {
     right: 0;
+  }
+  .files.side-l .tb,
+  .files.side-r .tb {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .files.side-l .tbtn,
+  .files.side-r .tbtn {
+    flex: none;
+    width: var(--sidew);
+    height: 44px;
   }
   .files.side-l .slim > :global(*),
   .files.side-r .slim > :global(*) {
@@ -1524,8 +1558,8 @@
   }
   .files.side-l .slim .grow,
   .files.side-r .slim .grow,
-  .files.side-l .slim .vlabel,
-  .files.side-r .slim .vlabel {
+  .files.side-l .vlabel,
+  .files.side-r .vlabel {
     display: none;
   }
   .files.side-l > :not(.vbar):not(.vtabs):not(.head) {
@@ -1642,7 +1676,11 @@
     display: flex;
     flex-wrap: nowrap; /* a row he made stays one row: the buttons share its width */
     gap: 2px;
-    --icon-k: 1; /* 0.45.1: his own toolbar keeps the icon sizes he picked in File Organizer */
+  }
+  .tbtn[data-id="view"] {
+    gap: 6px;
+    font-size: var(--fs-ui);
+    flex: 1.8 1 84px;
   }
   .tbtn {
     position: relative;
@@ -1730,6 +1768,13 @@
     font-size: var(--fs-ui);
   }
   /* 0.45.1 (his note): the toolbar above the list as easy to hit and read as the rows under it */
+  /* 0.45.3 (his note: the controls up top were misaligned): an icon sits in the middle of its button, not on the
+     text's baseline */
+  .sbtn > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
   :global(body.is-mobile) .sbtn {
     height: 44px;
     min-width: 44px;
@@ -1920,8 +1965,12 @@
     text-align: center;
   }
   .list.grid .item .name {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
+    max-height: none;
+    overflow: visible !important;
+    overflow-wrap: anywhere;
     padding-bottom: 1px;
   }
   .list.grid .item .pills {

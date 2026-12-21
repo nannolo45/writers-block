@@ -57,23 +57,6 @@
   function move(i: number, d: number) {
     save(moveTo(items.map((x) => ({ ...x })), i, i + d));
   }
-  /** 0.30.0: Folders shows his toolbar, or its slim row; turning it off keeps his arrangement for later. */
-  const ownBar = $derived.by(() => {
-    void organizer.rev;
-    return !!organizer.store?.toolbars.main;
-  });
-  function setOwnBar(on: boolean) {
-    const st = organizer.store;
-    if (!st) return;
-    if (on) {
-      st.setToolbar("main", st.toolbars["main:off"] ?? st.toolbar());
-      delete st.toolbars["main:off"];
-    } else {
-      st.toolbars["main:off"] = st.toolbars.main ?? st.toolbar();
-      delete st.toolbars.main;
-    }
-    void st.saveCategories();
-  }
   function usual() {
     const st = organizer.store;
     if (!st) return;
@@ -132,25 +115,17 @@
   <p class="muted intro">Tap a place to arrange it. Drag ⋮⋮ to move a button, tap a button to change it.</p>
 
   <div class="place" class:open={place === "toolbar"}>
-    {@render head("toolbar", "Folders toolbar", ownBar ? `${items.filter((x) => x.on).length} buttons above the list in Folders` : "Off: Folders shows New note, New folder and View", ownBar ? items.filter((x) => x.on).map((x) => x.id) : [], (id) => info(id).icon)}
+    {@render head("toolbar", "Folders toolbar", `${items.filter((x) => x.on).length} buttons ${(settings.filesBar ?? "top") === "top" ? "above" : "beside"} the list in Folders`, items.filter((x) => x.on).map((x) => x.id), (id) => info(id).icon)}
     {#if place === "toolbar"}
+      <!-- 0.45.2 / 0.45.3 (his notes): one toolbar, always the one arranged here; on top, or a column on either side -->
       <div class="pbody">
-        <!-- 0.30.0 (his note: "it says Files toolbar, and this does nothing"): whether Folders uses it, said plainly -->
-        <Toggle label="Use this toolbar in Folders" hint={ownBar ? "Your buttons, as arranged below" : "Folders keeps its slim row with a View menu"} checked={ownBar} onchange={setOwnBar} />
-      </div>
-      {#if !ownBar}
-        <!-- 0.45.2 (his ask): the slim row on top, or as a column down either side of the list -->
-        <div class="pbody">
-          <p class="lab">Where it sits</p>
-          <div class="row" role="radiogroup" aria-label="Where the Folders toolbar sits">
-            {#each [["top", "On top"], ["left", "Left side"], ["right", "Right side"]] as [v, label] (v)}
-              <button class="pill" role="radio" aria-checked={(settings.filesBar ?? "top") === v} onclick={() => { settings.filesBar = v as "top" | "left" | "right"; saveSettings(); }}>{label}</button>
-            {/each}
-          </div>
-          <p class="muted small">On a side, the buttons stand in a column beside the list, under your thumb.</p>
+        <p class="lab">Where it sits</p>
+        <div class="row" role="radiogroup" aria-label="Where the Folders toolbar sits">
+          {#each [["top", "On top"], ["left", "Left side"], ["right", "Right side"]] as [v, label] (v)}
+            <button class="pill" role="radio" aria-checked={(settings.filesBar ?? "top") === v} onclick={() => { settings.filesBar = v as "top" | "left" | "right"; saveSettings(); }}>{label}</button>
+          {/each}
         </div>
-      {/if}
-      {#if ownBar}
+      </div>
       <div class="pbody">
         <div class="preview" style="width:min({width}px, 100%)" aria-label="Preview of the toolbar">
           {#each rows as line, li (li)}
@@ -178,7 +153,6 @@
         </SortList>
         <button class="link" onclick={usual}>Back to the usual toolbar</button>
       </div>
-      {/if}
     {/if}
   </div>
 

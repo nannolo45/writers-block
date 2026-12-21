@@ -216,7 +216,7 @@ test("tabs keep their own text; the open notes come back after a restart", async
 
 test("settings: theme, text size", async ({ page }) => {
   await start(page);
-  if (isPhone(page)) { await page.locator("[data-screen=files] .ftail button[aria-label=More]").click(); await moreItem(page, "Settings"); }
+  if (isPhone(page)) { await page.locator(".strip .send button[aria-label=More]").click(); await moreItem(page, "Settings"); }
   else {
     await page.getByRole("button", { name: "More" }).first().click();
     await moreItem(page, "Settings");

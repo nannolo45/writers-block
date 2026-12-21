@@ -256,6 +256,12 @@ test("organizer: Recent: rules joined by and / or; every device's log read; hidd
   assert.equal(log.atOf("Storie/Il faro.md", "edit"), T);
 });
 
+test("organizer: with nothing arranged, the toolbar shows New note, New folder, List or grid and View", () => {
+  const t = org.resolveToolbar(undefined);
+  assert.deepEqual(org.rowsOf(t).flat().map((b) => b.id), ["note", "folder", "grid", "view"]);
+  assert.equal(t.length, org.BUTTONS.length);
+});
+
 test("organizer: the toolbar keeps his arrangement and adds new buttons at the end", () => {
   const saved: org.ToolbarItem[] = [{ id: "sort", on: true, size: "l" }, { id: "note", on: false, size: "s" }, { id: "gone", on: true, size: "s" }];
   const t = org.resolveToolbar(saved);

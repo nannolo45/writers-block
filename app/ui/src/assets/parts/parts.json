@@ -1,4 +1,4 @@
 {"laptop":{"w":1280,"h":800,"spots":{"topbar":[62,2.6],"librarytab":[18.8,3.1],"notetabs":[29,3.1],"files":[10.5,61.7],"views":[17.4,8.6],"folderstb":[10.5,22.7],"note":[46.5,55.4],"panels":[85.9,55.4],"paneltabs":[83,8.4],"status":[30,98.2],"texttools":[90.7,3.1],"settings":[95.4,3.1],"more":[99,3.1]}},
-"phone-files":{"w":390,"h":844,"spots":{"screenrow":[62,2.7],"folderstb":[50,14.5],"files":[74.5,26.5],"viewsbar":[50,93.7],"settings":[84.4,8.8],"more":[93.6,15.4]}},
-"phone-note":{"w":390,"h":844,"spots":{"screenrow":[62,2.7],"header":[30,8.5],"note":[59.2,44.5],"status":[82.1,19.8],"keyboard":[50,94.6]}},
-"phone-panels":{"w":390,"h":844,"spots":{"screenrow":[62,2.7],"panels":[50,40.2],"panelbar":[50,93.7]}}}
+"phone-files":{"w":390,"h":844,"spots":{"screenrow":[62,3],"folderstb":[50,15],"files":[74,26.8],"viewsbar":[50,93.7],"settings":[85.6,6.3],"more":[95.4,9.6]}},
+"phone-note":{"w":390,"h":844,"spots":{"screenrow":[62,3],"header":[30,9.2],"note":[59.2,45.4],"status":[82.1,20.6],"keyboard":[50,94]}},
+"phone-panels":{"w":390,"h":844,"spots":{"screenrow":[62,3],"panels":[50,40.6],"panelbar":[50,93.7]}}}

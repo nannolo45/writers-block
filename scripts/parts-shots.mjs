@@ -87,8 +87,8 @@ async function shot(page, name, list, w) {
     ["folderstb", `${screen("files")} .files .head`, 0.5, 0.5],
     ["files", `${screen("files")} .files .item`, 0.75, 0.5],
     ["viewsbar", `${screen("files")} .vbar`, 0.5, 0.15],
-    ["settings", `${screen("files")} .ftail .cog`, 0.5, 0.5],
-    ["more", `${screen("files")} .ftail [title='More menu']`, 0.5, 1.9],
+    ["settings", ".strip .send .cog", 0.5, 1.2],
+    ["more", ".strip .send [title='More menu']", 0.5, 1.9],
   ]);
   await row(page, screen("files"), "Idee").click();
   await page.waitForTimeout(900);

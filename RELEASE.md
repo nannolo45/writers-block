@@ -1,3 +1,18 @@
+Test build 0.45.3: **one Folders toolbar; Settings and sync move to the top row.** Let the app install it (Update).
+
+- **One toolbar.** The switch "Use this toolbar in Folders" is gone: Folders always shows the toolbar from Settings › Buttons and keys › Buttons › Folders toolbar. Until you arrange it, it holds New note, New folder, List or grid, and View (the other buttons are there to switch on). **Where it sits** (On top, Left side, Right side) works whatever buttons it has. Recent, the trash and the archive use the same toolbar (without New folder, or New note in the trash).
+- **Settings, sync and ⋮ end the Screen row** (Library · Files · Note · Panels · ● ⚙ ⋮) on the phone, so the Folders toolbar is only for views and new files. The headers of the Library, the note and a work no longer repeat them.
+- Grid: names wrap in full, never cut.
+- The toolbar's icons sit in the middle of their buttons (some sat higher).
+- Settings › General › Parts: the numbers fit their circles again, and the pictures show the new top row.
+
+**Try (0.45.3), on the phone:**
+
+1. Files: the toolbar shows New note, New folder, grid and View; the dot, ⚙ and ⋮ are at the right end of the top row, on every screen.
+2. Grid view: long folder names show whole.
+3. Settings › Buttons and keys › Buttons › Folders toolbar: Where it sits › Left side; switch on another button (e.g. Sort): it appears in the column.
+4. Settings › General › Parts: the numbers sit inside their circles.
+
 Test build 0.45.2: **roomier Folders, whole names in the grid, the toolbar on a side.** Let the app install it (Update).
 
 - Folders: more room between the screen's edge and the rows, and between a folder's colour bar, its icon and its name (on the laptop a little more too).

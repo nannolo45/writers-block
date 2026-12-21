@@ -30,7 +30,7 @@ async function start(page: Page) {
 }
 
 async function command(page: Page, name: string | RegExp) {
-  if (isPhone(page)) await page.locator(".screen:not([inert]) :is(header, .ftail) button[aria-label=More]").first().click();
+  if (isPhone(page)) await page.locator(".strip .send button[aria-label=More]").first().click();
   else await page.locator(".tabs-bar button[aria-label=More]").click();
   await moreItem(page, name);
 }

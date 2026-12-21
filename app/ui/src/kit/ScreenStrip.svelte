@@ -29,11 +29,14 @@
     current,
     onchange,
     screen,
+    end,
   }: {
     screens: StripScreen[];
     current: string;
     onchange: (id: string) => void;
     screen: Snippet<[string]>;
+    /** 0.45.3: what belongs to the whole app (sync, Settings, More) at the end of the row */
+    end?: Snippet;
   } = $props();
 
   // While he types, a row of names drawn at the bottom (some looks) steps aside, so it never sits between the
@@ -240,6 +243,7 @@
           <button class="name" class:on={i === index} role="tab" aria-selected={i === index} onclick={() => onchange(s.id)}><span class="nico" use:icon={[ICONS[s.id] ?? "circle", 20]}></span><span class="nlabel">{s.name}</span></button>
         {/each}
       </div>
+      {#if end}<div class="send">{@render end()}</div>{/if}
     </div>
     </nav>
   {/if}
@@ -290,7 +294,20 @@
     overflow: hidden;
     touch-action: pan-y;
   }
+  /* 0.45.3 (his note: the Files toolbar is for views and new files): the app-wide buttons end the Screen row */
+  .send {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-left: 2px;
+  }
+  .send :global(button) {
+    min-width: 36px;
+    padding: 0 4px;
+  }
   .track {
+    min-width: 0;
     display: flex;
     gap: 2px;
     padding: 0 8px;
